@@ -3408,7 +3408,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
   <!-- SELF-CONTAINED VANILLA JS ENGINE                                      -->
   <!-- ===================================================================== -->
   <script>
-    // Shared backend URL: available to both the main app and the admin panel.
+    // Shared backend URL: declared in the script's global scope so both
+    // the main app IIFE and the separate admin manager can access it.
     var STUDIO_API_URL = 'https://script.google.com/macros/s/AKfycbycuPSO9U6zquts1i-gnkUGYk8-6PnUX7zPIZwdQFji8HURZaCvZcwJTL7VhS0WOC88/exec';
     (function () {
       'use strict';
@@ -3448,7 +3449,6 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       }
 
       const STUDIO_SHEET_ID = '1dvdToDqFlyf8BjZ1AGtbXh28RHRZYb1SoDotyYg_Y8c';
-      // STUDIO_API_URL is declared globally above so the admin panel can access it.
       let DYNAMIC_HANDOUTS = [];
 
       async function fetchDynamicHandouts() {
