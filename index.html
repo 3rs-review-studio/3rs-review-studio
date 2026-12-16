@@ -2474,7 +2474,7 @@
             </button>
             <button type="button" class="sb-nav-btn" data-nav-view="mock-boards">
               <span class="sb-nav-left"><span>🎯</span><span>Mock Boards</span></span>
-              <span class="sb-count-pill" id="sb-pill-mocks">0/12</span>
+              <span class="sb-count-pill" id="sb-pill-mocks">0/16</span>
             </button>
           </div>
 
@@ -2922,7 +2922,7 @@
                 <div>
                   <span class="section-tag">Section 1 • 40% LET Weight</span>
                   <h2>Professional Education (Prof Ed)</h2>
-                  <p>Free built-in diagnostic + PROF ED 1 starter module; PROF ED 2 to 10 unlocked with Enrollee Access Code.</p>
+                  <p>Aligned with your 3Rs Master Compilation: PROF ED 1 free starter module; PROF ED 2 to 10 unlocked with Enrollee Access Code.</p>
                 </div>
               </div>
               <div class="section-body">
@@ -2957,7 +2957,7 @@
                 <div>
                   <span class="section-tag">Section 2 • 20% LET Weight</span>
                   <h2>General Education (Gen Ed)</h2>
-                  <p>Free built-in diagnostic + GED 1 starter module; GED 2 through GED 9 unlocked with Enrollee Access Code.</p>
+                  <p>Aligned with your 3Rs Master Compilation: GED 1 free starter module; GED 2 through GED 9: Mathematics unlocked with Enrollee Access Code.</p>
                 </div>
               </div>
               <div class="section-body">
@@ -2992,14 +2992,16 @@
                 <div>
                   <span class="section-tag">Section 3 • 40% LET Weight</span>
                   <h2>Majorship (English)</h2>
-                  <p>Free timed diagnostics + Subjects 01–02 starter drills; Subjects 03–26 & Domain Diagnostics unlocked with Enrollee Access Code.</p>
+                  <p>Aligned with CMO No. 75, s. 2017, PPST Domains & 2025 Amended TOS. Follow the 3-step sequence: Concept Recall (LOTS) → Classroom Application (HOTS Priority) → Flashcards.</p>
                 </div>
               </div>
               <div class="section-body">
                 <div class="pretest-banner">
-                  <div>
-                    <strong style="display:block; font-size:0.95rem;">English Majorship Diagnostics & Pretest</strong>
-                    <span style="font-size:0.8rem; color:var(--text-muted);">Take our free built-in Linguistics & Literature diagnostics or launch the full external pretest.</span>
+                  <div style="max-width:680px;">
+                    <strong style="display:block; font-size:0.95rem;">English Majorship Pretest & Recommended 3-Step Review Sequence</strong>
+                    <span style="font-size:0.8rem; color:var(--text-muted);">
+                      <strong>Step 1:</strong> Concept Recall (150-item LOTS foundational check) • <strong>Step 2:</strong> Classroom Application (High-Priority HOTS scenarios anchored in CMO 75 & PPST) • <strong>Step 3:</strong> Flashcards (Active recall).
+                    </span>
                   </div>
                   <div class="btn-group">
                     <button type="button" class="res-btn res-hots launch-embedded-quiz" data-quiz-id="quiz-eng-found">⏱️ Free Linguistics Quiz</button>
@@ -3011,7 +3013,7 @@
                 <h3 class="sub-heading" style="margin-top:0;">Core English Majorship Subjects (01–26)</h3>
                 <div id="majorship-container" class="cards-grid"></div>
 
-                <h3 class="sub-heading">Domain Diagnostics (Domains A–E)</h3>
+                <h3 class="sub-heading">Additional Resources (English): Domain Diagnostics (Domains A–E)</h3>
                 <div id="diagnostics-container" class="cards-grid"></div>
               </div>
             </section>
@@ -3069,8 +3071,8 @@
         <footer class="site-footer">
           <div class="container">
             <div class="footer-quote">
-              “Discipline in daily review turns board-exam anxiety into topnotcher confidence. Shade every bubble with purpose, Future LPT!”
-              <div class="footer-author">— Coach Rodnick N. Rotoni, LPT • 3Rs Review Studio</div>
+              “Sometimes, it is better to walk forward blind to the chaos around you than to see every danger clearly and freeze in fear.”
+              <div class="footer-author">— Coach Rodnick N. Rotoni, LPT • 3Rs: Rodnick Rotoni's Review Studio</div>
             </div>
             <div class="footer-bottom">
               <span>© 2026–2027 3Rs: Rodnick Rotoni's Review Studio. All Rights Reserved.</span>
@@ -3520,87 +3522,102 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       // ===================================================================
       // 2. COMPLETE LEPT CURRICULUM & BUILT-IN DIAGNOSTIC QUIZZES
+      //    (ALIGNED 1:1 WITH 3Rs MASTER GOOGLE DOCUMENT)
       // ===================================================================
       const PROF_ED_MODULES = [
         {
           id: 'pe-1', code: 'PROF ED 1', free: true,
-          title: 'The Child and Adolescent Learners and Learning Principles',
+          title: 'PROF ED 1',
+          subtitle: 'Interactive Test Sets A & B + Flashcard Decks',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d01' },
-            { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/8a1f3b2c9d02' },
-            { label: 'Summary Handout', type: 'handout', url: 'https://drive.google.com/drive/folders/1HyKRmbLBfEFyJ6TaZ6N' }
+            { label: 'Test Set A (1)', type: 'recall', url: 'https://gemini.google.com/share/eb8252557005' },
+            { label: 'Test Set A (2)', type: 'recall', url: 'https://gemini.google.com/share/93af0b26679b' },
+            { label: 'Test Set B', type: 'hots', url: 'https://gemini.google.com/share/622b9a635289' },
+            { label: 'Flashcards 1', type: 'flash', url: 'https://gemini.google.com/share/c66c29c5519f' },
+            { label: 'Flashcards 2', type: 'flash', url: 'https://gemini.google.com/share/c553391384b9' }
           ]
         },
         {
           id: 'pe-2', code: 'PROF ED 2', free: false,
-          title: 'The Teaching Profession (RA 7836, Code of Ethics & CPD)',
+          title: 'PROF ED 2',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d03' },
-            { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/8a1f3b2c9d04' }
+            { label: 'Practice Test', type: 'hots', url: 'https://gemini.google.com/share/1ccfb6efb301' },
+            { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/6add9de3590a' }
           ]
         },
         {
           id: 'pe-3', code: 'PROF ED 3', free: false,
-          title: 'The Teacher and the Community, School Culture & Organizational Leadership',
+          title: 'PROF ED 3',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d05' },
-            { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/8a1f3b2c9d06' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/YM3Guher73gL' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/ZY0a505IpJgi' }
           ]
         },
         {
           id: 'pe-4', code: 'PROF ED 4', free: false,
-          title: 'Foundation of Special and Inclusive Education',
+          title: 'PROF ED 4',
+          subtitle: 'Interactive Test Sets A & B + Flashcard Sets A & B',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d07' },
-            { label: 'Summary Handout', type: 'handout', url: 'https://drive.google.com/drive/folders/1HyKRmbLBfEFyJ6TaZ6N' }
+            { label: 'Test Set A', type: 'hots', url: 'https://share.gemini.google/xtfCdp5skFZe' },
+            { label: 'Test Set B', type: 'recall', url: 'https://share.gemini.google/iP5Y58O2sDJD' },
+            { label: 'Flashcards Set A', type: 'flash', url: 'https://share.gemini.google/u1qHo63teXSO' },
+            { label: 'Flashcards Set B', type: 'flash', url: 'https://share.gemini.google/myej1c5gCrLp' }
           ]
         },
         {
           id: 'pe-5', code: 'PROF ED 5', free: false,
-          title: 'Facilitating Learner-Centered Teaching (Metacognition & Motivation)',
+          title: 'PROF ED 5',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d08' },
-            { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/8a1f3b2c9d09' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/yQfvMxZ95Tl8' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/c8Xc0ChZkBiJ' }
           ]
         },
         {
           id: 'pe-6', code: 'PROF ED 6', free: false,
-          title: 'Assessment in Learning 1 & 2 (TOS, DO 8 s. 2015 & Item Analysis)',
+          title: 'PROF ED 6',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d10' },
-            { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/8a1f3b2c9d11' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/sji05BPKi4nW' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/lD88DsEQFywE' }
           ]
         },
         {
           id: 'pe-7', code: 'PROF ED 7', free: false,
-          title: 'Technology for Teaching and Learning 1 & 2 (TPACK, SAMR & Dale Cone)',
+          title: 'PROF ED 7',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d12' },
-            { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/8a1f3b2c9d13' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/LX7rRMduIhU5' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/BP5khDfnPdPY' }
           ]
         },
         {
           id: 'pe-8', code: 'PROF ED 8', free: false,
-          title: 'The Teacher and the School Curriculum (MATATAG & K–12 Design)',
+          title: 'PROF ED 8',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d14' },
-            { label: 'Summary Handout', type: 'handout', url: 'https://drive.google.com/drive/folders/1HyKRmbLBfEFyJ6TaZ6N' }
+            { label: 'Practice Test', type: 'hots', url: 'https://gemini.google.com/share/9c1796618d19' },
+            { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/09a23c4b8bfc' }
           ]
         },
         {
           id: 'pe-9', code: 'PROF ED 9', free: false,
-          title: 'Building and Enhancing New Literacies Across the Curriculum',
+          title: 'PROF ED 9',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d15' },
-            { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/8a1f3b2c9d16' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/RyuDIdJufcIq' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/L8aBs2xgTGEy' }
           ]
         },
         {
           id: 'pe-10', code: 'PROF ED 10', free: false,
-          title: 'Field Study, Teaching Internship & PPST 7 Domains Mastery',
+          title: 'PROF ED 10',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'PPST HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/8a1f3b2c9d17' },
-            { label: 'Final Coaching Notes', type: 'handout', url: 'https://drive.google.com/drive/folders/1HyKRmbLBfEFyJ6TaZ6N' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/tdIkShMP1Hap' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/b9gfPapp7v2y' }
           ]
         }
       ];
@@ -3608,365 +3625,516 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       const GEN_ED_MODULES = [
         {
           id: 'ge-1', code: 'GED 1', free: true,
-          title: 'Understanding the Self (Philosophical, Sociological & Psychological Perspectives)',
+          title: 'GED 1',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/9b2c4d3e0f01' },
-            { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/9b2c4d3e0f02' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/ooFhymDkkZfj' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/5v1wJSRVfmu1' }
           ]
         },
         {
           id: 'ge-2', code: 'GED 2', free: false,
-          title: 'Readings in Philippine History & 1987 Philippine Constitution',
+          title: 'GED 2',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/9b2c4d3e0f03' },
-            { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/9b2c4d3e0f04' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/RWF6tySPiGDf' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/1rOuGNq2IR6q' }
           ]
         },
         {
           id: 'ge-3', code: 'GED 3', free: false,
-          title: 'The Contemporary World (Globalization, ASEAN & UN SDGs)',
+          title: 'GED 3',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/9b2c4d3e0f05' },
-            { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/9b2c4d3e0f06' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/YkSQyamdp8B3' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/nkxmx3FDL8aR' }
           ]
         },
         {
           id: 'ge-4', code: 'GED 4', free: false,
-          title: 'Mathematics in the Modern World (Logic, Statistics & Financial Math)',
+          title: 'GED 4',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'Problem Solving', type: 'hots', url: 'https://gemini.google.com/share/9b2c4d3e0f07' },
-            { label: 'Formula Handout', type: 'handout', url: 'https://drive.google.com/drive/folders/1HyKRmbLBfEFyJ6TaZ6N' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/1QWHvuKi3sZE' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/pfLjeWRUNagp' }
           ]
         },
         {
           id: 'ge-5', code: 'GED 5', free: false,
-          title: 'Purposive Communication (Registers, Models & Multimodal Texts)',
+          title: 'GED 5',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/9b2c4d3e0f08' },
-            { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/9b2c4d3e0f09' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/8ifelpauPavw' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/KSJbQBtY0q7A' }
           ]
         },
         {
           id: 'ge-6', code: 'GED 6', free: false,
-          title: 'Art Appreciation (Elements, Principles & Philippine Visual/Performing Arts)',
+          title: 'GED 6',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/9b2c4d3e0f10' },
-            { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/9b2c4d3e0f11' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/eIRpapFWC01r' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/oSKJSLGsFrRR' }
           ]
         },
         {
           id: 'ge-7', code: 'GED 7', free: false,
-          title: 'Science, Technology, and Society (Ecology, Earth Science & Bioethics)',
+          title: 'GED 7',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/9b2c4d3e0f12' },
-            { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/9b2c4d3e0f13' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/a0hD3dmIclK7' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/cZ5gmZV3pWVJ' }
           ]
         },
         {
           id: 'ge-8', code: 'GED 8', free: false,
-          title: 'Ethics (Normative Frameworks, Kohlberg & Filipino Moral Values)',
+          title: 'GED 8',
+          subtitle: 'Interactive Practice Test + Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/9b2c4d3e0f14' },
-            { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/9b2c4d3e0f15' }
+            { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/4uvhR7WnZaE6' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/HXpXYpS2SiH4' }
           ]
         },
         {
           id: 'ge-9', code: 'GED 9', free: false,
-          title: 'Life and Works of Jose Rizal (RA 1425, Noli, El Fili & Essays)',
+          title: 'GED 9: Mathematics',
+          subtitle: 'Actual LEPT Problem Solving, Rule Mastery & Flashcards',
           links: [
-            { label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/9b2c4d3e0f16' },
-            { label: 'Summary Handout', type: 'handout', url: 'https://drive.google.com/drive/folders/1HyKRmbLBfEFyJ6TaZ6N' }
+            { label: 'Actual Problem Solving (LEPT)', type: 'hots', url: 'https://share.gemini.google/dK3yx5LTdOF3' },
+            { label: 'Rule Mastery (Optional)', type: 'recall', url: 'https://share.gemini.google/ZXCrRcIQ0e7v' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/tzwUcqDFc3r6' }
           ]
         }
       ];
 
       const MAJORSHIP_SUBJECTS = [
-        { id: 'mj-01', code: '01', free: true, title: 'Introduction to Linguistics (Phonology, Morphology, Syntax, Semantics & Pragmatics)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a01' }, { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/7c1a02' }] },
-        { id: 'mj-02', code: '02', free: true, title: 'Language, Culture, and Society (Sociolinguistics, Registers & World Englishes)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a03' }, { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/7c1a04' }] },
-        { id: 'mj-03', code: '03', free: false, title: 'Principles and Theories of Language Acquisition and Learning (Krashen, Chomsky & Vygotsky)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a05' }, { label: 'Summary Handout', type: 'handout', url: 'https://drive.google.com/drive/folders/1HyKRmbLBfEFyJ6TaZ6N' }] },
-        { id: 'mj-04', code: '04', free: false, title: 'Structure of English (Transformational-Generative Grammar & Phrase Structure)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a06' }, { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/7c1a07' }] },
-        { id: 'mj-05', code: '05', free: false, title: 'Language Programs and Policies in Multilingual Societies (MTB-MLE & Bilingual Policy)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a08' }] },
-        { id: 'mj-06', code: '06', free: false, title: 'Preparation and Evaluation of Instructional Materials', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a09' }] },
-        { id: 'mj-07', code: '07', free: false, title: 'Teaching and Assessment of Literature Studies', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a10' }] },
-        { id: 'mj-08', code: '08', free: false, title: 'Teaching and Assessment of the Macroskills (Listening, Speaking, Reading, Writing, Viewing)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a11' }, { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/7c1a12' }] },
-        { id: 'mj-09', code: '09', free: false, title: 'Teaching and Assessment of Grammar (Form, Meaning & Use)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a13' }] },
-        { id: 'mj-10', code: '10', free: false, title: 'Speech and Theater Arts (Oral Interpretation, Public Speaking & Stagecraft)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a14' }] },
-        { id: 'mj-11', code: '11', free: false, title: 'Language Education Research', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a15' }] },
-        { id: 'mj-12', code: '12', free: false, title: 'Children and Adolescent Literature', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a16' }] },
-        { id: 'mj-13', code: '13', free: false, title: 'Mythology and Folklore (Classical, Norse, Asian & Philippine Myths)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a17' }, { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/7c1a18' }] },
-        { id: 'mj-14', code: '14', free: false, title: 'Survey of Philippine Literature in English', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a19' }] },
-        { id: 'mj-15', code: '15', free: false, title: 'Survey of Afro-Asian Literature', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a20' }] },
-        { id: 'mj-16', code: '16', free: false, title: 'Survey of English and American Literature', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a21' }, { label: 'Active Recall', type: 'recall', url: 'https://gemini.google.com/share/7c1a22' }] },
-        { id: 'mj-17', code: '17', free: false, title: 'Contemporary, Popular, and Emergent Literature', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a23' }] },
-        { id: 'mj-18', code: '18', free: false, title: 'Literary Criticisms (Formalism, Marxism, Feminism, Reader-Response & Postcolonialism)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a24' }, { label: 'Summary Handout', type: 'handout', url: 'https://drive.google.com/drive/folders/1HyKRmbLBfEFyJ6TaZ6N' }] },
-        { id: 'mj-19', code: '19', free: false, title: 'Technical Writing (Reports, Proposals, Minutes & Business Correspondence)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a25' }] },
-        { id: 'mj-20', code: '20', free: false, title: 'Campus Journalism (RA 7079, News, Editorial, Feature & Copyreading)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a26' }] },
-        { id: 'mj-21', code: '21', free: false, title: 'Creative Writing (Fiction, Poetry, Drama & Creative Nonfiction)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a27' }] },
-        { id: 'mj-22', code: '22', free: false, title: 'Stylistics and Discourse Analysis (Foregrounding, Cohesion & Gricean Maxims)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a28' }, { label: 'Flashcards', type: 'flash', url: 'https://gemini.google.com/share/7c1a29' }] },
-        { id: 'mj-23', code: '23', free: false, title: 'English for Specific Purposes (ESP — Needs Analysis & Register Design)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a30' }] },
-        { id: 'mj-24', code: '24', free: false, title: 'Remedial Instruction in English (Miscue Analysis & Reading Interventions)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a31' }] },
-        { id: 'mj-25', code: '25', free: false, title: 'Language Learning Materials Development (CALL & Digital Corpora)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a32' }] },
-        { id: 'mj-26', code: '26', free: false, title: 'Translation and Editing of Text (Equivalence, Localization & Copyediting)', links: [{ label: 'HOTS Drill', type: 'hots', url: 'https://gemini.google.com/share/7c1a33' }] }
-      ];
-
-      const DOMAIN_DIAGNOSTICS = [
-        { id: 'diag-a', code: 'DOM A', free: false, title: 'Domain A: Theoretical Foundations of Language & Linguistics', links: [{ label: 'Domain A Diagnostic', type: 'hots', url: 'https://gemini.google.com/share/7c1b01' }] },
-        { id: 'diag-b', code: 'DOM B', free: false, title: 'Domain B: Literature (Philippine, Afro-Asian, Anglo-American & World)', links: [{ label: 'Domain B Diagnostic', type: 'hots', url: 'https://gemini.google.com/share/7c1b02' }] },
-        { id: 'diag-c', code: 'DOM C', free: false, title: 'Domain C: Methodology & Assessment of the Five Macro Skills', links: [{ label: 'Domain C Diagnostic', type: 'hots', url: 'https://gemini.google.com/share/7c1b03' }] },
-        { id: 'diag-d', code: 'DOM D', free: false, title: 'Domain D: Literary Criticism, Stylistics & Discourse Analysis', links: [{ label: 'Domain D Diagnostic', type: 'hots', url: 'https://gemini.google.com/share/7c1b04' }] },
-        { id: 'diag-e', code: 'DOM E', free: false, title: 'Domain E: Campus Journalism, Technical Writing & Remedial English', links: [{ label: 'Domain E Diagnostic', type: 'hots', url: 'https://gemini.google.com/share/7c1b05' }] }
-      ];
-
-      const PRIORITY_MOCKS = [
-        { id: 'mk-1', code: 'MOCK 1', free: false, title: 'Full Preboard Simulation 1: General Education (150 Items)', links: [{ label: 'Launch Preboard 1', type: 'hots', url: 'https://gemini.google.com/share/6d1c01' }] },
-        { id: 'mk-2', code: 'MOCK 2', free: false, title: 'Full Preboard Simulation 2: Professional Education (150 Items)', links: [{ label: 'Launch Preboard 2', type: 'hots', url: 'https://gemini.google.com/share/6d1c02' }] },
-        { id: 'mk-3', code: 'MOCK 3', free: false, title: 'Full Preboard Simulation 3: Majorship in English (150 Items)', links: [{ label: 'Launch Preboard 3', type: 'hots', url: 'https://gemini.google.com/share/6d1c03' }] },
-        { id: 'mk-4', code: 'MOCK 4', free: false, title: 'Final Coaching Grand Simulation: Topnotcher HOTS Set', links: [{ label: 'Launch Grand Mock', type: 'hots', url: 'https://gemini.google.com/share/6d1c04' }] }
-      ];
-
-      const ADDITIONAL_MOCK_GROUPS = [
         {
-          heading: 'General Education & Professional Education Compilations',
-          items: [
-            { id: 'am-1', code: 'COMP 1', free: false, title: 'Gen Ed Master Compilation: Purposive Comm, Math & Philippine History', links: [{ label: 'Open Set', type: 'recall', url: 'https://gemini.google.com/share/6d1c05' }] },
-            { id: 'am-2', code: 'COMP 2', free: false, title: 'Prof Ed Master Compilation: PPST, Assessment & Child Development', links: [{ label: 'Open Set', type: 'recall', url: 'https://gemini.google.com/share/6d1c06' }] },
-            { id: 'am-3', code: 'COMP 3', free: false, title: 'Situational Classroom Management & Legal Bases Drill', links: [{ label: 'Open Set', type: 'hots', url: 'https://gemini.google.com/share/6d1c07' }] },
-            { id: 'am-4', code: 'COMP 4', free: false, title: '2025 Amended TOS Intensive Cross-Domain Drill', links: [{ label: 'Open Set', type: 'hots', url: 'https://gemini.google.com/share/6d1c08' }] }
+          id: 'mj-01', code: '01', free: true,
+          title: 'Introduction to Linguistics',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/69jYU4pP8wDC' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/kTQJ6AxLpXmU' }
           ]
         },
         {
-          heading: 'English Majorship Intensive Mock Books',
-          items: [
-            { id: 'am-5', code: 'ENG 1', free: false, title: 'English Mock Book A: Linguistics, Phonetics & Syntax Mastery', links: [{ label: 'Open Mock Book', type: 'hots', url: 'https://gemini.google.com/share/6d1c09' }] },
-            { id: 'am-6', code: 'ENG 2', free: false, title: 'English Mock Book B: World, Afro-Asian & Philippine Literature', links: [{ label: 'Open Mock Book', type: 'hots', url: 'https://gemini.google.com/share/6d1c10' }] },
-            { id: 'am-7', code: 'ENG 3', free: false, title: 'English Mock Book C: Literary Theories, Stylistics & ESP', links: [{ label: 'Open Mock Book', type: 'hots', url: 'https://gemini.google.com/share/6d1c11' }] },
-            { id: 'am-8', code: 'ENG 4', free: false, title: 'English Mock Book D: Campus Journalism, Speech & Remedial Reading', links: [{ label: 'Open Mock Book', type: 'hots', url: 'https://gemini.google.com/share/6d1c12' }] }
+          id: 'mj-02', code: '02', free: true,
+          title: 'Language, Culture, and Society',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/bCoVeRkGpyff' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/CAvQg3efhqmd' }
+          ]
+        },
+        {
+          id: 'mj-03', code: '03', free: false,
+          title: 'Structure of English',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/iQpSRmox7Vw8' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/sIuAL8GWlQcS' }
+          ]
+        },
+        {
+          id: 'mj-04', code: '04', free: false,
+          title: 'Principles and Theories of Language Acquisition and Learning',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/7S9HdpkNGIBU' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/HFcbLsp8Qy0W' }
+          ]
+        },
+        {
+          id: 'mj-05', code: '05', free: false,
+          title: 'Language Programs and Policies in Multilingual Societies',
+          links: [
+            { label: 'Classroom Application (HOTS)', type: 'hots', url: 'https://share.gemini.google/ySIzUlEadjU9' },
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/vxQG0QF4MqSO' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/hKeQLwgdRDA8' }
+          ]
+        },
+        {
+          id: 'mj-06', code: '06', free: false,
+          title: 'Teaching and Assessment of Grammar',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/eFnOhaVwHOES' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/YJpFCwqNNC49' }
+          ]
+        },
+        {
+          id: 'mj-07', code: '07', free: false,
+          title: 'Teaching and Assessment of the Five Macro Skills',
+          links: [
+            { label: 'Classroom Application (HOTS)', type: 'hots', url: 'https://share.gemini.google/i2WT4Sqm6IaE' },
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/p7TYN4lFD6jA' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/WFvBidMgmBke' }
+          ]
+        },
+        {
+          id: 'mj-08', code: '08', free: false,
+          title: 'Teaching and Assessment of Literature Studies',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/un4vW0CoDWdp' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/7RM7SQI7n5bg' }
+          ]
+        },
+        {
+          id: 'mj-09', code: '09', free: false,
+          title: 'Speech and Theater Arts',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/D7T1dM7CNMFf' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/gYXmyk7qVEYV' }
+          ]
+        },
+        {
+          id: 'mj-10', code: '10', free: false,
+          title: 'Stylistic and Discourse Analysis',
+          links: [
+            { label: 'Classroom Application (HOTS)', type: 'hots', url: 'https://share.gemini.google/uI5w01b1dMdj' },
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/1dJfi5vZ3WXP' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/H4LSMIt9m0wY' }
+          ]
+        },
+        {
+          id: 'mj-11', code: '11', free: false,
+          title: 'Language Education Research',
+          links: [
+            { label: 'Classroom Application (HOTS)', type: 'hots', url: 'https://share.gemini.google/Yh2fLTvB2cq1' },
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/MyoPmPrXe5il' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/PbgwnLJ0oce0' }
+          ]
+        },
+        {
+          id: 'mj-12', code: '12', free: false,
+          title: 'Technology in Language Education',
+          links: [
+            { label: 'Classroom Application (HOTS)', type: 'hots', url: 'https://share.gemini.google/5yxZ513EYMJf' },
+            { label: 'TPACK-Focused Test (HOTS)', type: 'hots', url: 'https://share.gemini.google/CLjtljAeJ8JZ' },
+            { label: 'ICT-Framework Test (HOTS)', type: 'hots', url: 'https://share.gemini.google/xkK1yivCBvTo' },
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/ZgYbEilGSKgD' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/JQVuxYPTjO9I' }
+          ]
+        },
+        {
+          id: 'mj-13', code: '13', free: false,
+          title: 'Translation and Editing of Texts',
+          links: [
+            { label: 'Classroom Application (HOTS)', type: 'hots', url: 'https://share.gemini.google/nITx029CKHVk' },
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/8fbXomhKFUNQ' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/Ve4ntahy2eCw' }
+          ]
+        },
+        {
+          id: 'mj-14', code: '14', free: false,
+          title: 'English for Specific Purposes',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/iPzJm9O3nz1T' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/ce0KfmVDLwij' }
+          ]
+        },
+        {
+          id: 'mj-15', code: '15', free: false,
+          title: 'Technical Writing',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/W3lVPqSa5IJG' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/Vpp4rC8Ljz4c' }
+          ]
+        },
+        {
+          id: 'mj-16', code: '16', free: false,
+          title: 'Campus Journalism',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/KwiKauOuhuFF' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/MZXbfd0BaPBa' }
+          ]
+        },
+        {
+          id: 'mj-17', code: '17', free: false,
+          title: 'Language and Literature Learning Materials Development',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/8BGu7gzryL5f' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/uLPhPgzSb32s' }
+          ]
+        },
+        {
+          id: 'mj-18', code: '18', free: false,
+          title: 'Children and Adolescent Literature',
+          subtitle: 'Individual links being compiled — covered under Domain B Diagnostic below',
+          links: []
+        },
+        {
+          id: 'mj-19', code: '19', free: false,
+          title: 'Mythology and Folklore',
+          subtitle: 'Individual links being compiled — covered under Domain B Diagnostic below',
+          links: []
+        },
+        {
+          id: 'mj-20', code: '20', free: false,
+          title: 'Survey of Philippine Literature in English',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/80uMxXQvR1Vp' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/gDofzIheaog9' }
+          ]
+        },
+        {
+          id: 'mj-21', code: '21', free: false,
+          title: 'Survey of Afro-Asian Literature in English',
+          subtitle: 'Individual links being compiled — covered under Domain C Diagnostic below',
+          links: []
+        },
+        {
+          id: 'mj-22', code: '22', free: false,
+          title: 'Survey of English and American Literature',
+          links: [
+            { label: 'Expanded Reviewer Handout', type: 'handout', url: 'https://docs.google.com/document/d/1PuA4Asuq4sBpwecoshHKWqZ3iSeS_I1Tia9L2f9m0W8/edit?usp=sharing' },
+            { label: 'Classroom-Focused (Priority HOTS)', type: 'hots', url: 'https://share.gemini.google/BlDcrvedzXmN' },
+            { label: 'Historic Firsts (HOTS)', type: 'hots', url: 'https://share.gemini.google/eGJzO2RW4PI0' },
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/JlTUS82glUbi' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/2NQKkpFIhY4P' }
+          ]
+        },
+        {
+          id: 'mj-23', code: '23', free: false,
+          title: 'Contemporary, Popular, and Emergent Literature',
+          links: [
+            { label: 'Literature Handout', type: 'handout', url: 'https://docs.google.com/document/d/1EBnxQRvGbaJkf-st3LrjDdUSJY2DWywvZuONTn324NU/edit?usp=sharing' },
+            { label: 'Classroom Application (HOTS)', type: 'hots', url: 'https://share.gemini.google/tssbAokh1nkS' },
+            { label: 'POV-Focused Handout', type: 'handout', url: 'https://docs.google.com/document/u/0/d/1cQArJK_Bvd2pBcHIb3zD2XLfmkmCQFvgH-BU_xGK7wI/edit' },
+            { label: 'POV-Focused Test (HOTS)', type: 'hots', url: 'https://share.gemini.google/oUdPmWrZb2Zh' },
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/0iVzIXbh8vRz' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/l7ybRQ6Zv7Yv' }
+          ]
+        },
+        {
+          id: 'mj-24', code: '24', free: false,
+          title: 'Literary Criticisms',
+          links: [
+            { label: 'Literary Criticism Handout', type: 'handout', url: 'https://docs.google.com/document/d/1_284yUFzDZI_4217CS_haeS8KQeXqdQM-hdsOW6NndY/edit?usp=sharing' },
+            { label: 'Classroom Application (HOTS)', type: 'hots', url: 'https://share.gemini.google/wyrIBudG8jBz' },
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/RCU07sBRaWr5' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/uRXk7gvJJpWd' }
+          ]
+        },
+        {
+          id: 'mj-25', code: '25', free: false,
+          title: 'Creative Writing',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/qLG2SG20TVWV' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/GnqFjZ0CvmDN' }
+          ]
+        },
+        {
+          id: 'mj-26', code: '26', free: false,
+          title: 'Remedial Instruction and Early Intervention Programs',
+          links: [
+            { label: 'Concept Recall (LOTS)', type: 'recall', url: 'https://share.gemini.google/wfjBWBzrmLaK' },
+            { label: 'Flashcards', type: 'flash', url: 'https://share.gemini.google/5qbIVvplNaFU' }
           ]
         }
       ];
 
-      const BUILTIN_QUIZZES = [
+      const DOMAIN_DIAGNOSTICS = [
         {
-          id: 'quiz-profed',
-          title: 'Prof Ed Diagnostic: Facilitating Learning, Assessment & PPST',
-          category: 'profed',
-          categoryLabel: 'FREE • Prof Ed (40%) • Classroom Application & PPST',
-          questions: [
+          id: 'diag-a', code: 'DOM A', free: false,
+          title: 'A. Theoretical Foundations of Language, Culture, Literacies, and Literature',
+          subtitle: 'Introduction to Linguistics • Language, Culture, and Society • Structure of English • Language Acquisition & Learning',
+          links: [{ label: 'Domain A Diagnostic', type: 'hots', url: 'https://share.gemini.google/TWErGt9eNNih' }]
+        },
+        {
+          id: 'diag-b', code: 'DOM B', free: false,
+          title: 'B. Literature I',
+          subtitle: 'Mythology and Folklore • Children and Adolescent Literature • Contemporary, Popular, and Emergent Literatures',
+          links: [{ label: 'Domain B Diagnostic', type: 'hots', url: 'https://share.gemini.google/XiFEpWrGMYbS' }]
+        },
+        {
+          id: 'diag-c', code: 'DOM C', free: false,
+          title: 'C. Literature II',
+          subtitle: 'Philippine Literature in English • Afro-Asian Literature • English and American Literature',
+          links: [{ label: 'Domain C Diagnostic', type: 'hots', url: 'https://share.gemini.google/SRPGhZxEIb5x' }]
+        },
+        {
+          id: 'diag-d', code: 'DOM D', free: false,
+          title: 'D. Methodology I',
+          subtitle: 'Language Teaching Methods • Literature • Macro Skills • Materials Dev • Tech in Lang Ed • ESP • Research • Remedial Instruction',
+          links: [{ label: 'Domain D Diagnostic', type: 'hots', url: 'https://share.gemini.google/mCAUBl1YuOyV' }]
+        },
+        {
+          id: 'diag-e', code: 'DOM E', free: false,
+          title: 'E. Methodology II',
+          subtitle: 'Speech and Theatre Arts • Literary Criticism • Stylistics and Discourse Analysis • Technical Writing • Translation & Editing • Creative Writing',
+          links: [{ label: 'Domain E Diagnostic', type: 'hots', url: 'https://share.gemini.google/vdhUw3EfIhLN' }]
+        }
+      ];
+
+      const PRIORITY_MOCKS = [
+        {
+          id: 'mk-1', code: 'MAJOR', free: false,
+          title: 'Priority Mock Boards: ENGLISH MAJORSHIP',
+          subtitle: 'Formative, Preboard A & Preboard B Simulations',
+          links: [
+            { label: 'Formative', type: 'recall', url: 'https://share.gemini.google/F0DKwLGeq1J1' },
+            { label: 'Preboard A', type: 'hots', url: 'https://share.gemini.google/VJkoOY9zxzpg' },
+            { label: 'Preboard B', type: 'hots', url: 'https://share.gemini.google/5YcKswgPTScv' }
+          ]
+        },
+        {
+          id: 'mk-2', code: 'GEN ED', free: false,
+          title: 'Priority Mock Boards: GENERAL EDUCATION (GEN ED)',
+          subtitle: 'Formative Sets 1–2, Preboard A & Preboard B Simulations',
+          links: [
+            { label: 'Formative 1', type: 'recall', url: 'https://share.gemini.google/w9vQYFe615pT' },
+            { label: 'Formative 2', type: 'recall', url: 'https://share.gemini.google/CDDLeTGOAdBa' },
+            { label: 'Preboard A', type: 'hots', url: 'https://share.gemini.google/6nqeNyIMUOPI' },
+            { label: 'Preboard B', type: 'hots', url: 'https://share.gemini.google/Jrq2CB3LwnuS' }
+          ]
+        },
+        {
+          id: 'mk-3', code: 'PROF ED', free: false,
+          title: 'Priority Mock Boards: PROFESSIONAL EDUCATION (PROF ED)',
+          subtitle: 'Formative Sets 1–2, Preboard A & Preboard B Simulations',
+          links: [
+            { label: 'Formative 1', type: 'recall', url: 'https://share.gemini.google/7o2fyordUAoy' },
+            { label: 'Formative 2', type: 'recall', url: 'https://share.gemini.google/mq4a8o5liCvS' },
+            { label: 'Preboard A', type: 'hots', url: 'https://share.gemini.google/nFqXCl4qamwH' },
+            { label: 'Preboard B', type: 'hots', url: 'https://share.gemini.google/0jHrDX4toqz8' }
+          ]
+        }
+      ];
+
+      const ADDITIONAL_MOCK_GROUPS = [
+        {
+          heading: 'Additional Mock Exams — ENGLISH MAJORSHIP',
+          items: [
             {
-              q: '1. A Grade 8 English teacher notices students struggle to write persuasive essays independently. She first models thesis writing, provides sentence frames during guided practice, and gradually removes support as learners gain confidence. Which Vygotskian principle is applied?',
-              options: ['Operant conditioning through token reinforcement', 'Scaffolding within the Zone of Proximal Development (ZPD)', 'Equilibration through cognitive disequilibrium', 'Classical conditioning of writing habits'],
-              answer: 1,
-              rationale: 'Scaffolding provides temporary, structured support within the learner’s ZPD and fades as independent competence develops.'
+              id: 'am-eng-1', code: 'JENNY', free: false,
+              title: "Ma’am Jenny — English Majorship (150 Items)",
+              links: [{ label: 'Open 150-Item Mock', type: 'hots', url: 'https://share.gemini.google/b3TZPRrny4fe' }]
             },
             {
-              q: '2. Under DepEd Order No. 8, s. 2015, which component carries the HIGHEST weight in Senior High School Core Subjects and Languages?',
-              options: ['Written Work (25%)', 'Performance Tasks (50%)', 'Quarterly Assessment (25%)', 'Attendance and Deportment (10%)'],
-              answer: 1,
-              rationale: 'Under DO 8, s. 2015, Performance Tasks carry 50% in Languages/SHS Core Subjects, emphasizing authentic demonstration of competencies.'
+              id: 'am-eng-2', code: 'LOR B3', free: false,
+              title: 'Lorimar Book 3 — English Majorship (500 Items • 5 Parts)',
+              links: [
+                { label: 'Part 1', type: 'recall', url: 'https://share.gemini.google/AWvxlTWtB9sR' },
+                { label: 'Part 2', type: 'recall', url: 'https://share.gemini.google/iuvcxauJylKd' },
+                { label: 'Part 3', type: 'recall', url: 'https://share.gemini.google/5T7Jox3AYKct' },
+                { label: 'Part 4', type: 'recall', url: 'https://share.gemini.google/IDqs0zSaopHH' },
+                { label: 'Part 5', type: 'recall', url: 'https://share.gemini.google/zMgAe2nb3cMl' }
+              ]
             },
             {
-              q: '3. A 50-item summative exam contains 42 items testing factual recall even though the curriculum guide emphasizes analyzing and evaluating literary texts. Which type of validity is violated?',
-              options: ['Predictive validity', 'Concurrent validity', 'Content validity (Table of Specifications misalignment)', 'Face validity'],
-              answer: 2,
-              rationale: 'Content validity requires alignment between learning competencies, cognitive levels, and test items via a Table of Specifications (TOS).'
+              id: 'am-eng-3', code: 'LOR V1', free: false,
+              title: 'Lorimar Volume 1 — English Majorship (461 Items • 5 Parts)',
+              links: [
+                { label: 'Part 1', type: 'recall', url: 'https://share.gemini.google/kmf3PkucQkXm' },
+                { label: 'Part 2', type: 'recall', url: 'https://share.gemini.google/DfkCo19Lpu3m' },
+                { label: 'Part 3', type: 'recall', url: 'https://share.gemini.google/gcFzEabnT20M' },
+                { label: 'Part 4', type: 'recall', url: 'https://share.gemini.google/kv660O8cjGDo' },
+                { label: 'Part 5', type: 'recall', url: 'https://share.gemini.google/JgGuSwL1b6le' }
+              ]
             },
             {
-              q: '4. An item on a diagnostic test has a Difficulty Index (p) of 0.88 and a Discrimination Index (D) of 0.04. What is the BEST action for the teacher?',
-              options: ['Retain the item because almost everyone passed', 'Reject or revise the item because it is too easy and fails to discriminate', 'Increase its point weight in the final grade', 'Convert it into a bonus question'],
-              answer: 1,
-              rationale: 'A p-value of 0.88 indicates a very easy item, and D = 0.04 shows near-zero discrimination between upper and lower groups.'
+              id: 'am-eng-4', code: 'LOR V2', free: false,
+              title: 'Lorimar Volume 2 — English Majorship (340 Items • 4 Parts)',
+              links: [
+                { label: 'Part 1', type: 'recall', url: 'https://share.gemini.google/JCnQSQDjVVsr' },
+                { label: 'Part 2', type: 'recall', url: 'https://share.gemini.google/aImKQdvFKhAj' },
+                { label: 'Part 3', type: 'recall', url: 'https://share.gemini.google/zJWwaCY9Vqv5' },
+                { label: 'Part 4', type: 'recall', url: 'https://share.gemini.google/dkmUoPliH9XZ' }
+              ]
             },
             {
-              q: '5. Which PPST Domain specifically requires teachers to establish safe, secure, fair, and supportive learning environments that promote learner responsibility?',
-              options: ['Domain 1: Content Knowledge and Pedagogy', 'Domain 2: Learning Environment', 'Domain 4: Curriculum and Planning', 'Domain 6: Community Linkages and Professional Engagement'],
-              answer: 1,
-              rationale: 'PPST Domain 2 (Learning Environment) focuses on physical and psychological safety, fairness, and classroom management.'
+              id: 'am-eng-5', code: 'CONTRIB', free: false,
+              title: 'Online Contribution — English Majorship Compilation (10 Sets)',
+              links: [
+                { label: 'Set 1', type: 'test', url: 'https://share.gemini.google/IuB4dlYx4ck0' },
+                { label: 'Set 2', type: 'test', url: 'https://share.gemini.google/n8RRmAGgF9BA' },
+                { label: 'Set 3', type: 'test', url: 'https://share.gemini.google/8yn86SQhjpT7' },
+                { label: 'Set 4', type: 'test', url: 'https://share.gemini.google/CMCgZv5lb6kC' },
+                { label: 'Set 5', type: 'test', url: 'https://share.gemini.google/W0SajjnCpLOw' },
+                { label: 'Set 6', type: 'test', url: 'https://share.gemini.google/Y5LyX0nlMUp1' },
+                { label: 'Set 7', type: 'test', url: 'https://share.gemini.google/FbmSXzVEk4fY' },
+                { label: 'Set 8', type: 'test', url: 'https://share.gemini.google/7TIXNaUCOE5C' },
+                { label: 'Set 9', type: 'test', url: 'https://share.gemini.google/8mnXW3OOREHZ' },
+                { label: 'Set 10', type: 'test', url: 'https://share.gemini.google/ei2rzE3FoGnd' }
+              ]
             },
             {
-              q: '6. According to Edgar Dale’s Cone of Experience, which learning activity generally leads to the highest retention because it involves direct, purposeful participation?',
-              options: ['Listening to a 60-minute lecture', 'Reading a printed handout silently', 'Simulating a real-world teaching demonstration', 'Viewing static wall charts'],
-              answer: 2,
-              rationale: 'Direct, purposeful, and contrived/simulated experiences sit at the base of Dale’s Cone, engaging active multisensory learning.'
+              id: 'am-eng-6', code: 'MET 101', free: false,
+              title: 'MET Reviewer — Let Specialist 101 (130 Items)',
+              links: [{ label: 'Open 130-Item Mock', type: 'hots', url: 'https://share.gemini.google/kJAOMc0iqwJ6' }]
             },
             {
-              q: '7. Under Republic Act No. 7836 (Philippine Teachers Professionalization Act of 1994), which body administers the Licensure Examination for Professional Teachers?',
-              options: ['Commission on Higher Education (CHED)', 'Professional Regulation Commission (PRC) through the Board for Professional Teachers', 'Department of Education (DepEd)', 'Civil Service Commission (CSC)'],
-              answer: 1,
-              rationale: 'RA 7836 mandates the PRC and the Board for Professional Teachers (BPT) to supervise and administer the LEPT.'
-            },
-            {
-              q: '8. A teacher uses a rubric that evaluates an essay’s thesis, organization, evidence, and mechanics separately with distinct score descriptors for each criterion. What type of rubric is this?',
-              options: ['Holistic rubric', 'Analytic rubric', 'Checklist inventory', 'Norm-referenced scale'],
-              answer: 1,
-              rationale: 'An analytic rubric breaks performance into separate criteria and assigns independent ratings and diagnostic feedback for each dimension.'
+              id: 'am-eng-7', code: 'TPINAS', free: false,
+              title: 'Additional Exams — Teach Pinas (Least Priority • 8 Sets)',
+              links: [
+                { label: 'Set 1', type: 'test', url: 'https://share.gemini.google/NNoaJqhbzHOI' },
+                { label: 'Set 2', type: 'test', url: 'https://share.gemini.google/Q7zLzLNmOJhK' },
+                { label: 'Set 3', type: 'test', url: 'https://share.gemini.google/R6RhilBlTtDp' },
+                { label: 'Set 4', type: 'test', url: 'https://share.gemini.google/v6OEjEpdkLo3' },
+                { label: 'Set 5', type: 'test', url: 'https://share.gemini.google/wfN7uaK2z2Ob' },
+                { label: 'Set 6', type: 'test', url: 'https://share.gemini.google/r4XngZF8FhFa' },
+                { label: 'Set 7', type: 'test', url: 'https://share.gemini.google/mSeyMZqLpcz1' },
+                { label: 'Set 8', type: 'test', url: 'https://share.gemini.google/RH1SwRe0fyXn' }
+              ]
             }
           ]
         },
         {
-          id: 'quiz-gened',
-          title: 'Gen Ed Diagnostic: Mathematics Problem Solving, Logic & Philippine History',
-          category: 'gened',
-          categoryLabel: 'FREE • Gen Ed (20%) • Purposive Comm, Math & Social Science',
-          questions: [
+          heading: 'Additional Mock Exams — GENERAL EDUCATION (GEN ED)',
+          items: [
             {
-              q: '1. A review center offers a 20% discount on a ₱4,500 review package, followed by an additional 10% loyalty discount on the discounted price. How much does the reviewee pay?',
-              options: ['₱3,150', '₱3,240', '₱3,300', '₱3,600'],
-              answer: 1,
-              rationale: 'First discount: ₱4,500 × 0.80 = ₱3,600. Second discount: ₱3,600 × 0.90 = ₱3,240 (equivalent to a 28% single discount).'
+              id: 'am-ge-1', code: 'JENNY', free: false,
+              title: "Ma’am Jenny — Gen Ed (150 Items)",
+              links: [{ label: 'Open 150-Item Mock', type: 'hots', url: 'https://share.gemini.google/ArNvpqWUCKh3' }]
             },
             {
-              q: '2. If 3 reviewees can encode 180 flashcard items in 4 hours, how many hours will it take 6 reviewees working at the same rate to encode 360 items?',
-              options: ['2 hours', '4 hours', '6 hours', '8 hours'],
-              answer: 1,
-              rationale: 'Doubling the workers (3 to 6) doubles the output in the same 4 hours (from 180 to 360 items).'
+              id: 'am-ge-2', code: 'LOR 23', free: false,
+              title: 'Lorimar 2023 — Gen Ed (630 Items • 6 Parts)',
+              links: [
+                { label: 'Part 1', type: 'recall', url: 'https://share.gemini.google/sri4en6DyG2J' },
+                { label: 'Part 2', type: 'recall', url: 'https://share.gemini.google/yQ8TMNYvlhWW' },
+                { label: 'Part 3', type: 'recall', url: 'https://share.gemini.google/DH6iHBT1qpjV' },
+                { label: 'Part 4', type: 'recall', url: 'https://share.gemini.google/oegSHXldmqmp' },
+                { label: 'Part 5', type: 'recall', url: 'https://share.gemini.google/QMzYomIBzL6W' },
+                { label: 'Part 6', type: 'recall', url: 'https://share.gemini.google/CpCmIeZObchT' }
+              ]
             },
             {
-              q: '3. What is the probability of drawing a heart OR a face card (Jack, Queen, King) from a standard 52-card deck?',
-              options: ['13/52', '22/52', '25/52', '16/52'],
-              answer: 1,
-              rationale: 'P(Heart) = 13/52, P(Face) = 12/52, overlap P(Heart Face) = 3/52. Total = (13 + 12 - 3)/52 = 22/52.'
-            },
-            {
-              q: '4. Which communicative register is used in legal contracts, the Philippine Constitution, and wedding vows where wording remains unchanged over time?',
-              options: ['Consultative register', 'Formal register', 'Frozen (Static) register', 'Intimate register'],
-              answer: 2,
-              rationale: 'Joos’s Frozen register characterizes fixed, ritualized language such as laws, pledges, and liturgy.'
-            },
-            {
-              q: '5. Which 1987 Philippine Constitution provision mandates that the State shall assign the highest budgetary priority to education?',
-              options: ['Article II, Section 17', 'Article XIV, Section 5(5)', 'Article III, Section 4', 'Article XIII, Section 3'],
-              answer: 1,
-              rationale: 'Article XIV, Section 5(5) explicitly mandates assigning the highest budgetary priority to education.'
-            },
-            {
-              q: '6. Find the simple interest earned on ₱15,000 invested at 6% per annum for 8 months.',
-              options: ['₱450', '₱600', '₱720', '₱900'],
-              answer: 1,
-              rationale: 'I = P × r × t = 15,000 × 0.06 × (8/12) = 900 × (2/3) = ₱600.'
-            },
-            {
-              q: '7. Which ecological relationship occurs when epiphytic orchids grow on the branches of tall dipterocarp trees for sunlight without harming the host tree?',
-              options: ['Mutualism', 'Commensalism', 'Parasitism', 'Amensalism'],
-              answer: 1,
-              rationale: 'In commensalism (+/0), the orchid benefits from elevation/sunlight while the host tree is unaffected.'
-            },
-            {
-              q: '8. Who wrote "Dasalan at Tocsohan," a satirical parody of Catholic prayers aimed at exposing friar abuses during the Propaganda Movement?',
-              options: ['Graciano López Jaena', 'Marcelo H. del Pilar', 'Mariano Ponce', 'Antonio Luna'],
-              answer: 1,
-              rationale: 'Marcelo H. del Pilar ("Plaridel") authored "Dasalan at Tocsohan" in 1888 as a biting satire against friar hypocrisy.'
+              id: 'am-ge-3', code: 'YB 4.0', free: false,
+              title: 'Yellow Book 4.0 — 2023 Edition Gen Ed (500 Items • 2 Parts)',
+              links: [
+                { label: 'Part 1', type: 'hots', url: 'https://share.gemini.google/qsLwETA6xZPM' },
+                { label: 'Part 2', type: 'hots', url: 'https://share.gemini.google/l1qZDKAZUv5F' }
+              ]
             }
           ]
         },
         {
-          id: 'quiz-eng-found',
-          title: 'English Majorship Diagnostic 1: Theoretical Linguistics & Language Acquisition',
-          category: 'major',
-          categoryLabel: 'FREE • English Majorship (40%) • CMO 75 Linguistics & SLA',
-          questions: [
+          heading: 'Additional Mock Exams — PROFESSIONAL EDUCATION (PROF ED)',
+          items: [
             {
-              q: '1. In the English word "unbelievable," how many morphemes are present and what are their classifications?',
-              options: ['2 morphemes: un- (free) + believable (bound)', '3 morphemes: un- (bound derivational prefix) + believe (free root) + -able (bound derivational suffix)', '4 morphemes: un + be + lieve + able', '1 single polysyllabic morpheme'],
-              answer: 1,
-              rationale: '"Unbelievable" consists of three morphemes: derivational prefix un-, free root believe, and derivational suffix -able.'
+              id: 'am-pe-1', code: 'JENNY', free: false,
+              title: "Ma’am Jenny — Prof Ed (150 Items)",
+              links: [{ label: 'Open 150-Item Mock', type: 'hots', url: 'https://share.gemini.google/6E3gJSf8RstW' }]
             },
             {
-              q: '2. Which phonological process occurs when the alveolar nasal /n/ in "in-" is pronounced as bilabial /m/ in the word "impossible"?',
-              options: ['Dissimilation', 'Regressive place assimilation', 'Metathesis', 'Epenthesis'],
-              answer: 1,
-              rationale: 'Regressive assimilation occurs when /n/ adopts the bilabial place of articulation of the following /p/ sound.'
+              id: 'am-pe-2', code: 'LOR 23', free: false,
+              title: 'Lorimar 2023 — Prof Ed (9 Parts)',
+              links: [
+                { label: 'Part 1', type: 'recall', url: 'https://share.gemini.google/IEQwzyKcsTAZ' },
+                { label: 'Part 2', type: 'recall', url: 'https://share.gemini.google/Mm95CKLpiVaV' },
+                { label: 'Part 3', type: 'recall', url: 'https://share.gemini.google/q8hTrN5u18AU' },
+                { label: 'Part 4', type: 'recall', url: 'https://share.gemini.google/jcoCx9KkYT8G' },
+                { label: 'Part 5', type: 'recall', url: 'https://share.gemini.google/jGj2XYJScsF7' },
+                { label: 'Part 6', type: 'recall', url: 'https://share.gemini.google/JCzofX6kqSYl' },
+                { label: 'Part 7', type: 'recall', url: 'https://share.gemini.google/l6wK0nrTK2Jh' },
+                { label: 'Part 8', type: 'recall', url: 'https://share.gemini.google/R6COlLFgZruu' },
+                { label: 'Part 9', type: 'recall', url: 'https://share.gemini.google/L6F6tU4QG0UY' }
+              ]
             },
             {
-              q: '3. According to Stephen Krashen’s Input Hypothesis, optimal second language acquisition takes place when learners are exposed to comprehensible input represented as:',
-              options: ['i - 1 (below current competence)', 'i + 1 (just beyond current linguistic competence)', 'i × 2 (purely grammatical drills)', 'i + 0 (exclusively memorized dialogues)'],
-              answer: 1,
-              rationale: 'Krashen’s i + 1 formula states that learners acquire language when understanding messages slightly above their current stage (i).'
-            },
-            {
-              q: '4. A speaker says, "Can you pass the salt?" at the dinner table. In Speech Act Theory (Austin & Searle), requesting the salt to be handed over represents the utterance’s:',
-              options: ['Locutionary act', 'Illocutionary force', 'Perlocutionary effect', 'Phonetic transcription'],
-              answer: 1,
-              rationale: 'The illocutionary act is the speaker’s intended pragmatic function (a polite request) behind the literal question.'
-            },
-            {
-              q: '5. Which sentence exhibits structural ambiguity because its prepositional phrase can modify either the verb or the object noun phrase?',
-              options: ['The teacher graded all the essays yesterday.', 'The guard saw the man with the binoculars.', 'Every student submitted a portfolio on time.', 'She enjoys reading historical novels.'],
-              answer: 1,
-              rationale: '"With the binoculars" can attach to the VP (the guard used binoculars) or to the NP "the man" (the man held binoculars).'
-            },
-            {
-              q: '6. In Braj Kachru’s Three Concentric Circles of World Englishes, the Philippines belongs to which circle?',
-              options: ['Inner Circle (norm-providing)', 'Outer Circle (norm-developing, institutionalized ESL)', 'Expanding Circle (norm-dependent EFL)', 'Pidgin Creole Circle'],
-              answer: 1,
-              rationale: 'The Philippines is in the Outer Circle, where English has historical colonial roots and functions as an institutionalized second language.'
-            },
-            {
-              q: '7. Which conversational maxim of H.P. Grice is deliberately flouted when a student replies, "Well, the canteen chairs are certainly very colorful," to avoid criticizing the bland food?',
-              options: ['Maxim of Quality', 'Maxim of Relation (Relevance)', 'Maxim of Quantity', 'Maxim of Manner'],
-              answer: 1,
-              rationale: 'Shifting abruptly to an irrelevant topic flouts the Maxim of Relation to generate a polite conversational implicature.'
-            },
-            {
-              q: '8. Under DepEd’s Mother Tongue-Based Multilingual Education (MTB-MLE) framework, what is the primary pedagogical rationale for using L1 in early grades?',
-              options: ['To replace English and Filipino permanently', 'To build strong cognitive and literacy foundations that transfer to L2 and L3 (Cummins’ Interdependence Hypothesis)', 'To eliminate classroom assessment', 'To avoid teaching phonics'],
-              answer: 1,
-              rationale: 'Jim Cummins’ Common Underlying Proficiency (CUP) shows literacy and conceptual skills developed in L1 transfer to L2/L3.'
-            }
-          ]
-        },
-        {
-          id: 'quiz-eng-lit',
-          title: 'English Majorship Diagnostic 2: Literature, Stylistics & Literary Criticism',
-          category: 'major',
-          categoryLabel: 'FREE • English Majorship (40%) • CMO 75 Literature & Criticism',
-          questions: [
-            {
-              q: '1. In Paz Marquez Benitez’s "Dead Stars," what do the "dead stars" primarily symbolize for Alfredo Salazar?',
-              options: ['His successful legal career in Manila', 'The lingering illusion of a past romantic infatuation whose light still appears real even after the feeling has died', 'His loyalty to Esperanza', 'The arrival of American public education'],
-              answer: 1,
-              rationale: 'Like dead stars whose light still travels across space, Alfredo’s idealized memory of Julia Salas outlived his actual love.'
-            },
-            {
-              q: '2. Which literary critical approach analyzes a text purely through its internal organic unity, irony, paradox, tension, and imagery without relying on author biography?',
-              options: ['Biographical Criticism', 'New Criticism / Russian Formalism', 'New Historicism', 'Reader-Response Criticism'],
-              answer: 1,
-              rationale: 'New Criticism treats the poem/text as a self-contained aesthetic object ("close reading"), avoiding the Intentional and Affective Fallacies.'
-            },
-            {
-              q: '3. In Stylistics, when a writer violates normal grammatical or lexical selection rules—such as Dylan Thomas’s phrase "a grief ago"—what device is employed?',
-              options: ['Parallelism', 'Lexical/Grammatical Deviation (Foregrounding)', 'Anaphora', 'Euphemism'],
-              answer: 1,
-              rationale: 'Replacing a time noun ("year/month") with an abstract emotion noun ("grief") creates foregrounding through lexical deviation.'
-            },
-            {
-              q: '4. Which Indian epic, traditionally attributed to Vyasa, contains the philosophical dialogue known as the "Bhagavad Gita" between Prince Arjuna and Lord Krishna?',
-              options: ['Ramayana', 'Mahabharata', 'Shakuntala', 'Panchatantra'],
-              answer: 1,
-              rationale: 'The Bhagavad Gita forms Book 6 (Bhishma Parva) of the Sanskrit epic Mahabharata.'
-            },
-            {
-              q: '5. In Nick Joaquin’s "May Day Eve," the mirror ritual on a candlelit night explores which recurring theme in Philippine literature?',
-              options: ['Pre-colonial maritime trade', 'The clash between nostalgic Hispanic romanticism and bitter disillusionment over time', 'Agrarian reform in Central Luzon', 'Science fiction space exploration'],
-              answer: 1,
-              rationale: 'Joaquin contrasts youthful romantic illusions ("devil" vs. "witch" in the mirror) with the tragic realities of aging and pride.'
-            },
-            {
-              q: '6. Which Shakespearean tragedy features the protagonist’s fatal flaw ("hamartia") of "vaulting ambition" spurred by three witches’ prophecies?',
-              options: ['Othello', 'Macbeth', 'King Lear', 'Hamlet'],
-              answer: 1,
-              rationale: 'Macbeth explicitly identifies "vaulting ambition, which o’erleaps itself" as his tragic flaw.'
-            },
-            {
-              q: '7. Postcolonial literary criticism (e.g., Edward Said, Homi Bhabha, Gayatri Spivak) primarily examines:',
-              options: ['Rhyme schemes in Elizabethan sonnets', 'Cultural representation, Orientalism, hybridity, and resistance against imperial discourse', 'Acoustic waveforms in speech', 'Stage lighting mechanics'],
-              answer: 1,
-              rationale: 'Postcolonial criticism interrogates how colonial powers construct "the Other" and how colonized peoples reclaim voice and identity.'
-            },
-            {
-              q: '8. Which Japanese poetic form consists of 17 morae arranged in a 5-7-5 pattern and traditionally includes a "kigo" (season word) and "kireji" (cutting word)?',
-              options: ['Tanka', 'Haiku', 'Ghazal', 'Villanelle'],
-              answer: 1,
-              rationale: 'Traditional haiku uses a 5-7-5 structure, a seasonal reference (kigo), and a juxtaposing cutting word (kireji).'
+              id: 'am-pe-3', code: 'YB 4.0', free: false,
+              title: 'Yellow Book 4.0 — 2023 Edition Prof Ed (500 Items • 2 Parts)',
+              links: [
+                { label: 'Part 1', type: 'hots', url: 'https://share.gemini.google/xc7UjNdky2ja' },
+                { label: 'Part 2', type: 'hots', url: 'https://share.gemini.google/N8Jryr5puYF6' }
+              ]
             }
           ]
         }
@@ -3997,6 +4165,261 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         { name: 'J**n A.', tier: 'ENROLLED', readiness: 84.50, target: 85.00, quizzes: 9, accuracy: 88, timeSec: 7420, isBenchmark: false },
         { name: 'M***a S. (Honor Track)', tier: 'ENROLLED', readiness: 81.20, target: 85.00, quizzes: 11, accuracy: 85, timeSec: 8910, isBenchmark: true },
         { name: 'C****s D.', tier: 'FREE', readiness: 76.80, target: 80.00, quizzes: 4, accuracy: 78, timeSec: 3120, isBenchmark: false }
+      ];
+
+      const BUILTIN_QUIZZES = [
+        {
+          id: 'quiz-profed',
+          title: 'Prof Ed Classroom Application & Assessment (HOTS)',
+          category: 'profed',
+          categoryLabel: 'FREE • Prof Ed (40%)',
+          questions: [
+            {
+              q: '1. Teacher Lara noticed that 80% of her Grade 8 students missed an item on subject-verb agreement, and the item had a discrimination index of -0.25. What is the BEST professional decision regarding this test item?',
+              options: [
+                'Retain the item because it challenges high-performing students.',
+                'Reject or revise the item because lower-performing students answered it correctly more often than the upper group.',
+                'Increase the point value of the item to encourage deeper critical thinking.',
+                'Convert the item into an essay prompt without changing the Table of Specifications.'
+              ],
+              answer: 1,
+              rationale: 'A negative discrimination index (D < 0) indicates a flawed or ambiguous item where the lower-scoring group outperformed the upper-scoring group; it must be rejected or revised.'
+            },
+            {
+              q: '2. Under DepEd Order No. 8, s. 2015, which grading component carries the highest weight (50%) for Grades 1–10 Languages, Araling Panlipunan, and Edukasyon sa Pagpapakatao?',
+              options: [
+                'Written Works (WW)',
+                'Quarterly Assessment (QA)',
+                'Performance Tasks (PT)',
+                'Summative Portfolio Review'
+              ],
+              answer: 2,
+              rationale: 'Under DepEd Order No. 8, s. 2015, Performance Tasks carry 50% of the quarterly grade in Languages, AP, and EsP (with 30% Written Works and 20% Quarterly Assessment).'
+            },
+            {
+              q: '3. During a guided reading lesson, Teacher Marco models think-aloud strategies and provides sentence starters, gradually withdrawing prompts as learners gain independence. Which Vygotskian principle is directly applied?',
+              options: [
+                'Classical conditioning',
+                'Scaffolding within the Zone of Proximal Development (ZPD)',
+                'Piagetian conservation',
+                'Operant negative reinforcement'
+              ],
+              answer: 1,
+              rationale: 'Scaffolding refers to temporary, structured support given by a More Knowledgeable Other (MKO) within the learner’s ZPD until independent mastery is achieved.'
+            },
+            {
+              q: '4. Which practice BEST upholds Article XI of the Code of Ethics for Professional Teachers (Resolution No. 435, s. 1997)?',
+              options: [
+                'Prioritizing personal business transactions during vacant school hours',
+                'Maintaining dignified personality and self-discipline at all times as a role model in school and community',
+                'Accepting tutorial fees from one’s own classroom students for remedial lessons',
+                'Sharing confidential student counseling records with external acquaintances'
+              ],
+              answer: 1,
+              rationale: 'Article XI (The Teacher as a Person) mandates that a teacher shall live with dignity at all times and place premium upon self-respect and self-discipline as a model worthy of emulation.'
+            },
+            {
+              q: '5. A teacher aligns every multiple-choice question with the specific cognitive levels and instructional hours outlined in the Table of Specifications (TOS). Which test quality is directly ensured?',
+              options: [
+                'Content validity',
+                'Split-half reliability',
+                'Scorer objectivity',
+                'Administrative usability'
+              ],
+              answer: 0,
+              rationale: 'Content validity measures the extent to which test items representatively sample the competencies and cognitive levels specified in the curriculum and TOS.'
+            }
+          ]
+        },
+        {
+          id: 'quiz-gened',
+          title: 'Gen Ed & Mathematics Mastery Diagnostic',
+          category: 'gened',
+          categoryLabel: 'FREE • Gen Ed (20%)',
+          questions: [
+            {
+              q: '1. Simplify the mathematical expression using GEMDAS: 36 ÷ 6 × (4 - 1) + 2²',
+              options: [
+                '6',
+                '22',
+                '10',
+                '18'
+              ],
+              answer: 1,
+              rationale: 'Step 1 (Grouping): 4 - 1 = 3. Step 2 (Exponents): 2² = 4. Step 3 (Multiplication/Division left to right): 36 ÷ 6 = 6, then 6 × 3 = 18. Step 4 (Addition): 18 + 4 = 22.'
+            },
+            {
+              q: '2. Which Philippine law authored by Claro M. Recto and sponsored by Jose P. Laurel mandates the inclusion of courses on the life, works, and writings of Jose Rizal in all public and private schools?',
+              options: [
+                'Republic Act No. 7836',
+                'Republic Act No. 1425',
+                'Republic Act No. 9155',
+                'Republic Act No. 10533'
+              ],
+              answer: 1,
+              rationale: 'RA 1425 (The Rizal Law, enacted June 12, 1956) mandates the study of Rizal’s life and works, particularly Noli Me Tángere and El Filibusterismo.'
+            },
+            {
+              q: '3. According to Martin Joos’s classification of speech styles, which register is characterized by fixed, ritualistic, and unchanging language such as the Preamble of the 1987 Philippine Constitution?',
+              options: [
+                'Consultative register',
+                'Formal register',
+                'Frozen (Static) register',
+                'Intimate register'
+              ],
+              answer: 2,
+              rationale: 'The Frozen (or Static) register remains unchanged over time and is used in solemn pledges, constitutions, prayers, and national anthems.'
+            },
+            {
+              q: '4. If a review book originally priced at ₱1,200 is offered at a 15% discount, how much will a student pay?',
+              options: [
+                '₱1,020',
+                '₱1,050',
+                '₱1,080',
+                '₱980'
+              ],
+              answer: 0,
+              rationale: '15% of ₱1,200 = 0.15 × 1,200 = ₱180 discount. ₱1,200 - ₱180 = ₱1,020.'
+            },
+            {
+              q: '5. Under Article XIV, Section 5(5) of the 1987 Philippine Constitution, the State is mandated to assign the highest budgetary priority to which sector?',
+              options: [
+                'Infrastructure and Public Works',
+                'National Defense',
+                'Education',
+                'Agriculture and Fisheries'
+              ],
+              answer: 2,
+              rationale: 'Article XIV, Section 5(5) explicitly mandates that the State shall assign the highest budgetary priority to education.'
+            }
+          ]
+        },
+        {
+          id: 'quiz-eng-found',
+          title: 'English Majorship: Linguistics & SLA Foundations',
+          category: 'major',
+          categoryLabel: 'FREE • English Majorship (40%)',
+          questions: [
+            {
+              q: '1. In the word "unbelievable," how many morphemes are present and what are their classifications?',
+              options: [
+                'Two morphemes: "un-" (free) and "believable" (bound)',
+                'Three morphemes: "un-" (bound derivational), "believe" (free root), and "-able" (bound derivational)',
+                'Three morphemes: "un-" (inflectional), "believe" (bound), and "-able" (inflectional)',
+                'Four morphemes: "un-", "be-", "lieve", and "-able"'
+              ],
+              answer: 1,
+              rationale: '"Unbelievable" consists of the free root morpheme "believe" plus two bound derivational affixes ("un-" and "-able") that alter meaning and grammatical category.'
+            },
+            {
+              q: '2. According to Stephen Krashen’s Affective Filter Hypothesis, what happens when a second-language learner experiences high classroom anxiety and low self-confidence?',
+              options: [
+                'The Monitor over-edits spoken output during natural conversation.',
+                'Comprehensible input (i + 1) is blocked from reaching the Language Acquisition Device.',
+                'The learner skips stages in the Natural Order of grammatical morphemes.',
+                'Explicit grammar rules immediately convert into subconscious acquisition.'
+              ],
+              answer: 1,
+              rationale: 'A high affective filter (caused by anxiety, low motivation, or low self-esteem) acts as a mental barrier preventing comprehensible input from being acquired.'
+            },
+            {
+              q: '3. During a class discussion, a student gives a three-minute monologue full of irrelevant tangents when asked a simple yes/no question. Which Gricean conversational maxim is violated?',
+              options: [
+                'Maxim of Quality',
+                'Maxim of Quantity and Maxim of Relation',
+                'Maxim of Manner only',
+                'Illocutionary Maxim'
+              ],
+              answer: 1,
+              rationale: 'Providing far more information than required violates the Maxim of Quantity, while introducing irrelevant tangents violates the Maxim of Relation.'
+            },
+            {
+              q: '4. Which branch of linguistics investigates how social variables such as region, socioeconomic status, gender, and age influence language variation?',
+              options: [
+                'Psycholinguistics',
+                'Sociolinguistics',
+                'Neurolinguistics',
+                'Computational Linguistics'
+              ],
+              answer: 1,
+              rationale: 'Sociolinguistics examines the relationship between language and society, including dialects, sociolects, registers, and multilingual policies.'
+            },
+            {
+              q: '5. When a speaker says, "I now pronounce you husband and wife" during a valid wedding ceremony, what type of speech act is performed according to John Searle?',
+              options: [
+                'Representative (Assertive)',
+                'Directive',
+                'Declaration',
+                'Commissive'
+              ],
+              answer: 2,
+              rationale: 'Declarations (performatives) immediately change the institutional or social reality merely by being uttered by an authorized person in the proper context.'
+            }
+          ]
+        },
+        {
+          id: 'quiz-eng-lit',
+          title: 'English Majorship: Literature & Literary Criticism',
+          category: 'major',
+          categoryLabel: 'FREE • English Majorship (40%)',
+          questions: [
+            {
+              q: '1. A literary critic analyzes a poem solely by examining its internal paradoxes, imagery, irony, and structural tension without consulting the poet’s biography. Which critical approach is applied?',
+              options: [
+                'Biographical Criticism',
+                'New Criticism / Formalism',
+                'Marxist Criticism',
+                'New Historicism'
+              ],
+              answer: 1,
+              rationale: 'Formalism / New Criticism treats the literary text as an autonomous aesthetic object and relies on close reading while avoiding the Intentional and Affective Fallacies.'
+            },
+            {
+              q: '2. In Paz Marquez Benitez’s landmark short story "Dead Stars" (1925), what do the "dead stars" symbolize for Alfredo Salazar?',
+              options: [
+                'His enduring patriotic devotion to the Philippine revolution',
+                'His illusory, long-faded infatuation for Julia Salas whose glow persisted only in memory',
+                'The financial ruin of his family estate in Manila',
+                'His scientific fascination with astronomy'
+              ],
+              answer: 1,
+              rationale: 'Like light from distant stars that have already died, Alfredo’s romantic idealization of Julia Salas continued to shine in his mind long after real love had vanished.'
+            },
+            {
+              q: '3. Which critical lens examines how colonial texts construct the colonized "Other" as exotic or inferior, and how postcolonial writers reclaim indigenous voice and hybridity?',
+              options: [
+                'Archetypal Criticism',
+                'Postcolonial Criticism',
+                'Russian Formalism',
+                'Structuralist Narratology'
+              ],
+              answer: 1,
+              rationale: 'Postcolonial Criticism (informed by Edward Said, Homi Bhabha, and Gayatri Spivak) interrogates imperial discourse, Orientalism, cultural hybridity, and resistance.'
+            },
+            {
+              q: '4. In Nick Joaquin’s "May Day Eve," the mirror scene operates primarily as a literary device that reveals:',
+              options: [
+                'Technological progress in post-war Manila',
+                'The tragic gap between youthful romantic illusion and bitter marital disillusionment',
+                'A comedic misunderstanding between rival merchants',
+                'The triumph of Spanish colonial administration'
+              ],
+              answer: 1,
+              rationale: 'In "May Day Eve," the superstitious mirror ritual sets up contrasting memories between Agueda and Badoy, exposing how romantic passion curdles into lifelong regret.'
+            },
+            {
+              q: '5. According to Louise Rosenblatt’s Reader-Response Theory, literary meaning emerges primarily from:',
+              options: [
+                'The author’s original diary entries and letters',
+                'The dynamic transaction between the individual reader and the text',
+                'Strict adherence to classical Aristotelian unities',
+                'Socioeconomic class struggle depicted in the plot'
+              ],
+              answer: 1,
+              rationale: 'Reader-Response Theory emphasizes that a text becomes a living literary work through the active aesthetic and efferent transaction of the reader.'
+            }
+          ]
+        }
       ];
 
       // ===================================================================
@@ -4134,23 +4557,36 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         return 'res-test';
       }
 
+      function highlightSearchMatch(text, query) {
+        const raw = String(text || '');
+        const q = String(query || '').trim();
+        if (!q) return escapeHtml(raw);
+        const escapedRegex = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const parts = raw.split(new RegExp(`(${escapedRegex})`, 'gi'));
+        return parts.map((part, idx) =>
+          idx % 2 === 1
+            ? `<mark class="hl">${escapeHtml(part)}</mark>`
+            : escapeHtml(part)
+        ).join('');
+      }
+
       function renderModuleCard(mod, searchQuery) {
         const enrolled = isEnrolledUser();
         const unlocked = mod.free || enrolled;
         const isDone = !!(state.done && state.done[mod.id]);
+        const titleHtml = highlightSearchMatch(mod.title, searchQuery);
+        const linksHtml = (mod.links && mod.links.length > 0)
+          ? mod.links.map(lnk => {
+              if (unlocked) {
+                return `<a href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener" class="res-btn ${getBtnClassForType(lnk.type)}">${escapeHtml(lnk.label)} ↗</a>`;
+              }
+              return `<button type="button" class="res-btn res-locked locked-resource-btn" data-mod-title="${escapeHtml(mod.code + ': ' + mod.title)}">🔒 ${escapeHtml(lnk.label)}</button>`;
+            }).join('')
+          : `<span class="access-badge tier-enrolled">⏳ Links Coming Soon</span>`;
 
-        let titleHtml = escapeHtml(mod.title);
-        if (searchQuery) {
-          const safeQ = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          titleHtml = titleHtml.replace(new RegExp(`(${safeQ})`, 'gi'), '<mark class="hl">$1</mark>');
-        }
-
-        const linksHtml = (mod.links || []).map(lnk => {
-          if (unlocked) {
-            return `<a href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener" class="res-btn ${getBtnClassForType(lnk.type)}">${escapeHtml(lnk.label)} ↗</a>`;
-          }
-          return `<button type="button" class="res-btn res-locked locked-resource-btn" data-mod-title="${escapeHtml(mod.code + ': ' + mod.title)}">🔒 ${escapeHtml(lnk.label)}</button>`;
-        }).join('');
+        const subtitleHtml = mod.subtitle
+          ? `<div style="font-size:0.74rem; color:var(--text-muted); margin-top:3px; line-height:1.35;">${highlightSearchMatch(mod.subtitle, searchQuery)}</div>`
+          : '';
 
         return `
           <article id="card-${escapeHtml(mod.id)}" class="module-card ${isDone ? 'is-done' : ''} ${!unlocked ? 'is-locked-card' : ''}">
@@ -4159,7 +4595,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
                 <span class="num-badge">${escapeHtml(mod.code)}</span>
                 <div>
                   <h4 class="module-title">${titleHtml}</h4>
-                  <div style="margin-top:4px;">
+                  ${subtitleHtml}
+                  <div style="margin-top:5px;">
                     ${mod.free
                       ? '<span class="access-badge tier-free">Free Starter</span>'
                       : (enrolled
@@ -4277,7 +4714,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         const pretestSlot = document.getElementById('majorship-pretest-slot');
         if (pretestSlot) {
           pretestSlot.innerHTML = isEnrolledUser()
-            ? '<a href="https://gemini.google.com/share/7c1a00" target="_blank" rel="noopener" class="res-btn res-handout">Full Majorship Pretest ↗</a>'
+            ? '<a href="https://share.gemini.google/9v3Hz5Bi4JUl" target="_blank" rel="noopener" class="res-btn res-handout">Full Majorship Pretest ↗</a>'
             : '<button type="button" class="res-btn res-locked locked-resource-btn" data-mod-title="Full English Majorship Pretest">🔒 Full Pretest</button>';
         }
 
@@ -4919,9 +5356,10 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
         const qLower = q.toLowerCase();
         const allMods = getAllModulesList();
-        const matches = allMods.filter(m =>
-          (m.code + ' ' + m.title).toLowerCase().includes(qLower)
-        );
+        const matches = allMods.filter(m => {
+          const linkLabels = (m.links || []).map(l => l.label).join(' ');
+          return (m.code + ' ' + m.title + ' ' + (m.subtitle || '') + ' ' + linkLabels).toLowerCase().includes(qLower);
+        });
 
         const summaryEl = document.getElementById('sr-summary-text');
         if (summaryEl) summaryEl.textContent = `Found ${matches.length} matching module(s) for "${q}"`;
@@ -5207,43 +5645,40 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         }
       }
 
+      function navigateToView(viewKey) {
+        const panels = document.querySelectorAll('.view-panel');
+        if (viewKey === 'all') {
+          panels.forEach(p => {
+            if (p.id !== 'view-home') p.classList.add('active');
+            else p.classList.remove('active');
+          });
+        } else {
+          panels.forEach(p => {
+            p.classList.toggle('active', p.id === 'view-' + viewKey);
+          });
+        }
+
+        document.querySelectorAll('.sb-nav-btn[data-nav-view]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-nav-view') === viewKey);
+        });
+
+        const mainCol = document.getElementById('app-main-col');
+        if (mainCol) mainCol.scrollTo({ top: 0, behavior: 'smooth' });
+        closeMobileSidebar();
+      }
+
       onEl('hamburger-toggle-btn', 'click', toggleSidebar);
       onEl('hero-open-menu-btn', 'click', toggleSidebar);
-      onEl('sb-close-btn', 'click', function () {
+      onEl('sb-close-btn', 'click', () => {
         if (window.innerWidth <= 1099) closeMobileSidebar();
         else document.body.classList.add('sidebar-collapsed');
       });
       onEl('sidebar-backdrop', 'click', closeMobileSidebar);
 
-      function navigateToView(viewName) {
-        const panels = document.querySelectorAll('.view-panel');
-        if (viewName === 'all') {
-          panels.forEach(p => p.classList.add('active'));
-        } else {
-          panels.forEach(p => p.classList.remove('active'));
-          const target = document.getElementById('view-' + viewName) || document.getElementById('view-home');
-          if (target) target.classList.add('active');
-        }
-
-        document.querySelectorAll('.sb-nav-btn[data-nav-view]').forEach(btn => {
-          btn.classList.toggle('active', btn.getAttribute('data-nav-view') === viewName);
-        });
-
-        closeMobileSidebar();
-        const mainCol = document.getElementById('app-main-col');
-        if (mainCol) mainCol.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-
       document.querySelectorAll('[data-nav-view]').forEach(el => {
         el.addEventListener('click', function () {
-          const view = this.getAttribute('data-nav-view');
-          if (view) navigateToView(view);
+          navigateToView(this.getAttribute('data-nav-view'));
         });
-      });
-
-      onEl('scroll-top-btn', 'click', function () {
-        const mainCol = document.getElementById('app-main-col');
-        if (mainCol) mainCol.scrollTo({ top: 0, behavior: 'smooth' });
       });
 
       document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
@@ -5262,13 +5697,23 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           if (authModal) authModal.classList.remove('hidden');
         });
       });
-
       onEl('open-unlock-btn', 'click', () => {
         syncAuthDisplay();
         if (authModal) authModal.classList.remove('hidden');
       });
+      onEl('close-auth-btn', 'click', () => {
+        if (authModal) authModal.classList.add('hidden');
+      });
 
-      onEl('close-auth-btn', 'click', () => authModal && authModal.classList.add('hidden'));
+      document.querySelectorAll('.open-notif-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          renderAnnouncements();
+          document.getElementById('notif-modal').classList.remove('hidden');
+        });
+      });
+      onEl('close-notif-btn', 'click', () => document.getElementById('notif-modal').classList.add('hidden'));
+      onEl('refresh-notif-btn', 'click', () => fetchSheetAnnouncements(true));
+
       onEl('close-locked-btn', 'click', () => document.getElementById('locked-modal').classList.add('hidden'));
       onEl('locked-go-auth-btn', 'click', () => {
         document.getElementById('locked-modal').classList.add('hidden');
@@ -5280,19 +5725,37 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         navigateToView('timed-quizzes');
       });
 
-      document.querySelectorAll('.open-notif-btn').forEach(btn => {
+      // Target Board Rating Modal
+      const targetModal = document.getElementById('target-modal');
+      document.querySelectorAll('.open-target-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          renderAnnouncements();
-          document.getElementById('notif-modal').classList.remove('hidden');
+          const inp = document.getElementById('custom-target-input');
+          if (inp) inp.value = (parseFloat(state.targetRating) || 80.00).toFixed(2);
+          if (targetModal) targetModal.classList.remove('hidden');
         });
       });
-      onEl('close-notif-btn', 'click', () => document.getElementById('notif-modal').classList.add('hidden'));
-      onEl('refresh-notif-btn', 'click', () => fetchSheetAnnouncements(true));
-      onEl('notif-modal', 'click', e => {
-        if (e.target.id === 'notif-modal') e.target.classList.add('hidden');
+      onEl('close-target-btn', 'click', () => {
+        if (targetModal) targetModal.classList.add('hidden');
+      });
+      document.querySelectorAll('.preset-target').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('custom-target-input');
+          if (inp) inp.value = parseFloat(btn.getAttribute('data-val')).toFixed(2);
+        });
+      });
+      onEl('save-target-btn', 'click', () => {
+        const inp = document.getElementById('custom-target-input');
+        let val = parseFloat(inp ? inp.value : 80);
+        if (isNaN(val)) val = 80.00;
+        val = Math.min(99.99, Math.max(50, val));
+        state.targetRating = val;
+        saveState();
+        updateReadinessUI();
+        renderLeaderboard();
+        if (targetModal) targetModal.classList.add('hidden');
       });
 
-      // Reset Progress Modal
+      // Reset Confirmation Modal
       onEl('open-reset-btn', 'click', () => document.getElementById('reset-modal').classList.remove('hidden'));
       onEl('cancel-reset-btn', 'click', () => document.getElementById('reset-modal').classList.add('hidden'));
       onEl('confirm-reset-btn', 'click', () => {
@@ -5300,53 +5763,29 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         state.scores = { gened: 0, profed: 0, major: 0 };
         state.attempts = [];
         saveState();
+        syncDateUI();
         updateReadinessUI();
         renderAll();
         document.getElementById('reset-modal').classList.add('hidden');
       });
 
+      onEl('scroll-top-btn', 'click', () => {
+        const mainCol = document.getElementById('app-main-col');
+        if (mainCol) mainCol.scrollTo({ top: 0, behavior: 'smooth' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
       // ===================================================================
-      // 11. COUNTDOWN TIMER & WEIGHTED READINESS CALCULATOR
+      // 11. COUNTDOWN & WEIGHTED READINESS CALCULATOR
       // ===================================================================
-      const examDateInput = document.getElementById('exam-date-input');
+      const dateInput = document.getElementById('exam-date-input');
 
       function syncDateUI() {
-        if (examDateInput) examDateInput.value = state.examDate || '2027-03-21';
-        updateCountdown();
+        if (dateInput && state.examDate) dateInput.value = state.examDate;
       }
 
-      function updateCountdown() {
-        const targetStr = (state.examDate || '2027-03-21') + 'T07:30:00';
-        const diff = new Date(targetStr).getTime() - Date.now();
-        const statusEl = document.getElementById('countdown-status-label');
-
-        if (isNaN(diff) || diff <= 0) {
-          ['cd-days', 'cd-hours', 'cd-mins', 'cd-secs'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = '00';
-          });
-          if (statusEl) statusEl.textContent = 'Board Exam Day has arrived — Claim your LPT License!';
-          return;
-        }
-
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const mins = Math.floor((diff / (1000 * 60)) % 60);
-        const secs = Math.floor((diff / 1000) % 60);
-
-        const dEl = document.getElementById('cd-days');
-        const hEl = document.getElementById('cd-hours');
-        const mEl = document.getElementById('cd-mins');
-        const sEl = document.getElementById('cd-secs');
-        if (dEl) dEl.textContent = String(days).padStart(2, '0');
-        if (hEl) hEl.textContent = String(hours).padStart(2, '0');
-        if (mEl) mEl.textContent = String(mins).padStart(2, '0');
-        if (sEl) sEl.textContent = String(secs).padStart(2, '0');
-        if (statusEl) statusEl.textContent = `Target Exam Date: ${state.examDate}`;
-      }
-
-      if (examDateInput) {
-        examDateInput.addEventListener('change', function () {
+      if (dateInput) {
+        dateInput.addEventListener('change', function () {
           if (this.value) {
             state.examDate = this.value;
             saveState();
@@ -5357,138 +5796,133 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       document.querySelectorAll('.preset-date').forEach(btn => {
         btn.addEventListener('click', function () {
-          state.examDate = this.getAttribute('data-date');
-          saveState();
-          syncDateUI();
+          const d = this.getAttribute('data-date');
+          if (d) {
+            state.examDate = d;
+            if (dateInput) dateInput.value = d;
+            saveState();
+            updateCountdown();
+          }
         });
       });
 
-      function updateReadinessUI() {
-        const g = Math.min(100, Math.max(0, parseFloat(state.scores?.gened) || 0));
-        const p = Math.min(100, Math.max(0, parseFloat(state.scores?.profed) || 0));
-        const m = Math.min(100, Math.max(0, parseFloat(state.scores?.major) || 0));
-        const weighted = calcWeighted({ gened: g, profed: p, major: m });
-        const target = Math.min(99.99, Math.max(50, parseFloat(state.targetRating) || 80.00));
-
-        ['gened', 'profed', 'major'].forEach(k => {
-          const val = state.scores[k] || 0;
-          const r = document.getElementById('range-' + k);
-          const n = document.getElementById('num-' + k);
-          if (r) r.value = val;
-          if (n) n.value = val;
-        });
-
-        const scoreEl = document.getElementById('readiness-score-text');
-        if (scoreEl) scoreEl.textContent = weighted.toFixed(2) + '%';
-
-        const barEl = document.getElementById('readiness-bar-fill');
-        if (barEl) barEl.style.width = Math.min(100, weighted) + '%';
-
-        const tierEl = document.getElementById('readiness-tier-badge');
-        if (tierEl) {
-          if (weighted >= 88) tierEl.textContent = '🏆 Topnotcher Contender';
-          else if (weighted >= 80) tierEl.textContent = '⭐ High-Confidence Passer';
-          else if (weighted >= 75) tierEl.textContent = '✓ Passing Threshold';
-          else tierEl.textContent = 'Foundation Stage';
+      function updateCountdown() {
+        const target = new Date((state.examDate || '2027-03-21') + 'T07:00:00');
+        const diff = target - new Date();
+        const label = document.getElementById('countdown-status-label');
+        if (!label) return;
+        if (isNaN(target.getTime()) || diff <= 0) {
+          ['cd-days', 'cd-hours', 'cd-mins', 'cd-secs'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = '00';
+          });
+          label.textContent = 'Exam Day Reached — God bless, Future LPT!';
+          return;
         }
+        const days = Math.floor(diff / 86400000);
+        const hours = Math.floor((diff / 3600000) % 24);
+        const mins = Math.floor((diff / 60000) % 60);
+        const secs = Math.floor((diff / 1000) % 60);
+        const dEl = document.getElementById('cd-days');
+        const hEl = document.getElementById('cd-hours');
+        const mEl = document.getElementById('cd-mins');
+        const sEl = document.getElementById('cd-secs');
+        if (dEl) dEl.textContent = String(days).padStart(2, '0');
+        if (hEl) hEl.textContent = String(hours).padStart(2, '0');
+        if (mEl) mEl.textContent = String(mins).padStart(2, '0');
+        if (sEl) sEl.textContent = String(secs).padStart(2, '0');
+        label.textContent = `Target: ${target.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+      }
+
+      function updateReadinessUI() {
+        const weighted = calcWeighted(state.scores);
+        const goal = parseFloat(state.targetRating) || 80.00;
+        const gap = Math.max(0, goal - weighted);
+
+        const scoreText = document.getElementById('readiness-score-text');
+        const barFill = document.getElementById('readiness-bar-fill');
+        const badge = document.getElementById('readiness-tier-badge');
+        const gapText = document.getElementById('target-gap-text');
+
+        if (scoreText) scoreText.textContent = weighted.toFixed(2) + '%';
+        if (barFill) barFill.style.width = Math.min(100, weighted) + '%';
 
         document.querySelectorAll('.target-rating-label').forEach(el => {
-          el.textContent = target.toFixed(2) + '%';
+          el.textContent = goal.toFixed(2) + '%';
         });
 
-        const gapEl = document.getElementById('target-gap-text');
-        if (gapEl) {
-          const gap = target - weighted;
-          gapEl.textContent = gap <= 0
-            ? '🎉 Target Goal Reached!'
+        if (gapText) {
+          gapText.textContent = gap <= 0
+            ? '🎉 Target Board Rating Achieved!'
             : `${gap.toFixed(2)}% needed to hit goal`;
         }
 
-        if (typeof updateAIQuotaUI === 'function') {
-          updateAIQuotaUI();
+        if (badge) {
+          if (weighted >= 85) badge.textContent = 'Topnotcher Contender';
+          else if (weighted >= 75) badge.textContent = 'Passing Pace (75%+)';
+          else if (weighted >= 60) badge.textContent = 'Building Momentum';
+          else badge.textContent = 'Foundation Stage';
         }
       }
 
-      ['gened', 'profed', 'major'].forEach(domain => {
-        const rangeEl = document.getElementById('range-' + domain);
-        const numEl = document.getElementById('num-' + domain);
-        if (rangeEl) {
-          rangeEl.addEventListener('input', function () {
-            state.scores[domain] = parseFloat(this.value) || 0;
-            saveState();
-            updateReadinessUI();
-            renderLeaderboard();
-          });
-        }
-        if (numEl) {
-          numEl.addEventListener('input', function () {
-            const v = Math.min(100, Math.max(0, parseFloat(this.value) || 0));
-            state.scores[domain] = v;
-            saveState();
-            updateReadinessUI();
-            renderLeaderboard();
-          });
-        }
-      });
+      ['gened', 'profed', 'major'].forEach(k => {
+        const r = document.getElementById('range-' + k);
+        const n = document.getElementById('num-' + k);
+        if (!r || !n) return;
+        const savedVal = parseFloat(state.scores[k]) || 0;
+        r.value = savedVal;
+        n.value = savedVal;
 
-      const targetModal = document.getElementById('target-modal');
-      document.querySelectorAll('.open-target-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.getElementById('custom-target-input').value = (parseFloat(state.targetRating) || 80.00).toFixed(2);
-          targetModal.classList.remove('hidden');
-        });
-      });
-
-      document.querySelectorAll('.preset-target').forEach(btn => {
-        btn.addEventListener('click', function () {
-          document.getElementById('custom-target-input').value = this.getAttribute('data-val');
-        });
-      });
-
-      onEl('save-target-btn', 'click', function () {
-        const val = parseFloat(document.getElementById('custom-target-input').value);
-        if (!isNaN(val) && val >= 50 && val <= 99.99) {
-          state.targetRating = val;
+        const syncVal = rawVal => {
+          let v = parseFloat(rawVal);
+          if (isNaN(v)) v = 0;
+          v = Math.min(100, Math.max(0, v));
+          r.value = v;
+          n.value = v;
+          state.scores[k] = v;
           saveState();
           updateReadinessUI();
           renderLeaderboard();
-        }
-        targetModal.classList.add('hidden');
+        };
+
+        r.addEventListener('input', () => syncVal(r.value));
+        n.addEventListener('change', () => syncVal(n.value));
       });
 
-      onEl('close-target-btn', 'click', () => targetModal.classList.add('hidden'));
-
       // ===================================================================
-      // 12. RODY AI TUTOR — COMPREHENSIVE LEPT & GENERAL KNOWLEDGE ENGINE
+      // 12. RODY AI 24/7 STUDY ASSISTANT (MULTI-TURN + FULL KNOWLEDGE BASE)
       // ===================================================================
       const AI_FREE_DAILY_LIMIT = 5;
       const AI_VIP_DAILY_LIMIT = 40;
-      let aiMessages = [];
-      let aiIsThinking = false;
+      let aiConversation = [];
+      let aiIsGenerating = false;
 
-      function getAITodayKey() {
+      function getTodayKey() {
         const d = new Date();
-        const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        return `3rs_ai_usage_${activeGmail || 'guest'}_${ymd}`;
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
 
-      function getAIDailyUsed() {
-        return parseInt(getStore(getAITodayKey()) || '0', 10) || 0;
+      function getAIQuotaInfo() {
+        const limit = isEnrolledUser() ? AI_VIP_DAILY_LIMIT : AI_FREE_DAILY_LIMIT;
+        const storeKey = `3rs_ai_quota_${activeGmail || 'guest'}_${getTodayKey()}`;
+        const used = parseInt(getStore(storeKey) || '0', 10) || 0;
+        return {
+          limit: limit,
+          used: used,
+          remaining: Math.max(0, limit - used),
+          storeKey: storeKey
+        };
       }
 
-      function incrementAIDailyUsed() {
-        setStore(getAITodayKey(), String(getAIDailyUsed() + 1));
-      }
-
-      function getAIDailyLimit() {
-        return isEnrolledUser() ? AI_VIP_DAILY_LIMIT : AI_FREE_DAILY_LIMIT;
+      function incrementAIQuota() {
+        const info = getAIQuotaInfo();
+        setStore(info.storeKey, info.used + 1);
+        updateAIQuotaUI();
       }
 
       function updateAIQuotaUI() {
+        const info = getAIQuotaInfo();
         const enrolled = isEnrolledUser();
-        const limit = getAIDailyLimit();
-        const used = getAIDailyUsed();
-        const remaining = Math.max(0, limit - used);
 
         const tierBadge = document.getElementById('ai-tier-badge');
         if (tierBadge) {
@@ -5498,586 +5932,369 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
         const quotaPill = document.getElementById('ai-quota-pill');
         if (quotaPill) {
-          quotaPill.textContent = `⚡ ${remaining} / ${limit} AI Questions Left Today`;
+          quotaPill.textContent = `⚡ ${info.remaining} / ${info.limit} AI Questions Left Today`;
         }
 
-        const ctxBanner = document.getElementById('ai-context-scores');
-        if (ctxBanner) {
-          const g = Number(state.scores?.gened || 0).toFixed(0);
-          const p = Number(state.scores?.profed || 0).toFixed(0);
-          const m = Number(state.scores?.major || 0).toFixed(0);
-          const tgt = Number(state.targetRating || 80).toFixed(2);
-          ctxBanner.textContent = `Readiness: Gen Ed ${g}% • Prof Ed ${p}% • Major ${m}% (Goal: ${tgt}%)`;
+        const upgradeBtn = document.getElementById('ai-upgrade-hint-btn');
+        if (upgradeBtn) {
+          upgradeBtn.classList.toggle('hidden', enrolled);
         }
 
-        const upgBtn = document.getElementById('ai-upgrade-hint-btn');
-        if (upgBtn) {
-          upgBtn.classList.toggle('hidden', enrolled);
+        const g = parseFloat(state.scores?.gened) || 0;
+        const p = parseFloat(state.scores?.profed) || 0;
+        const m = parseFloat(state.scores?.major) || 0;
+        const goal = parseFloat(state.targetRating) || 80.00;
+        const ctxEl = document.getElementById('ai-context-scores');
+        if (ctxEl) {
+          ctxEl.textContent = `Readiness: Gen Ed ${g}% • Prof Ed ${p}% • Major ${m}% (Goal: ${goal.toFixed(2)}%)`;
         }
+      }
+
+      function formatAIRichText(rawText) {
+        let html = escapeHtml(rawText);
+        html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        const lines = html.split('\n');
+        let inList = false;
+        const out = [];
+        lines.forEach(line => {
+          const trimmed = line.trim();
+          if (/^[-•*]\s+/.test(trimmed)) {
+            if (!inList) {
+              out.push('<ul>');
+              inList = true;
+            }
+            out.push('<li>' + trimmed.replace(/^[-•*]\s+/, '') + '</li>');
+          } else {
+            if (inList) {
+              out.push('</ul>');
+              inList = false;
+            }
+            if (trimmed === '') {
+              out.push('<div style="height:6px;"></div>');
+            } else {
+              out.push('<div>' + line + '</div>');
+            }
+          }
+        });
+        if (inList) out.push('</ul>');
+        return out.join('');
+      }
+
+      function appendAIMessage(role, text, skipSave) {
+        const feed = document.getElementById('ai-chat-feed');
+        if (!feed) return;
+
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `ai-msg ${role}`;
+
+        if (role === 'user') {
+          msgDiv.textContent = text;
+        } else {
+          msgDiv.innerHTML = `
+            <div>${formatAIRichText(text)}</div>
+            <div class="ai-msg-footer">
+              <span>🤖 Rody AI • 3Rs Studio</span>
+              <button type="button" class="ai-copy-btn">📋 Copy Note</button>
+            </div>
+          `;
+          const copyBtn = msgDiv.querySelector('.ai-copy-btn');
+          if (copyBtn) {
+            copyBtn.addEventListener('click', function () {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+              copyBtn.textContent = '✓ Copied!';
+              setTimeout(() => { copyBtn.textContent = '📋 Copy Note'; }, 1600);
+            });
+          }
+        }
+
+        feed.appendChild(msgDiv);
+        feed.scrollTop = feed.scrollHeight;
+
+        if (!skipSave) {
+          aiConversation.push({ role, text });
+          if (aiConversation.length > 30) aiConversation = aiConversation.slice(-30);
+          setStore(`3rs_ai_chat_${activeGmail || 'guest'}`, JSON.stringify(aiConversation));
+        }
+      }
+
+      function loadAIConversation() {
+        const feed = document.getElementById('ai-chat-feed');
+        if (!feed) return;
+        feed.innerHTML = '';
+        let saved = [];
+        try {
+          saved = JSON.parse(getStore(`3rs_ai_chat_${activeGmail || 'guest'}`) || '[]');
+        } catch (e) {}
+        aiConversation = Array.isArray(saved) ? saved : [];
+
+        if (!aiConversation.length) {
+          const firstName = (state.displayName && state.displayName !== 'Guest Session')
+            ? state.displayName.split(' ')[0]
+            : 'Future LPT';
+          appendAIMessage('assistant',
+            `Kumusta, **${firstName}**! Welcome to **3Rs: Rodnick Rotoni's Review Studio**.\n\n` +
+            `Coach Rodnick not available right now? Ask me (**Rody AI**) any question—no matter how basic or advanced across **General Education (20%)**, **Professional Education (40%)**, **English Majorship (40%)**, or **any topic**!\n\n` +
+            `Here are a few ways I can help right now:\n` +
+            `- Explain any concept step-by-step (e.g., *"What is GEMDAS?"*, *"Explain Vygotsky's ZPD"*, *"What is Krashen's i+1?"*)\n` +
+            `- Diagnose your weakest LEPT domain and build a targeted study plan\n` +
+            `- Generate board-style HOTS multiple-choice items with full rationales & mnemonics`,
+            true
+          );
+        } else {
+          aiConversation.forEach(m => appendAIMessage(m.role, m.text, true));
+        }
+      }
+
+      // Comprehensive Built-in LEPT + General Academic Knowledge Engine for Rody AI
+      function generateLocalCoachReply(promptText) {
+        const q = promptText.toLowerCase();
+        const g = parseFloat(state.scores?.gened) || 0;
+        const p = parseFloat(state.scores?.profed) || 0;
+        const m = parseFloat(state.scores?.major) || 0;
+        const weighted = calcWeighted(state.scores);
+        const goal = parseFloat(state.targetRating) || 80.00;
+        const firstName = (state.displayName && state.displayName !== 'Guest Session')
+          ? state.displayName.split(' ')[0]
+          : 'Future LPT';
+
+        // 1. GEMDAS / PEMDAS / Order of Operations
+        if (q.includes('gemdas') || q.includes('pemdas') || q.includes('order of operation')) {
+          return `Great basic question, **${firstName}**! Never hesitate to ask foundational questions—**Gen Ed Mathematics (20% LET weight)** always tests **GEMDAS**.\n\n` +
+            `**What is GEMDAS?**\n` +
+            `GEMDAS stands for the exact **Order of Operations** used to simplify mathematical expressions consistently:\n` +
+            `- **G — Grouping Symbols:** Parentheses **( )**, Brackets **[ ]**, Braces **{ }**, fraction bars, or radicals (solve innermost first).\n` +
+            `- **E — Exponents:** Powers and roots (e.g., 3², √16).\n` +
+            `- **M & D — Multiplication and Division:** Equal priority! Solve **from LEFT to RIGHT**, whichever appears first.\n` +
+            `- **A & S — Addition and Subtraction:** Equal priority! Solve **from LEFT to RIGHT**, whichever appears first.\n\n` +
+            `**Classic LEPT Trap Example:**\n` +
+            `Simplify: **24 ÷ 4 × (2 + 1)**\n` +
+            `- Step 1 (**G**): 2 + 1 = 3 → expression becomes **24 ÷ 4 × 3**\n` +
+            `- Step 2 (**M/D Left-to-Right**): Do **24 ÷ 4 = 6** first (NOT 4 × 3!), then **6 × 3 = 18**.\n\n` +
+            `**Topnotcher Tip:** Multiplication does NOT always come before Division—they are twins solved strictly **left to right**!`;
+        }
+
+        // 2. Weakest Domain Analysis
+        if (q.includes('weakest') || q.includes('analyze') || q.includes('readiness') || q.includes('study plan')) {
+          const domains = [
+            { name: 'General Education (20%)', score: g, weight: 0.20, action: 'Take the free Gen Ed Diagnostic Quiz & drill GED 4 (Math) and GED 2 (Philippine History).' },
+            { name: 'Professional Education (40%)', score: p, weight: 0.40, action: 'Take the free Prof Ed Diagnostic Quiz & master Assessment (DO 8, s. 2015), PPST Domains, and Child Development.' },
+            { name: 'English Majorship (40%)', score: m, weight: 0.40, action: 'Complete both free Linguistics & Literature Diagnostics, then review Krashen, Speech Acts, and Literary Criticism.' }
+          ];
+          domains.sort((a, b) => a.score - b.score);
+          const weakest = domains[0];
+          const gap = Math.max(0, goal - weighted);
+
+          return `Here is your personalized **3Rs Readiness Diagnostic**, **${firstName}**:\n\n` +
+            `- **Current Weighted GWA:** **${weighted.toFixed(2)}%** (Target Goal: **${goal.toFixed(2)}%** | Gap: **${gap.toFixed(2)}%**)\n` +
+            `- **Breakdown:** Gen Ed **${g}%** • Prof Ed **${p}%** • English Major **${m}%**\n\n` +
+            `**Priority Focus Area:** **${weakest.name}** (currently **${weakest.score}%**).\n` +
+            `- **Why this matters:** Prof Ed (40%) and Majorship (40%) together control **80% of your final LET rating**. Even a 10-point jump in a 40%-weighted domain boosts your overall GWA by **+4.00%**!\n` +
+            `- **Immediate Action Step:** ${weakest.action}`;
+        }
+
+        // 3. HOTS Practice Questions Generator
+        if (q.includes('hots') || q.includes('generate') || q.includes('practice') || q.includes('quiz me')) {
+          return `Here are **3 High-Yield LEPT HOTS Items** crafted for you, **${firstName}**:\n\n` +
+            `**1. [Prof Ed — Assessment]** A teacher constructs a 60-item periodic test where 85% of items only ask students to define terms, despite the DepEd curriculum guide emphasizing critical analysis. Which quality of a good test is MOST compromised?\n` +
+            `- A) Face validity  B) **Content validity (TOS misalignment)**  C) Scorer reliability  D) Split-half reliability\n` +
+            `- **Rationale:** **B** is correct. Content validity ensures test items proportionally reflect the cognitive levels and competencies in the Table of Specifications (TOS).\n\n` +
+            `**2. [English Majorship — Pragmatics]** During a faculty meeting, the principal says, *"It's getting quite warm in here,"* prompting a teacher to open the window. Opening the window represents the utterance's:\n` +
+            `- A) Locutionary act  B) Illocutionary force  C) **Perlocutionary effect**  D) Phonemic transcription\n` +
+            `- **Rationale:** **C** is correct. In Austin & Searle's Speech Act Theory, the *perlocutionary effect* is the actual behavioral consequence produced on the listener.\n\n` +
+            `**3. [Gen Ed — Philippine Constitution]** Under Article XIV, Section 5(5) of the 1987 Philippine Constitution, which sector is mandated to receive the highest budgetary priority from the State?\n` +
+            `- A) National Defense  B) **Education**  C) Public Infrastructure  D) Agrarian Reform\n` +
+            `- **Rationale:** **B** is correct. Article XIV, Sec. 5(5) explicitly mandates assigning the highest budgetary priority to education.`;
+        }
+
+        // 4. Mnemonics
+        if (q.includes('mnemonic') || q.includes('memorize') || q.includes('memory')) {
+          return `Here are **4 High-Yield 3Rs LEPT Memory Mnemonics**, **${firstName}**:\n\n` +
+            `- **1. Bloom's Revised Taxonomy (Cognitive Levels):** **"R-U-Ap-An-E-C"** → *Remember, Understand, Apply, Analyze, Evaluate, Create* (Remembering is lowest; Creating is highest).\n` +
+            `- **2. Krashen's 5 Hypotheses:** **"A-M-N-I-A"** → *Acquisition-Learning, Monitor, Natural Order, Input (i+1), Affective Filter*.\n` +
+            `- **3. Grice's 4 Conversational Maxims:** **"Q-Q-R-M"** → *Quantity (not too much/little), Quality (truthful), Relation (relevant), Manner (clear, orderly)*.\n` +
+            `- **4. Kohlberg's Moral Development:** **"Pre-Con-Post"** → *Pre-conventional* (punishment/reward), *Conventional* (laws/social approval), *Post-conventional* (universal ethical principles).`;
+        }
+
+        // 5. Prof Ed Laws, Theorists, Assessment, PPST, Dale's Cone
+        if (q.includes('ra 7836') || q.includes('7836') || q.includes('professionalization') || q.includes('code of ethics')) {
+          return `**RA 7836 — Philippine Teachers Professionalization Act of 1994:**\n` +
+            `- **Purpose:** Strengthens the regulation and supervision of the practice of teaching in the Philippines and prescribes the **Licensure Examination for Teachers (LET/LEPT)**.\n` +
+            `- **Administering Body:** **Professional Regulation Commission (PRC)** through the **Board for Professional Teachers (BPT)**.\n` +
+            `- **Amended by RA 9293 (2004):** Allows para-teachers (those who scored 70–74.99%) and requires refresher courses for repeaters who failed 3 times.\n` +
+            `- **Code of Ethics for Professional Teachers (Res. 435, s. 1997):** Applies to **all** public and private school teachers at preschool, elementary, and secondary levels (including ALS and industrial arts).`;
+        }
+
+        if (q.includes('vygotsky') || q.includes('zpd') || q.includes('scaffolding') || q.includes('piaget')) {
+          return `**Piaget vs. Vygotsky — Classic Prof Ed Comparison:**\n\n` +
+            `- **Jean Piaget (Cognitive Constructivism):** Development precedes learning. Four stages: **Sensorimotor** (0–2, object permanence), **Preoperational** (2–7, egocentrism, centration), **Concrete Operational** (7–11, conservation, reversibility), **Formal Operational** (12+, abstract/hypothetical reasoning).\n` +
+            `- **Lev Vygotsky (Social Constructivism):** Social interaction and language drive cognitive growth.\n` +
+            `  • **ZPD (Zone of Proximal Development):** The gap between what a learner can do *independently* and what they can do *with guidance*.\n` +
+            `  • **Scaffolding:** Temporary structured support from an **MKO (More Knowledgeable Other)** that is gradually removed as mastery grows.`;
+        }
+
+        if (q.includes('do 8') || q.includes('grading') || q.includes('item analysis') || q.includes('difficulty') || q.includes('discrimination') || q.includes('tos') || q.includes('validity') || q.includes('reliability')) {
+          return `**Assessment in Learning Essentials (Prof Ed):**\n\n` +
+            `- **DepEd Order No. 8, s. 2015 (K–12 Grading Weights):**\n` +
+            `  • **Languages / AP / EsP (Grades 1–10):** WW 30% • PT 50% • QA 20%\n` +
+            `  • **Science / Math (Grades 1–10):** WW 40% • PT 40% • QA 20%\n` +
+            `  • **SHS Core Subjects:** WW 25% • PT 50% • QA 25%\n` +
+            `- **Item Analysis Rules:**\n` +
+            `  • **Difficulty Index (p):** Proportion who got the item right. Ideal range: **0.20 to 0.80** (above 0.80 = too easy; below 0.20 = too difficult).\n` +
+            `  • **Discrimination Index (D):** Upper group % minus Lower group %. Retain items with **D ≥ 0.20** (0.40+ is very good; negative D means lower group outperformed upper group—reject/revise!).`;
+        }
+
+        // 6. English Majorship (Linguistics, Krashen, Literature, Criticism, Journalism)
+        if (q.includes('krashen') || q.includes('i+1') || q.includes('monitor') || q.includes('affective filter') || q.includes('chomsky') || q.includes('lad')) {
+          return `**Second Language Acquisition (SLA) — Krashen & Chomsky:**\n\n` +
+            `- **Stephen Krashen's Monitor Model:**\n` +
+            `  1. **Acquisition-Learning Hypothesis:** *Acquisition* is subconscious & natural (like L1); *Learning* is conscious study of grammar rules.\n` +
+            `  2. **Monitor Hypothesis:** Conscious learning acts only as an *editor/monitor* when the speaker has time, focus on form, and knows the rule.\n` +
+            `  3. **Input Hypothesis (i + 1):** We acquire language when exposed to **comprehensible input** one step beyond our current competence (*i*).\n` +
+            `  4. **Affective Filter Hypothesis:** High anxiety, low motivation, or low self-confidence raises a mental wall that blocks comprehensible input.\n` +
+            `- **Noam Chomsky (Nativism):** Humans are born with an innate **Language Acquisition Device (LAD)** and **Universal Grammar (UG)**.`;
+        }
+
+        if (q.includes('phonology') || q.includes('morphology') || q.includes('morpheme') || q.includes('syntax') || q.includes('semantics') || q.includes('pragmatics') || q.includes('speech act') || q.includes('grice')) {
+          return `**Core Branches of Linguistics (English Majorship):**\n\n` +
+            `- **Phonetics vs. Phonology:** *Phonetics* studies physical speech sounds (articulatory, acoustic, auditory); *Phonology* studies abstract sound systems and phonemes in a language.\n` +
+            `- **Morphology:** Studies word formation and **morphemes** (smallest meaningful units). *Free morphemes* stand alone (e.g., *book*); *Bound morphemes* attach as affixes (*un-*, *-ness*, *-ed*). Derivational affixes can change word class; inflectional affixes (8 in English) only mark grammar.\n` +
+            `- **Syntax:** Studies sentence structure, phrase structure rules, and transformational grammar.\n` +
+            `- **Semantics vs. Pragmatics:** *Semantics* is literal, context-free meaning; *Pragmatics* is speaker-intended meaning in context (Speech Acts, Deixis, Gricean Maxims).`;
+        }
+
+        if (q.includes('formalism') || q.includes('new criticism') || q.includes('marxism') || q.includes('feminism') || q.includes('postcolonial') || q.includes('reader-response') || q.includes('dead stars') || q.includes('nick joaquin')) {
+          return `**Literary Criticism & Philippine Literature Highlights:**\n\n` +
+            `- **Formalism / New Criticism:** Focuses strictly on the text itself (*close reading* of irony, paradox, tension, imagery). Avoids the **Intentional Fallacy** (author's intent) and **Affective Fallacy** (reader's emotional reaction).\n` +
+            `- **Marxist Criticism:** Examines social class struggle, economic power, and ideology.\n` +
+            `- **Feminist Criticism:** Interrogates patriarchy, gender roles, and female representation.\n` +
+            `- **Postcolonial Criticism:** Analyzes colonial discourse, *Orientalism* (Edward Said), *hybridity* (Homi Bhabha), and reclaiming native voice.\n` +
+            `- **Reader-Response:** Meaning is co-created through the transaction between reader and text (Louise Rosenblatt).`;
+        }
+
+        if (q.includes('journalism') || q.includes('ra 7079') || q.includes('inverted pyramid') || q.includes('editorial')) {
+          return `**Campus Journalism (RA 7079 — Campus Journalism Act of 1991):**\n\n` +
+            `- **News Writing:** Uses the **Inverted Pyramid** structure (most important facts—5Ws & 1H—in the lead, decreasing importance toward the end) for objectivity and easy copy-trimming.\n` +
+            `- **Editorial:** The official stand/opinion of the newspaper on a timely issue (structure: **SPECS** — State the problem, Position, Evidence, Conclusion, Solution).\n` +
+            `- **Feature Story:** Human-interest narrative emphasizing creativity, emotion, and literary style rather than breaking immediacy.`;
+        }
+
+        // 7. Gen Ed Science, Rizal, History, Purposive Comm
+        if (q.includes('rizal') || q.includes('ra 1425') || q.includes('noli') || q.includes('el fili')) {
+          return `**Life and Works of Jose Rizal (RA 1425 — Rizal Law):**\n\n` +
+            `- **RA 1425 (June 12, 1956):** Authored by **Claro M. Recto** (sponsored by Jose P. Laurel), mandating the study of Rizal's life, works, and writings—especially *Noli Me Tángere* and *El Filibusterismo*—in all public and private schools, colleges, and universities.\n` +
+            `- **Noli Me Tángere (Berlin, 1887):** Dedicated to the Fatherland (*A Mi Patria*); exposes social cancer under Spanish friars (Crisostomo Ibarra, Maria Clara, Elias, Sisa).\n` +
+            `- **El Filibusterismo (Ghent, 1891):** Dedicated to **GOMBURZA**; darker political novel of revolution and revenge (Simoun, Basilio, Isagani).`;
+        }
+
+        if (q.includes('register') || q.includes('joos') || q.includes('purposive') || q.includes('communication')) {
+          return `**Purposive Communication — Martin Joos's 5 Speech Registers:**\n\n` +
+            `- **1. Frozen (Static):** Fixed, unchanging language (e.g., 1987 Constitution, wedding vows, Lupang Hinirang).\n` +
+            `- **2. Formal:** One-way, structured academic or professional delivery (e.g., SONA, graduation speech, research defense).\n` +
+            `- **3. Consultative:** Standard two-way professional interaction with background info (e.g., doctor-patient, teacher-student).\n` +
+            `- **4. Casual:** Relaxed conversation among peers using slang/contractions.\n` +
+            `- **5. Intimate:** Private language shared by close family members or romantic partners.`;
+        }
+
+        // 8. General Fallback for ANY basic or advanced topic
+        return `Thank you for asking, **${firstName}**! Remember: at **3Rs: Rodnick Rotoni's Review Studio**, no question is ever too basic or too advanced.\n\n` +
+          `Regarding **"${promptText.trim()}"**:\n` +
+          `- **How to Approach This on the LEPT:** Always connect the concept to **classroom application** (Prof Ed), **contextual communication/analysis** (English Majorship), or **real-world problem solving** (Gen Ed).\n` +
+          `- **Elimination Strategy:** Eliminate options that use absolute words (*always, never, purely*), punish learners, or ignore DepEd/PRC standards.\n\n` +
+          `Would you like me to:\n` +
+          `- Break down a specific term or formula step-by-step?\n` +
+          `- Create **3 board-style HOTS multiple-choice questions** on this exact topic with rationales?`;
+      }
+
+      async function handleAskRodyAI(promptText) {
+        const clean = (promptText || '').trim();
+        if (!clean || aiIsGenerating) return;
+
+        const quota = getAIQuotaInfo();
+        if (quota.remaining <= 0) {
+          appendAIMessage('user', clean);
+          appendAIMessage('assistant',
+            `You have reached your daily limit of **${quota.limit} Rody AI questions** for today.\n\n` +
+            (isEnrolledUser()
+              ? `Your **40 daily VIP AI questions** will automatically reset tomorrow. In the meantime, you can continue practicing with our built-in Timed Quizzes and HOTS modules!`
+              : `**Free Tier** accounts include **5 Rody AI questions per day**. To unlock **40 Rody AI questions per day** plus all 50+ HOTS modules and mock boards, log in with your **@gmail.com** account and enter your official **Enrollee Access Code**!`)
+          );
+          return;
+        }
+
+        aiIsGenerating = true;
+        const sendBtn = document.getElementById('ai-send-btn');
+        if (sendBtn) sendBtn.disabled = true;
+
+        appendAIMessage('user', clean);
+        incrementAIQuota();
+
+        const feed = document.getElementById('ai-chat-feed');
+        const typingBubble = document.createElement('div');
+        typingBubble.className = 'ai-msg assistant';
+        typingBubble.innerHTML = `<div class="ai-typing-dots"><span></span><span></span><span></span></div><div style="font-size:0.7rem; color:var(--text-muted); margin-top:4px;">Rody AI is preparing your explanation...</div>`;
+        if (feed) {
+          feed.appendChild(typingBubble);
+          feed.scrollTop = feed.scrollHeight;
+        }
+
+        let replyText = '';
+        if (isBackendConfigured()) {
+          const cloudRes = await callStudioBackend({
+            action: 'askAI',
+            gmail: activeGmail || 'guest',
+            tier: isEnrolledUser() ? 'ENROLLED' : 'FREE',
+            prompt: clean,
+            context: {
+              scores: state.scores,
+              targetRating: state.targetRating,
+              history: aiConversation.slice(-6)
+            }
+          });
+          if (cloudRes && cloudRes.reply) {
+            replyText = String(cloudRes.reply);
+          }
+        }
+
+        if (!replyText) {
+          await new Promise(r => setTimeout(r, 420));
+          replyText = generateLocalCoachReply(clean);
+        }
+
+        if (typingBubble && typingBubble.parentNode) {
+          typingBubble.parentNode.removeChild(typingBubble);
+        }
+        appendAIMessage('assistant', replyText);
+
+        aiIsGenerating = false;
+        if (sendBtn) sendBtn.disabled = false;
       }
 
       function openAIDrawer(prefillPrompt) {
         updateAIQuotaUI();
-        if (!aiMessages.length) {
-          const firstName = (state.displayName || 'Future LPT').split(' ')[0];
-          aiMessages.push({
-            role: 'assistant',
-            text: `Kumusta, **${firstName}**! I am **Rody AI**, your 24/7 study assistant at **3Rs: Rodnick Rotoni's Review Studio**.\n\nWhenever **Coach Rodnick** is teaching or unavailable, you can ask me **any question**—no matter how basic or complex! I cover:\n• **General Education (20%):** Math (GEMDAS, percentages, probability, logic), Purposive Communication, Philippine History, Rizal, Science/STS, Ethics, and Art Appreciation\n• **Professional Education (40%):** Child & Adolescent Development, Facilitating Learning, Assessment (TOS, DO 8 s. 2015, Item Analysis), Curriculum, and Teaching Profession (RA 7836, PPST)\n• **English Majorship (40%) & Any Topic:** Linguistics, SLA, Literature, Literary Criticism, Stylistics, Journalism, or any tough LEPT question you want explained clearly!\n\nType your question below or tap a quick prompt above!`,
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          });
-        }
-        renderAIChatFeed();
-        document.getElementById('ai-drawer-backdrop').classList.add('open');
-        document.getElementById('ai-drawer').classList.add('open');
+        if (!aiConversation.length) loadAIConversation();
+        const drawer = document.getElementById('ai-drawer');
+        const backdrop = document.getElementById('ai-drawer-backdrop');
+        if (drawer) drawer.classList.add('open');
+        if (backdrop) backdrop.classList.add('open');
 
         if (prefillPrompt) {
+          handleAskRodyAI(prefillPrompt);
+        } else {
           const inp = document.getElementById('ai-user-input');
-          inp.value = prefillPrompt;
-          inp.focus();
+          if (inp) setTimeout(() => inp.focus(), 180);
         }
       }
 
       function closeAIDrawer() {
-        document.getElementById('ai-drawer-backdrop').classList.remove('open');
-        document.getElementById('ai-drawer').classList.remove('open');
-      }
-
-      function formatAIMarkdown(rawText) {
-        let safe = escapeHtml(rawText || '');
-        safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        const lines = safe.split('\n');
-        let html = '';
-        let inList = false;
-        lines.forEach(line => {
-          const trimmed = line.trim();
-          if (/^[•\-*]\s+/.test(trimmed)) {
-            if (!inList) { html += '<ul>'; inList = true; }
-            html += `<li>${trimmed.replace(/^[•\-*]\s+/, '')}</li>`;
-          } else {
-            if (inList) { html += '</ul>'; inList = false; }
-            if (trimmed === '') html += '<div style="height:6px;"></div>';
-            else html += `<div>${line}</div>`;
-          }
-        });
-        if (inList) html += '</ul>';
-        return html;
-      }
-
-      function renderAIChatFeed() {
-        const feed = document.getElementById('ai-chat-feed');
-        if (!feed) return;
-        let html = aiMessages.map((msg, idx) => {
-          if (msg.role === 'user') {
-            return `
-              <div class="ai-msg user">
-                <div>${escapeHtml(msg.text).replace(/\n/g, '<br/>')}</div>
-                <div style="font-size:0.65rem; opacity:0.75; margin-top:4px; text-align:right;">${escapeHtml(msg.time || '')}</div>
-              </div>
-            `;
-          }
-          return `
-            <div class="ai-msg assistant">
-              <div>${formatAIMarkdown(msg.text)}</div>
-              <div class="ai-msg-footer">
-                <span>Rody AI • ${escapeHtml(msg.time || '')}</span>
-                <button type="button" class="ai-copy-btn" data-ai-copy-idx="${idx}">📋 Copy Note</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        if (aiIsThinking) {
-          html += `
-            <div class="ai-msg assistant">
-              <div class="ai-typing-dots"><span></span><span></span><span></span></div>
-            </div>
-          `;
-        }
-
-        feed.innerHTML = html;
-        feed.scrollTop = feed.scrollHeight;
-      }
-
-      // Comprehensive Built-in Encyclopedia for Gen Ed, Prof Ed & English Majorship
-      const RODY_KNOWLEDGE_BASE = [
-        {
-          keys: ['gemdas', 'pemdas', 'bodmas', 'order of operations'],
-          title: 'GEMDAS (Order of Operations in Mathematics)',
-          body:
-            `**GEMDAS** is the standard mathematical rule that tells us the exact sequence to follow when simplifying an expression with multiple operations:\n\n` +
-            `• **G — Grouping Symbols:** Simplify everything inside parentheses **( )**, brackets **[ ]**, braces **{ }**, or fraction bars first (from innermost to outermost).\n` +
-            `• **E — Exponents:** Evaluate powers and roots (e.g., 3², √16) next.\n` +
-            `• **MD — Multiplication and Division:** Perform Multiplication and Division **from left to right**, whichever comes first! (Multiplication does NOT always go before division—they have equal priority.)\n` +
-            `• **AS — Addition and Subtraction:** Perform Addition and Subtraction **from left to right**, whichever comes first! (They also share equal priority.)\n\n` +
-            `**LEPT Board Exam Example:** Simplify **24 ÷ 4 × (2 + 1)² − 5**\n` +
-            `• **1. G (Grouping):** 2 + 1 = 3 → 24 ÷ 4 × 3² − 5\n` +
-            `• **2. E (Exponents):** 3² = 9 → 24 ÷ 4 × 9 − 5\n` +
-            `• **3. MD (Left to Right):** 24 ÷ 4 = 6, then 6 × 9 = 54 → 54 − 5\n` +
-            `• **4. AS (Subtract):** 54 − 5 = **49**\n\n` +
-            `**Common LEPT Trap:** Many examinees wrongly multiply 4 × 9 first instead of dividing 24 ÷ 4 from left to right. Always work **left to right** for MD and AS!`
-        },
-        {
-          keys: ['zpd', 'zone of proximal development', 'scaffolding', 'vygotsky', 'more knowledgeable other', 'mko'],
-          title: 'Lev Vygotsky: Zone of Proximal Development (ZPD) & Scaffolding',
-          body:
-            `• **Zone of Proximal Development (ZPD):** The gap between what a learner can do **independently** and what they can achieve **with guidance** from a More Knowledgeable Other (MKO—teacher, peer, or tutor).\n` +
-            `• **Scaffolding:** Temporary, structured instructional support (modeling, prompts, graphic organizers, sentence frames) given within the ZPD and gradually removed (**fading**) as the student gains mastery.\n` +
-            `• **LEPT Tip:** Whenever a classroom scenario describes a teacher modeling a task first, guiding practice, and slowly withdrawing support, the answer is **Scaffolding / Vygotsky's ZPD**.`
-        },
-        {
-          keys: ['piaget', 'cognitive development', 'sensorimotor', 'preoperational', 'concrete operational', 'formal operational', 'assimilation', 'accommodation', 'equilibration', 'object permanence', 'conservation'],
-          title: 'Jean Piaget: Stages of Cognitive Development',
-          body:
-            `• **1. Sensorimotor (0–2 yrs):** Learning through senses and motor actions; develops **Object Permanence** (knowing objects exist even when hidden).\n` +
-            `• **2. Preoperational (2–7 yrs):** Symbolic play and language surge, but thinking is **egocentric**, **animistic**, and shows **centration** (lacks conservation).\n` +
-            `• **3. Concrete Operational (7–11 yrs):** Logical thinking about concrete objects; masters **Conservation**, **Reversibility**, **Seriation**, and **Classification**.\n` +
-            `• **4. Formal Operational (12+ yrs):** Abstract reasoning, hypothetical-deductive thinking, and metacognition.\n` +
-            `• **Key Processes:** **Assimilation** (fitting new info into existing schema) vs. **Accommodation** (modifying schema to fit new info).`
-        },
-        {
-          keys: ['erikson', 'psychosocial', 'trust vs mistrust', 'identity vs role confusion'],
-          title: 'Erik Erikson: 8 Stages of Psychosocial Development',
-          body:
-            `• **Infancy (0–1):** Trust vs. Mistrust (Hope)\n` +
-            `• **Early Childhood (1–3):** Autonomy vs. Shame & Doubt (Will)\n` +
-            `• **Play Age (3–6):** Initiative vs. Guilt (Purpose)\n` +
-            `• **School Age (6–12):** Industry vs. Inferiority (Competence)\n` +
-            `• **Adolescence (12–18):** Identity vs. Role Confusion (Fidelity) — *Most frequently asked in Secondary LEPT!*\n` +
-            `• **Young Adulthood (18–40):** Intimacy vs. Isolation (Love)\n` +
-            `• **Middle Adulthood (40–65):** Generativity vs. Stagnation (Care)\n` +
-            `• **Late Adulthood (65+):** Integrity vs. Despair (Wisdom)`
-        },
-        {
-          keys: ['krashen', 'input hypothesis', 'i + 1', 'i+1', 'affective filter', 'monitor hypothesis', 'acquisition learning', 'natural order'],
-          title: 'Stephen Krashen’s 5 Hypotheses of Second Language Acquisition (SLA)',
-          body:
-            `Memory Mnemonic: **"A-M-N-I-A"**\n` +
-            `• **1. Acquisition–Learning Hypothesis:** Acquisition is subconscious and natural (like L1); Learning is conscious study of grammar rules.\n` +
-            `• **2. Monitor Hypothesis:** Consciously learned grammar acts only as an "editor" or Monitor when the learner has time, focuses on form, and knows the rule.\n` +
-            `• **3. Natural Order Hypothesis:** Grammatical structures are acquired in a predictable sequence regardless of teaching order.\n` +
-            `• **4. Input Hypothesis (i + 1):** Optimal acquisition occurs when learners receive **comprehensible input** slightly beyond their current level (**i + 1**).\n` +
-            `• **5. Affective Filter Hypothesis:** High anxiety, low self-confidence, or low motivation raises the "affective filter" and blocks input from reaching the brain.`
-        },
-        {
-          keys: ['do 8', 'deped order 8', 'deped order no. 8', 'grading system', 'written work', 'performance task', 'quarterly assessment'],
-          title: 'DepEd Order No. 8, s. 2015 (K–12 Grading System)',
-          body:
-            `• **Grades 1–10 Languages, AP, EsP:** Written Work (30%), Performance Tasks (50%), Quarterly Assessment (20%).\n` +
-            `• **Grades 1–10 Science & Math:** Written Work (40%), Performance Tasks (40%), Quarterly Assessment (20%).\n` +
-            `• **Grades 1–10 MAPEH & EPP/TLE:** Written Work (20%), Performance Tasks (60%), Quarterly Assessment (20%).\n` +
-            `• **Senior High School (SHS) Core Subjects:** Written Work (25%), **Performance Tasks (50%)**, Quarterly Assessment (25%).\n` +
-            `• **Minimum Passing Grade:** **75** (transmuted from initial grade of 60.00).`
-        },
-        {
-          keys: ['ra 7836', 'republic act 7836', 'professionalization', 'code of ethics', 'ra 4670', 'magna carta', 'ra 10533', 'ra 1425', 'rizal law', 'ra 7079', 'campus journalism'],
-          title: 'Key Philippine Education & Board Laws (LEPT Must-Knows)',
-          body:
-            `• **RA 7836:** Philippine Teachers Professionalization Act of 1994 (created the PRC Board for Professional Teachers and mandated the LEPT).\n` +
-            `• **RA 9293:** Amended RA 7836 (allows para-teachers for examinees scoring 70–74.99%, and requires refresher courses after failing 3 times).\n` +
-            `• **RA 4670:** Magna Carta for Public School Teachers (6 hours max actual classroom teaching per day; +25% overload pay; study leave after 7 years).\n` +
-            `• **RA 10533:** Enhanced Basic Education Act of 2013 (K–12 Program & MTB-MLE).\n` +
-            `• **RA 1425:** Rizal Law (mandates teaching Rizal's life, works, Noli Me Tangere, and El Filibusterismo).\n` +
-            `• **RA 7079:** Campus Journalism Act of 1991.`
-        },
-        {
-          keys: ['item analysis', 'difficulty index', 'discrimination index', 'p-value', 'distractor'],
-          title: 'Assessment in Learning: Item Analysis (Difficulty & Discrimination Indices)',
-          body:
-            `• **Difficulty Index (p):** Proportion of students who answered the item correctly (0.00 to 1.00).\n` +
-            `  – **0.00 – 0.20:** Very Difficult (Reject/Revise)\n` +
-            `  – **0.21 – 0.80:** Optimal / Moderate Difficulty (Ideal range: **0.40 – 0.60**)\n` +
-            `  – **0.81 – 1.00:** Very Easy (Reject/Revise)\n` +
-            `• **Discrimination Index (D):** Difference between Upper Group % and Lower Group % (D = Pu − Pl, from -1.00 to +1.00).\n` +
-            `  – **+0.40 and above:** Very Good Item (**Retain**)\n` +
-            `  – **+0.30 – +0.39:** Reasonably Good (**Retain**)\n` +
-            `  – **+0.20 – +0.29:** Marginal (**Revise**)\n` +
-            `  – **Below +0.19 or Negative:** Poor / Flawed (**Reject** — more lower-group students got it right!).`
-        },
-        {
-          keys: ['ppst', 'philippine professional standards', '7 domains', 'career stages'],
-          title: 'Philippine Professional Standards for Teachers (PPST — DepEd Order No. 42, s. 2017)',
-          body:
-            `Memory Mnemonic: **"C-L-D-C-A-C-P"**\n` +
-            `• **Domain 1:** Content Knowledge and Pedagogy\n` +
-            `• **Domain 2:** Learning Environment\n` +
-            `• **Domain 3:** Diversity of Learners\n` +
-            `• **Domain 4:** Curriculum and Planning\n` +
-            `• **Domain 5:** Assessment and Reporting\n` +
-            `• **Domain 6:** Community Linkages and Professional Engagement\n` +
-            `• **Domain 7:** Personal Growth and Professional Development\n` +
-            `• **4 Career Stages:** 1. Beginning → 2. Proficient → 3. Highly Proficient → 4. Distinguished.`
-        },
-        {
-          keys: ['phonology', 'morphology', 'syntax', 'semantics', 'pragmatics', 'morpheme', 'phoneme', 'allophone', 'allomorph'],
-          title: 'Core Branches of Theoretical Linguistics (English Majorship)',
-          body:
-            `• **Phonetics:** Physical production, acoustic transmission, and perception of speech sounds.\n` +
-            `• **Phonology:** Abstract sound system and rules of a language (**Phoneme** = smallest contrastive unit of sound; **Allophone** = predictable phonetic variant).\n` +
-            `• **Morphology:** Internal structure of words (**Morpheme** = smallest meaningful unit; Free vs. Bound; Derivational vs. Inflectional).\n` +
-            `• **Syntax:** Rules governing phrase and sentence structure (Phrase Structure Rules, Transformations, Structural Ambiguity).\n` +
-            `• **Semantics:** Literal, context-independent meaning of words and sentences (Synonymy, Antonymy, Hyponymy, Polysemy, Entailment).\n` +
-            `• **Pragmatics:** Meaning in social context (Deixis, Speech Acts, Grice's Cooperative Principle & Maxims, Implicature).`
-        },
-        {
-          keys: ['speech act', 'locutionary', 'illocutionary', 'perlocutionary', 'austin', 'searle'],
-          title: 'Speech Act Theory (J.L. Austin & John Searle)',
-          body:
-            `• **Locutionary Act:** The literal, actual words uttered and their grammatical meaning (e.g., *"It's cold in here."*).\n` +
-            `• **Illocutionary Act (Force):** The speaker's **intended communicative function** (e.g., an indirect request to close the window).\n` +
-            `• **Perlocutionary Act (Effect):** The actual effect or action produced on the listener (e.g., the listener gets up and closes the window).\n` +
-            `• **Searle's 5 Illocutionary Categories:** Assertives/Representatives, Directives, Commissives, Expressives, and Declarations.`
-        },
-        {
-          keys: ['grice', 'cooperative principle', 'maxims', 'quantity', 'quality', 'relation', 'manner', 'implicature'],
-          title: 'H.P. Grice’s Cooperative Principle & 4 Conversational Maxims',
-          body:
-            `Memory Mnemonic: **"Q-Q-R-M"**\n` +
-            `• **1. Maxim of Quantity:** Give the right amount of information (neither too little nor too much).\n` +
-            `• **2. Maxim of Quality:** Be truthful; do not say what you believe is false or lack evidence for.\n` +
-            `• **3. Maxim of Relation (Relevance):** Make your contribution relevant to the current exchange.\n` +
-            `• **4. Maxim of Manner:** Avoid obscurity and ambiguity; be brief and orderly.\n` +
-            `• **Flouting a Maxim:** Deliberately violating a maxim so the listener infers a **conversational implicature** (such as sarcasm, irony, or polite evasion).`
-        },
-        {
-          keys: ['literary criticism', 'formalism', 'new criticism', 'marxism', 'feminism', 'reader-response', 'postcolonial', 'deconstruction', 'structuralism', 'new historicism'],
-          title: 'Major Literary Criticism Approaches (English Majorship)',
-          body:
-            `• **Formalism / New Criticism:** Focuses strictly on the text itself (imagery, paradox, tension, irony, organic unity); rejects author biography (Intentional Fallacy) and reader emotion (Affective Fallacy).\n` +
-            `• **Marxist Criticism:** Examines social class struggle, economic power, capitalism, and ideology.\n` +
-            `• **Feminist Criticism:** Analyzes patriarchy, gender roles, and representation/marginalization of women.\n` +
-            `• **Reader-Response Criticism:** Meaning is co-created by the active reader's interpretation and lived experience.\n` +
-            `• **Postcolonial Criticism (Said, Bhabha, Spivak):** Examines imperialism, Orientalism, cultural hybridity, and subaltern voices.\n` +
-            `• **Deconstruction (Jacques Derrida):** Reveals internal contradictions and unstable binary oppositions in a text.`
-        },
-        {
-          keys: ['stylistics', 'foregrounding', 'deviation', 'parallelism', 'cohesion', 'coherence'],
-          title: 'Stylistics & Discourse Analysis Essentials',
-          body:
-            `• **Foregrounding:** Making linguistic features stand out against normal language background for artistic effect, achieved via:\n` +
-            `  1. **Deviation:** Breaking grammatical, lexical, phonological, or graphological norms (e.g., *"a grief ago"*).\n` +
-            `  2. **Parallelism:** Repeating syntactic, rhythmic, or sound patterns.\n` +
-            `• **Cohesion vs. Coherence:** **Cohesion** refers to surface grammatical/lexical links (reference, substitution, ellipsis, conjunction, lexical ties—Halliday & Hasan); **Coherence** is the underlying logical unity of ideas.`
-        },
-        {
-          keys: ['dale', 'cone of experience', 'edgar dale', 'tpack', 'samr'],
-          title: 'Educational Technology Frameworks: Dale’s Cone, TPACK & SAMR',
-          body:
-            `• **Edgar Dale’s Cone of Experience:** Ranges from concrete/active participation at the base (**Direct Purposeful Experiences**, Contrived Experiences, Dramatized Experiences) to abstract/symbolic at the top (Visual & Verbal Symbols). Note: Dale never assigned fixed retention percentages—focus on **concrete-to-abstract progression**!\n` +
-            `• **TPACK (Mishra & Koehler):** Intersection of **T**echnological, **P**edagogical, and **C**ontent **K**nowledge.\n` +
-            `• **SAMR Model (Puentedura):** **S**ubstitution, **A**ugmentation (Enhancement) → **M**odification, **R**edefinition (Transformation).`
-        }
-      ];
-
-      // Safe Recursive-Descent Arithmetic Evaluator (Zero eval/Function needed!)
-      function evaluateSafeMathExpression(expr) {
-        const tokens = [];
-        let i = 0;
-        while (i < expr.length) {
-          const ch = expr[i];
-          if (/\s/.test(ch)) { i++; continue; }
-          if (/[0-9.]/.test(ch)) {
-            let numStr = '';
-            while (i < expr.length && /[0-9.]/.test(expr[i])) {
-              numStr += expr[i++];
-            }
-            const val = parseFloat(numStr);
-            if (isNaN(val)) return null;
-            tokens.push({ type: 'num', value: val });
-            continue;
-          }
-          if (ch === '*' && expr[i + 1] === '*') {
-            tokens.push({ type: 'op', value: '^' });
-            i += 2;
-            continue;
-          }
-          if ('+-*/^()'.includes(ch)) {
-            tokens.push({ type: ch === '(' || ch === ')' ? ch : 'op', value: ch });
-            i++;
-            continue;
-          }
-          return null;
-        }
-
-        let pos = 0;
-        function parseExpr() {
-          let left = parseTerm();
-          if (left === null) return null;
-          while (pos < tokens.length && tokens[pos].type === 'op' && (tokens[pos].value === '+' || tokens[pos].value === '-')) {
-            const op = tokens[pos++].value;
-            const right = parseTerm();
-            if (right === null) return null;
-            left = op === '+' ? left + right : left - right;
-          }
-          return left;
-        }
-
-        function parseTerm() {
-          let left = parsePower();
-          if (left === null) return null;
-          while (pos < tokens.length && tokens[pos].type === 'op' && (tokens[pos].value === '*' || tokens[pos].value === '/')) {
-            const op = tokens[pos++].value;
-            const right = parsePower();
-            if (right === null) return null;
-            if (op === '/' && right === 0) return null;
-            left = op === '*' ? left * right : left / right;
-          }
-          return left;
-        }
-
-        function parsePower() {
-          let base = parseUnary();
-          if (base === null) return null;
-          if (pos < tokens.length && tokens[pos].type === 'op' && tokens[pos].value === '^') {
-            pos++;
-            const exp = parsePower();
-            if (exp === null) return null;
-            base = Math.pow(base, exp);
-          }
-          return base;
-        }
-
-        function parseUnary() {
-          if (pos < tokens.length && tokens[pos].type === 'op' && (tokens[pos].value === '+' || tokens[pos].value === '-')) {
-            const op = tokens[pos++].value;
-            const val = parseUnary();
-            if (val === null) return null;
-            return op === '-' ? -val : val;
-          }
-          return parsePrimary();
-        }
-
-        function parsePrimary() {
-          if (pos >= tokens.length) return null;
-          const tok = tokens[pos];
-          if (tok.type === 'num') {
-            pos++;
-            return tok.value;
-          }
-          if (tok.type === '(') {
-            pos++;
-            const val = parseExpr();
-            if (val === null || pos >= tokens.length || tokens[pos].type !== ')') return null;
-            pos++;
-            return val;
-          }
-          return null;
-        }
-
-        const res = parseExpr();
-        if (res === null || pos !== tokens.length || !Number.isFinite(res)) return null;
-        return res;
-      }
-
-      function trySolveMathQuestion(rawText) {
-        const clean = String(rawText || '').trim();
-        const pctMatch = clean.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/i);
-        if (pctMatch) {
-          const pct = parseFloat(pctMatch[1]);
-          const base = parseFloat(pctMatch[2]);
-          const ans = (pct / 100) * base;
-          return `**Step-by-Step Math Solution:**\n\n` +
-            `• **Problem:** Find **${pct}% of ${base}**\n` +
-            `• **Formula:** Percentage = Rate × Base\n` +
-            `• **Calculation:** (${pct} ÷ 100) × ${base} = ${pct / 100} × ${base} = **${Number(ans.toFixed(4))}**`;
-        }
-
-        let exprCandidate = clean
-          .replace(/^(what is|calculate|compute|simplify|solve|evaluate)\s+/i, '')
-          .replace(/\?+$/g, '')
-          .replace(/×/g, '*')
-          .replace(/÷/g, '/')
-          .replace(/−/g, '-')
-          .trim();
-
-        if (/^[0-9+\-*/^().\s]+$/.test(exprCandidate) && /[0-9]/.test(exprCandidate) && /[+\-*/^]/.test(exprCandidate)) {
-          const result = evaluateSafeMathExpression(exprCandidate);
-          if (result !== null) {
-            return `**Step-by-Step GEMDAS Calculation:**\n\n` +
-              `• **Expression:** ${exprCandidate}\n` +
-              `• **Final Answer:** **${Number(result.toFixed(6))}**\n\n` +
-              `*Remember GEMDAS: Grouping symbols first, then Exponents, then Multiplication/Division left-to-right, and finally Addition/Subtraction left-to-right.*`;
-          }
-        }
-        return null;
-      }
-
-      async function fetchLiveTopicSummary(rawQuery) {
-        try {
-          let topic = String(rawQuery || '')
-            .replace(/^(what is|what are|who is|who was|define|explain|meaning of|tell me about|describe)\s+/i, '')
-            .replace(/[?!.]+$/g, '')
-            .trim();
-          if (topic.length < 2) return null;
-
-          const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(topic)}&srlimit=1&format=json&origin=*`;
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 4500);
-          const res = await fetch(searchUrl, { signal: controller.signal });
-          clearTimeout(timer);
-          if (!res.ok) return null;
-
-          const data = await res.json();
-          const hit = data?.query?.search?.[0];
-          if (!hit || !hit.title) return null;
-
-          const extractUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&titles=${encodeURIComponent(hit.title)}&format=json&origin=*`;
-          const res2 = await fetch(extractUrl);
-          if (!res2.ok) return null;
-          const data2 = await res2.json();
-          const pages = data2?.query?.pages || {};
-          const pageObj = Object.values(pages)[0];
-          const extract = (pageObj?.extract || '').trim();
-          if (!extract) return null;
-
-          const shortSummary = extract.length > 650 ? extract.slice(0, 647).trim() + '...' : extract;
-          return `**Rody AI Knowledge Reference — ${hit.title}:**\n\n` +
-            `${shortSummary}\n\n` +
-            `**LEPT Exam Study Tip:** Identify how **${hit.title}** applies to classroom scenarios, historical context, or textual analysis—PRC board questions test higher-order application rather than pure memorization!`;
-        } catch (e) {
-          return null;
-        }
-      }
-
-      async function generateRodyAIReply(promptText) {
-        const raw = String(promptText || '').trim();
-        const q = raw.toLowerCase();
-
-        // 1. Dashboard Weakness Analysis
-        if (q.includes('weakest') || q.includes('analyze my')) {
-          const g = parseFloat(state.scores?.gened) || 0;
-          const p = parseFloat(state.scores?.profed) || 0;
-          const m = parseFloat(state.scores?.major) || 0;
-          const weighted = calcWeighted(state.scores).toFixed(2);
-          const target = (parseFloat(state.targetRating) || 80).toFixed(2);
-          const domains = [
-            { name: 'Gen Ed (20% weight)', score: g, tip: 'Focus on GED 4 (Math Problem Solving & GEMDAS), GED 2 (Philippine History & 1987 Constitution), and GED 9 (Rizal).' },
-            { name: 'Prof Ed (40% weight)', score: p, tip: 'Master PPST 7 Domains, DepEd Order No. 8 s. 2015, TOS/Item Analysis (p and D indices), and Vygotsky/Piaget classroom applications.' },
-            { name: 'English Majorship (40% weight)', score: m, tip: 'Prioritize Linguistics (Morphology, Syntax, Pragmatics), Krashen’s Hypotheses, Stylistics, and Literary Criticism.' }
-          ];
-          domains.sort((a, b) => a.score - b.score);
-          const weakest = domains[0];
-          return `**Rody AI Readiness Breakdown (Projected GWA: ${weighted}% vs. Goal: ${target}%):**\n\n` +
-            `• **Gen Ed (20%):** ${g}% | **Prof Ed (40%):** ${p}% | **English Majorship (40%):** ${m}%\n` +
-            `• **Priority Focus Area:** **${weakest.name}** (currently at **${weakest.score}%**)\n\n` +
-            `**Recommended Action Plan:**\n` +
-            `• ${weakest.tip}\n` +
-            `• Take at least one **Built-In Timed Diagnostic Quiz** today and print the **3Rs Sample LEPT Scantron Answer Sheet** to simulate real shading speed.`;
-        }
-
-        // 2. Generate 3 HOTS Items
-        if (q.includes('3 hots') || q.includes('generate 3')) {
-          return `**3 Board-Style HOTS Practice Items (With Answer Key & Rationale):**\n\n` +
-            `**Item 1 (Gen Ed — Math & GEMDAS):** Simplify the expression: 36 ÷ 6 × (4 − 1)² + 2.\n` +
-            `• **Answer:** **56** — Grouping first: (4 − 1) = 3; Exponent: 3² = 9; Left-to-right MD: 36 ÷ 6 = 6, then 6 × 9 = 54; Add: 54 + 2 = 56.\n\n` +
-            `**Item 2 (Prof Ed — Assessment):** A 40-item English test has a Difficulty Index (p) of 0.24 and a Discrimination Index (D) of +0.46. How should the teacher interpret this item?\n` +
-            `• **Answer:** It is a **difficult item that effectively discriminates** between high-performing and low-performing students — **RETAIN** it.\n\n` +
-            `**Item 3 (English Majorship — Pragmatics):** During a faculty meeting, the principal says, "It's getting quite warm in here," while looking at a closed window. Which Speech Act component is the principal's request to open the window?\n` +
-            `• **Answer:** **Illocutionary act** (intended pragmatic force), whereas the literal words are the locutionary act.`;
-        }
-
-        // 3. Memory Mnemonics
-        if (q.includes('mnemonic')) {
-          return `**High-Yield LEPT Memory Mnemonics (3Rs Topnotcher Vault):**\n\n` +
-            `• **GEMDAS (Order of Operations):** **G**rouping → **E**xponents → **M**ultiplication/**D**ivision (Left-to-Right) → **A**ddition/**S**ubtraction (Left-to-Right).\n` +
-            `• **Krashen’s 5 Hypotheses — "A-M-N-I-A":** **A**cquisition-Learning, **M**onitor, **N**atural Order, **I**nput (i + 1), **A**ffective Filter.\n` +
-            `• **Grice’s 4 Conversational Maxims — "Q-Q-R-M":** **Q**uantity, **Q**uality, **R**elation, **M**anner.\n` +
-            `• **PPST 7 Domains — "C-L-D-C-A-C-P":** 1. **C**ontent & Pedagogy, 2. **L**earning Environment, 3. **D**iversity of Learners, 4. **C**urriculum & Planning, 5. **A**ssessment & Reporting, 6. **C**ommunity Linkages, 7. **P**ersonal Growth & Professional Development.`;
-        }
-
-        // 4. Quiz Item Explainer
-        if (q.includes('explain this lept quiz item')) {
-          return `**Rody AI Step-by-Step HOTS Breakdown:**\n\n` +
-            `• **1. Spot the Stem's Core Clue:** Look for the specific pedagogical principle, linguistic rule, or legal basis being tested in the scenario.\n` +
-            `• **2. Eliminate Distractors:** Cross out extreme choices ("always," "never," "purely rote") and options that violate learner-centered or communicative teaching principles.\n` +
-            `• **3. Anchor the Rationale:** Connect the correct option back to the official framework (e.g., Vygotsky's ZPD, Krashen's i+1, DO 8 s. 2015, or New Criticism close reading) so you recognize it even if reworded on the actual PRC exam!`;
-        }
-
-        // 5. Math & Arithmetic Solver
-        const mathAnswer = trySolveMathQuestion(raw);
-        if (mathAnswer) return mathAnswer;
-
-        // 6. Match against Deep Built-in LEPT Encyclopedia
-        for (let i = 0; i < RODY_KNOWLEDGE_BASE.length; i++) {
-          const entry = RODY_KNOWLEDGE_BASE[i];
-          if (entry.keys.some(k => q.includes(k))) {
-            return `**${entry.title}**\n\n${entry.body}`;
-          }
-        }
-
-        // 7. Live Knowledge Lookup for any other term, concept, person, or hard question
-        const wikiSummary = await fetchLiveTopicSummary(raw);
-        if (wikiSummary) return wikiSummary;
-
-        // 8. Guaranteed Graceful Analytical Response (Never shows an error!)
-        return `**Rody AI Study Breakdown — "${raw.slice(0, 90)}":**\n\n` +
-          `Here is how to analyze and master this concept for the LEPT:\n` +
-          `• **1. Core Definition & Principle:** Identify the foundational theory, formula, or law behind **${raw.slice(0, 60)}** and distinguish it from closely related concepts.\n` +
-          `• **2. Classroom / Real-World Application:** On the PRC board exam, situational questions test *how* a teacher applies the concept—always choose options that are **learner-centered, evidence-based, ethical, and aligned with DepEd/CHED standards**.\n` +
-          `• **3. Elimination Strategy:** Eliminate choices with absolute qualifiers (*"always," "never," "solely"*) unless stating an exact mathematical or legal rule.\n\n` +
-          `*Tip: You can also ask me specific terms like **"What is GEMDAS"**, **"Explain Vygotsky's ZPD"**, **"What is DO 8 s. 2015"**, **"Explain Krashen's Hypotheses"**, or paste any math expression or multiple-choice question!*`;
-      }
-
-      async function handleSendAIMessage(rawPrompt) {
-        const text = String(rawPrompt || '').trim();
-        if (!text || aiIsThinking) return;
-
-        const limit = getAIDailyLimit();
-        const used = getAIDailyUsed();
-        if (used >= limit) {
-          aiMessages.push({
-            role: 'assistant',
-            text: isEnrolledUser()
-              ? `You have reached today's VIP limit of **${limit} AI questions**. Your quota resets automatically tomorrow!`
-              : `You have used all **${limit} Free Tier AI questions** for today! Log in and enter your official **3Rs Enrollee Access Code** to unlock **40 Rody AI questions per day** plus all 50+ HOTS modules.`,
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          });
-          renderAIChatFeed();
-          return;
-        }
-
-        const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        aiMessages.push({ role: 'user', text: text, time: nowTime });
-        document.getElementById('ai-user-input').value = '';
-        aiIsThinking = true;
-        document.getElementById('ai-send-btn').disabled = true;
-        renderAIChatFeed();
-
-        let replyText = null;
-        try {
-          if (isBackendConfigured()) {
-            const res = await callStudioBackend({
-              action: 'askCoachAI',
-              gmail: activeGmail || 'guest',
-              tier: isEnrolledUser() ? 'ENROLLED' : 'FREE',
-              prompt: text,
-              context: {
-                scores: state.scores,
-                targetRating: state.targetRating,
-                examDate: state.examDate
-              }
-            });
-            if (res && res.ok && res.reply) {
-              replyText = res.reply;
-            }
-          }
-
-          if (!replyText) {
-            replyText = await generateRodyAIReply(text);
-          }
-        } catch (err) {
-          replyText = await generateRodyAIReply(text);
-        }
-
-        incrementAIDailyUsed();
-        updateAIQuotaUI();
-        aiIsThinking = false;
-        document.getElementById('ai-send-btn').disabled = false;
-        aiMessages.push({
-          role: 'assistant',
-          text: replyText,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        });
-        renderAIChatFeed();
+        const drawer = document.getElementById('ai-drawer');
+        const backdrop = document.getElementById('ai-drawer-backdrop');
+        if (drawer) drawer.classList.remove('open');
+        if (backdrop) backdrop.classList.remove('open');
       }
 
       onEl('ai-fab-btn', 'click', () => openAIDrawer());
@@ -6088,12 +6305,13 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       onEl('ai-close-drawer-btn', 'click', closeAIDrawer);
       onEl('ai-drawer-backdrop', 'click', closeAIDrawer);
 
-      onEl('ai-clear-chat-btn', 'click', function () {
-        aiMessages = [];
-        openAIDrawer();
+      onEl('ai-clear-chat-btn', 'click', () => {
+        aiConversation = [];
+        setStore(`3rs_ai_chat_${activeGmail || 'guest'}`, '[]');
+        loadAIConversation();
       });
 
-      onEl('ai-upgrade-hint-btn', 'click', function () {
+      onEl('ai-upgrade-hint-btn', 'click', () => {
         closeAIDrawer();
         syncAuthDisplay();
         if (authModal) authModal.classList.remove('hidden');
@@ -6101,70 +6319,64 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       document.querySelectorAll('[data-ai-chip]').forEach(chip => {
         chip.addEventListener('click', function () {
-          const kind = this.getAttribute('data-ai-chip');
-          const prompts = {
-            weakest: 'Analyze my weakest LEPT domain right now and give me a targeted study plan.',
-            hots: 'Generate 3 board-style HOTS items with answer key and rationale.',
-            mnemonic: 'Give me high-yield LEPT memory mnemonics for Gen Ed, Prof Ed, and English Majorship.',
-            gemdas: 'What is GEMDAS? Explain it step-by-step with a LEPT board exam example.'
-          };
-          handleSendAIMessage(prompts[kind] || 'Help me review for the LEPT.');
+          const mode = this.getAttribute('data-ai-chip');
+          if (mode === 'weakest') {
+            handleAskRodyAI('Analyze my weakest LEPT domain based on my current readiness scores and give me a study plan.');
+          } else if (mode === 'hots') {
+            handleAskRodyAI('Generate 3 board-style HOTS multiple-choice practice questions with rationales.');
+          } else if (mode === 'mnemonic') {
+            handleAskRodyAI('Give me high-yield memory mnemonics for LEPT Prof Ed, Gen Ed, and English Majorship.');
+          } else if (mode === 'gemdas') {
+            handleAskRodyAI('What is GEMDAS? Explain it clearly with a step-by-step example.');
+          }
         });
       });
 
       onEl('ai-chat-form', 'submit', function (e) {
         e.preventDefault();
-        handleSendAIMessage(document.getElementById('ai-user-input').value);
+        const inp = document.getElementById('ai-user-input');
+        if (!inp) return;
+        const val = inp.value;
+        inp.value = '';
+        handleAskRodyAI(val);
       });
 
       onEl('ai-user-input', 'keydown', function (e) {
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
-          handleSendAIMessage(this.value);
+          const val = this.value;
+          this.value = '';
+          handleAskRodyAI(val);
         }
       });
 
-      onEl('ai-chat-feed', 'click', function (e) {
-        const copyBtn = e.target.closest('[data-ai-copy-idx]');
-        if (!copyBtn) return;
-        const idx = parseInt(copyBtn.getAttribute('data-ai-copy-idx'), 10);
-        const msg = aiMessages[idx];
-        if (!msg) return;
-        const ta = document.createElement('textarea');
-        ta.value = msg.text.replace(/\*\*/g, '');
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        copyBtn.textContent = '✓ Copied!';
-        setTimeout(() => { copyBtn.textContent = '📋 Copy Note'; }, 1800);
-      });
-
+      // Delegated handler for "Ask Rody AI to Explain & Give Mnemonic" button inside graded quizzes
       onEl('quiz-questions-container', 'click', function (e) {
-        const askBtn = e.target.closest('.ask-ai-explain-q-btn');
-        if (!askBtn || !activeQuizObj) return;
-        const qIdx = parseInt(askBtn.getAttribute('data-q-idx'), 10);
+        const aiBtn = e.target.closest('.ask-ai-explain-q-btn');
+        if (!aiBtn || !activeQuizObj) return;
+        const qIdx = parseInt(aiBtn.getAttribute('data-q-idx'), 10);
         const item = activeQuizObj.questions[qIdx];
         if (!item) return;
         const letters = ['A', 'B', 'C', 'D'];
-        const prompt = `Explain this LEPT quiz item and give me a memory mnemonic:\n"${item.q}"\nCorrect Answer: ${letters[item.answer]}. ${item.options[item.answer]}`;
-        openAIDrawer();
-        handleSendAIMessage(prompt);
+        const prompt = `Explain this LEPT item in simple terms, why ${letters[item.answer]} (${item.options[item.answer]}) is correct, why the distractors are wrong, and give a quick memory mnemonic:\n"${item.q}"`;
+        openAIDrawer(prompt);
       });
 
       // ===================================================================
-      // 13. INITIALIZE BOOTSTRAP
+      // 13. INITIALIZE STUDIO ON LOAD
       // ===================================================================
       syncAuthDisplay();
       syncDateUI();
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
       updateReadinessUI();
+      renderAll();
       updateNotifBadges();
       renderAnnouncements();
-      renderAll();
+      loadAIConversation();
       updateAIQuotaUI();
-      setInterval(updateCountdown, 1000);
-      fetchPublicLeaderboard();
       fetchSheetAnnouncements(false);
+      fetchPublicLeaderboard();
     })();
   </script>
 </body>
