@@ -3447,6 +3447,22 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       const STUDIO_SHEET_ID = '1dvdToDqFlyf8BjZ1AGtbXh28RHRZYb1SoDotyYg_Y8c';
       const STUDIO_API_URL = 'https://script.google.com/macros/s/AKfycbycuPSO9U6zquts1i-gnkUGYk8-6PnUX7zPIZwdQFji8HURZaCvZcwJTL7VhS0WOC88/exec';
+      let DYNAMIC_HANDOUTS = [];
+
+      async function fetchDynamicHandouts() {
+        try {
+          const r = await fetch(STUDIO_API_URL + '?action=handouts', {cache:'no-store'});
+          const d = await r.json();
+          DYNAMIC_HANDOUTS = d && d.ok && Array.isArray(d.handouts) ? d.handouts : [];
+          renderAll(typeof searchInput !== 'undefined' && searchInput ? searchInput.value : '');
+        } catch (e) { console.warn('Could not load published handouts.', e); }
+      }
+
+      function getHandoutSubjectForModule(mod) {
+        if (typeof GEN_ED_MODULES !== 'undefined' && GEN_ED_MODULES.some(x => x.id === mod.id)) return 'General Education';
+        if (typeof PROF_ED_MODULES !== 'undefined' && PROF_ED_MODULES.some(x => x.id === mod.id)) return 'Professional Education';
+        return 'Major in English';
+      }
 
       function isBackendConfigured() {
         return typeof STUDIO_API_URL === 'string' && STUDIO_API_URL.startsWith('https://script.google.com/');
@@ -4708,15 +4724,21 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         if (sbMk) sbMk.textContent = `${countDone(allMocks)}/${allMocks.length}`;
       }
 
+      function renderDynamicHandoutShelf(subject) {
+        const items = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject);
+        if (!items.length) return '';
+        return `<section class="module-card" style="margin:12px 0;border-style:dashed"><div class="module-top"><div><h4 class="module-title">📚 Uploaded ${escapeHtml(subject)} Handouts</h4><div style="font-size:.74rem;color:var(--text-muted)">Resources added by the administrator</div></div><span class="access-badge tier-free">${items.length} Resource${items.length===1?'':'s'}</span></div><div class="btn-group">${items.map(h=>`<a href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener" class="res-btn res-handout">📄 ${escapeHtml(h.title)} ↗</a>`).join('')}</div></section>`;
+      }
+
       function renderAll(searchQuery) {
         const peEl = document.getElementById('prof-ed-container');
-        if (peEl) peEl.innerHTML = PROF_ED_MODULES.map(m => renderModuleCard(m, searchQuery)).join('');
+        if (peEl) peEl.innerHTML = renderDynamicHandoutShelf('Professional Education') + PROF_ED_MODULES.map(m => renderModuleCard(m, searchQuery)).join('');
 
         const geEl = document.getElementById('gen-ed-container');
-        if (geEl) geEl.innerHTML = GEN_ED_MODULES.map(m => renderModuleCard(m, searchQuery)).join('');
+        if (geEl) geEl.innerHTML = renderDynamicHandoutShelf('General Education') + GEN_ED_MODULES.map(m => renderModuleCard(m, searchQuery)).join('');
 
         const mjEl = document.getElementById('majorship-container');
-        if (mjEl) mjEl.innerHTML = MAJORSHIP_SUBJECTS.map(m => renderModuleCard(m, searchQuery)).join('');
+        if (mjEl) mjEl.innerHTML = renderDynamicHandoutShelf('Major in English') + MAJORSHIP_SUBJECTS.map(m => renderModuleCard(m, searchQuery)).join('');
 
         const diagEl = document.getElementById('diagnostics-container');
         if (diagEl) diagEl.innerHTML = DOMAIN_DIAGNOSTICS.map(m => renderModuleCard(m, searchQuery)).join('');
@@ -6331,6 +6353,45 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       fetchPublicLeaderboard();
       fetchSheetAnnouncements(false);
     })();
+
+      // --------------------------------------------------
+      // DYNAMIC HANDOUT ADMIN MANAGER (?admin=1)
+      // --------------------------------------------------
+      (function initHandoutAdminManager(){
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('admin') !== '1') return;
+        const wrap = document.createElement('div');
+        wrap.id = 'three-rs-handout-admin';
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b1220;color:#e5e7eb;overflow:auto;padding:24px;font:14px/1.5 Arial,sans-serif;';
+        wrap.innerHTML = `<div style="max-width:1000px;margin:auto;background:#111c2e;border:1px solid #334155;border-radius:16px;padding:22px;">
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h2 style="margin:0 0 4px">3Rs Handout Manager</h2><p style="margin:0;color:#9ca3af">Upload and publish resources without editing the website code.</p></div><button id="hm-close" style="padding:9px 14px;border-radius:8px">Close</button></div>
+          <div id="hm-login" style="margin-top:22px"><label>Administrator email and password</label><div style="display:flex;gap:8px;max-width:700px;margin-top:6px;flex-wrap:wrap"><input id="hm-email" type="email" placeholder="Administrator Gmail" autocomplete="username" style="flex:1;min-width:200px;padding:11px;border-radius:8px"><input id="hm-password" type="password" placeholder="Password" autocomplete="current-password" style="flex:1;min-width:200px;padding:11px;border-radius:8px"><button id="hm-login-btn" style="padding:10px 16px;border-radius:8px">Sign in</button></div></div>
+          <div id="hm-app" hidden style="margin-top:22px">
+            <h3>Upload a handout</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+              <label>Title<input id="hm-title" style="display:block;width:100%;padding:10px;margin-top:5px;box-sizing:border-box"></label>
+              <label>Subject<select id="hm-subject" style="display:block;width:100%;padding:10px;margin-top:5px"><option>General Education</option><option>Professional Education</option><option>Major in English</option></select></label>
+              <label>Topic / category<input id="hm-topic" style="display:block;width:100%;padding:10px;margin-top:5px;box-sizing:border-box"></label>
+              <label>File (PDF, DOCX, TXT; max 6 MB)<input id="hm-file" type="file" accept=".pdf,.docx,.txt" style="display:block;width:100%;margin-top:8px"></label>
+            </div><label style="display:block;margin-top:10px">Description<textarea id="hm-description" rows="2" style="display:block;width:100%;padding:10px;box-sizing:border-box;margin-top:5px"></textarea></label>
+            <button id="hm-upload-btn" style="padding:11px 18px;margin-top:12px;border-radius:8px">Upload and index</button><span id="hm-message" style="margin-left:10px;color:#a7f3d0"></span>
+            <hr style="border-color:#334155;margin:22px 0"><h3>Uploaded handouts</h3><div id="hm-list">Loading…</div>
+          </div></div>`;
+        document.body.appendChild(wrap);
+        let token = '';
+        const $ = id => document.getElementById(id);
+        const api = async payload => { const r=await fetch(STUDIO_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); return r.json(); };
+        const message = t => { $('hm-message').textContent=t||''; };
+        $('hm-close').onclick=()=>wrap.remove();
+        $('hm-login-btn').onclick=async()=>{ try { const d=await api({action:'adminLogin',email:$('hm-email').value,password:$('hm-password').value}); if(!d.ok) throw new Error(d.error||'Sign-in failed'); token=d.token; $('hm-login').hidden=true; $('hm-app').hidden=false; loadList(); } catch(e){alert(e.message);} };
+        async function loadList(){ const d=await api({action:'adminListHandouts',token}); if(!d.ok){alert(d.error||'Could not load handouts');return;} $('hm-list').innerHTML=(d.handouts||[]).map(h=>`<div style="border:1px solid #334155;border-radius:10px;padding:12px;margin:9px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong>${escapeHtml(h.title)}</strong><div style="color:#9ca3af">${escapeHtml(h.subject)} · ${escapeHtml(h.topic||'No topic')} · ${h.extractedChars} extracted characters</div><div><a style="color:#93c5fd" href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener">Open file</a> · ${escapeHtml(h.status)}</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label><input type="checkbox" data-ai="${escapeHtml(h.id)}" ${h.aiEnabled?'checked':''}> Rody AI</label><label><input type="checkbox" data-pub="${escapeHtml(h.id)}" ${h.published?'checked':''}> Published</label><button data-archive="${escapeHtml(h.id)}">${h.status==='ARCHIVED'?'Restore':'Archive'}</button><button data-delete="${escapeHtml(h.id)}">Delete</button></div></div>`).join('') || '<p>No handouts uploaded yet.</p>'; }
+        $('hm-list').addEventListener('change',async e=>{const id=e.target.dataset.ai||e.target.dataset.pub;if(!id)return;const h=(await api({action:'adminListHandouts',token})).handouts.find(x=>x.id===id);const d={action:'adminUpdateHandout',token,id};if(e.target.dataset.ai)d.aiEnabled=e.target.checked;if(e.target.dataset.pub)d.published=e.target.checked;await api(d);});
+        $('hm-list').addEventListener('click',async e=>{const id=e.target.dataset.archive||e.target.dataset.delete;if(!id)return;if(e.target.dataset.delete){if(!confirm('Remove this handout from the manager? The Drive original will be retained.'))return;await api({action:'adminDeleteHandout',token,id});}else{const d=await api({action:'adminUpdateHandout',token,id,status:e.target.textContent==='Restore'?'ACTIVE':'ARCHIVED'});if(!d.ok)alert(d.error||'Update failed');}loadList();});
+        $('hm-upload-btn').onclick=async()=>{try{const file=$('hm-file').files[0];if(!file)throw new Error('Choose a file first.');if(file.size>6*1024*1024)throw new Error('Maximum file size is 6 MB.');$('hm-upload-btn').disabled=true;message('Reading file…');const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});message('Uploading and extracting text…');const d=await api({action:'adminUploadHandout',token,title:$('hm-title').value,subject:$('hm-subject').value,topic:$('hm-topic').value,description:$('hm-description').value,fileName:file.name,mimeType:file.type,base64});if(!d.ok)throw new Error(d.error||'Upload failed');message(d.extractionWarning||`Uploaded. ${d.indexedChunks} knowledge chunks indexed.`);$('hm-title').value='';$('hm-topic').value='';$('hm-description').value='';$('hm-file').value='';loadList();fetchDynamicHandouts();}catch(e){message(e.message);alert(e.message);}finally{$('hm-upload-btn').disabled=false;}};
+      })();
+
+      // Load student-visible handouts from the backend after initial render.
+      fetchDynamicHandouts();
+
   </script>
 </body>
 </html>
