@@ -62,6 +62,8 @@
     /* Fixed-viewport app frame so the top heading & 3-line sidebar toggle NEVER scroll away */
     html, body {
       height: 100%;
+      width: 100%;
+      max-width: 100%;
       margin: 0;
       padding: 0;
       overflow: hidden;
@@ -79,6 +81,7 @@
 
     button, input, textarea, select {
       font-family: inherit;
+      max-width: 100%;
     }
 
     .hidden {
@@ -364,6 +367,7 @@
     .app-main-col {
       flex: 1;
       min-width: 0;
+      width: 100%;
       height: 100%;
       overflow-y: auto;
       overflow-x: hidden;
@@ -690,57 +694,59 @@
 
       .brand-row {
         width: 100%;
-        gap: 6px;
+        gap: 5px;
       }
 
       .brand-left-cluster {
-        gap: 7px;
+        gap: 6px;
       }
 
       .hamburger-btn {
-        width: 34px;
-        height: 34px;
-        font-size: 1.05rem;
-        border-radius: 9px;
+        width: 32px;
+        height: 32px;
+        font-size: 1rem;
+        border-radius: 8px;
       }
 
       .brand-link {
-        gap: 7px;
+        gap: 6px;
       }
 
       .logo-box {
-        width: 54px;
-        height: 34px;
-        border-radius: 8px;
+        width: 48px;
+        height: 30px;
+        border-radius: 7px;
         padding: 2px;
       }
 
       .brand-title {
-        font-size: 0.78rem;
+        font-size: 0.74rem;
         line-height: 1.15;
       }
 
       .brand-tagline {
         margin-top: 1px;
-        font-size: 0.58rem;
-        line-height: 1.18;
+        font-size: 0.56rem;
+        line-height: 1.16;
       }
 
       .mobile-quick-actions {
         display: flex;
+        gap: 4px;
       }
 
       .mobile-quick-actions .btn-header {
-        height: 32px;
-        padding: 0 8px;
-        font-size: 0.72rem;
+        height: 30px;
+        padding: 0 7px;
+        font-size: 0.68rem;
         border-radius: 8px;
+        gap: 3px;
       }
 
       .mobile-quick-actions .bell-btn {
-        width: 32px;
+        width: 30px;
         padding: 0;
-        font-size: 0.92rem;
+        font-size: 0.88rem;
       }
 
       .desktop-only-btn {
@@ -757,8 +763,35 @@
 
       .search-input {
         height: 35px;
+        padding: 0 92px 0 31px;
         font-size: 16px;
         border-radius: 9px;
+      }
+
+      .search-badge {
+        right: 25px;
+        font-size: 0.6rem;
+        padding: 2px 5px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .logo-box {
+        width: 40px;
+        height: 26px;
+      }
+
+      .brand-title {
+        font-size: 0.68rem;
+      }
+
+      .brand-tagline {
+        font-size: 0.52rem;
+      }
+
+      .mobile-quick-actions .btn-header {
+        padding: 0 6px;
+        font-size: 0.64rem;
       }
     }
 
@@ -910,8 +943,69 @@
     }
 
     @media (max-width: 900px) {
+      .hero-section {
+        padding: 18px 0;
+      }
+
       .hero-grid {
         grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .hero-brand-card {
+        padding: 12px;
+        border-radius: 16px;
+      }
+
+      .hero-logo-frame {
+        height: 112px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .hero-cta-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .hero-cta-row .res-btn {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .hero-status-bar {
+        display: flex;
+        width: 100%;
+        font-size: 0.72rem;
+        padding: 8px 10px;
+      }
+
+      .view-subbar {
+        padding: 10px 12px;
+      }
+
+      .section-header {
+        padding: 14px 16px;
+      }
+
+      .section-body {
+        padding: 14px;
+      }
+
+      .dash-card {
+        padding: 15px;
+      }
+
+      .slider-row {
+        grid-template-columns: 96px 1fr 50px;
+        gap: 6px;
+        font-size: 0.72rem;
+      }
+
+      .slider-row input[type="number"] {
+        width: 50px;
+        padding: 0 4px;
+        font-size: 0.72rem;
       }
     }
 
@@ -2407,9 +2501,9 @@
             <button type="button" class="sb-nav-btn" data-nav-view="all">
               <span class="sb-nav-left"><span>📑</span><span>View All Sections</span></span>
             </button>
-            <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="sb-nav-btn" style="border-color:var(--gold-border); background-color:var(--gold-bg); margin-top:4px;">
-              <span class="sb-nav-left"><span>📄</span><span>LEPT Answer Sheet</span></span>
-              <span class="sb-count-pill" style="background:var(--gold); color:#ffffff; border-color:var(--gold);">PDF</span>
+            <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="sb-nav-btn" style="border-color:var(--gold-border); background-color:var(--gold-bg); margin-top:4px;" title="Download the 3Rs Sample LEPT Scantron Answer Sheet created by 3Rs to simulate scantron shading (not an official PRC sheet)">
+              <span class="sb-nav-left"><span>📄</span><span>3Rs Sample Scantron</span></span>
+              <span class="sb-count-pill" style="background:var(--gold); color:#ffffff; border-color:var(--gold);">3Rs PDF</span>
             </a>
           </div>
         </div>
@@ -2451,7 +2545,7 @@
 
                   <div class="hero-cta-row">
                     <button type="button" id="hero-open-menu-btn" class="res-btn res-hots">☰ Open Review Menu</button>
-                    <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-handout" title="Download and print the official answer sheet to simulate real licensure exams">📄 Download Answer Sheet (Simulate Real Exam)</a>
+                    <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-handout" title="Download and print the 3Rs Sample LEPT Scantron Answer Sheet created by 3Rs to simulate scantron shading (not an official PRC form)">📄 3Rs Sample Scantron Sheet (Practice Shading)</a>
                     <button type="button" class="res-btn res-flash open-target-btn">🎯 Set Target Rating (<span class="target-rating-label">80.00%</span>)</button>
                     <button type="button" class="res-btn res-test open-auth-btn" style="border-color:rgba(255,255,255,0.28);">🔑 Log In / Enrollee Code</button>
                   </div>
@@ -2518,17 +2612,17 @@
                   </div>
                 </div>
 
-                <!-- Official LEPT Answer Sheet Download Banner -->
+                <!-- 3Rs Sample LEPT Scantron Answer Sheet Download Banner -->
                 <div class="pretest-banner" style="margin-top:16px; margin-bottom:0;">
                   <div style="max-width:740px;">
-                    <span class="rule-pill" style="margin-bottom:6px;">04 • Real Board Exam Simulation</span>
-                    <strong style="display:block; font-size:0.96rem; margin-bottom:3px;">Official LEPT Shading Answer Sheet (Download & Print)</strong>
+                    <span class="rule-pill" style="margin-bottom:6px;">04 • 3Rs Sample Scantron Simulation (Not Official PRC)</span>
+                    <strong style="display:block; font-size:0.96rem; margin-bottom:3px;">3Rs Sample LEPT Scantron Answer Sheet (Download & Print)</strong>
                     <span style="font-size:0.82rem; color:var(--text-muted);">
-                      Download and print this official PRC-style bubble answer sheet before taking your Mock Boards and Drills to <strong>simulate real licensure exam conditions</strong>, practice proper shading, and build time-management discipline.
+                      Created by <strong>3Rs: Rodnick Rotoni's Review Studio</strong>—this is a <strong>sample answer sheet</strong> to simulate LEPT scantron shading and test pacing (<strong>not an official PRC board exam answer sheet</strong>). Download and print it when taking mock boards or practice tests to practice real exam shading and pacing.
                     </span>
                   </div>
                   <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-hots">
-                    📥 Download Official Answer Sheet
+                    📥 Download 3Rs Sample Scantron
                   </a>
                 </div>
               </div>
@@ -2705,11 +2799,11 @@
 
                 <div class="pretest-banner">
                   <div style="max-width:740px;">
-                    <strong style="display:block; font-size:0.94rem;">📄 Simulate Real Licensure Exams with the Official Answer Sheet</strong>
-                    <span style="font-size:0.8rem; color:var(--text-muted);">Download and print the official bubble answer sheet to practice real board exam shading alongside your timed drills.</span>
+                    <strong style="display:block; font-size:0.94rem;">📄 Simulate Scantron Shading with the 3Rs Sample Answer Sheet</strong>
+                    <span style="font-size:0.8rem; color:var(--text-muted);">Created by 3Rs to simulate LEPT scantron shading—not an official PRC board exam answer sheet. Download and print it when taking practice tests to practice real exam shading and pacing.</span>
                   </div>
                   <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-handout">
-                    📥 Download Answer Sheet
+                    📥 Download 3Rs Sample Scantron
                   </a>
                 </div>
 
@@ -2810,14 +2904,14 @@
 
                 <div class="pretest-banner" style="margin-top:16px; margin-bottom:0;">
                   <div style="max-width:740px;">
-                    <span class="rule-pill" style="margin-bottom:6px;">04 • Real Board Exam Simulation</span>
-                    <strong style="display:block; font-size:0.96rem; margin-bottom:3px;">Official LEPT Shading Answer Sheet (Download & Print)</strong>
+                    <span class="rule-pill" style="margin-bottom:6px;">04 • 3Rs Sample Scantron Simulation (Not Official PRC)</span>
+                    <strong style="display:block; font-size:0.96rem; margin-bottom:3px;">3Rs Sample LEPT Scantron Answer Sheet (Download & Print)</strong>
                     <span style="font-size:0.82rem; color:var(--text-muted);">
-                      Download and print this official PRC-style bubble answer sheet before taking your Mock Boards and Drills to <strong>simulate real licensure exam conditions</strong>, practice proper shading, and build time-management discipline.
+                      Created by <strong>3Rs: Rodnick Rotoni's Review Studio</strong>—this is a <strong>sample answer sheet</strong> to simulate LEPT scantron shading and test conditions (<strong>not an official PRC board exam answer sheet</strong>). Download and print it when taking mock boards or practice tests to practice real exam shading and pacing.
                     </span>
                   </div>
                   <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-hots">
-                    📥 Download Official Answer Sheet
+                    📥 Download 3Rs Sample Scantron
                   </a>
                 </div>
               </div>
@@ -2963,14 +3057,14 @@
               <div class="section-body">
                 <div class="pretest-banner">
                   <div style="max-width:740px;">
-                    <span class="rule-pill" style="margin-bottom:6px;">Real Board Exam Simulation</span>
-                    <strong style="display:block; font-size:0.96rem;">Download the Official LEPT Answer Sheet Before Starting Your Mock Boards</strong>
+                    <span class="rule-pill" style="margin-bottom:6px;">3Rs Sample Scantron Simulation (Not Official PRC)</span>
+                    <strong style="display:block; font-size:0.96rem;">Download the 3Rs Sample LEPT Scantron Answer Sheet Before Starting Your Mock Boards</strong>
                     <span style="font-size:0.82rem; color:var(--text-muted);">
-                      Download and print this official bubble answer sheet so you can shade your answers manually and <strong>simulate real licensure exam conditions</strong> during your Preboards and Mock Compilations.
+                      Created by <strong>3Rs: Rodnick Rotoni's Review Studio</strong>—this is a <strong>sample answer sheet</strong> to simulate LEPT scantron shading (<strong>not an official PRC board exam answer sheet</strong>). Download and print it when taking mock boards or practice tests to practice real exam shading and pacing.
                     </span>
                   </div>
                   <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-hots">
-                    📥 Download Official Answer Sheet
+                    📥 Download 3Rs Sample Scantron
                   </a>
                 </div>
 
@@ -2985,28 +3079,26 @@
         </div>
 
         <!-- ===================================================================== -->
-        <!-- FOOTER                                                                -->
+        <!-- PINNED FOOTER                                                         -->
         <!-- ===================================================================== -->
         <footer class="site-footer">
           <div class="container">
             <div class="footer-quote">
-              "Sometimes, it is better to walk forward blind to the chaos around you than to see every danger clearly and freeze in fear."
-              <div class="footer-author">— by Rodnick Rotoni</div>
+              “Discipline in daily review turns board-exam anxiety into topnotcher confidence. Shade every bubble with purpose, Future LPT!”
+              <div class="footer-author">— Coach Rodnick N. Rotoni, LPT • 3Rs Review Studio</div>
             </div>
-
             <div class="footer-bottom">
-              <span>© 2026 3Rs: Rodnick Rotoni's Review Studio. All Rights Reserved.</span>
-              <button type="button" id="scroll-top-btn" class="btn-header" style="background:#1a3365; border-color:#2c5299; color:#ffffff;">Back to Top ↑</button>
+              <span>© 2026–2027 3Rs: Rodnick Rotoni's Review Studio. All Rights Reserved.</span>
+              <button type="button" id="scroll-top-btn" class="nav-pill" style="background:rgba(255,255,255,0.12); color:#ffffff; border-color:rgba(255,255,255,0.25);">↑ Back to Top</button>
             </div>
           </div>
         </footer>
-
       </main>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 0: STUDIO ANNOUNCEMENTS (GOOGLE SHEET CONNECTED ONLY)           -->
+  <!-- MODAL 0: STUDIO ANNOUNCEMENTS                                        -->
   <!-- ===================================================================== -->
   <div id="notif-modal" class="modal-backdrop hidden">
     <div class="modal-card quiz-wide" style="max-width:640px;">
@@ -3015,10 +3107,10 @@
         <div>
           <h3 style="margin:0; font-size:1.15rem; font-weight:900;">🔔 Studio Announcements & Advisories</h3>
           <p style="margin:2px 0 0 0; font-size:0.78rem; color:var(--text-muted);" id="notif-sync-subtitle">
-            Automatically synced from Coach Rodnick's Studio Google Sheet
+            Latest studio announcements and advisories
           </p>
         </div>
-        <button type="button" id="refresh-notif-btn" class="nav-pill">🔄 Refresh from Sheet</button>
+        <button type="button" id="refresh-notif-btn" class="nav-pill">🔄 Refresh</button>
       </div>
       <div id="notif-feed-container"></div>
     </div>
@@ -3901,8 +3993,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           id: 'ann-003',
           date: 'Dec 16, 2026',
           category: 'Exam Simulation',
-          title: 'Official Board Exam Answer Sheet Now Available!',
-          message: 'Future LPTs! Download and print the Official Board Exam Answer Sheet here: https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing — Use it while answering Mock Boards and practice drills to simulate real board exam shading, time management, and test-day conditions.',
+          title: '3Rs Sample LEPT Scantron Answer Sheet Now Available!',
+          message: 'Future LPTs! Download and print the 3Rs Sample LEPT Scantron Answer Sheet here: https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing — Created by 3Rs: Rodnick Rotoni\'s Review Studio to simulate LEPT scantron shading and exam conditions (not an official PRC board exam answer sheet). Download and print it when taking mock boards or practice tests to practice real exam shading and pacing.',
           status: 'ACTIVE'
         }
       ];
@@ -4605,7 +4697,11 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       async function fetchSheetAnnouncements(showFeedback) {
         const subEl = document.getElementById('notif-sync-subtitle');
-        if (showFeedback && subEl) subEl.textContent = 'Syncing with Coach Rodnick’s Google Sheet...';
+        const refreshBtn = document.getElementById('refresh-notif-btn');
+        if (showFeedback) {
+          if (subEl) subEl.textContent = 'Refreshing announcements...';
+          if (refreshBtn) refreshBtn.textContent = '⏳ Refreshing...';
+        }
 
         try {
           const url = `https://docs.google.com/spreadsheets/d/${STUDIO_SHEET_ID}/gviz/tq?tqx=out:json&sheet=Announcements`;
@@ -4635,7 +4731,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
         updateNotifBadges();
         renderAnnouncements();
-        if (subEl) subEl.textContent = `Synced • ${announcements.length} active advisories from Studio Sheet`;
+        if (refreshBtn) refreshBtn.textContent = '🔄 Refresh';
+        if (subEl) subEl.textContent = 'Latest studio announcements and advisories';
       }
 
       function updateNotifBadges() {
