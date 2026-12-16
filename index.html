@@ -5367,17 +5367,22 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         const srList = document.getElementById('sr-list');
         if (srList) {
           if (!matches.length) {
-            srList.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted);">No exact modules found for "${escapeHtml(q)}". Try searching "GED", "PROF ED", "Linguistics", "Literature", or "Mock".</div>`;
+            srList.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted);">No exact modules found. Try asking <strong>Rody AI</strong> for any concept!</div>`;
           } else {
             srList.innerHTML = matches.slice(0, 12).map(m => {
-              const isExact = m.code.toLowerCase() === qLower || m.title.toLowerCase().startsWith(qLower);
+              const isExact = m.code.toLowerCase() === qLower || m.title.toLowerCase().includes(qLower);
+              let viewTarget = 'majorship';
+              if (m.id.startsWith('pe-')) viewTarget = 'prof-ed';
+              else if (m.id.startsWith('ge-')) viewTarget = 'gen-ed';
+              else if (m.id.startsWith('mk-') || m.id.startsWith('am-')) viewTarget = 'mock-boards';
+
               return `
                 <div class="sr-item ${isExact ? 'is-exact' : ''}">
                   <div style="min-width:0;">
                     <span class="${isExact ? 'sr-badge-exact' : 'sr-badge-related'}">${isExact ? 'EXACT' : 'MATCH'}</span>
-                    <strong style="font-size:0.8rem;">${escapeHtml(m.code)}: ${escapeHtml(m.title)}</strong>
+                    <strong style="font-size:0.82rem;">${escapeHtml(m.code)}: ${escapeHtml(m.title)}</strong>
                   </div>
-                  <button type="button" class="nav-pill jump-to-module-btn" data-mod-id="${escapeHtml(m.id)}">Open →</button>
+                  <button type="button" class="nav-pill jump-to-mod-btn" data-view="${viewTarget}" data-card-id="card-${escapeHtml(m.id)}">Jump ↗</button>
                 </div>
               `;
             }).join('');
@@ -5394,12 +5399,10 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         });
       }
 
-      if (searchClearBtn) {
-        searchClearBtn.addEventListener('click', function () {
-          if (searchInput) searchInput.value = '';
-          runLiveSearch('');
-        });
-      }
+      onEl('search-clear-btn', 'click', function () {
+        if (searchInput) searchInput.value = '';
+        runLiveSearch('');
+      });
 
       onEl('drawer-clear-btn', 'click', function () {
         if (searchInput) searchInput.value = '';
@@ -5407,286 +5410,199 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       });
 
       // ===================================================================
-      // 9. DELEGATED WORKSPACE & QUIZ EVENT HANDLERS
+      // 9. COUNTDOWN, READINESS SLIDERS & MULTI-VIEW NAVIGATION
       // ===================================================================
-      document.body.addEventListener('click', function (e) {
-        const target = e.target;
+      function updateCountdownClock() {
+        const targetStr = state.examDate || '2027-03-21';
+        const targetDate = new Date(targetStr + 'T07:30:00');
+        const now = new Date();
+        const diff = targetDate.getTime() - now.getTime();
 
-        const doneBtn = target.closest('[data-toggle-done]');
-        if (doneBtn) {
-          const modId = doneBtn.getAttribute('data-toggle-done');
-          state.done = state.done || {};
-          if (state.done[modId]) {
-            delete state.done[modId];
-          } else {
-            state.done[modId] = true;
-          }
+        const statusLabel = document.getElementById('countdown-status-label');
+        if (diff <= 0) {
+          if (statusLabel) statusLabel.textContent = 'Target Exam Date Reached — Best of Luck, Future LPT!';
+          ['cd-days', 'cd-hours', 'cd-mins', 'cd-secs'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = '00';
+          });
+          return;
+        }
+
+        if (statusLabel) {
+          statusLabel.textContent = 'Target Date: ' + targetDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        }
+
+        const totalSecs = Math.floor(diff / 1000);
+        const days = Math.floor(totalSecs / 86400);
+        const hours = Math.floor((totalSecs % 86400) / 3600);
+        const mins = Math.floor((totalSecs % 3600) / 60);
+        const secs = totalSecs % 60;
+
+        document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+        document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+        document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
+        document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
+      }
+
+      function syncDateUI() {
+        const inp = document.getElementById('exam-date-input');
+        if (inp) inp.value = state.examDate || '2027-03-21';
+        updateCountdownClock();
+      }
+
+      onEl('exam-date-input', 'change', function () {
+        if (this.value) {
+          state.examDate = this.value;
           saveState();
-          renderAll(searchInput ? searchInput.value.trim() : '');
-          return;
-        }
-
-        const lockedBtn = target.closest('.locked-resource-btn');
-        if (lockedBtn) {
-          const modTitle = lockedBtn.getAttribute('data-mod-title') || 'Enrollee Resource';
-          document.getElementById('locked-modal-title').textContent = modTitle;
-          document.getElementById('locked-modal').classList.remove('hidden');
-          return;
-        }
-
-        const launchBtn = target.closest('.launch-embedded-quiz');
-        if (launchBtn) {
-          const qId = launchBtn.getAttribute('data-quiz-id');
-          openTimedQuiz(qId);
-          return;
-        }
-
-        const jumpBtn = target.closest('.jump-to-module-btn');
-        if (jumpBtn) {
-          const modId = jumpBtn.getAttribute('data-mod-id');
-          if (searchDrawer) searchDrawer.classList.add('hidden');
-          if (modId.startsWith('pe-')) navigateToView('prof-ed');
-          else if (modId.startsWith('ge-')) navigateToView('gen-ed');
-          else if (modId.startsWith('mj-') || modId.startsWith('diag-')) navigateToView('majorship');
-          else navigateToView('mock-boards');
-
-          setTimeout(() => {
-            const card = document.getElementById('card-' + modId);
-            if (card) {
-              card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              card.classList.add('pulse-highlight');
-              setTimeout(() => card.classList.remove('pulse-highlight'), 2800);
-            }
-          }, 120);
-          return;
+          updateCountdownClock();
         }
       });
 
-      onEl('quiz-questions-container', 'change', function () {
-        updateQuizAnsweredCounter();
-      });
+      function updateReadinessUI() {
+        const g = parseFloat(state.scores.gened) || 0;
+        const p = parseFloat(state.scores.profed) || 0;
+        const m = parseFloat(state.scores.major) || 0;
+        const weighted = calcWeighted(state.scores);
+        const goal = parseFloat(state.targetRating) || 80.00;
 
-      onEl('submit-quiz-btn', 'click', function () {
-        gradeActiveQuiz();
-      });
+        const rG = document.getElementById('range-gened');
+        const nG = document.getElementById('num-gened');
+        const rP = document.getElementById('range-profed');
+        const nP = document.getElementById('num-profed');
+        const rM = document.getElementById('range-major');
+        const nM = document.getElementById('num-major');
+        if (rG) rG.value = g;
+        if (nG) nG.value = g;
+        if (rP) rP.value = p;
+        if (nP) nP.value = p;
+        if (rM) rM.value = m;
+        if (nM) nM.value = m;
 
-      onEl('close-quiz-btn', 'click', function () {
-        if (quizTimerInterval) clearInterval(quizTimerInterval);
-        document.getElementById('quiz-modal').classList.add('hidden');
-      });
+        const scoreText = document.getElementById('readiness-score-text');
+        if (scoreText) scoreText.textContent = weighted.toFixed(2) + '%';
 
-      onEl('download-copy-btn', 'click', function () {
-        if (!latestAttemptRecord) return;
-        const htmlContent = buildResponseCopyHTML(latestAttemptRecord);
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `3Rs_Response_Copy_${latestAttemptRecord.quizId}.html`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      });
+        const barFill = document.getElementById('readiness-bar-fill');
+        if (barFill) barFill.style.width = Math.min(100, Math.max(0, weighted)) + '%';
 
-      onEl('print-copy-btn', 'click', function () {
-        window.print();
-      });
-
-      onEl('copy-text-summary-btn', 'click', function () {
-        if (!latestAttemptRecord) return;
-        const summary = `3Rs: Rodnick Rotoni's Review Studio\nQuiz: ${latestAttemptRecord.quizTitle}\nStudent: ${latestAttemptRecord.studentName}\nScore: ${latestAttemptRecord.score}/${latestAttemptRecord.total} (${latestAttemptRecord.pct}%)\nTime: ${latestAttemptRecord.durationStr}`;
-        const ta = document.createElement('textarea');
-        ta.value = summary;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        const fb = document.getElementById('copy-feedback-msg');
-        if (fb) {
-          fb.textContent = '✓ Response summary copied to clipboard!';
-          fb.classList.remove('hidden');
-        }
-      });
-
-      // Past Attempts History Modal
-      onEl('open-history-btn', 'click', function () {
-        const listEl = document.getElementById('history-list-container');
-        const attempts = state.attempts || [];
-        if (!attempts.length) {
-          listEl.innerHTML = '<p style="font-size:0.84rem; color:var(--text-muted);">No timed quiz attempts recorded yet. Take a free diagnostic quiz above!</p>';
-        } else {
-          listEl.innerHTML = attempts.map((att, idx) => `
-            <div class="module-card">
-              <div class="module-top">
-                <div>
-                  <strong style="font-size:0.9rem;">${escapeHtml(att.quizTitle)}</strong>
-                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
-                    ${escapeHtml(att.dateStr)} • Score: <strong>${att.score}/${att.total} (${att.pct}%)</strong> • Time: <strong>${escapeHtml(att.durationStr)}</strong>
-                  </div>
-                </div>
-                <button type="button" class="res-btn res-test download-past-copy-btn" data-att-idx="${idx}">📥 Download Copy</button>
-              </div>
-            </div>
-          `).join('');
-        }
-        document.getElementById('history-modal').classList.remove('hidden');
-      });
-
-      onEl('history-list-container', 'click', function (e) {
-        const btn = e.target.closest('.download-past-copy-btn');
-        if (!btn) return;
-        const idx = parseInt(btn.getAttribute('data-att-idx'), 10);
-        const att = (state.attempts || [])[idx];
-        if (!att) return;
-        const blob = new Blob([buildResponseCopyHTML(att)], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `3Rs_Attempt_${idx + 1}.html`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      });
-
-      onEl('close-history-btn', 'click', () => document.getElementById('history-modal').classList.add('hidden'));
-
-      // Import / Create Custom Quiz Modal
-      onEl('open-create-quiz-btn', 'click', () => {
-        document.getElementById('create-quiz-msg').classList.add('hidden');
-        document.getElementById('create-quiz-modal').classList.remove('hidden');
-      });
-      onEl('close-create-quiz-btn', 'click', () => document.getElementById('create-quiz-modal').classList.add('hidden'));
-
-      onEl('save-new-quiz-btn', 'click', function () {
-        const title = (document.getElementById('new-quiz-title').value || '').trim();
-        const cat = document.getElementById('new-quiz-cat').value || 'major';
-        const raw = (document.getElementById('new-quiz-raw').value || '').trim();
-        const msgEl = document.getElementById('create-quiz-msg');
-
-        if (!title || !raw) {
-          msgEl.textContent = 'Please provide both a Quiz Title and at least one formatted question.';
-          msgEl.classList.remove('hidden');
-          return;
+        const tierBadge = document.getElementById('readiness-tier-badge');
+        if (tierBadge) {
+          if (weighted >= 90) tierBadge.textContent = '🏆 Topnotcher Pace';
+          else if (weighted >= 85) tierBadge.textContent = '⭐ Honor Track';
+          else if (weighted >= 75) tierBadge.textContent = '✓ Passing Range';
+          else tierBadge.textContent = 'Foundation Stage';
         }
 
-        const blocks = raw.split(/\n\s*\n/);
-        const parsedQuestions = [];
-        const letterMap = { A: 0, B: 1, C: 2, D: 3 };
-
-        blocks.forEach((blk, idx) => {
-          const lines = blk.split('\n').map(l => l.trim()).filter(Boolean);
-          const qLine = lines.find(l => /^Q:/i.test(l)) || lines[0];
-          const optA = lines.find(l => /^A[).]/i.test(l));
-          const optB = lines.find(l => /^B[).]/i.test(l));
-          const optC = lines.find(l => /^C[).]/i.test(l));
-          const optD = lines.find(l => /^D[).]/i.test(l));
-          const ansLine = lines.find(l => /^ANSWER:/i.test(l));
-          const ratLine = lines.find(l => /^RATIONALE:/i.test(l));
-
-          if (qLine && optA && optB && optC && optD && ansLine) {
-            const ansChar = ansLine.replace(/^ANSWER:\s*/i, '').trim().charAt(0).toUpperCase();
-            parsedQuestions.push({
-              q: `${idx + 1}. ` + qLine.replace(/^Q:\s*/i, ''),
-              options: [
-                optA.replace(/^A[).]\s*/i, ''),
-                optB.replace(/^B[).]\s*/i, ''),
-                optC.replace(/^C[).]\s*/i, ''),
-                optD.replace(/^D[).]\s*/i, '')
-              ],
-              answer: letterMap[ansChar] ?? 0,
-              rationale: ratLine ? ratLine.replace(/^RATIONALE:\s*/i, '') : 'Review your 3Rs notes for this concept.'
-            });
-          }
+        document.querySelectorAll('.target-rating-label').forEach(el => {
+          el.textContent = goal.toFixed(2) + '%';
         });
 
-        if (!parsedQuestions.length) {
-          msgEl.textContent = 'Could not parse questions. Follow the Q: / A) B) C) D) / ANSWER: / RATIONALE: format.';
-          msgEl.classList.remove('hidden');
-          return;
+        const gapEl = document.getElementById('target-gap-text');
+        if (gapEl) {
+          const diff = goal - weighted;
+          gapEl.textContent = diff <= 0
+            ? `Goal Reached (+${Math.abs(diff).toFixed(2)}%)!`
+            : `${diff.toFixed(2)}% needed to hit goal`;
         }
 
-        const catLabels = {
-          major: 'CUSTOM • English Majorship (40%)',
-          profed: 'CUSTOM • Prof Ed (40%)',
-          gened: 'CUSTOM • Gen Ed (20%)'
-        };
-
-        customQuizzes.push({
-          id: 'custom-' + Date.now(),
-          title: title,
-          category: cat,
-          categoryLabel: catLabels[cat] || 'Custom Timed Drill',
-          questions: parsedQuestions
-        });
-        setStore('3rs_custom_quizzes_v1', JSON.stringify(customQuizzes));
-        document.getElementById('create-quiz-modal').classList.add('hidden');
-        renderEmbeddedQuizzesHub();
-      });
-
-      // ===================================================================
-      // 10. VIEW NAVIGATION, COLLAPSIBLE SIDEBAR & THEME TOGGLE
-      // ===================================================================
-      function closeMobileSidebar() {
-        document.body.classList.remove('mobile-sidebar-open');
-        const bd = document.getElementById('sidebar-backdrop');
-        if (bd) bd.classList.remove('open');
-      }
-
-      function toggleSidebar() {
-        if (window.innerWidth <= 1099) {
-          const opening = !document.body.classList.contains('mobile-sidebar-open');
-          document.body.classList.toggle('mobile-sidebar-open', opening);
-          const bd = document.getElementById('sidebar-backdrop');
-          if (bd) bd.classList.toggle('open', opening);
-        } else {
-          document.body.classList.toggle('sidebar-collapsed');
+        const aiCtx = document.getElementById('ai-context-scores');
+        if (aiCtx) {
+          aiCtx.textContent = `Readiness: Gen Ed ${g}% • Prof Ed ${p}% • Major ${m}% (Goal: ${goal.toFixed(2)}%)`;
         }
       }
 
-      function navigateToView(viewKey) {
-        const panels = document.querySelectorAll('.view-panel');
-        if (viewKey === 'all') {
-          panels.forEach(p => {
+      ['gened', 'profed', 'major'].forEach(domain => {
+        onEl('range-' + domain, 'input', function () {
+          state.scores[domain] = parseFloat(this.value) || 0;
+          saveState();
+          updateReadinessUI();
+          renderLeaderboard();
+        });
+        onEl('num-' + domain, 'input', function () {
+          let val = parseFloat(this.value);
+          if (isNaN(val)) val = 0;
+          val = Math.min(100, Math.max(0, val));
+          state.scores[domain] = val;
+          saveState();
+          updateReadinessUI();
+          renderLeaderboard();
+        });
+      });
+
+      function switchView(viewName) {
+        const allPanels = document.querySelectorAll('.view-panel');
+        if (viewName === 'all') {
+          allPanels.forEach(p => {
             if (p.id !== 'view-home') p.classList.add('active');
             else p.classList.remove('active');
           });
         } else {
-          panels.forEach(p => {
-            p.classList.toggle('active', p.id === 'view-' + viewKey);
+          allPanels.forEach(p => {
+            p.classList.toggle('active', p.id === 'view-' + viewName);
           });
         }
 
         document.querySelectorAll('.sb-nav-btn[data-nav-view]').forEach(btn => {
-          btn.classList.toggle('active', btn.getAttribute('data-nav-view') === viewKey);
+          btn.classList.toggle('active', btn.getAttribute('data-nav-view') === viewName);
         });
 
         const mainCol = document.getElementById('app-main-col');
-        if (mainCol) mainCol.scrollTo({ top: 0, behavior: 'smooth' });
-        closeMobileSidebar();
+        if (mainCol) mainCol.scrollTop = 0;
+
+        document.body.classList.remove('mobile-sidebar-open');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (backdrop) backdrop.classList.remove('open');
       }
 
-      onEl('hamburger-toggle-btn', 'click', toggleSidebar);
-      onEl('hero-open-menu-btn', 'click', toggleSidebar);
-      onEl('sb-close-btn', 'click', () => {
-        if (window.innerWidth <= 1099) closeMobileSidebar();
-        else document.body.classList.add('sidebar-collapsed');
-      });
-      onEl('sidebar-backdrop', 'click', closeMobileSidebar);
-
-      document.querySelectorAll('[data-nav-view]').forEach(el => {
-        el.addEventListener('click', function () {
-          navigateToView(this.getAttribute('data-nav-view'));
-        });
+      // Sidebar Toggle & Mobile Backdrop
+      onEl('hamburger-toggle-btn', 'click', function () {
+        if (window.innerWidth <= 1099) {
+          const isOpen = document.body.classList.toggle('mobile-sidebar-open');
+          const bd = document.getElementById('sidebar-backdrop');
+          if (bd) bd.classList.toggle('open', isOpen);
+        } else {
+          document.body.classList.toggle('sidebar-collapsed');
+        }
       });
 
+      onEl('hero-open-menu-btn', 'click', function () {
+        if (window.innerWidth <= 1099) {
+          document.body.classList.add('mobile-sidebar-open');
+          const bd = document.getElementById('sidebar-backdrop');
+          if (bd) bd.classList.add('open');
+        } else {
+          document.body.classList.remove('sidebar-collapsed');
+        }
+      });
+
+      onEl('sb-close-btn', 'click', function () {
+        document.body.classList.remove('mobile-sidebar-open');
+        document.body.classList.add('sidebar-collapsed');
+        const bd = document.getElementById('sidebar-backdrop');
+        if (bd) bd.classList.remove('open');
+      });
+
+      onEl('sidebar-backdrop', 'click', function () {
+        document.body.classList.remove('mobile-sidebar-open');
+        this.classList.remove('open');
+      });
+
+      onEl('scroll-top-btn', 'click', function () {
+        const mainCol = document.getElementById('app-main-col');
+        if (mainCol) mainCol.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // ===================================================================
+      // 10. MODALS, HISTORY, CUSTOM QUIZ CREATOR & GLOBAL DELEGATION
+      // ===================================================================
       document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', function () {
           const isDark = document.documentElement.classList.toggle('dark');
           setStore('3rs_theme', isDark ? 'dark' : 'light');
           document.querySelectorAll('.theme-text').forEach(el => {
             el.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+          });
+          document.querySelectorAll('.mobile-quick-actions .theme-toggle-btn').forEach(el => {
+            el.textContent = isDark ? '☀️' : '🌙';
           });
         });
       });
@@ -5697,10 +5613,12 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           if (authModal) authModal.classList.remove('hidden');
         });
       });
+
       onEl('open-unlock-btn', 'click', () => {
         syncAuthDisplay();
         if (authModal) authModal.classList.remove('hidden');
       });
+
       onEl('close-auth-btn', 'click', () => {
         if (authModal) authModal.classList.add('hidden');
       });
@@ -5709,193 +5627,329 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         btn.addEventListener('click', () => {
           renderAnnouncements();
           document.getElementById('notif-modal').classList.remove('hidden');
+          fetchSheetAnnouncements(false);
         });
       });
-      onEl('close-notif-btn', 'click', () => document.getElementById('notif-modal').classList.add('hidden'));
-      onEl('refresh-notif-btn', 'click', () => fetchSheetAnnouncements(true));
 
-      onEl('close-locked-btn', 'click', () => document.getElementById('locked-modal').classList.add('hidden'));
+      onEl('close-notif-btn', 'click', () => {
+        document.getElementById('notif-modal').classList.add('hidden');
+      });
+
+      onEl('refresh-notif-btn', 'click', () => {
+        fetchSheetAnnouncements(true);
+      });
+
+      document.querySelectorAll('.open-target-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('custom-target-input');
+          if (inp) inp.value = (parseFloat(state.targetRating) || 80.00).toFixed(2);
+          document.getElementById('target-modal').classList.remove('hidden');
+        });
+      });
+
+      onEl('close-target-btn', 'click', () => {
+        document.getElementById('target-modal').classList.add('hidden');
+      });
+
+      onEl('save-target-btn', 'click', () => {
+        const val = parseFloat(document.getElementById('custom-target-input').value);
+        if (!isNaN(val) && val >= 50 && val <= 99.99) {
+          state.targetRating = parseFloat(val.toFixed(2));
+          saveState();
+          updateReadinessUI();
+          renderLeaderboard();
+        }
+        document.getElementById('target-modal').classList.add('hidden');
+      });
+
+      onEl('close-locked-btn', 'click', () => {
+        document.getElementById('locked-modal').classList.add('hidden');
+      });
+
       onEl('locked-go-auth-btn', 'click', () => {
         document.getElementById('locked-modal').classList.add('hidden');
         syncAuthDisplay();
         if (authModal) authModal.classList.remove('hidden');
       });
+
       onEl('locked-try-free-btn', 'click', () => {
         document.getElementById('locked-modal').classList.add('hidden');
-        navigateToView('timed-quizzes');
+        switchView('timed-quizzes');
       });
 
-      // Target Board Rating Modal
-      const targetModal = document.getElementById('target-modal');
-      document.querySelectorAll('.open-target-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const inp = document.getElementById('custom-target-input');
-          if (inp) inp.value = (parseFloat(state.targetRating) || 80.00).toFixed(2);
-          if (targetModal) targetModal.classList.remove('hidden');
-        });
-      });
-      onEl('close-target-btn', 'click', () => {
-        if (targetModal) targetModal.classList.add('hidden');
-      });
-      document.querySelectorAll('.preset-target').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const inp = document.getElementById('custom-target-input');
-          if (inp) inp.value = parseFloat(btn.getAttribute('data-val')).toFixed(2);
-        });
-      });
-      onEl('save-target-btn', 'click', () => {
-        const inp = document.getElementById('custom-target-input');
-        let val = parseFloat(inp ? inp.value : 80);
-        if (isNaN(val)) val = 80.00;
-        val = Math.min(99.99, Math.max(50, val));
-        state.targetRating = val;
-        saveState();
-        updateReadinessUI();
-        renderLeaderboard();
-        if (targetModal) targetModal.classList.add('hidden');
+      onEl('close-quiz-btn', 'click', () => {
+        if (quizTimerInterval) clearInterval(quizTimerInterval);
+        document.getElementById('quiz-modal').classList.add('hidden');
       });
 
-      // Reset Confirmation Modal
-      onEl('open-reset-btn', 'click', () => document.getElementById('reset-modal').classList.remove('hidden'));
-      onEl('cancel-reset-btn', 'click', () => document.getElementById('reset-modal').classList.add('hidden'));
+      onEl('submit-quiz-btn', 'click', gradeActiveQuiz);
+
+      onEl('download-copy-btn', 'click', () => {
+        if (!latestAttemptRecord) return;
+        const htmlContent = buildResponseCopyHTML(latestAttemptRecord);
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `3Rs_${latestAttemptRecord.quizId}_ResponseCopy.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      onEl('print-copy-btn', 'click', () => {
+        window.print();
+      });
+
+      onEl('copy-text-summary-btn', 'click', () => {
+        if (!latestAttemptRecord) return;
+        const summary = `3Rs Review Studio — ${latestAttemptRecord.quizTitle}\nScore: ${latestAttemptRecord.score}/${latestAttemptRecord.total} (${latestAttemptRecord.pct}%)\nTime Spent: ${latestAttemptRecord.durationStr}\nDate: ${latestAttemptRecord.dateStr}`;
+        const ta = document.createElement('textarea');
+        ta.value = summary;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          const fb = document.getElementById('copy-feedback-msg');
+          if (fb) {
+            fb.textContent = '✓ Attempt summary copied to clipboard!';
+            fb.classList.remove('hidden');
+          }
+        } catch (e) {}
+        document.body.removeChild(ta);
+      });
+
+      onEl('open-history-btn', 'click', () => {
+        const list = document.getElementById('history-list-container');
+        if (list) {
+          if (!state.attempts || !state.attempts.length) {
+            list.innerHTML = '<p style="font-size:0.84rem; color:var(--text-muted);">No completed quizzes yet. Start any free timed diagnostic quiz to record your first official score!</p>';
+          } else {
+            list.innerHTML = state.attempts.map((att, idx) => `
+              <div class="ann-card">
+                <div class="ann-meta">
+                  <span>${escapeHtml(att.categoryLabel || 'Timed Quiz')}</span>
+                  <span>${escapeHtml(att.dateStr)}</span>
+                </div>
+                <div class="ann-title">${escapeHtml(att.quizTitle)}</div>
+                <div class="ann-body">Score: <strong>${att.score}/${att.total} (${att.pct}%)</strong> • Time Spent: <strong>${escapeHtml(att.durationStr)}</strong></div>
+                <div style="margin-top:8px;">
+                  <button type="button" class="nav-pill download-past-copy-btn" data-att-idx="${idx}">📥 Download Copy (.html)</button>
+                </div>
+              </div>
+            `).join('');
+          }
+        }
+        document.getElementById('history-modal').classList.remove('hidden');
+      });
+
+      onEl('close-history-btn', 'click', () => {
+        document.getElementById('history-modal').classList.add('hidden');
+      });
+
+      onEl('open-create-quiz-btn', 'click', () => {
+        document.getElementById('create-quiz-modal').classList.remove('hidden');
+      });
+
+      onEl('close-create-quiz-btn', 'click', () => {
+        document.getElementById('create-quiz-modal').classList.add('hidden');
+      });
+
+      onEl('save-new-quiz-btn', 'click', () => {
+        const title = (document.getElementById('new-quiz-title').value || '').trim();
+        const cat = document.getElementById('new-quiz-cat').value || 'major';
+        const raw = (document.getElementById('new-quiz-raw').value || '').trim();
+        const msg = document.getElementById('create-quiz-msg');
+        msg.classList.add('hidden');
+
+        if (!title || !raw) {
+          msg.textContent = 'Please enter both a Quiz Title and at least one formatted question block.';
+          msg.classList.remove('hidden');
+          return;
+        }
+
+        const blocks = raw.split(/\n\s*\n/);
+        const parsedQs = [];
+        const letterMap = { A: 0, B: 1, C: 2, D: 3 };
+
+        blocks.forEach(blk => {
+          const lines = blk.split('\n').map(l => l.trim()).filter(Boolean);
+          if (lines.length >= 6) {
+            const qStem = lines[0].replace(/^Q:\s*/i, '');
+            const opts = [
+              lines[1].replace(/^A[\)\.]\s*/i, ''),
+              lines[2].replace(/^B[\)\.]\s*/i, ''),
+              lines[3].replace(/^C[\)\.]\s*/i, ''),
+              lines[4].replace(/^D[\)\.]\s*/i, '')
+            ];
+            const ansLine = lines.find(l => /^ANSWER:/i.test(l)) || 'ANSWER: A';
+            const ansChar = (ansLine.split(':')[1] || 'A').trim().toUpperCase().charAt(0);
+            const ratLine = lines.find(l => /^RATIONALE:/i.test(l)) || 'RATIONALE: Review the core concept.';
+            const rationale = ratLine.replace(/^RATIONALE:\s*/i, '');
+            parsedQs.push({
+              q: qStem,
+              options: opts,
+              answer: letterMap[ansChar] !== undefined ? letterMap[ansChar] : 0,
+              rationale: rationale
+            });
+          }
+        });
+
+        if (!parsedQs.length) {
+          msg.textContent = 'Could not parse questions. Ensure each block has Q:, A), B), C), D), ANSWER:, and RATIONALE:.';
+          msg.classList.remove('hidden');
+          return;
+        }
+
+        const catLabels = {
+          major: 'CUSTOM • Majorship (40%)',
+          profed: 'CUSTOM • Prof Ed (40%)',
+          gened: 'CUSTOM • Gen Ed (20%)'
+        };
+
+        customQuizzes.unshift({
+          id: 'custom_' + Date.now(),
+          title: title,
+          category: cat,
+          categoryLabel: catLabels[cat] || 'CUSTOM • Timed Quiz',
+          questions: parsedQs
+        });
+        setStore('3rs_custom_quizzes_v1', JSON.stringify(customQuizzes));
+        renderEmbeddedQuizzesHub();
+        document.getElementById('new-quiz-title').value = '';
+        document.getElementById('new-quiz-raw').value = '';
+        document.getElementById('create-quiz-modal').classList.add('hidden');
+      });
+
+      onEl('open-reset-btn', 'click', () => {
+        document.getElementById('reset-modal').classList.remove('hidden');
+      });
+
+      onEl('cancel-reset-btn', 'click', () => {
+        document.getElementById('reset-modal').classList.add('hidden');
+      });
+
       onEl('confirm-reset-btn', 'click', () => {
         state.done = {};
         state.scores = { gened: 0, profed: 0, major: 0 };
         state.attempts = [];
         saveState();
-        syncDateUI();
         updateReadinessUI();
         renderAll();
         document.getElementById('reset-modal').classList.add('hidden');
       });
 
-      onEl('scroll-top-btn', 'click', () => {
-        const mainCol = document.getElementById('app-main-col');
-        if (mainCol) mainCol.scrollTo({ top: 0, behavior: 'smooth' });
-        else window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-
-      // ===================================================================
-      // 11. COUNTDOWN & WEIGHTED READINESS CALCULATOR
-      // ===================================================================
-      const dateInput = document.getElementById('exam-date-input');
-
-      function syncDateUI() {
-        if (dateInput && state.examDate) dateInput.value = state.examDate;
-      }
-
-      if (dateInput) {
-        dateInput.addEventListener('change', function () {
-          if (this.value) {
-            state.examDate = this.value;
-            saveState();
-            updateCountdown();
-          }
-        });
-      }
-
-      document.querySelectorAll('.preset-date').forEach(btn => {
-        btn.addEventListener('click', function () {
-          const d = this.getAttribute('data-date');
-          if (d) {
-            state.examDate = d;
-            if (dateInput) dateInput.value = d;
-            saveState();
-            updateCountdown();
-          }
-        });
-      });
-
-      function updateCountdown() {
-        const target = new Date((state.examDate || '2027-03-21') + 'T07:00:00');
-        const diff = target - new Date();
-        const label = document.getElementById('countdown-status-label');
-        if (!label) return;
-        if (isNaN(target.getTime()) || diff <= 0) {
-          ['cd-days', 'cd-hours', 'cd-mins', 'cd-secs'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = '00';
-          });
-          label.textContent = 'Exam Day Reached — God bless, Future LPT!';
+      // Global Event Delegation for Navigation, Checkmarks, Quiz Launchers & Locks
+      document.addEventListener('click', function (e) {
+        const navBtn = e.target.closest('[data-nav-view]');
+        if (navBtn) {
+          switchView(navBtn.getAttribute('data-nav-view'));
           return;
         }
-        const days = Math.floor(diff / 86400000);
-        const hours = Math.floor((diff / 3600000) % 24);
-        const mins = Math.floor((diff / 60000) % 60);
-        const secs = Math.floor((diff / 1000) % 60);
-        const dEl = document.getElementById('cd-days');
-        const hEl = document.getElementById('cd-hours');
-        const mEl = document.getElementById('cd-mins');
-        const sEl = document.getElementById('cd-secs');
-        if (dEl) dEl.textContent = String(days).padStart(2, '0');
-        if (hEl) hEl.textContent = String(hours).padStart(2, '0');
-        if (mEl) mEl.textContent = String(mins).padStart(2, '0');
-        if (sEl) sEl.textContent = String(secs).padStart(2, '0');
-        label.textContent = `Target: ${target.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-      }
 
-      function updateReadinessUI() {
-        const weighted = calcWeighted(state.scores);
-        const goal = parseFloat(state.targetRating) || 80.00;
-        const gap = Math.max(0, goal - weighted);
-
-        const scoreText = document.getElementById('readiness-score-text');
-        const barFill = document.getElementById('readiness-bar-fill');
-        const badge = document.getElementById('readiness-tier-badge');
-        const gapText = document.getElementById('target-gap-text');
-
-        if (scoreText) scoreText.textContent = weighted.toFixed(2) + '%';
-        if (barFill) barFill.style.width = Math.min(100, weighted) + '%';
-
-        document.querySelectorAll('.target-rating-label').forEach(el => {
-          el.textContent = goal.toFixed(2) + '%';
-        });
-
-        if (gapText) {
-          gapText.textContent = gap <= 0
-            ? '🎉 Target Board Rating Achieved!'
-            : `${gap.toFixed(2)}% needed to hit goal`;
-        }
-
-        if (badge) {
-          if (weighted >= 85) badge.textContent = 'Topnotcher Contender';
-          else if (weighted >= 75) badge.textContent = 'Passing Pace (75%+)';
-          else if (weighted >= 60) badge.textContent = 'Building Momentum';
-          else badge.textContent = 'Foundation Stage';
-        }
-      }
-
-      ['gened', 'profed', 'major'].forEach(k => {
-        const r = document.getElementById('range-' + k);
-        const n = document.getElementById('num-' + k);
-        if (!r || !n) return;
-        const savedVal = parseFloat(state.scores[k]) || 0;
-        r.value = savedVal;
-        n.value = savedVal;
-
-        const syncVal = rawVal => {
-          let v = parseFloat(rawVal);
-          if (isNaN(v)) v = 0;
-          v = Math.min(100, Math.max(0, v));
-          r.value = v;
-          n.value = v;
-          state.scores[k] = v;
+        const doneBtn = e.target.closest('[data-toggle-done]');
+        if (doneBtn) {
+          const id = doneBtn.getAttribute('data-toggle-done');
+          state.done = state.done || {};
+          state.done[id] = !state.done[id];
           saveState();
-          updateReadinessUI();
-          renderLeaderboard();
-        };
+          renderAll(searchInput ? searchInput.value : '');
+          return;
+        }
 
-        r.addEventListener('input', () => syncVal(r.value));
-        n.addEventListener('change', () => syncVal(n.value));
+        const lockBtn = e.target.closest('.locked-resource-btn');
+        if (lockBtn) {
+          const title = lockBtn.getAttribute('data-mod-title') || 'Enrollee Module';
+          document.getElementById('locked-modal-title').textContent = title;
+          document.getElementById('locked-modal').classList.remove('hidden');
+          return;
+        }
+
+        const quizBtn = e.target.closest('.launch-embedded-quiz');
+        if (quizBtn) {
+          openTimedQuiz(quizBtn.getAttribute('data-quiz-id'));
+          return;
+        }
+
+        const presetDateBtn = e.target.closest('.preset-date');
+        if (presetDateBtn) {
+          state.examDate = presetDateBtn.getAttribute('data-date');
+          saveState();
+          syncDateUI();
+          return;
+        }
+
+        const presetTargetBtn = e.target.closest('.preset-target');
+        if (presetTargetBtn) {
+          const inp = document.getElementById('custom-target-input');
+          if (inp) inp.value = presetTargetBtn.getAttribute('data-val');
+          return;
+        }
+
+        const jumpBtn = e.target.closest('.jump-to-mod-btn');
+        if (jumpBtn) {
+          const viewTarget = jumpBtn.getAttribute('data-view');
+          const cardId = jumpBtn.getAttribute('data-card-id');
+          switchView(viewTarget);
+          setTimeout(() => {
+            const cardEl = document.getElementById(cardId);
+            if (cardEl) {
+              cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              cardEl.classList.remove('pulse-highlight');
+              void cardEl.offsetWidth;
+              cardEl.classList.add('pulse-highlight');
+            }
+          }, 80);
+          return;
+        }
+
+        const pastDlBtn = e.target.closest('.download-past-copy-btn');
+        if (pastDlBtn) {
+          const idx = parseInt(pastDlBtn.getAttribute('data-att-idx'), 10);
+          const rec = (state.attempts || [])[idx];
+          if (rec) {
+            const htmlContent = buildResponseCopyHTML(rec);
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `3Rs_${rec.quizId}_ResponseCopy.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }
+          return;
+        }
+
+        const aiExplainBtn = e.target.closest('.ask-ai-explain-q-btn');
+        if (aiExplainBtn && activeQuizObj) {
+          const qIdx = parseInt(aiExplainBtn.getAttribute('data-q-idx'), 10);
+          const item = activeQuizObj.questions[qIdx];
+          if (item) {
+            const letters = ['A', 'B', 'C', 'D'];
+            openAIDrawer();
+            const promptText = `Explain this LEPT item and give me a memory mnemonic:\n"${item.q}"\nCorrect Answer: ${letters[item.answer]}. ${item.options[item.answer]}`;
+            handleUserAIMessage(promptText);
+          }
+        }
+      });
+
+      document.addEventListener('change', function (e) {
+        if (e.target && e.target.name && e.target.name.startsWith('q-radio-')) {
+          updateQuizAnsweredCounter();
+        }
       });
 
       // ===================================================================
-      // 12. RODY AI 24/7 STUDY ASSISTANT (MULTI-TURN + FULL KNOWLEDGE BASE)
+      // 11. RODY AI TUTOR — 24/7 STUDY COMPANION ENGINE
+      //     (GEMINI INTELLIGENT TUTOR + MULTI-TURN MEMORY + LIVE CONTEXT)
       // ===================================================================
       const AI_FREE_DAILY_LIMIT = 5;
-      const AI_VIP_DAILY_LIMIT = 40;
-      let aiConversation = [];
-      let aiIsGenerating = false;
+      const AI_ENROLLED_DAILY_LIMIT = 40;
+      let aiMessages = [];
+      let aiBusy = false;
 
       function getTodayKey() {
         const d = new Date();
@@ -5903,391 +5957,57 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       }
 
       function getAIQuotaInfo() {
-        const limit = isEnrolledUser() ? AI_VIP_DAILY_LIMIT : AI_FREE_DAILY_LIMIT;
-        const storeKey = `3rs_ai_quota_${activeGmail || 'guest'}_${getTodayKey()}`;
-        const used = parseInt(getStore(storeKey) || '0', 10) || 0;
-        return {
-          limit: limit,
-          used: used,
-          remaining: Math.max(0, limit - used),
-          storeKey: storeKey
-        };
+        const enrolled = isEnrolledUser();
+        const limit = enrolled ? AI_ENROLLED_DAILY_LIMIT : AI_FREE_DAILY_LIMIT;
+        const userSlug = activeGmail ? activeGmail.toLowerCase() : 'guest';
+        const storageKey = `3rs_ai_usage_${userSlug}_${getTodayKey()}`;
+        const used = parseInt(getStore(storageKey) || '0', 10) || 0;
+        const remaining = Math.max(0, limit - used);
+        return { enrolled, limit, used, remaining, storageKey };
       }
 
-      function incrementAIQuota() {
-        const info = getAIQuotaInfo();
-        setStore(info.storeKey, info.used + 1);
+      function incrementAIUsage() {
+        const q = getAIQuotaInfo();
+        setStore(q.storageKey, String(q.used + 1));
         updateAIQuotaUI();
       }
 
       function updateAIQuotaUI() {
-        const info = getAIQuotaInfo();
-        const enrolled = isEnrolledUser();
-
+        const q = getAIQuotaInfo();
         const tierBadge = document.getElementById('ai-tier-badge');
-        if (tierBadge) {
-          tierBadge.textContent = enrolled ? '★ Enrolled VIP' : 'Free Tier';
-          tierBadge.className = enrolled ? 'access-badge tier-enrolled' : 'access-badge tier-free';
-        }
-
         const quotaPill = document.getElementById('ai-quota-pill');
-        if (quotaPill) {
-          quotaPill.textContent = `⚡ ${info.remaining} / ${info.limit} AI Questions Left Today`;
-        }
-
         const upgradeBtn = document.getElementById('ai-upgrade-hint-btn');
+
+        if (tierBadge) {
+          tierBadge.textContent = q.enrolled ? '★ Enrolled VIP' : 'Free Tier';
+          tierBadge.className = q.enrolled ? 'access-badge tier-enrolled' : 'access-badge tier-free';
+        }
+        if (quotaPill) {
+          quotaPill.textContent = `⚡ ${q.remaining} / ${q.limit} AI Questions Left Today`;
+        }
         if (upgradeBtn) {
-          upgradeBtn.classList.toggle('hidden', enrolled);
-        }
-
-        const g = parseFloat(state.scores?.gened) || 0;
-        const p = parseFloat(state.scores?.profed) || 0;
-        const m = parseFloat(state.scores?.major) || 0;
-        const goal = parseFloat(state.targetRating) || 80.00;
-        const ctxEl = document.getElementById('ai-context-scores');
-        if (ctxEl) {
-          ctxEl.textContent = `Readiness: Gen Ed ${g}% • Prof Ed ${p}% • Major ${m}% (Goal: ${goal.toFixed(2)}%)`;
+          upgradeBtn.classList.toggle('hidden', q.enrolled);
         }
       }
 
-      function formatAIRichText(rawText) {
-        let html = escapeHtml(rawText);
-        html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        const lines = html.split('\n');
-        let inList = false;
-        const out = [];
-        lines.forEach(line => {
-          const trimmed = line.trim();
-          if (/^[-•*]\s+/.test(trimmed)) {
-            if (!inList) {
-              out.push('<ul>');
-              inList = true;
-            }
-            out.push('<li>' + trimmed.replace(/^[-•*]\s+/, '') + '</li>');
-          } else {
-            if (inList) {
-              out.push('</ul>');
-              inList = false;
-            }
-            if (trimmed === '') {
-              out.push('<div style="height:6px;"></div>');
-            } else {
-              out.push('<div>' + line + '</div>');
-            }
-          }
-        });
-        if (inList) out.push('</ul>');
-        return out.join('');
-      }
-
-      function appendAIMessage(role, text, skipSave) {
-        const feed = document.getElementById('ai-chat-feed');
-        if (!feed) return;
-
-        const msgDiv = document.createElement('div');
-        msgDiv.className = `ai-msg ${role}`;
-
-        if (role === 'user') {
-          msgDiv.textContent = text;
-        } else {
-          msgDiv.innerHTML = `
-            <div>${formatAIRichText(text)}</div>
-            <div class="ai-msg-footer">
-              <span>🤖 Rody AI • 3Rs Studio</span>
-              <button type="button" class="ai-copy-btn">📋 Copy Note</button>
-            </div>
-          `;
-          const copyBtn = msgDiv.querySelector('.ai-copy-btn');
-          if (copyBtn) {
-            copyBtn.addEventListener('click', function () {
-              const ta = document.createElement('textarea');
-              ta.value = text;
-              document.body.appendChild(ta);
-              ta.select();
-              document.execCommand('copy');
-              document.body.removeChild(ta);
-              copyBtn.textContent = '✓ Copied!';
-              setTimeout(() => { copyBtn.textContent = '📋 Copy Note'; }, 1600);
-            });
-          }
-        }
-
-        feed.appendChild(msgDiv);
-        feed.scrollTop = feed.scrollHeight;
-
-        if (!skipSave) {
-          aiConversation.push({ role, text });
-          if (aiConversation.length > 30) aiConversation = aiConversation.slice(-30);
-          setStore(`3rs_ai_chat_${activeGmail || 'guest'}`, JSON.stringify(aiConversation));
-        }
-      }
-
-      function loadAIConversation() {
-        const feed = document.getElementById('ai-chat-feed');
-        if (!feed) return;
-        feed.innerHTML = '';
-        let saved = [];
-        try {
-          saved = JSON.parse(getStore(`3rs_ai_chat_${activeGmail || 'guest'}`) || '[]');
-        } catch (e) {}
-        aiConversation = Array.isArray(saved) ? saved : [];
-
-        if (!aiConversation.length) {
+      function openAIDrawer() {
+        updateAIQuotaUI();
+        updateReadinessUI();
+        if (!aiMessages.length) {
           const firstName = (state.displayName && state.displayName !== 'Guest Session')
             ? state.displayName.split(' ')[0]
             : 'Future LPT';
-          appendAIMessage('assistant',
-            `Kumusta, **${firstName}**! Welcome to **3Rs: Rodnick Rotoni's Review Studio**.\n\n` +
-            `Coach Rodnick not available right now? Ask me (**Rody AI**) any question—no matter how basic or advanced across **General Education (20%)**, **Professional Education (40%)**, **English Majorship (40%)**, or **any topic**!\n\n` +
-            `Here are a few ways I can help right now:\n` +
-            `- Explain any concept step-by-step (e.g., *"What is GEMDAS?"*, *"Explain Vygotsky's ZPD"*, *"What is Krashen's i+1?"*)\n` +
-            `- Diagnose your weakest LEPT domain and build a targeted study plan\n` +
-            `- Generate board-style HOTS multiple-choice items with full rationales & mnemonics`,
-            true
-          );
-        } else {
-          aiConversation.forEach(m => appendAIMessage(m.role, m.text, true));
-        }
-      }
-
-      // Comprehensive Built-in LEPT + General Academic Knowledge Engine for Rody AI
-      function generateLocalCoachReply(promptText) {
-        const q = promptText.toLowerCase();
-        const g = parseFloat(state.scores?.gened) || 0;
-        const p = parseFloat(state.scores?.profed) || 0;
-        const m = parseFloat(state.scores?.major) || 0;
-        const weighted = calcWeighted(state.scores);
-        const goal = parseFloat(state.targetRating) || 80.00;
-        const firstName = (state.displayName && state.displayName !== 'Guest Session')
-          ? state.displayName.split(' ')[0]
-          : 'Future LPT';
-
-        // 1. GEMDAS / PEMDAS / Order of Operations
-        if (q.includes('gemdas') || q.includes('pemdas') || q.includes('order of operation')) {
-          return `Great basic question, **${firstName}**! Never hesitate to ask foundational questions—**Gen Ed Mathematics (20% LET weight)** always tests **GEMDAS**.\n\n` +
-            `**What is GEMDAS?**\n` +
-            `GEMDAS stands for the exact **Order of Operations** used to simplify mathematical expressions consistently:\n` +
-            `- **G — Grouping Symbols:** Parentheses **( )**, Brackets **[ ]**, Braces **{ }**, fraction bars, or radicals (solve innermost first).\n` +
-            `- **E — Exponents:** Powers and roots (e.g., 3², √16).\n` +
-            `- **M & D — Multiplication and Division:** Equal priority! Solve **from LEFT to RIGHT**, whichever appears first.\n` +
-            `- **A & S — Addition and Subtraction:** Equal priority! Solve **from LEFT to RIGHT**, whichever appears first.\n\n` +
-            `**Classic LEPT Trap Example:**\n` +
-            `Simplify: **24 ÷ 4 × (2 + 1)**\n` +
-            `- Step 1 (**G**): 2 + 1 = 3 → expression becomes **24 ÷ 4 × 3**\n` +
-            `- Step 2 (**M/D Left-to-Right**): Do **24 ÷ 4 = 6** first (NOT 4 × 3!), then **6 × 3 = 18**.\n\n` +
-            `**Topnotcher Tip:** Multiplication does NOT always come before Division—they are twins solved strictly **left to right**!`;
-        }
-
-        // 2. Weakest Domain Analysis
-        if (q.includes('weakest') || q.includes('analyze') || q.includes('readiness') || q.includes('study plan')) {
-          const domains = [
-            { name: 'General Education (20%)', score: g, weight: 0.20, action: 'Take the free Gen Ed Diagnostic Quiz & drill GED 4 (Math) and GED 2 (Philippine History).' },
-            { name: 'Professional Education (40%)', score: p, weight: 0.40, action: 'Take the free Prof Ed Diagnostic Quiz & master Assessment (DO 8, s. 2015), PPST Domains, and Child Development.' },
-            { name: 'English Majorship (40%)', score: m, weight: 0.40, action: 'Complete both free Linguistics & Literature Diagnostics, then review Krashen, Speech Acts, and Literary Criticism.' }
-          ];
-          domains.sort((a, b) => a.score - b.score);
-          const weakest = domains[0];
-          const gap = Math.max(0, goal - weighted);
-
-          return `Here is your personalized **3Rs Readiness Diagnostic**, **${firstName}**:\n\n` +
-            `- **Current Weighted GWA:** **${weighted.toFixed(2)}%** (Target Goal: **${goal.toFixed(2)}%** | Gap: **${gap.toFixed(2)}%**)\n` +
-            `- **Breakdown:** Gen Ed **${g}%** • Prof Ed **${p}%** • English Major **${m}%**\n\n` +
-            `**Priority Focus Area:** **${weakest.name}** (currently **${weakest.score}%**).\n` +
-            `- **Why this matters:** Prof Ed (40%) and Majorship (40%) together control **80% of your final LET rating**. Even a 10-point jump in a 40%-weighted domain boosts your overall GWA by **+4.00%**!\n` +
-            `- **Immediate Action Step:** ${weakest.action}`;
-        }
-
-        // 3. HOTS Practice Questions Generator
-        if (q.includes('hots') || q.includes('generate') || q.includes('practice') || q.includes('quiz me')) {
-          return `Here are **3 High-Yield LEPT HOTS Items** crafted for you, **${firstName}**:\n\n` +
-            `**1. [Prof Ed — Assessment]** A teacher constructs a 60-item periodic test where 85% of items only ask students to define terms, despite the DepEd curriculum guide emphasizing critical analysis. Which quality of a good test is MOST compromised?\n` +
-            `- A) Face validity  B) **Content validity (TOS misalignment)**  C) Scorer reliability  D) Split-half reliability\n` +
-            `- **Rationale:** **B** is correct. Content validity ensures test items proportionally reflect the cognitive levels and competencies in the Table of Specifications (TOS).\n\n` +
-            `**2. [English Majorship — Pragmatics]** During a faculty meeting, the principal says, *"It's getting quite warm in here,"* prompting a teacher to open the window. Opening the window represents the utterance's:\n` +
-            `- A) Locutionary act  B) Illocutionary force  C) **Perlocutionary effect**  D) Phonemic transcription\n` +
-            `- **Rationale:** **C** is correct. In Austin & Searle's Speech Act Theory, the *perlocutionary effect* is the actual behavioral consequence produced on the listener.\n\n` +
-            `**3. [Gen Ed — Philippine Constitution]** Under Article XIV, Section 5(5) of the 1987 Philippine Constitution, which sector is mandated to receive the highest budgetary priority from the State?\n` +
-            `- A) National Defense  B) **Education**  C) Public Infrastructure  D) Agrarian Reform\n` +
-            `- **Rationale:** **B** is correct. Article XIV, Sec. 5(5) explicitly mandates assigning the highest budgetary priority to education.`;
-        }
-
-        // 4. Mnemonics
-        if (q.includes('mnemonic') || q.includes('memorize') || q.includes('memory')) {
-          return `Here are **4 High-Yield 3Rs LEPT Memory Mnemonics**, **${firstName}**:\n\n` +
-            `- **1. Bloom's Revised Taxonomy (Cognitive Levels):** **"R-U-Ap-An-E-C"** → *Remember, Understand, Apply, Analyze, Evaluate, Create* (Remembering is lowest; Creating is highest).\n` +
-            `- **2. Krashen's 5 Hypotheses:** **"A-M-N-I-A"** → *Acquisition-Learning, Monitor, Natural Order, Input (i+1), Affective Filter*.\n` +
-            `- **3. Grice's 4 Conversational Maxims:** **"Q-Q-R-M"** → *Quantity (not too much/little), Quality (truthful), Relation (relevant), Manner (clear, orderly)*.\n` +
-            `- **4. Kohlberg's Moral Development:** **"Pre-Con-Post"** → *Pre-conventional* (punishment/reward), *Conventional* (laws/social approval), *Post-conventional* (universal ethical principles).`;
-        }
-
-        // 5. Prof Ed Laws, Theorists, Assessment, PPST, Dale's Cone
-        if (q.includes('ra 7836') || q.includes('7836') || q.includes('professionalization') || q.includes('code of ethics')) {
-          return `**RA 7836 — Philippine Teachers Professionalization Act of 1994:**\n` +
-            `- **Purpose:** Strengthens the regulation and supervision of the practice of teaching in the Philippines and prescribes the **Licensure Examination for Teachers (LET/LEPT)**.\n` +
-            `- **Administering Body:** **Professional Regulation Commission (PRC)** through the **Board for Professional Teachers (BPT)**.\n` +
-            `- **Amended by RA 9293 (2004):** Allows para-teachers (those who scored 70–74.99%) and requires refresher courses for repeaters who failed 3 times.\n` +
-            `- **Code of Ethics for Professional Teachers (Res. 435, s. 1997):** Applies to **all** public and private school teachers at preschool, elementary, and secondary levels (including ALS and industrial arts).`;
-        }
-
-        if (q.includes('vygotsky') || q.includes('zpd') || q.includes('scaffolding') || q.includes('piaget')) {
-          return `**Piaget vs. Vygotsky — Classic Prof Ed Comparison:**\n\n` +
-            `- **Jean Piaget (Cognitive Constructivism):** Development precedes learning. Four stages: **Sensorimotor** (0–2, object permanence), **Preoperational** (2–7, egocentrism, centration), **Concrete Operational** (7–11, conservation, reversibility), **Formal Operational** (12+, abstract/hypothetical reasoning).\n` +
-            `- **Lev Vygotsky (Social Constructivism):** Social interaction and language drive cognitive growth.\n` +
-            `  • **ZPD (Zone of Proximal Development):** The gap between what a learner can do *independently* and what they can do *with guidance*.\n` +
-            `  • **Scaffolding:** Temporary structured support from an **MKO (More Knowledgeable Other)** that is gradually removed as mastery grows.`;
-        }
-
-        if (q.includes('do 8') || q.includes('grading') || q.includes('item analysis') || q.includes('difficulty') || q.includes('discrimination') || q.includes('tos') || q.includes('validity') || q.includes('reliability')) {
-          return `**Assessment in Learning Essentials (Prof Ed):**\n\n` +
-            `- **DepEd Order No. 8, s. 2015 (K–12 Grading Weights):**\n` +
-            `  • **Languages / AP / EsP (Grades 1–10):** WW 30% • PT 50% • QA 20%\n` +
-            `  • **Science / Math (Grades 1–10):** WW 40% • PT 40% • QA 20%\n` +
-            `  • **SHS Core Subjects:** WW 25% • PT 50% • QA 25%\n` +
-            `- **Item Analysis Rules:**\n` +
-            `  • **Difficulty Index (p):** Proportion who got the item right. Ideal range: **0.20 to 0.80** (above 0.80 = too easy; below 0.20 = too difficult).\n` +
-            `  • **Discrimination Index (D):** Upper group % minus Lower group %. Retain items with **D ≥ 0.20** (0.40+ is very good; negative D means lower group outperformed upper group—reject/revise!).`;
-        }
-
-        // 6. English Majorship (Linguistics, Krashen, Literature, Criticism, Journalism)
-        if (q.includes('krashen') || q.includes('i+1') || q.includes('monitor') || q.includes('affective filter') || q.includes('chomsky') || q.includes('lad')) {
-          return `**Second Language Acquisition (SLA) — Krashen & Chomsky:**\n\n` +
-            `- **Stephen Krashen's Monitor Model:**\n` +
-            `  1. **Acquisition-Learning Hypothesis:** *Acquisition* is subconscious & natural (like L1); *Learning* is conscious study of grammar rules.\n` +
-            `  2. **Monitor Hypothesis:** Conscious learning acts only as an *editor/monitor* when the speaker has time, focus on form, and knows the rule.\n` +
-            `  3. **Input Hypothesis (i + 1):** We acquire language when exposed to **comprehensible input** one step beyond our current competence (*i*).\n` +
-            `  4. **Affective Filter Hypothesis:** High anxiety, low motivation, or low self-confidence raises a mental wall that blocks comprehensible input.\n` +
-            `- **Noam Chomsky (Nativism):** Humans are born with an innate **Language Acquisition Device (LAD)** and **Universal Grammar (UG)**.`;
-        }
-
-        if (q.includes('phonology') || q.includes('morphology') || q.includes('morpheme') || q.includes('syntax') || q.includes('semantics') || q.includes('pragmatics') || q.includes('speech act') || q.includes('grice')) {
-          return `**Core Branches of Linguistics (English Majorship):**\n\n` +
-            `- **Phonetics vs. Phonology:** *Phonetics* studies physical speech sounds (articulatory, acoustic, auditory); *Phonology* studies abstract sound systems and phonemes in a language.\n` +
-            `- **Morphology:** Studies word formation and **morphemes** (smallest meaningful units). *Free morphemes* stand alone (e.g., *book*); *Bound morphemes* attach as affixes (*un-*, *-ness*, *-ed*). Derivational affixes can change word class; inflectional affixes (8 in English) only mark grammar.\n` +
-            `- **Syntax:** Studies sentence structure, phrase structure rules, and transformational grammar.\n` +
-            `- **Semantics vs. Pragmatics:** *Semantics* is literal, context-free meaning; *Pragmatics* is speaker-intended meaning in context (Speech Acts, Deixis, Gricean Maxims).`;
-        }
-
-        if (q.includes('formalism') || q.includes('new criticism') || q.includes('marxism') || q.includes('feminism') || q.includes('postcolonial') || q.includes('reader-response') || q.includes('dead stars') || q.includes('nick joaquin')) {
-          return `**Literary Criticism & Philippine Literature Highlights:**\n\n` +
-            `- **Formalism / New Criticism:** Focuses strictly on the text itself (*close reading* of irony, paradox, tension, imagery). Avoids the **Intentional Fallacy** (author's intent) and **Affective Fallacy** (reader's emotional reaction).\n` +
-            `- **Marxist Criticism:** Examines social class struggle, economic power, and ideology.\n` +
-            `- **Feminist Criticism:** Interrogates patriarchy, gender roles, and female representation.\n` +
-            `- **Postcolonial Criticism:** Analyzes colonial discourse, *Orientalism* (Edward Said), *hybridity* (Homi Bhabha), and reclaiming native voice.\n` +
-            `- **Reader-Response:** Meaning is co-created through the transaction between reader and text (Louise Rosenblatt).`;
-        }
-
-        if (q.includes('journalism') || q.includes('ra 7079') || q.includes('inverted pyramid') || q.includes('editorial')) {
-          return `**Campus Journalism (RA 7079 — Campus Journalism Act of 1991):**\n\n` +
-            `- **News Writing:** Uses the **Inverted Pyramid** structure (most important facts—5Ws & 1H—in the lead, decreasing importance toward the end) for objectivity and easy copy-trimming.\n` +
-            `- **Editorial:** The official stand/opinion of the newspaper on a timely issue (structure: **SPECS** — State the problem, Position, Evidence, Conclusion, Solution).\n` +
-            `- **Feature Story:** Human-interest narrative emphasizing creativity, emotion, and literary style rather than breaking immediacy.`;
-        }
-
-        // 7. Gen Ed Science, Rizal, History, Purposive Comm
-        if (q.includes('rizal') || q.includes('ra 1425') || q.includes('noli') || q.includes('el fili')) {
-          return `**Life and Works of Jose Rizal (RA 1425 — Rizal Law):**\n\n` +
-            `- **RA 1425 (June 12, 1956):** Authored by **Claro M. Recto** (sponsored by Jose P. Laurel), mandating the study of Rizal's life, works, and writings—especially *Noli Me Tángere* and *El Filibusterismo*—in all public and private schools, colleges, and universities.\n` +
-            `- **Noli Me Tángere (Berlin, 1887):** Dedicated to the Fatherland (*A Mi Patria*); exposes social cancer under Spanish friars (Crisostomo Ibarra, Maria Clara, Elias, Sisa).\n` +
-            `- **El Filibusterismo (Ghent, 1891):** Dedicated to **GOMBURZA**; darker political novel of revolution and revenge (Simoun, Basilio, Isagani).`;
-        }
-
-        if (q.includes('register') || q.includes('joos') || q.includes('purposive') || q.includes('communication')) {
-          return `**Purposive Communication — Martin Joos's 5 Speech Registers:**\n\n` +
-            `- **1. Frozen (Static):** Fixed, unchanging language (e.g., 1987 Constitution, wedding vows, Lupang Hinirang).\n` +
-            `- **2. Formal:** One-way, structured academic or professional delivery (e.g., SONA, graduation speech, research defense).\n` +
-            `- **3. Consultative:** Standard two-way professional interaction with background info (e.g., doctor-patient, teacher-student).\n` +
-            `- **4. Casual:** Relaxed conversation among peers using slang/contractions.\n` +
-            `- **5. Intimate:** Private language shared by close family members or romantic partners.`;
-        }
-
-        // 8. General Fallback for ANY basic or advanced topic
-        return `Thank you for asking, **${firstName}**! Remember: at **3Rs: Rodnick Rotoni's Review Studio**, no question is ever too basic or too advanced.\n\n` +
-          `Regarding **"${promptText.trim()}"**:\n` +
-          `- **How to Approach This on the LEPT:** Always connect the concept to **classroom application** (Prof Ed), **contextual communication/analysis** (English Majorship), or **real-world problem solving** (Gen Ed).\n` +
-          `- **Elimination Strategy:** Eliminate options that use absolute words (*always, never, purely*), punish learners, or ignore DepEd/PRC standards.\n\n` +
-          `Would you like me to:\n` +
-          `- Break down a specific term or formula step-by-step?\n` +
-          `- Create **3 board-style HOTS multiple-choice questions** on this exact topic with rationales?`;
-      }
-
-      async function handleAskRodyAI(promptText) {
-        const clean = (promptText || '').trim();
-        if (!clean || aiIsGenerating) return;
-
-        const quota = getAIQuotaInfo();
-        if (quota.remaining <= 0) {
-          appendAIMessage('user', clean);
-          appendAIMessage('assistant',
-            `You have reached your daily limit of **${quota.limit} Rody AI questions** for today.\n\n` +
-            (isEnrolledUser()
-              ? `Your **40 daily VIP AI questions** will automatically reset tomorrow. In the meantime, you can continue practicing with our built-in Timed Quizzes and HOTS modules!`
-              : `**Free Tier** accounts include **5 Rody AI questions per day**. To unlock **40 Rody AI questions per day** plus all 50+ HOTS modules and mock boards, log in with your **@gmail.com** account and enter your official **Enrollee Access Code**!`)
-          );
-          return;
-        }
-
-        aiIsGenerating = true;
-        const sendBtn = document.getElementById('ai-send-btn');
-        if (sendBtn) sendBtn.disabled = true;
-
-        appendAIMessage('user', clean);
-        incrementAIQuota();
-
-        const feed = document.getElementById('ai-chat-feed');
-        const typingBubble = document.createElement('div');
-        typingBubble.className = 'ai-msg assistant';
-        typingBubble.innerHTML = `<div class="ai-typing-dots"><span></span><span></span><span></span></div><div style="font-size:0.7rem; color:var(--text-muted); margin-top:4px;">Rody AI is preparing your explanation...</div>`;
-        if (feed) {
-          feed.appendChild(typingBubble);
-          feed.scrollTop = feed.scrollHeight;
-        }
-
-        let replyText = '';
-        if (isBackendConfigured()) {
-          const cloudRes = await callStudioBackend({
-            action: 'askAI',
-            gmail: activeGmail || 'guest',
-            tier: isEnrolledUser() ? 'ENROLLED' : 'FREE',
-            prompt: clean,
-            context: {
-              scores: state.scores,
-              targetRating: state.targetRating,
-              history: aiConversation.slice(-6)
-            }
+          aiMessages.push({
+            role: 'assistant',
+            isGreeting: true,
+            text: `Kumusta, **${firstName}**! I'm **Rody AI**, your 24/7 intelligent study companion at **3Rs: Rodnick Rotoni's Review Studio**.\n\nIf Coach Rodnick isn't available right now, ask me **any question**—no matter how basic or advanced! I can solve math problems step-by-step, explain any LEPT item or concept, analyze distractors, or create practice drills across:\n• **Gen Ed (20%):** Mathematics, Science, Filipino, Purposive Communication, Readings in Philippine History, Rizal (RA 1425), Ethics, Contemporary World\n• **Prof Ed (40%):** Child & Adolescent Development, Facilitating Learning, Curriculum, Assessment of Learning, Teaching Profession, DepEd Orders & Education Laws\n• **English Majorship (40%):** Linguistics, Phonology/Morphology/Syntax/Semantics/Pragmatics, SLA, Philippine/Afro-Asian/English & American/World Literature, Literary Criticism, Campus Journalism`
           });
-          if (cloudRes && cloudRes.reply) {
-            replyText = String(cloudRes.reply);
-          }
         }
-
-        if (!replyText) {
-          await new Promise(r => setTimeout(r, 420));
-          replyText = generateLocalCoachReply(clean);
-        }
-
-        if (typingBubble && typingBubble.parentNode) {
-          typingBubble.parentNode.removeChild(typingBubble);
-        }
-        appendAIMessage('assistant', replyText);
-
-        aiIsGenerating = false;
-        if (sendBtn) sendBtn.disabled = false;
-      }
-
-      function openAIDrawer(prefillPrompt) {
-        updateAIQuotaUI();
-        if (!aiConversation.length) loadAIConversation();
+        renderAIChatFeed();
         const drawer = document.getElementById('ai-drawer');
         const backdrop = document.getElementById('ai-drawer-backdrop');
         if (drawer) drawer.classList.add('open');
         if (backdrop) backdrop.classList.add('open');
-
-        if (prefillPrompt) {
-          handleAskRodyAI(prefillPrompt);
-        } else {
-          const inp = document.getElementById('ai-user-input');
-          if (inp) setTimeout(() => inp.focus(), 180);
-        }
       }
 
       function closeAIDrawer() {
@@ -6297,18 +6017,260 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         if (backdrop) backdrop.classList.remove('open');
       }
 
-      onEl('ai-fab-btn', 'click', () => openAIDrawer());
+      function formatAIMarkdown(rawText) {
+        let safe = escapeHtml(rawText);
+        // Inline code, bold, and subtle emphasis
+        safe = safe.replace(/`([^`]+)`/g, '<code style="background:var(--surface-alt); padding:1px 5px; border-radius:4px; font-size:0.82em;">$1</code>');
+        safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        safe = safe.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+
+        const lines = safe.split('\n');
+        let html = '';
+        let inList = false;
+
+        lines.forEach(line => {
+          const trimmed = line.trim();
+          if (/^[•\-*]\s+/.test(trimmed)) {
+            if (!inList) {
+              html += '<ul>';
+              inList = true;
+            }
+            html += `<li>${trimmed.replace(/^[•\-*]\s+/, '')}</li>`;
+          } else {
+            if (inList) {
+              html += '</ul>';
+              inList = false;
+            }
+            if (trimmed === '') {
+              html += '<div style="height:6px;"></div>';
+            } else if (/^#{1,3}\s+/.test(trimmed)) {
+              html += `<div style="font-weight:900; margin-top:4px; color:var(--text);">${trimmed.replace(/^#{1,3}\s+/, '')}</div>`;
+            } else {
+              html += `<div>${trimmed}</div>`;
+            }
+          }
+        });
+        if (inList) html += '</ul>';
+        return html;
+      }
+
+      function renderAIChatFeed() {
+        const feed = document.getElementById('ai-chat-feed');
+        if (!feed) return;
+        feed.innerHTML = aiMessages.map((m, idx) => {
+          if (m.role === 'user') {
+            return `<div class="ai-msg user">${escapeHtml(m.text).replace(/\n/g, '<br/>')}</div>`;
+          }
+          if (m.typing) {
+            return `
+              <div class="ai-msg assistant">
+                <div class="ai-typing-dots"><span></span><span></span><span></span></div>
+              </div>
+            `;
+          }
+          return `
+            <div class="ai-msg assistant">
+              <div>${formatAIMarkdown(m.text)}</div>
+              <div class="ai-msg-footer">
+                <span>Rody AI • 3Rs Studio</span>
+                <button type="button" class="ai-copy-btn" data-ai-copy-idx="${idx}">📋 Copy</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function buildRodyAISystemPrompt() {
+        const g = parseFloat(state.scores.gened) || 0;
+        const p = parseFloat(state.scores.profed) || 0;
+        const m = parseFloat(state.scores.major) || 0;
+        const weighted = calcWeighted(state.scores).toFixed(2);
+        const goal = (parseFloat(state.targetRating) || 80.00).toFixed(2);
+        const studentName = state.displayName || 'Future LPT';
+        const allMods = getAllModulesList();
+        const doneCount = allMods.filter(mod => state.done && state.done[mod.id]).length;
+        const recentAttempts = (state.attempts || []).slice(0, 3).map(a => `${a.quizTitle}: ${a.score}/${a.total} (${a.pct}%)`).join('; ');
+
+        return [
+          "You are Rody AI, the brilliant, supportive, and deeply knowledgeable 24/7 AI study companion and review mentor at '3Rs: Rodnick Rotoni's Review Studio' (founded by Coach Rodnick N. Rotoni, LPT) for the Philippine Licensure Examination for Professional Teachers (LEPT / LET).",
+          "CORE RESPONSIBILITIES:",
+          "1. Answer ANY question accurately, thoroughly, and directly—whether basic foundational concepts (e.g., GEMDAS, basic grammar, definitions) or advanced Higher-Order Thinking Skills (HOTS) board exam scenarios across General Education (20%), Professional Education (40%), English Majorship (40% aligned with CMO No. 75, s. 2017, PPST Domains, and 2025 Amended TOS), or any general academic topic.",
+          "2. Never refuse or give vague generic answers. Always solve the exact problem or answer the exact question the student asked.",
+          "3. For math or quantitative problems: show clear step-by-step calculations and verify your arithmetic carefully before stating the final answer.",
+          "4. For multiple-choice or situational LEPT questions: clearly identify the **Correct Answer**, explain **why it is correct** (citing relevant laws, DepEd Orders, theorists, or linguistic/literary rules when applicable), briefly explain **why the other options are distractors**, and end with a short **Board Exam Tip / Mnemonic**.",
+          "5. Formatting rules: Use **bold** for key terms and bullet points starting with '• ' for lists so your answer renders cleanly in the mobile chat drawer. Avoid raw markdown tables.",
+          `LIVE STUDENT CONTEXT: Name=${studentName} | Tier=${isEnrolledUser() ? 'Enrolled VIP' : 'Free Tier'} | Scores: Gen Ed (20%)=${g}%, Prof Ed (40%)=${p}%, English Majorship (40%)=${m}% | Projected Weighted GWA=${weighted}% | Target Board Rating=${goal}% | Modules Completed=${doneCount}/${allMods.length}${recentAttempts ? ' | Recent Quizzes: ' + recentAttempts : ''}.`
+        ].join('\n');
+      }
+
+      async function askGeminiRodyAI(userPrompt) {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        // Build multi-turn conversation history (excluding welcome greeting and typing placeholder)
+        const historyContents = aiMessages
+          .filter(m => !m.isGreeting && !m.typing && m.text)
+          .slice(-10)
+          .map(m => ({
+            role: m.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: m.text }]
+          }));
+
+        if (!historyContents.length || historyContents[historyContents.length - 1].role !== 'user') {
+          historyContents.push({ role: 'user', parts: [{ text: userPrompt }] });
+        }
+
+        const payload = {
+          contents: historyContents,
+          systemInstruction: {
+            parts: [{ text: buildRodyAISystemPrompt() }]
+          },
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 1200
+          }
+        };
+
+        const delays = [1000, 2000, 4000];
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+              const result = await response.json();
+              const reply = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (reply && reply.trim()) {
+                return reply.trim();
+              }
+              return null;
+            }
+
+            if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            return null;
+          } catch (err) {
+            if (attempt < delays.length) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            return null;
+          }
+        }
+        return null;
+      }
+
+      function generateLocalFallbackResponse(promptText) {
+        const q = promptText.toLowerCase();
+        const g = parseFloat(state.scores.gened) || 0;
+        const p = parseFloat(state.scores.profed) || 0;
+        const m = parseFloat(state.scores.major) || 0;
+        const weighted = calcWeighted(state.scores).toFixed(2);
+        const goal = (parseFloat(state.targetRating) || 80.00).toFixed(2);
+
+        if (q.includes('weakest') || q.includes('analyze') || q.includes('readiness')) {
+          const domains = [
+            { name: 'General Education (20% weight)', score: g, tip: 'Review GED 1 (Free) and GED 9: Mathematics, plus the Free Gen Ed Diagnostic Quiz.' },
+            { name: 'Professional Education (40% weight)', score: p, tip: 'Focus on PROF ED 1 (Free) and HOTS classroom scenarios on DepEd Order 8, ZPD, and Assessment.' },
+            { name: 'English Majorship (40% weight)', score: m, tip: 'Follow the 3-step sequence: Concept Recall (LOTS) → Classroom Application (HOTS) → Flashcards.' }
+          ];
+          domains.sort((a, b) => a.score - b.score);
+          const weakest = domains[0];
+          return `**📊 Personalized LEPT Readiness Diagnostic**\n• **Current Projected GWA:** ${weighted}% (Goal: **${goal}%**)\n• **Domain Breakdown:** Gen Ed **${g}%** | Prof Ed **${p}%** | Majorship **${m}%**\n• **Priority Focus Area:** **${weakest.name}** (currently at **${weakest.score}%**)\n\n**Recommended Action Plan:**\n• ${weakest.tip}\n• Remember: **Prof Ed (40%) + Majorship (40%) = 80%** of your total board rating.`;
+        }
+
+        // Safe arithmetic fallback if user asks a pure math expression while offline
+        const mathMatch = promptText.replace(/×/g, '*').replace(/÷/g, '/').match(/^[\s\d+\-*/().^]+$/);
+        if (mathMatch) {
+          try {
+            const expr = mathMatch[0].replace(/\^/g, '**');
+            const val = Function('"use strict"; return (' + expr + ')')();
+            if (typeof val === 'number' && isFinite(val)) {
+              return `**🔢 Step-by-Step Calculation**\n• **Expression:** \`${promptText.trim()}\`\n• **Result:** **${Number(val.toFixed(6))}**\n• **GEMDAS Reminder:** Always evaluate **G**rouping symbols first, then **E**xponents, then **M**ultiplication/**D**ivision strictly **left to right**, and finally **A**ddition/**S**ubtraction **left to right**.`;
+            }
+          } catch (e) {}
+        }
+
+        return `**⚠️ Temporary Connection Notice**\nI couldn't reach the live AI server right now to process **"${promptText.slice(0, 100)}"**. Please check your internet connection and tap **Send** again in a moment so I can give you a full, detailed explanation!`;
+      }
+
+      async function handleUserAIMessage(rawPrompt) {
+        const text = (rawPrompt || '').trim();
+        if (!text || aiBusy) return;
+
+        const quota = getAIQuotaInfo();
+        if (quota.remaining <= 0) {
+          aiMessages.push({ role: 'user', text });
+          aiMessages.push({
+            role: 'assistant',
+            text: quota.enrolled
+              ? `You have reached today's **40 / 40 Enrolled VIP** AI question limit. Your daily quota resets automatically at midnight! In the meantime, feel free to take any of the Built-In Timed Quizzes or review your handouts.`
+              : `You have used all **5 / 5 Free Tier** AI questions for today! Log in with your **@gmail.com** account and enter an official **Enrollee Access Code** to unlock **40 AI questions/day** plus all 50+ HOTS modules.`
+          });
+          renderAIChatFeed();
+          return;
+        }
+
+        aiBusy = true;
+        const sendBtn = document.getElementById('ai-send-btn');
+        if (sendBtn) sendBtn.disabled = true;
+
+        aiMessages.push({ role: 'user', text });
+        aiMessages.push({ role: 'assistant', typing: true, text: '' });
+        renderAIChatFeed();
+
+        let replyText = await askGeminiRodyAI(text);
+        let usedLiveAI = !!replyText;
+
+        if (!replyText && isBackendConfigured()) {
+          const remote = await callStudioBackend({
+            action: 'askRodyAI',
+            gmail: activeGmail || 'guest@local',
+            tier: quota.enrolled ? 'ENROLLED' : 'FREE',
+            prompt: text,
+            scores: state.scores,
+            targetRating: state.targetRating
+          });
+          if (remote && remote.ok && remote.reply) {
+            replyText = remote.reply;
+            usedLiveAI = true;
+          }
+        }
+
+        if (!replyText) {
+          replyText = generateLocalFallbackResponse(text);
+        }
+
+        aiMessages.pop();
+        aiMessages.push({ role: 'assistant', text: replyText });
+        if (usedLiveAI) {
+          incrementAIUsage();
+        }
+        renderAIChatFeed();
+
+        aiBusy = false;
+        if (sendBtn) sendBtn.disabled = false;
+      }
+
+      onEl('ai-fab-btn', 'click', openAIDrawer);
       onEl('sb-open-ai-btn', 'click', () => {
-        closeMobileSidebar();
+        document.body.classList.remove('mobile-sidebar-open');
+        const bd = document.getElementById('sidebar-backdrop');
+        if (bd) bd.classList.remove('open');
         openAIDrawer();
       });
       onEl('ai-close-drawer-btn', 'click', closeAIDrawer);
       onEl('ai-drawer-backdrop', 'click', closeAIDrawer);
 
       onEl('ai-clear-chat-btn', 'click', () => {
-        aiConversation = [];
-        setStore(`3rs_ai_chat_${activeGmail || 'guest'}`, '[]');
-        loadAIConversation();
+        aiMessages = [];
+        openAIDrawer();
       });
 
       onEl('ai-upgrade-hint-btn', 'click', () => {
@@ -6317,28 +6279,13 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         if (authModal) authModal.classList.remove('hidden');
       });
 
-      document.querySelectorAll('[data-ai-chip]').forEach(chip => {
-        chip.addEventListener('click', function () {
-          const mode = this.getAttribute('data-ai-chip');
-          if (mode === 'weakest') {
-            handleAskRodyAI('Analyze my weakest LEPT domain based on my current readiness scores and give me a study plan.');
-          } else if (mode === 'hots') {
-            handleAskRodyAI('Generate 3 board-style HOTS multiple-choice practice questions with rationales.');
-          } else if (mode === 'mnemonic') {
-            handleAskRodyAI('Give me high-yield memory mnemonics for LEPT Prof Ed, Gen Ed, and English Majorship.');
-          } else if (mode === 'gemdas') {
-            handleAskRodyAI('What is GEMDAS? Explain it clearly with a step-by-step example.');
-          }
-        });
-      });
-
       onEl('ai-chat-form', 'submit', function (e) {
         e.preventDefault();
         const inp = document.getElementById('ai-user-input');
         if (!inp) return;
         const val = inp.value;
         inp.value = '';
-        handleAskRodyAI(val);
+        handleUserAIMessage(val);
       });
 
       onEl('ai-user-input', 'keydown', function (e) {
@@ -6346,37 +6293,58 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           e.preventDefault();
           const val = this.value;
           this.value = '';
-          handleAskRodyAI(val);
+          handleUserAIMessage(val);
         }
       });
 
-      // Delegated handler for "Ask Rody AI to Explain & Give Mnemonic" button inside graded quizzes
-      onEl('quiz-questions-container', 'click', function (e) {
-        const aiBtn = e.target.closest('.ask-ai-explain-q-btn');
-        if (!aiBtn || !activeQuizObj) return;
-        const qIdx = parseInt(aiBtn.getAttribute('data-q-idx'), 10);
-        const item = activeQuizObj.questions[qIdx];
-        if (!item) return;
-        const letters = ['A', 'B', 'C', 'D'];
-        const prompt = `Explain this LEPT item in simple terms, why ${letters[item.answer]} (${item.options[item.answer]}) is correct, why the distractors are wrong, and give a quick memory mnemonic:\n"${item.q}"`;
-        openAIDrawer(prompt);
+      document.querySelectorAll('.ai-chip').forEach(chip => {
+        chip.addEventListener('click', function () {
+          const kind = this.getAttribute('data-ai-chip');
+          const prompts = {
+            weakest: 'Analyze my weakest domain based on my current LEPT readiness scores and give me a personalized study plan.',
+            hots: 'Generate 3 board-style HOTS practice items (1 Gen Ed, 1 Prof Ed, 1 English Majorship) with correct answers and rationales.',
+            mnemonic: 'Give me high-yield memory mnemonics for Gen Ed, Prof Ed, and English Majorship.',
+            gemdas: 'Explain GEMDAS step-by-step with a classic LEPT trap example.'
+          };
+          handleUserAIMessage(prompts[kind] || this.textContent);
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        const copyAiBtn = e.target.closest('[data-ai-copy-idx]');
+        if (copyAiBtn) {
+          const idx = parseInt(copyAiBtn.getAttribute('data-ai-copy-idx'), 10);
+          const msg = aiMessages[idx];
+          if (msg && msg.text) {
+            const ta = document.createElement('textarea');
+            ta.value = msg.text.replace(/\*\*/g, '');
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand('copy');
+              copyAiBtn.textContent = '✓ Copied';
+              setTimeout(() => {
+                copyAiBtn.textContent = '📋 Copy';
+              }, 1600);
+            } catch (err) {}
+            document.body.removeChild(ta);
+          }
+        }
       });
 
       // ===================================================================
-      // 13. INITIALIZE STUDIO ON LOAD
+      // 12. INITIAL BOOTSTRAP
       // ===================================================================
       syncAuthDisplay();
       syncDateUI();
-      updateCountdown();
-      setInterval(updateCountdown, 1000);
       updateReadinessUI();
-      renderAll();
+      updateAIQuotaUI();
+      renderAll('');
       updateNotifBadges();
       renderAnnouncements();
-      loadAIConversation();
-      updateAIQuotaUI();
-      fetchSheetAnnouncements(false);
+      setInterval(updateCountdownClock, 1000);
       fetchPublicLeaderboard();
+      fetchSheetAnnouncements(false);
     })();
   </script>
 </body>
