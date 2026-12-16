@@ -6,7 +6,7 @@
   <title>3Rs: Rodnick Rotoni's Review Studio — Interactive LEPT Reviewer</title>
   <style>
     /* =====================================================================
-       1. DESIGN TOKENS & CRASH-PROOF THEME VARIABLES (ZERO EXTERNAL CDNs)
+       1. DESIGN TOKENS & HIGH-CONTRAST THEME VARIABLES (ZERO EXTERNAL CDNs)
        ===================================================================== */
     :root {
       --bg: #f3f6fb;
@@ -18,38 +18,40 @@
       --navy: #0b162c;
       --navy-mid: #1a3365;
       --accent: #1d4ed8;
-      --gold: #d97706;
+      --gold: #b45309;
       --gold-bright: #f59e0b;
       --gold-bg: #fffbeb;
       --gold-border: #fcd34d;
-      --emerald: #059669;
+      --emerald: #047857;
       --emerald-bg: #ecfdf5;
-      --purple: #7c3aed;
-      --rose: #e11d48;
+      --purple: #6d28d9;
+      --rose: #be123c;
       --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
       --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.09);
+      --sidebar-w: 268px;
     }
 
     html.dark {
+      color-scheme: dark;
       --bg: #080c15;
       --surface: #111827;
       --surface-alt: #182234;
-      --border: #26344b;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
+      --border: #2d3f5e;
+      --text: #f8fafc;
+      --text-muted: #cbd5e1;
       --navy: #091122;
       --navy-mid: #1e3a6d;
       --accent: #38bdf8;
       --gold: #fbbf24;
       --gold-bright: #fbbf24;
-      --gold-bg: #271f0e;
-      --gold-border: #78350f;
-      --emerald: #10b981;
-      --emerald-bg: #06281e;
-      --purple: #a78bfa;
+      --gold-bg: rgba(245, 158, 11, 0.16);
+      --gold-border: rgba(251, 191, 36, 0.45);
+      --emerald: #34d399;
+      --emerald-bg: rgba(16, 185, 129, 0.16);
+      --purple: #c4b5fd;
       --rose: #fb7185;
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
-      --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.5);
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.5);
+      --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.6);
     }
 
     *, *::before, *::after {
@@ -86,7 +88,7 @@
 
     .container {
       width: 100%;
-      max-width: 1260px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 0 16px;
     }
@@ -111,7 +113,244 @@
     }
 
     /* =====================================================================
-       2. STICKY HEADER (DESKTOP 2-ROW & MOBILE 3-ROW ALIGNED)
+       2. MULTI-VIEW SHELL & COLLAPSIBLE LEFT SIDEBAR PANEL
+       ===================================================================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .app-sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background-color: var(--surface);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+      z-index: 55;
+    }
+
+    body.sidebar-collapsed .app-sidebar {
+      width: 0;
+      border-right-width: 0;
+      overflow: hidden;
+    }
+
+    .sb-header {
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #081022 0%, #142850 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .sb-logo-frame {
+      width: 54px;
+      height: 36px;
+      border-radius: 8px;
+      background-color: #ffffff;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1.5px solid #fbbf24;
+      overflow: hidden;
+    }
+
+    .sb-logo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .sb-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .sb-tagline {
+      margin-top: 3px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1.25;
+    }
+
+    .sb-tagline .r-gold {
+      color: #fbbf24;
+      font-weight: 900;
+    }
+
+    .sb-close-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sb-body {
+      padding: 12px 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sb-group-title {
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 8px;
+      margin-bottom: 4px;
+    }
+
+    .sb-nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sb-nav-btn:hover {
+      background-color: var(--surface-alt);
+      border-color: var(--border);
+    }
+
+    .sb-nav-btn.active {
+      background-color: #0b162c;
+      color: #ffffff;
+      border-color: #0b162c;
+    }
+
+    html.dark .sb-nav-btn.active {
+      background-color: #1e3a6d;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .sb-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .sb-nav-left span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sb-count-pill {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background-color: var(--surface-alt);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .sb-nav-btn.active .sb-count-pill {
+      background-color: rgba(255, 255, 255, 0.18);
+      color: #fde68a;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .sb-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      background-color: var(--surface-alt);
+    }
+
+    .sb-profile-box {
+      padding: 10px;
+      border-radius: 12px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(8, 12, 21, 0.68);
+    }
+
+    .sidebar-backdrop.open {
+      display: block;
+    }
+
+    @media (max-width: 1099px) {
+      .app-sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: var(--sidebar-w) !important;
+        transform: translateX(-105%);
+        border-right: 1px solid var(--border) !important;
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+      }
+
+      body.mobile-sidebar-open .app-sidebar {
+        transform: translateX(0);
+      }
+    }
+
+    .app-main-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* =====================================================================
+       3. STICKY HEADER WITH FULL-VISIBILITY LOGO, 3-LINE TAGLINE & BELL ICON
        ===================================================================== */
     .site-header {
       position: sticky;
@@ -139,7 +378,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
       padding: 10px 0;
     }
 
@@ -151,30 +390,53 @@
       min-width: 0;
     }
 
+    .hamburger-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--surface-alt);
+      color: var(--text);
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hamburger-btn:hover {
+      border-color: var(--gold);
+    }
+
     .brand-link {
       display: flex;
       align-items: center;
       gap: 10px;
       min-width: 0;
+      cursor: pointer;
     }
 
+    /* Wide rectangular white frame so the ENTIRE logo is visible uncropped */
     .logo-box {
       position: relative;
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
+      width: 88px;
+      height: 50px;
+      border-radius: 10px;
       background-color: #ffffff;
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--gold-border);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       overflow: hidden;
+      padding: 3px;
     }
 
     .logo-box svg {
-      width: 40px;
-      height: 24px;
+      width: 72px;
+      height: 38px;
     }
 
     .logo-box img {
@@ -184,7 +446,7 @@
       height: 100%;
       object-fit: contain;
       background-color: #ffffff;
-      padding: 2px;
+      padding: 3px;
     }
 
     .brand-text {
@@ -192,27 +454,19 @@
     }
 
     .brand-title {
-      font-size: 1rem;
-      font-weight: 800;
+      font-size: 0.98rem;
+      font-weight: 900;
       color: var(--text);
       letter-spacing: -0.01em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.2;
     }
 
     .brand-tagline {
       margin-top: 2px;
-      font-size: 0.72rem;
-      font-weight: 600;
+      font-size: 0.7rem;
+      font-weight: 700;
       color: var(--text-muted);
-      line-height: 1.25;
-    }
-
-    .brand-tagline div {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.28;
     }
 
     .r-highlight {
@@ -223,7 +477,7 @@
     .header-controls {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex: 1;
       justify-content: flex-end;
     }
@@ -231,7 +485,7 @@
     .search-wrap {
       position: relative;
       width: 100%;
-      max-width: 420px;
+      max-width: 390px;
       display: flex;
       align-items: center;
     }
@@ -253,8 +507,13 @@
       border: 1px solid var(--border);
       background-color: var(--surface-alt);
       color: var(--text);
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.85;
     }
 
     .search-input:focus {
@@ -265,7 +524,7 @@
     .search-badge {
       position: absolute;
       right: 28px;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
       padding: 2px 6px;
       border-radius: 6px;
@@ -293,24 +552,49 @@
 
     .btn-header {
       height: 36px;
-      padding: 0 12px;
+      padding: 0 11px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background-color: var(--surface-alt);
       color: var(--text);
-      font-size: 0.8rem;
-      font-weight: 700;
+      font-size: 0.78rem;
+      font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
       white-space: nowrap;
+      position: relative;
     }
 
     .btn-header:hover {
       border-color: var(--gold);
+    }
+
+    .bell-btn {
+      width: 36px;
+      padding: 0;
+      font-size: 1rem;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background-color: #ef4444;
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--surface);
     }
 
     .btn-login-primary {
@@ -332,7 +616,7 @@
       flex-shrink: 0;
     }
 
-    /* Navigation Strip */
+    /* Quick View-Switcher Strip */
     .nav-strip {
       display: flex;
       align-items: center;
@@ -362,7 +646,7 @@
       border: 1px solid var(--border);
       background-color: var(--surface-alt);
       color: var(--text);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -373,7 +657,7 @@
       flex-shrink: 0;
     }
 
-    .nav-pill:hover {
+    .nav-pill:hover, .nav-pill.active-pill {
       border-color: var(--gold);
       color: var(--gold);
     }
@@ -385,7 +669,6 @@
       cursor: default;
     }
 
-    /* Mobile <= 768px Symmetrical 3-Row Sticky Header */
     @media (max-width: 768px) {
       .header-main {
         flex-direction: column;
@@ -399,18 +682,18 @@
       }
 
       .logo-box {
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
+        width: 72px;
+        height: 42px;
+        border-radius: 8px;
       }
 
       .brand-title {
-        font-size: 0.85rem;
+        font-size: 0.84rem;
       }
 
       .brand-tagline {
-        font-size: 0.65rem;
-        line-height: 1.2;
+        font-size: 0.64rem;
+        line-height: 1.24;
       }
 
       .mobile-quick-actions {
@@ -508,18 +791,60 @@
     }
 
     /* =====================================================================
-       3. HERO WELCOME BANNER
+       4. MULTI-VIEW PANELS, HERO BANNER & 6-CARD STUDY HUB LAUNCHER
        ===================================================================== */
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.active {
+      display: block;
+    }
+
+    .view-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-back-home {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background-color: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-back-home:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
     .hero-section {
       background: linear-gradient(135deg, #081022 0%, #142850 60%, #1e3a6d 100%);
       color: #ffffff;
-      padding: 30px 0;
+      padding: 28px 0;
       border-bottom: 1px solid #1e3a6d;
     }
 
     .hero-grid {
       display: grid;
-      grid-template-columns: 1fr 320px;
+      grid-template-columns: 1fr 340px;
       gap: 24px;
       align-items: center;
     }
@@ -546,9 +871,10 @@
 
     .hero-title {
       margin: 0 0 14px 0;
-      font-size: clamp(1.5rem, 3.2vw, 2.3rem);
+      font-size: clamp(1.45rem, 3vw, 2.25rem);
       font-weight: 900;
       line-height: 1.2;
+      color: #ffffff;
     }
 
     .hero-title span {
@@ -557,24 +883,26 @@
 
     .hero-tagline-box {
       border-left: 4px solid #f59e0b;
-      padding-left: 14px;
+      background-color: rgba(255, 255, 255, 0.06);
+      border-radius: 0 12px 12px 0;
+      padding: 10px 14px;
       margin-bottom: 14px;
       font-size: clamp(0.95rem, 2vw, 1.15rem);
-      font-weight: 700;
-      line-height: 1.45;
+      font-weight: 800;
+      line-height: 1.48;
       color: #f8fafc;
     }
 
     .hero-tagline-box .r-big {
       color: #fbbf24;
       font-weight: 900;
-      font-size: 1.22em;
+      font-size: 1.24em;
     }
 
     .hero-desc {
       margin: 0 0 18px 0;
       font-size: 0.92rem;
-      color: #cbd5e1;
+      color: #e2e8f0;
       max-width: 700px;
     }
 
@@ -597,6 +925,7 @@
       border: 1px solid rgba(255, 255, 255, 0.16);
       font-size: 0.8rem;
       font-weight: 700;
+      color: #ffffff;
     }
 
     .status-dot {
@@ -622,23 +951,25 @@
       background-color: var(--surface);
       color: var(--text);
       border-radius: 20px;
-      padding: 20px;
+      padding: 18px;
       text-align: center;
       border: 1px solid var(--border);
       box-shadow: var(--shadow-md);
     }
 
+    /* Generous white container so the entire studio logo shows cleanly uncropped */
     .hero-logo-frame {
       position: relative;
-      height: 112px;
+      width: 100%;
+      height: 155px;
       border-radius: 14px;
       background-color: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1.5px solid #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      padding: 8px;
+      padding: 10px;
     }
 
     .hero-logo-frame svg {
@@ -653,14 +984,14 @@
       height: 100%;
       object-fit: contain;
       background-color: #ffffff;
-      padding: 6px;
+      padding: 8px;
     }
 
     .hero-studio-caption {
       margin: 10px 0 12px 0;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.16em;
+      font-size: 0.7rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--gold);
     }
@@ -679,6 +1010,11 @@
       background-color: var(--surface-alt);
       border: 1px solid var(--border);
       display: block;
+      cursor: pointer;
+    }
+
+    .weight-tile:hover {
+      border-color: var(--gold);
     }
 
     .weight-tile strong {
@@ -693,14 +1029,97 @@
       color: var(--text-muted);
     }
 
-    /* =====================================================================
-       4. DASHBOARD CARDS, LEADERBOARD & COLLAPSIBLE SECTIONS
-       ===================================================================== */
-    .main-wrap {
-      padding: 24px 0 48px 0;
+    /* 6-Card Study Hub Launcher Grid */
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .hub-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .hub-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hub-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .hub-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      box-shadow: var(--shadow-md);
+    }
+
+    .hub-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hub-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background-color: #0b162c;
+      color: #fbbf24;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hub-card h3 {
+      margin: 10px 0 4px 0;
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .hub-card p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .hub-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    /* =====================================================================
+       5. DASHBOARD CARDS, LEADERBOARD & MODULE SECTIONS
+       ===================================================================== */
+    .main-wrap {
+      padding: 22px 0 48px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
     }
 
     .dashboard-grid {
@@ -750,6 +1169,7 @@
       margin: 0;
       font-size: 1.02rem;
       font-weight: 800;
+      color: var(--text);
     }
 
     .dash-sub {
@@ -784,8 +1204,8 @@
     }
 
     .access-badge.tier-locked {
-      background-color: rgba(225, 29, 72, 0.1);
-      border: 1px solid rgba(225, 29, 72, 0.35);
+      background-color: rgba(225, 29, 72, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.45);
       color: var(--rose);
     }
 
@@ -799,6 +1219,7 @@
     .cd-box {
       background-color: #0b162c;
       color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 12px;
       padding: 10px 4px;
       text-align: center;
@@ -816,7 +1237,7 @@
       font-size: 0.65rem;
       font-weight: 700;
       text-transform: uppercase;
-      color: #cbd5e1;
+      color: #e2e8f0;
     }
 
     .date-row {
@@ -880,6 +1301,7 @@
       border: 1px solid var(--gold-border);
       font-size: 0.78rem;
       font-weight: 700;
+      color: var(--text);
     }
 
     .readiness-bar-track {
@@ -910,11 +1332,12 @@
       gap: 8px;
       font-size: 0.75rem;
       font-weight: 700;
+      color: var(--text);
     }
 
     .slider-row input[type="range"] {
       width: 100%;
-      accent-color: #d97706;
+      accent-color: #f59e0b;
       cursor: pointer;
     }
 
@@ -938,7 +1361,6 @@
       border-radius: 20px;
       box-shadow: var(--shadow-sm);
       overflow: hidden;
-      scroll-margin-top: 125px;
     }
 
     .section-header {
@@ -961,7 +1383,7 @@
       display: inline-block;
       padding: 3px 10px;
       border-radius: 999px;
-      background-color: rgba(251, 191, 36, 0.2);
+      background-color: rgba(251, 191, 36, 0.22);
       color: #fcd34d;
       font-size: 0.7rem;
       font-weight: 800;
@@ -972,14 +1394,14 @@
 
     .section-header h2 {
       margin: 0;
-      font-size: clamp(1.15rem, 2.5vw, 1.55rem);
+      font-size: clamp(1.15rem, 2.5vw, 1.5rem);
       font-weight: 900;
     }
 
     .section-header p {
       margin: 4px 0 0 0;
       font-size: 0.82rem;
-      opacity: 0.88;
+      opacity: 0.92;
     }
 
     .btn-collapse {
@@ -1035,6 +1457,7 @@
     .rank-table td {
       padding: 11px 12px;
       border-bottom: 1px solid var(--border);
+      color: var(--text);
       white-space: nowrap;
     }
 
@@ -1055,6 +1478,7 @@
       font-weight: 900;
       background-color: var(--surface-alt);
       border: 1px solid var(--border);
+      color: var(--text);
     }
 
     /* Rules & Cards Grid */
@@ -1093,6 +1517,7 @@
       margin: 0 0 6px 0;
       font-size: 0.95rem;
       font-weight: 800;
+      color: var(--text);
     }
 
     .rule-box p {
@@ -1127,11 +1552,10 @@
 
     .module-card.is-done {
       border-color: var(--emerald);
-      background-color: rgba(16, 185, 129, 0.06);
+      background-color: var(--emerald-bg);
     }
 
     .module-card.is-locked-card {
-      opacity: 0.88;
       border-style: dashed;
     }
 
@@ -1155,6 +1579,7 @@
       border-radius: 8px;
       background-color: #0b162c;
       color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
       font-size: 0.74rem;
       font-weight: 800;
       display: inline-flex;
@@ -1168,6 +1593,7 @@
       font-size: 0.95rem;
       font-weight: 800;
       line-height: 1.35;
+      color: var(--text);
     }
 
     .btn-done {
@@ -1176,7 +1602,7 @@
       border-radius: 10px;
       border: 1px solid var(--border);
       background-color: var(--surface);
-      color: var(--text-muted);
+      color: var(--text);
       font-size: 0.75rem;
       font-weight: 800;
       cursor: pointer;
@@ -1186,10 +1612,19 @@
       flex-shrink: 0;
     }
 
+    .btn-done:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
     .btn-done.active {
       background-color: var(--emerald);
       border-color: var(--emerald);
       color: #ffffff;
+    }
+
+    html.dark .btn-done.active {
+      color: #06281e;
     }
 
     .btn-group {
@@ -1249,7 +1684,7 @@
 
     .res-locked {
       background-color: var(--surface);
-      color: var(--text-muted);
+      color: var(--text);
       border-color: var(--border);
     }
 
@@ -1264,6 +1699,7 @@
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 18px;
+      color: var(--text);
     }
 
     .sub-heading {
@@ -1291,14 +1727,15 @@
     }
 
     /* =====================================================================
-       5. FOOTER & MODALS (GMAIL AUTH, ENROLLEE UNLOCK, TARGET, TIMED QUIZ)
+       6. FOOTER & MODALS (GMAIL AUTH, NOTIFICATIONS, TARGET, TIMED QUIZ)
        ===================================================================== */
     .site-footer {
       background-color: #081022;
-      color: #cbd5e1;
+      color: #e2e8f0;
       border-top: 1px solid #1e3a6d;
       padding: 36px 0;
       text-align: center;
+      margin-top: auto;
     }
 
     .footer-quote {
@@ -1331,8 +1768,8 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 60;
-      background-color: rgba(8, 12, 21, 0.76);
+      z-index: 70;
+      background-color: rgba(8, 12, 21, 0.78);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1343,7 +1780,7 @@
     .modal-card {
       position: relative;
       width: 100%;
-      max-width: 470px;
+      max-width: 480px;
       max-height: 92vh;
       overflow-y: auto;
       background-color: var(--surface);
@@ -1384,6 +1821,11 @@
       margin-top: 4px;
     }
 
+    .form-field::placeholder {
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+
     .tab-switch {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -1410,6 +1852,47 @@
       background-color: var(--surface);
       color: var(--text);
       box-shadow: var(--shadow-sm);
+    }
+
+    /* Notification Feed Styling */
+    .ann-card {
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .ann-card.is-urgent {
+      border-left-color: #f59e0b;
+      background-color: var(--gold-bg);
+    }
+
+    .ann-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .ann-title {
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .ann-body {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      line-height: 1.5;
     }
 
     /* Embedded Quiz Styling */
@@ -1447,6 +1930,7 @@
       font-weight: 800;
       font-size: 0.94rem;
       margin: 0 0 12px 0;
+      color: var(--text);
     }
 
     .opt-label {
@@ -1458,6 +1942,7 @@
       border-radius: 10px;
       border: 1px solid var(--border);
       background-color: var(--surface);
+      color: var(--text);
       font-size: 0.86rem;
       cursor: pointer;
     }
@@ -1473,7 +1958,7 @@
 
     .opt-label.opt-wrong {
       border-color: var(--rose);
-      background-color: rgba(225, 29, 72, 0.08);
+      background-color: rgba(225, 29, 72, 0.14);
     }
 
     .rationale-box {
@@ -1483,528 +1968,836 @@
       background-color: var(--gold-bg);
       border: 1px solid var(--gold-border);
       font-size: 0.82rem;
+      color: var(--text);
     }
   </style>
 </head>
 <body>
 
-  <!-- ===================================================================== -->
-  <!-- STICKY TOP HEADER (DESKTOP 2-ROW & MOBILE 3-ROW SYMMETRICAL)          -->
-  <!-- ===================================================================== -->
-  <header class="site-header">
-    <div class="top-progress-track">
-      <div id="global-progress-fill" class="top-progress-fill"></div>
-    </div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
-    <div class="container">
-      <div class="header-main">
-        <!-- Brand Left + Mobile Right Quick Actions -->
-        <div class="brand-row">
-          <a href="#top" class="brand-link">
-            <div class="logo-box">
-              <svg viewBox="0 0 160 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="3Rs Logo">
-                <path d="M22 24 C22 13, 34 8, 45 8 C57 8, 66 15, 66 26 C66 34, 60 39, 53 41 C62 43, 68 50, 68 59 C68 70, 57 76, 43 76 C31 76, 22 69, 20 60" stroke="#1e3a6d" stroke-width="5" stroke-linecap="round"/>
-                <path d="M32 24 C32 18, 38 15, 45 15 C52 15, 57 19, 57 25 C57 31, 52 35, 45 35" stroke="#f59e0b" stroke-width="5.5" stroke-linecap="round"/>
-                <path d="M72 8 L90 8 C103 8, 112 16, 112 28 C112 38, 105 45, 95 47 L113 76 M78 15 L78 76" stroke="#1e3a6d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M148 32 C145 24, 138 21, 130 21 C121 21, 115 26, 115 33 C115 41, 122 44, 132 47 C143 50, 150 54, 150 63 C150 71, 141 76, 130 76 C120 76, 113 71, 111 64" stroke="#1e3a6d" stroke-width="5" stroke-linecap="round"/>
-              </svg>
-              <img
-                src="https://lh3.googleusercontent.com/d/1eWilOmnDZoNA14V89sfj4zB_waG68Hz9"
-                referrerpolicy="no-referrer"
-                alt="3Rs Studio Logo"
-                onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='https://drive.google.com/thumbnail?id=1eWilOmnDZoNA14V89sfj4zB_waG68Hz9&sz=w400';}else{this.onerror=null;this.style.display='none';}"
-              />
-            </div>
-
-            <div class="brand-text">
-              <div class="brand-title">3Rs: Rodnick Rotoni's Review Studio</div>
-              <div class="brand-tagline">
-                <div><span class="r-highlight">R</span> you ready to become an LPT?</div>
-                <div><span class="r-highlight">R</span> you ready to become a topnotcher?</div>
-                <div><span class="r-highlight">R</span> you ready?</div>
-              </div>
-            </div>
-          </a>
-
-          <!-- Mobile Row-1 Matched 36px Buttons -->
-          <div class="mobile-quick-actions">
-            <button type="button" class="btn-header theme-toggle-btn" aria-label="Toggle Theme">🌙</button>
-            <button type="button" class="btn-header btn-login-primary open-auth-btn">
-              <span class="auth-label">Log In</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Center Search + Desktop Right Buttons -->
-        <div class="header-controls">
-          <div class="search-wrap">
-            <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-            </svg>
-            <input type="search" id="live-search-input" class="search-input" autocomplete="off" placeholder="Search exact title or topic (e.g., GED 9, Linguistics)..." />
-            <span id="search-badge" class="search-badge">All</span>
-            <button type="button" id="search-clear-btn" class="search-clear hidden" aria-label="Clear search">×</button>
-          </div>
-
-          <button type="button" class="btn-header desktop-only-btn theme-toggle-btn">
-            <span class="theme-text">🌙 Dark</span>
-          </button>
-
-          <button type="button" class="btn-header btn-login-primary desktop-only-btn open-auth-btn">
-            <span>👤</span>
-            <span class="auth-label">Student Log In</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Navigation & Collapse/Expand Strip -->
-      <div class="nav-strip">
-        <nav class="nav-pills">
-          <a href="#dashboard" class="nav-pill">Dashboard</a>
-          <a href="#timed-quizzes" class="nav-pill">Timed Quizzes</a>
-          <a href="#leaderboard" class="nav-pill">Leaderboard</a>
-          <a href="#prof-ed" class="nav-pill">Prof Ed</a>
-          <a href="#gen-ed" class="nav-pill">Gen Ed</a>
-          <a href="#majorship" class="nav-pill">Majorship</a>
-          <a href="#mock-boards" class="nav-pill">Mock Boards</a>
-        </nav>
-
-        <div class="nav-pills">
-          <button type="button" id="btn-expand-all" class="nav-pill">+ Expand All</button>
-          <button type="button" id="btn-collapse-all" class="nav-pill">− Collapse All</button>
-          <span id="nav-done-pill" class="nav-pill progress-pill">0 / 0 Done</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Instant Exact vs. Related Search Jump-Panel -->
-    <div id="search-results-drawer" class="search-results-drawer hidden">
-      <div class="container">
-        <div class="sr-header">
-          <span id="sr-summary-text">Search Results</span>
-          <button type="button" id="drawer-clear-btn" class="nav-pill">Close Search ×</button>
-        </div>
-        <div id="sr-list" class="sr-list"></div>
-      </div>
-    </div>
-  </header>
-
-  <!-- ===================================================================== -->
-  <!-- HERO WELCOME SECTION                                                  -->
-  <!-- ===================================================================== -->
-  <section id="top" class="hero-section">
-    <div class="container">
-      <div class="hero-grid">
-        <div>
-          <span class="hero-kicker">Interactive LEPT Review Portal</span>
-          <h1 class="hero-title">Welcome to <span>3Rs: Rodnick Rotoni's Review Studio!</span></h1>
-
-          <div class="hero-tagline-box">
-            <div><span class="r-big">R</span> you ready to become an LPT?</div>
-            <div><span class="r-big">R</span> you ready to become a topnotcher?</div>
-            <div><span class="r-big">R</span> you ready?</div>
-          </div>
-
-          <p class="hero-desc">
-            Welcome to 3Rs: Rodnick Rotoni's Review Studio, future LPTs! I personally compiled and created this interactive reviewer to support your journey toward passing—and topping—the Licensure Examination for Teachers across <strong>General Education (20%)</strong>, <strong>Professional Education (40%)</strong>, and <strong>Majorship in English (40%)</strong>.
-          </p>
-
-          <div class="hero-cta-row">
-            <a href="#timed-quizzes" class="res-btn res-hots">⏱️ Take Free Timed Diagnostic</a>
-            <button type="button" class="res-btn res-flash open-target-btn">🎯 Set Desired Board Rating (<span class="target-rating-label">80.00%</span>)</button>
-            <button type="button" class="res-btn res-test open-auth-btn" style="border-color:rgba(255,255,255,0.28);">🔑 Unlock Full Access / Log In</button>
-          </div>
-
-          <div class="hero-status-bar">
-            <span class="status-dot"></span>
-            <span id="hero-progress-text">0 / 0 Modules Completed (0%)</span>
-            <span>|</span>
-            <span id="hero-user-text" style="color:#fcd34d;">Guest Session (Free Tier)</span>
-            <button type="button" id="open-reset-btn" class="hero-reset-link">Reset</button>
-          </div>
-        </div>
-
-        <div class="hero-brand-card">
-          <div class="hero-logo-frame">
-            <svg viewBox="0 0 220 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="3Rs Official Emblem">
-              <path d="M30 30 C30 16, 46 10, 60 10 C75 10, 86 19, 86 33 C86 43, 79 49, 70 51 C81 54, 89 63, 89 74 C89 88, 75 95, 57 95 C41 95, 30 86, 28 75" stroke="#1e3a6d" stroke-width="6" stroke-linecap="round"/>
-              <path d="M43 30 C43 22, 51 18, 60 18 C69 18, 75 24, 75 31 C75 39, 69 44, 60 44" stroke="#f59e0b" stroke-width="6.5" stroke-linecap="round"/>
-              <path d="M96 10 L118 10 C135 10, 146 20, 146 35 C146 48, 137 56, 124 59 L147 95 M103 18 L103 95" stroke="#1e3a6d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M194 40 C190 30, 181 26, 171 26 C159 26, 151 32, 151 41 C151 51, 160 55, 174 59 C188 63, 196 68, 196 79 C196 89, 185 95, 171 95 C158 95, 149 89, 147 80" stroke="#1e3a6d" stroke-width="6" stroke-linecap="round"/>
-            </svg>
+  <div class="app-shell">
+    <!-- ===================================================================== -->
+    <!-- COLLAPSIBLE LEFT SIDEBAR PANEL                                        -->
+    <!-- ===================================================================== -->
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Studio Navigation Drawer">
+      <div class="sb-header">
+        <div class="sb-brand" data-nav-view="home">
+          <div class="sb-logo-frame">
             <img
-              src="https://lh3.googleusercontent.com/d/1eWilOmnDZoNA14V89sfj4zB_waG68Hz9"
+              src="https://lh3.googleusercontent.com/d/1iwo4U8lB7zaXRBD06PbjTVv0NxqLCW1Q"
               referrerpolicy="no-referrer"
-              alt="3Rs: Rodnick Rotoni's Review Studio Official Logo"
-              onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='https://drive.google.com/thumbnail?id=1eWilOmnDZoNA14V89sfj4zB_waG68Hz9&sz=w400';}else{this.onerror=null;this.style.display='none';}"
+              alt="3Rs Logo"
+              onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='https://drive.google.com/thumbnail?id=1iwo4U8lB7zaXRBD06PbjTVv0NxqLCW1Q&sz=w600';}else{this.onerror=null;this.style.display='none';}"
             />
           </div>
-          <div class="hero-studio-caption">Rodnick Rotoni's Review Studio</div>
-          <div class="weight-grid">
-            <a href="#prof-ed" class="weight-tile"><strong>40%</strong><span>Prof Ed</span></a>
-            <a href="#gen-ed" class="weight-tile"><strong>20%</strong><span>Gen Ed</span></a>
-            <a href="#majorship" class="weight-tile"><strong>40%</strong><span>Majorship</span></a>
+          <div>
+            <div class="sb-title">3Rs Review Studio</div>
+            <div class="sb-tagline">
+              <div><span class="r-gold">R</span> you ready to become an LPT?</div>
+              <div><span class="r-gold">R</span> you ready to become a topnotcher?</div>
+              <div><span class="r-gold">R</span> you ready?</div>
+            </div>
           </div>
         </div>
+        <button type="button" id="sb-close-btn" class="sb-close-btn" title="Collapse Panel">«</button>
       </div>
-    </div>
-  </section>
 
-  <!-- ===================================================================== -->
-  <!-- MAIN CONTENT                                                          -->
-  <!-- ===================================================================== -->
-  <main class="container main-wrap">
-
-    <!-- =================================================================== -->
-    <!-- INTERACTIVE STUDENT DASHBOARD (3 CARDS)                             -->
-    <!-- =================================================================== -->
-    <section id="dashboard" class="dashboard-grid" style="scroll-margin-top:125px;">
-
-      <!-- Card 1: Gmail Account & Enrollee Access Vault -->
-      <div class="dash-card">
+      <div class="sb-body">
         <div>
-          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-            <div class="dash-title-group">
-              <div class="dash-icon">🔐</div>
-              <div>
-                <h2>Enrollee Account & Access</h2>
-                <p class="dash-sub">Auto-sync across devices with @gmail.com</p>
+          <div class="sb-group-title">Workspace</div>
+          <button type="button" class="sb-nav-btn active" data-nav-view="home">
+            <span class="sb-nav-left"><span>🏠</span><span>Home</span></span>
+          </button>
+          <button type="button" class="sb-nav-btn" data-nav-view="dashboard">
+            <span class="sb-nav-left"><span>📊</span><span>Student Dashboard</span></span>
+          </button>
+          <button type="button" class="sb-nav-btn" data-nav-view="timed-quizzes">
+            <span class="sb-nav-left"><span>⏱️</span><span>Timed Quizzes</span></span>
+            <span class="sb-count-pill" id="sb-pill-quizzes">4</span>
+          </button>
+          <button type="button" class="sb-nav-btn" data-nav-view="leaderboard">
+            <span class="sb-nav-left"><span>🏆</span><span>Leaderboard</span></span>
+          </button>
+        </div>
+
+        <div>
+          <div class="sb-group-title">LEPT Domains</div>
+          <button type="button" class="sb-nav-btn" data-nav-view="prof-ed">
+            <span class="sb-nav-left"><span>📘</span><span>Prof Ed (40%)</span></span>
+            <span class="sb-count-pill" id="sb-pill-profed">0/10</span>
+          </button>
+          <button type="button" class="sb-nav-btn" data-nav-view="gen-ed">
+            <span class="sb-nav-left"><span>📗</span><span>Gen Ed (20%)</span></span>
+            <span class="sb-count-pill" id="sb-pill-gened">0/9</span>
+          </button>
+          <button type="button" class="sb-nav-btn" data-nav-view="majorship">
+            <span class="sb-nav-left"><span>📙</span><span>Majorship (40%)</span></span>
+            <span class="sb-count-pill" id="sb-pill-major">0/28</span>
+          </button>
+          <button type="button" class="sb-nav-btn" data-nav-view="mock-boards">
+            <span class="sb-nav-left"><span>🎯</span><span>Mock Boards</span></span>
+            <span class="sb-count-pill" id="sb-pill-mocks">0/16</span>
+          </button>
+        </div>
+
+        <div>
+          <div class="sb-group-title">Guides & Views</div>
+          <button type="button" class="sb-nav-btn" data-nav-view="guidelines">
+            <span class="sb-nav-left"><span>📋</span><span>General Instructions</span></span>
+          </button>
+          <button type="button" class="sb-nav-btn" data-nav-view="all">
+            <span class="sb-nav-left"><span>📑</span><span>View All Sections</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sb-footer">
+        <div class="sb-profile-box">
+          <div style="font-size:0.78rem; font-weight:900; color:var(--text);" id="sb-user-name">Guest Session</div>
+          <div style="font-size:0.7rem; font-weight:700; color:var(--gold); margin-top:2px;" id="sb-user-tier">Free Tier Access</div>
+          <button type="button" class="btn-header btn-login-primary open-auth-btn" style="width:100%; margin-top:8px; height:32px; font-size:0.75rem;">
+            👤 Account / Enrollee Code
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN COLUMN                                                           -->
+    <!-- ===================================================================== -->
+    <div class="app-main-col">
+
+      <!-- STICKY TOP HEADER -->
+      <header class="site-header">
+        <div class="top-progress-track">
+          <div id="global-progress-fill" class="top-progress-fill"></div>
+        </div>
+
+        <div class="container">
+          <div class="header-main">
+            <!-- Left: Hamburger Toggle + Full Uncropped Logo + 3-Line Tagline -->
+            <div class="brand-row">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                <button type="button" id="hamburger-toggle-btn" class="hamburger-btn" aria-label="Toggle Navigation Panel" title="Open/Close Left Panel">☰</button>
+
+                <div class="brand-link" data-nav-view="home" role="button" tabindex="0">
+                  <div class="logo-box">
+                    <svg viewBox="0 0 160 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="3Rs Logo">
+                      <path d="M22 24 C22 13, 34 8, 45 8 C57 8, 66 15, 66 26 C66 34, 60 39, 53 41 C62 43, 68 50, 68 59 C68 70, 57 76, 43 76 C31 76, 22 69, 20 60" stroke="#1e3a6d" stroke-width="5" stroke-linecap="round"/>
+                      <path d="M32 24 C32 18, 38 15, 45 15 C52 15, 57 19, 57 25 C57 31, 52 35, 45 35" stroke="#f59e0b" stroke-width="5.5" stroke-linecap="round"/>
+                      <path d="M72 8 L90 8 C103 8, 112 16, 112 28 C112 38, 105 45, 95 47 L113 76 M78 15 L78 76" stroke="#1e3a6d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M148 32 C145 24, 138 21, 130 21 C121 21, 115 26, 115 33 C115 41, 122 44, 132 47 C143 50, 150 54, 150 63 C150 71, 141 76, 130 76 C120 76, 113 71, 111 64" stroke="#1e3a6d" stroke-width="5" stroke-linecap="round"/>
+                    </svg>
+                    <img
+                      src="https://lh3.googleusercontent.com/d/1iwo4U8lB7zaXRBD06PbjTVv0NxqLCW1Q"
+                      referrerpolicy="no-referrer"
+                      alt="3Rs: Rodnick Rotoni's Review Studio Logo"
+                      onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='https://drive.google.com/thumbnail?id=1iwo4U8lB7zaXRBD06PbjTVv0NxqLCW1Q&sz=w600';}else{this.onerror=null;this.style.display='none';}"
+                    />
+                  </div>
+
+                  <div class="brand-text">
+                    <div class="brand-title">3Rs: Rodnick Rotoni's Review Studio</div>
+                    <div class="brand-tagline">
+                      <div><span class="r-highlight">R</span> you ready to become an LPT?</div>
+                      <div><span class="r-highlight">R</span> you ready to become a topnotcher?</div>
+                      <div><span class="r-highlight">R</span> you ready?</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mobile Quick Actions: Notification Bell + Theme Toggle + Log In -->
+              <div class="mobile-quick-actions">
+                <button type="button" class="btn-header bell-btn open-notif-btn" aria-label="Studio Announcements" title="Studio Announcements">
+                  🔔
+                  <span class="notif-badge hidden">0</span>
+                </button>
+                <button type="button" class="btn-header theme-toggle-btn" aria-label="Toggle Theme">🌙</button>
+                <button type="button" class="btn-header btn-login-primary open-auth-btn">
+                  <span class="auth-label">Log In</span>
+                </button>
               </div>
             </div>
-            <span id="vault-tier-badge" class="access-badge tier-free">Free Access</span>
+
+            <!-- Right: Live Search + Notification Bell + Theme Toggle + Student Log In -->
+            <div class="header-controls">
+              <div class="search-wrap">
+                <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input type="search" id="live-search-input" class="search-input" autocomplete="off" placeholder="Search exact title or topic (e.g., GED 9, Linguistics)..." />
+                <span id="search-badge" class="search-badge">All</span>
+                <button type="button" id="search-clear-btn" class="search-clear hidden" aria-label="Clear search">×</button>
+              </div>
+
+              <button type="button" class="btn-header bell-btn desktop-only-btn open-notif-btn" aria-label="Studio Announcements" title="Studio Announcements">
+                🔔
+                <span class="notif-badge hidden">0</span>
+              </button>
+
+              <button type="button" class="btn-header desktop-only-btn theme-toggle-btn">
+                <span class="theme-text">🌙 Dark</span>
+              </button>
+
+              <button type="button" class="btn-header btn-login-primary desktop-only-btn open-auth-btn">
+                <span>👤</span>
+                <span class="auth-label">Student Log In</span>
+              </button>
+            </div>
           </div>
 
-          <div style="margin-top:14px; padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border); font-size:0.82rem;">
-            <div>Student Profile: <strong id="vault-user-display" style="color:var(--gold);">Guest Session</strong></div>
-            <div style="margin-top:4px; color:var(--text-muted);" id="vault-stats-display">0 modules done • 0 quizzes taken</div>
-            <div style="margin-top:4px; font-size:0.74rem; color:var(--emerald);" id="cloud-status-line">● Free Drills Active — Enter Enrollee Code for Full Access</div>
+          <!-- Top Quick View Strip -->
+          <div class="nav-strip">
+            <nav class="nav-pills">
+              <button type="button" class="nav-pill active-pill" data-nav-view="home">🏠 Home</button>
+              <button type="button" class="nav-pill" data-nav-view="dashboard">📊 Dashboard</button>
+              <button type="button" class="nav-pill" data-nav-view="timed-quizzes">⏱️ Timed Quizzes</button>
+              <button type="button" class="nav-pill" data-nav-view="leaderboard">🏆 Leaderboard</button>
+              <button type="button" class="nav-pill" data-nav-view="prof-ed">📘 Prof Ed</button>
+              <button type="button" class="nav-pill" data-nav-view="gen-ed">📗 Gen Ed</button>
+              <button type="button" class="nav-pill" data-nav-view="majorship">📙 Majorship</button>
+              <button type="button" class="nav-pill" data-nav-view="mock-boards">🎯 Mock Boards</button>
+            </nav>
+
+            <div class="nav-pills">
+              <span id="nav-done-pill" class="nav-pill progress-pill">0 / 0 Done</span>
+            </div>
           </div>
         </div>
 
-        <div class="btn-group">
-          <button type="button" class="res-btn res-test open-auth-btn">👤 Gmail Log In / Register</button>
-          <button type="button" id="open-unlock-btn" class="res-btn res-hots">🔑 Enter Access Code</button>
+        <!-- Instant Exact vs. Related Search Jump-Panel -->
+        <div id="search-results-drawer" class="search-results-drawer hidden">
+          <div class="container">
+            <div class="sr-header">
+              <span id="sr-summary-text">Search Results</span>
+              <button type="button" id="drawer-clear-btn" class="nav-pill">Close Search ×</button>
+            </div>
+            <div id="sr-list" class="sr-list"></div>
+          </div>
         </div>
-      </div>
+      </header>
 
-      <!-- Card 2: Board Exam Countdown Calendar -->
-      <div class="dash-card">
-        <div>
-          <div class="dash-title-group">
-            <div class="dash-icon">📅</div>
+      <!-- ===================================================================== -->
+      <!-- VIEW 1: HOME (HERO BANNER + 3-LINE TAGLINE + 6-CARD HUB LAUNCHER)     -->
+      <!-- ===================================================================== -->
+      <div id="view-home" class="view-panel active">
+        <section class="hero-section">
+          <div class="container">
+            <div class="hero-grid">
+              <div>
+                <span class="hero-kicker">Interactive LEPT Review Portal</span>
+                <h1 class="hero-title">Welcome to <span>3Rs: Rodnick Rotoni's Review Studio!</span></h1>
+
+                <div class="hero-tagline-box">
+                  <div><span class="r-big">R</span> you ready to become an LPT?</div>
+                  <div><span class="r-big">R</span> you ready to become a topnotcher?</div>
+                  <div><span class="r-big">R</span> you ready?</div>
+                </div>
+
+                <p class="hero-desc">
+                  Welcome to 3Rs: Rodnick Rotoni's Review Studio, future LPTs! I personally compiled and created this interactive reviewer to support your journey toward passing—and topping—the Licensure Examination for Teachers across <strong>General Education (20%)</strong>, <strong>Professional Education (40%)</strong>, and <strong>Majorship in English (40%)</strong>.
+                </p>
+
+                <div class="hero-cta-row">
+                  <button type="button" class="res-btn res-hots" data-nav-view="timed-quizzes">⏱️ Take Free Timed Diagnostic</button>
+                  <button type="button" class="res-btn res-flash open-target-btn">🎯 Set Desired Board Rating (<span class="target-rating-label">80.00%</span>)</button>
+                  <button type="button" class="res-btn res-test open-auth-btn" style="border-color:rgba(255,255,255,0.28);">🔑 Unlock Full Access / Log In</button>
+                </div>
+
+                <div class="hero-status-bar">
+                  <span class="status-dot"></span>
+                  <span id="hero-progress-text">0 / 0 Modules Completed (0%)</span>
+                  <span>|</span>
+                  <span id="hero-user-text" style="color:#fcd34d;">Guest Session (Free Tier)</span>
+                  <button type="button" id="open-reset-btn" class="hero-reset-link">Reset</button>
+                </div>
+              </div>
+
+              <div class="hero-brand-card">
+                <div class="hero-logo-frame">
+                  <svg viewBox="0 0 220 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="3Rs Official Emblem">
+                    <path d="M30 30 C30 16, 46 10, 60 10 C75 10, 86 19, 86 33 C86 43, 79 49, 70 51 C81 54, 89 63, 89 74 C89 88, 75 95, 57 95 C41 95, 30 86, 28 75" stroke="#1e3a6d" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M43 30 C43 22, 51 18, 60 18 C69 18, 75 24, 75 31 C75 39, 69 44, 60 44" stroke="#f59e0b" stroke-width="6.5" stroke-linecap="round"/>
+                    <path d="M96 10 L118 10 C135 10, 146 20, 146 35 C146 48, 137 56, 124 59 L147 95 M103 18 L103 95" stroke="#1e3a6d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M194 40 C190 30, 181 26, 171 26 C159 26, 151 32, 151 41 C151 51, 160 55, 174 59 C188 63, 196 68, 196 79 C196 89, 185 95, 171 95 C158 95, 149 89, 147 80" stroke="#1e3a6d" stroke-width="6" stroke-linecap="round"/>
+                  </svg>
+                  <img
+                    src="https://lh3.googleusercontent.com/d/1iwo4U8lB7zaXRBD06PbjTVv0NxqLCW1Q"
+                    referrerpolicy="no-referrer"
+                    alt="3Rs: Rodnick Rotoni's Review Studio Official Logo"
+                    onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='https://drive.google.com/thumbnail?id=1iwo4U8lB7zaXRBD06PbjTVv0NxqLCW1Q&sz=w600';}else{this.onerror=null;this.style.display='none';}"
+                  />
+                </div>
+                <div class="hero-studio-caption">Rodnick Rotoni's Review Studio</div>
+                <div class="weight-grid">
+                  <div class="weight-tile" data-nav-view="prof-ed"><strong>40%</strong><span>Prof Ed</span></div>
+                  <div class="weight-tile" data-nav-view="gen-ed"><strong>20%</strong><span>Gen Ed</span></div>
+                  <div class="weight-tile" data-nav-view="majorship"><strong>40%</strong><span>Majorship</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="container main-wrap">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
             <div>
-              <h2>Board Exam Countdown</h2>
-              <p class="dash-sub" id="countdown-status-label">Target Licensure Examination Date</p>
+              <h2 style="margin:0; font-size:1.25rem; font-weight:900; color:var(--text);">🚀 Interactive Study Hub</h2>
+              <p style="margin:2px 0 0 0; font-size:0.82rem; color:var(--text-muted);">Click any module card below or open the left navigation panel (☰) anytime.</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="nav-pill" data-nav-view="guidelines">📋 General Instructions</button>
+              <button type="button" class="nav-pill" data-nav-view="all">📑 View All Sections Together</button>
             </div>
           </div>
 
-          <div class="countdown-boxes" style="margin-top:14px;">
-            <div class="cd-box"><strong id="cd-days">00</strong><span>Days</span></div>
-            <div class="cd-box"><strong id="cd-hours">00</strong><span>Hours</span></div>
-            <div class="cd-box"><strong id="cd-mins">00</strong><span>Mins</span></div>
-            <div class="cd-box"><strong id="cd-secs">00</strong><span>Secs</span></div>
-          </div>
-        </div>
-
-        <div class="date-row">
-          <input type="date" id="exam-date-input" class="date-input" aria-label="Target Board Exam Date" />
-          <div class="btn-group">
-            <button type="button" class="nav-pill preset-date" data-date="2027-03-21">Mar 2027</button>
-            <button type="button" class="nav-pill preset-date" data-date="2027-09-26">Sep 2027</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Card 3: Desired Board Rating & LEPT Readiness Meter -->
-      <div class="dash-card">
-        <div>
-          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-            <div class="dash-title-group">
-              <div class="dash-icon">🎯</div>
+          <div class="hub-grid">
+            <div class="hub-card" data-nav-view="prof-ed">
               <div>
-                <h2>LEPT Readiness Meter</h2>
-                <p class="dash-sub">20% Gen Ed + 40% Prof Ed + 40% Major</p>
+                <div class="hub-card-top">
+                  <div class="hub-icon">📘</div>
+                  <span class="access-badge tier-enrolled" id="hub-badge-profed">0 / 10 Done</span>
+                </div>
+                <h3>Professional Education (40%)</h3>
+                <p>PROF ED 1 to 10 drills, flashcards, and free HOTS Classroom Application diagnostic.</p>
+              </div>
+              <div class="hub-card-foot">
+                <span>Open Prof Ed Studio</span>
+                <span>→</span>
               </div>
             </div>
-            <button type="button" class="nav-pill open-target-btn" style="border-color:var(--gold); color:var(--gold);">
-              🎯 Set Goal
-            </button>
-          </div>
 
-          <div class="readiness-summary" style="margin-top:12px;">
-            <span id="readiness-score-text" class="readiness-score-big">0.00%</span>
-            <span id="readiness-tier-badge" class="tier-badge">Foundation Stage</span>
-          </div>
-
-          <div class="target-banner" style="margin-top:8px;">
-            <span>Goal: <strong class="target-rating-label">80.00%</strong></span>
-            <span id="target-gap-text" style="color:var(--gold);">80.00% needed to hit target</span>
-          </div>
-
-          <div class="readiness-bar-track" style="margin:10px 0 12px 0;">
-            <div id="readiness-bar-fill" class="readiness-bar-fill"></div>
-          </div>
-
-          <div class="slider-group">
-            <div class="slider-row">
-              <span>Gen Ed (20%)</span>
-              <input type="range" id="range-gened" min="0" max="100" step="0.5" value="0" />
-              <input type="number" id="num-gened" min="0" max="100" step="0.5" value="0" />
+            <div class="hub-card" data-nav-view="gen-ed">
+              <div>
+                <div class="hub-card-top">
+                  <div class="hub-icon">📗</div>
+                  <span class="access-badge tier-enrolled" id="hub-badge-gened">0 / 9 Done</span>
+                </div>
+                <h3>General Education (20%)</h3>
+                <p>GED 1 through GED 9 Mathematics problem solving, rule mastery, and flashcards.</p>
+              </div>
+              <div class="hub-card-foot">
+                <span>Open Gen Ed Studio</span>
+                <span>→</span>
+              </div>
             </div>
-            <div class="slider-row">
-              <span>Prof Ed (40%)</span>
-              <input type="range" id="range-profed" min="0" max="100" step="0.5" value="0" />
-              <input type="number" id="num-profed" min="0" max="100" step="0.5" value="0" />
+
+            <div class="hub-card" data-nav-view="majorship">
+              <div>
+                <div class="hub-card-top">
+                  <div class="hub-icon">📙</div>
+                  <span class="access-badge tier-enrolled" id="hub-badge-major">0 / 28 Done</span>
+                </div>
+                <h3>Majorship in English (40%)</h3>
+                <p>All 26 English subjects + 5 Domain Diagnostics aligned with CMO No. 75 & 2025 TOS.</p>
+              </div>
+              <div class="hub-card-foot">
+                <span>Open English Majorship</span>
+                <span>→</span>
+              </div>
             </div>
-            <div class="slider-row">
-              <span>Majorship (40%)</span>
-              <input type="range" id="range-major" min="0" max="100" step="0.5" value="0" />
-              <input type="number" id="num-major" min="0" max="100" step="0.5" value="0" />
+
+            <div class="hub-card" data-nav-view="timed-quizzes">
+              <div>
+                <div class="hub-card-top">
+                  <div class="hub-icon">⏱️</div>
+                  <span class="access-badge tier-free">Free for All</span>
+                </div>
+                <h3>Built-In Timed Diagnostics</h3>
+                <p>Interactive timed quizzes with live HH:MM:SS clock, rationalizations & downloadable response copies.</p>
+              </div>
+              <div class="hub-card-foot">
+                <span>Launch Timed Quizzes</span>
+                <span>→</span>
+              </div>
+            </div>
+
+            <div class="hub-card" data-nav-view="mock-boards">
+              <div>
+                <div class="hub-card-top">
+                  <div class="hub-icon">🎯</div>
+                  <span class="access-badge tier-enrolled" id="hub-badge-mocks">0 / 16 Done</span>
+                </div>
+                <h3>Mock Boards & Compilations</h3>
+                <p>Priority Formatives & Preboards plus Lorimar, Yellow Book 4.0, Ma'am Jenny & Teach Pinas.</p>
+              </div>
+              <div class="hub-card-foot">
+                <span>Open Mock Boards</span>
+                <span>→</span>
+              </div>
+            </div>
+
+            <div class="hub-card" data-nav-view="dashboard">
+              <div>
+                <div class="hub-card-top">
+                  <div class="hub-icon">📊</div>
+                  <span class="access-badge tier-free">Live Tracker</span>
+                </div>
+                <h3>Student Dashboard & Leaderboard</h3>
+                <p>Track your Weighted LEPT Readiness Rating, Board Exam Countdown, and Public Honor Roll rank.</p>
+              </div>
+              <div class="hub-card-foot">
+                <span>Open Student Dashboard</span>
+                <span>→</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- BUILT-IN TIMED QUIZZES HUB (FREE SAMPLE DRILLS FOR ALL ACCOUNTS)    -->
-    <!-- =================================================================== -->
-    <section id="timed-quizzes" class="section-card collapsible-section searchable-section">
-      <div class="section-header">
-        <div>
-          <span class="section-tag">Free Diagnostic Drills • HH:MM:SS Timer & Response Copy</span>
-          <h2>Built-In Timed Quizzes & Diagnostics</h2>
-          <p>Open to all free accounts and enrollees! Answer board-aligned items directly inside the site to auto-update your readiness rating and qualify for the public leaderboard.</p>
-        </div>
-        <button type="button" class="btn-collapse toggle-section-btn">Collapse ▾</button>
-      </div>
-      <div class="section-body">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
-          <div style="font-size:0.84rem; color:var(--text-muted);">
-            Completed Attempts: <strong id="quiz-attempts-count" style="color:var(--text);">0</strong> • Total Study Time Logged: <strong id="total-study-time-text" style="color:var(--gold);">00h 00m 00s</strong>
+      <!-- ===================================================================== -->
+      <!-- VIEW 2: STUDENT DASHBOARD                                             -->
+      <!-- ===================================================================== -->
+      <div id="view-dashboard" class="view-panel">
+        <div class="container main-wrap">
+          <div class="view-subbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+              <strong style="font-size:1rem;">📊 Student Dashboard & LEPT Readiness</strong>
+            </div>
+            <button type="button" class="nav-pill" data-nav-view="leaderboard">🏆 View Public Leaderboard →</button>
           </div>
-          <div class="btn-group">
-            <button type="button" id="open-history-btn" class="nav-pill">📜 View My Response Copies</button>
-            <button type="button" id="open-create-quiz-btn" class="nav-pill" style="border-color:var(--gold); color:var(--gold);">+ Import / Create Quiz</button>
+
+          <section id="dashboard" class="dashboard-grid">
+            <!-- Card 1: Gmail Account & Enrollee Access Vault -->
+            <div class="dash-card">
+              <div>
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                  <div class="dash-title-group">
+                    <div class="dash-icon">🔐</div>
+                    <div>
+                      <h2>Enrollee Account & Access</h2>
+                      <p class="dash-sub">Auto-sync across devices with @gmail.com</p>
+                    </div>
+                  </div>
+                  <span id="vault-tier-badge" class="access-badge tier-free">Free Access</span>
+                </div>
+
+                <div style="margin-top:14px; padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border); font-size:0.82rem;">
+                  <div>Student Profile: <strong id="vault-user-display" style="color:var(--gold);">Guest Session</strong></div>
+                  <div style="margin-top:4px; color:var(--text-muted);" id="vault-stats-display">0 modules done • 0 quizzes taken</div>
+                  <div style="margin-top:4px; font-size:0.74rem; color:var(--emerald);" id="cloud-status-line">● Free Drills Active — Enter Enrollee Code for Full Access</div>
+                </div>
+              </div>
+
+              <div class="btn-group">
+                <button type="button" class="res-btn res-test open-auth-btn">👤 Gmail Log In / Register</button>
+                <button type="button" id="open-unlock-btn" class="res-btn res-hots">🔑 Enter Access Code</button>
+              </div>
+            </div>
+
+            <!-- Card 2: Board Exam Countdown Calendar -->
+            <div class="dash-card">
+              <div>
+                <div class="dash-title-group">
+                  <div class="dash-icon">📅</div>
+                  <div>
+                    <h2>Board Exam Countdown</h2>
+                    <p class="dash-sub" id="countdown-status-label">Target Licensure Examination Date</p>
+                  </div>
+                </div>
+
+                <div class="countdown-boxes" style="margin-top:14px;">
+                  <div class="cd-box"><strong id="cd-days">00</strong><span>Days</span></div>
+                  <div class="cd-box"><strong id="cd-hours">00</strong><span>Hours</span></div>
+                  <div class="cd-box"><strong id="cd-mins">00</strong><span>Mins</span></div>
+                  <div class="cd-box"><strong id="cd-secs">00</strong><span>Secs</span></div>
+                </div>
+              </div>
+
+              <div class="date-row">
+                <input type="date" id="exam-date-input" class="date-input" aria-label="Target Board Exam Date" />
+                <div class="btn-group">
+                  <button type="button" class="nav-pill preset-date" data-date="2027-03-21">Mar 2027</button>
+                  <button type="button" class="nav-pill preset-date" data-date="2027-09-26">Sep 2027</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3: Desired Board Rating & LEPT Readiness Meter -->
+            <div class="dash-card">
+              <div>
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                  <div class="dash-title-group">
+                    <div class="dash-icon">🎯</div>
+                    <div>
+                      <h2>LEPT Readiness Meter</h2>
+                      <p class="dash-sub">20% Gen Ed + 40% Prof Ed + 40% Major</p>
+                    </div>
+                  </div>
+                  <button type="button" class="nav-pill open-target-btn" style="border-color:var(--gold); color:var(--gold);">
+                    🎯 Set Goal
+                  </button>
+                </div>
+
+                <div class="readiness-summary" style="margin-top:12px;">
+                  <span id="readiness-score-text" class="readiness-score-big">0.00%</span>
+                  <span id="readiness-tier-badge" class="tier-badge">Foundation Stage</span>
+                </div>
+
+                <div class="target-banner" style="margin-top:8px;">
+                  <span>Goal: <strong class="target-rating-label">80.00%</strong></span>
+                  <span id="target-gap-text" style="color:var(--gold);">80.00% needed to hit target</span>
+                </div>
+
+                <div class="readiness-bar-track" style="margin:10px 0 12px 0;">
+                  <div id="readiness-bar-fill" class="readiness-bar-fill"></div>
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-row">
+                    <span>Gen Ed (20%)</span>
+                    <input type="range" id="range-gened" min="0" max="100" step="0.5" value="0" />
+                    <input type="number" id="num-gened" min="0" max="100" step="0.5" value="0" />
+                  </div>
+                  <div class="slider-row">
+                    <span>Prof Ed (40%)</span>
+                    <input type="range" id="range-profed" min="0" max="100" step="0.5" value="0" />
+                    <input type="number" id="num-profed" min="0" max="100" step="0.5" value="0" />
+                  </div>
+                  <div class="slider-row">
+                    <span>Majorship (40%)</span>
+                    <input type="range" id="range-major" min="0" max="100" step="0.5" value="0" />
+                    <input type="number" id="num-major" min="0" max="100" step="0.5" value="0" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 3: TIMED QUIZZES HUB                                             -->
+      <!-- ===================================================================== -->
+      <div id="view-timed-quizzes" class="view-panel">
+        <div class="container main-wrap">
+          <div class="view-subbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+              <strong style="font-size:1rem;">⏱️ Built-In Timed Quizzes & Diagnostics</strong>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="open-history-btn" class="nav-pill">📜 View My Response Copies</button>
+              <button type="button" id="open-create-quiz-btn" class="nav-pill" style="border-color:var(--gold); color:var(--gold);">+ Import / Create Quiz</button>
+            </div>
+          </div>
+
+          <section id="timed-quizzes" class="section-card searchable-section">
+            <div class="section-header">
+              <div>
+                <span class="section-tag">Free Diagnostic Drills • HH:MM:SS Timer & Response Copy</span>
+                <h2>Built-In Timed Quizzes & Diagnostics</h2>
+                <p>Open to all free accounts and enrollees! Answer board-aligned items directly inside the site to auto-update your readiness rating and qualify for the public leaderboard.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:16px;">
+                Completed Attempts: <strong id="quiz-attempts-count" style="color:var(--text);">0</strong> • Total Study Time Logged: <strong id="total-study-time-text" style="color:var(--gold);">00h 00m 00s</strong>
+              </div>
+              <div id="embedded-quizzes-container" class="cards-grid"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 4: LEADERBOARD                                                   -->
+      <!-- ===================================================================== -->
+      <div id="view-leaderboard" class="view-panel">
+        <div class="container main-wrap">
+          <div class="view-subbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+              <strong style="font-size:1rem;">🏆 Public Top Students Ranking</strong>
+            </div>
+            <button type="button" id="sync-leaderboard-btn" class="nav-pill">🔄 Refresh Public Ranking</button>
+          </div>
+
+          <section id="leaderboard" class="section-card">
+            <div class="section-header">
+              <div>
+                <span class="section-tag">Public Studio Honor Roll • Privacy Protected</span>
+                <h2>🏆 Top Students Ranking</h2>
+                <p>Public leaderboard ranked by Weighted LEPT Readiness Rating (%), Quiz Accuracy, and Total Timed Practice. Gmail addresses are never exposed publicly.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+                <div class="btn-group">
+                  <button type="button" id="lb-filter-all" class="nav-pill" style="border-color:var(--gold); color:var(--gold);">All + Studio Benchmarks</button>
+                  <button type="button" id="lb-filter-registered" class="nav-pill">Registered Students Only</button>
+                </div>
+              </div>
+
+              <div class="table-scroll">
+                <table class="rank-table">
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Student Display Name</th>
+                      <th>Status</th>
+                      <th>Readiness Rating</th>
+                      <th>Target Goal</th>
+                      <th>Quizzes Done</th>
+                      <th>Avg Accuracy</th>
+                      <th>Total Time</th>
+                    </tr>
+                  </thead>
+                  <tbody id="leaderboard-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 5: GENERAL INSTRUCTIONS                                          -->
+      <!-- ===================================================================== -->
+      <div id="view-guidelines" class="view-panel">
+        <div class="container main-wrap">
+          <div class="view-subbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+              <strong style="font-size:1rem;">📋 How to Use This Reviewer: General Instructions</strong>
+            </div>
+          </div>
+
+          <section id="guidelines" class="section-card">
+            <div class="section-header subtle">
+              <div>
+                <h2 style="margin:0;">How to Use This Reviewer: General Instructions</h2>
+                <p>Essential reminders on free vs. enrollee access, exam strategy, and confidentiality</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div class="rules-grid">
+                <div class="rule-box">
+                  <span class="rule-pill">01 • Free vs. Enrollee Access</span>
+                  <h3>Account Tiers</h3>
+                  <p>Anyone can register with a <strong>@gmail.com</strong> account to access free timed drills and starter modules. Official reviewees with an <strong>Enrollee Access Code</strong> unlock all 50+ HOTS modules, handouts, and mock boards.</p>
+                </div>
+                <div class="rule-box">
+                  <span class="rule-pill">02 • AI Disclaimer</span>
+                  <h3>Disclaimer on AI-Generated Content</h3>
+                  <p>Most external links were generated with AI assistance and may occasionally contain errors or reference quirks. Always <strong>exercise critical thinking</strong> and cross-check with your official notes and lecturers.</p>
+                </div>
+                <div class="rule-box">
+                  <span class="rule-pill">03 • Confidentiality</span>
+                  <h3>Confidentiality & Intellectual Property</h3>
+                  <p>Please <strong>refrain from sharing, distributing, or forwarding</strong> your enrollee code or review links to unauthorized individuals. Kindly respect the time and effort invested in compiling these materials.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 6: PROF ED (40%)                                                 -->
+      <!-- ===================================================================== -->
+      <div id="view-prof-ed" class="view-panel">
+        <div class="container main-wrap">
+          <div class="view-subbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+              <strong style="font-size:1rem;">📘 Professional Education (40% LET Weight)</strong>
+            </div>
+            <button type="button" class="nav-pill" data-nav-view="gen-ed">Next: Gen Ed (20%) →</button>
+          </div>
+
+          <section id="prof-ed" class="section-card searchable-section">
+            <div class="section-header">
+              <div>
+                <span class="section-tag">Section 1 • 40% LET Weight</span>
+                <h2>Professional Education (Prof Ed)</h2>
+                <p>Free built-in diagnostic + PROF ED 1 starter module; PROF ED 2 to 10 unlocked with Enrollee Access Code.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div class="pretest-banner">
+                <div>
+                  <strong style="display:block; font-size:0.95rem;">Free Built-In Timed Quiz: Prof Ed Classroom Application (HOTS)</strong>
+                  <span style="font-size:0.8rem; color:var(--text-muted);">Take this embedded timed exam to auto-update your Prof Ed readiness percentage & download your answer copy.</span>
+                </div>
+                <button type="button" class="res-btn res-hots launch-embedded-quiz" data-quiz-id="quiz-profed">⏱️ Start Timed Prof Ed Quiz</button>
+              </div>
+              <div id="prof-ed-container" class="cards-grid"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 7: GEN ED (20%)                                                  -->
+      <!-- ===================================================================== -->
+      <div id="view-gen-ed" class="view-panel">
+        <div class="container main-wrap">
+          <div class="view-subbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+              <strong style="font-size:1rem;">📗 General Education (20% LET Weight)</strong>
+            </div>
+            <button type="button" class="nav-pill" data-nav-view="majorship">Next: Majorship (40%) →</button>
+          </div>
+
+          <section id="gen-ed" class="section-card searchable-section">
+            <div class="section-header">
+              <div>
+                <span class="section-tag">Section 2 • 20% LET Weight</span>
+                <h2>General Education (Gen Ed)</h2>
+                <p>Free built-in diagnostic + GED 1 starter module; GED 2 through GED 9 unlocked with Enrollee Access Code.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div class="pretest-banner">
+                <div>
+                  <strong style="display:block; font-size:0.95rem;">Free Built-In Timed Quiz: Gen Ed & Mathematics Mastery</strong>
+                  <span style="font-size:0.8rem; color:var(--text-muted);">Take this embedded timed exam to auto-update your Gen Ed readiness percentage & download your answer copy.</span>
+                </div>
+                <button type="button" class="res-btn res-hots launch-embedded-quiz" data-quiz-id="quiz-gened">⏱️ Start Timed Gen Ed Quiz</button>
+              </div>
+              <div id="gen-ed-container" class="cards-grid"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 8: MAJORSHIP IN ENGLISH (40%)                                    -->
+      <!-- ===================================================================== -->
+      <div id="view-majorship" class="view-panel">
+        <div class="container main-wrap">
+          <div class="view-subbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+              <strong style="font-size:1rem;">📙 Majorship in English (40% LET Weight)</strong>
+            </div>
+            <button type="button" class="nav-pill" data-nav-view="mock-boards">Next: Mock Boards →</button>
+          </div>
+
+          <section id="majorship" class="section-card searchable-section">
+            <div class="section-header">
+              <div>
+                <span class="section-tag">Section 3 • 40% LET Weight</span>
+                <h2>Majorship (English)</h2>
+                <p>Free timed diagnostics + Subjects 01–02 starter drills; Subjects 03–26 & Domain Diagnostics unlocked with Enrollee Access Code.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <div class="pretest-banner">
+                <div>
+                  <strong style="display:block; font-size:0.95rem;">English Majorship Diagnostics & Timed Tests</strong>
+                  <span style="font-size:0.8rem; color:var(--text-muted);">Start with the free embedded timed English quizzes or unlock the full external Pretest & HOTS library.</span>
+                </div>
+                <div class="btn-group">
+                  <button type="button" class="res-btn res-hots launch-embedded-quiz" data-quiz-id="quiz-eng-found">⏱️ Timed Linguistics & Teaching</button>
+                  <button type="button" class="res-btn res-flash launch-embedded-quiz" data-quiz-id="quiz-eng-lit">⏱️ Timed Literature & Criticism</button>
+                  <span id="majorship-pretest-slot"></span>
+                </div>
+              </div>
+
+              <div class="rules-grid" style="margin-bottom:20px;">
+                <div class="rule-box">
+                  <span class="rule-pill">Step 1 • Concept Recall (LOTS)</span>
+                  <h3>150-Item Foundation Drill</h3>
+                  <p>Builds core recall. Skip occasional AI citation/reference quirks and verify questionable items with your notes.</p>
+                </div>
+                <div class="rule-box" style="border-color:var(--gold-border); background-color:var(--gold-bg);">
+                  <span class="rule-pill">Step 2 • ★ HOTS Priority</span>
+                  <h3>Classroom Application</h3>
+                  <p>Authored by <strong>Rodnick N. Rotoni</strong>, aligned with <strong>CMO No. 75, s. 2017</strong>, <strong>PPST Domains</strong>, and the <strong>2025 Amended TOS</strong>. Do not share links.</p>
+                </div>
+                <div class="rule-box">
+                  <span class="rule-pill">Step 3 • Flashcards</span>
+                  <h3>Active Recall Reinforcement</h3>
+                  <p>Use during quick study breaks or commutes for spaced repetition after finishing Recall and HOTS drills.</p>
+                </div>
+              </div>
+
+              <h3 class="sub-heading">All 26 English Majorship Subjects</h3>
+              <div id="majorship-container" class="cards-grid"></div>
+
+              <h3 class="sub-heading">Additional Domain Diagnostics (English)</h3>
+              <div id="diagnostics-container" class="cards-grid"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- VIEW 9: MOCK BOARDS                                                   -->
+      <!-- ===================================================================== -->
+      <div id="view-mock-boards" class="view-panel">
+        <div class="container main-wrap">
+          <div class="view-subbar">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+              <strong style="font-size:1rem;">🎯 Mock Boards & Comprehensive Compilations</strong>
+            </div>
+            <button type="button" class="nav-pill" data-nav-view="dashboard">📊 Check Readiness Meter →</button>
+          </div>
+
+          <section id="mock-boards" class="section-card searchable-section">
+            <div class="section-header">
+              <div>
+                <span class="section-tag">Section 4 • Enrollee Exam Simulation</span>
+                <h2>Mock Boards & Comprehensive Compilations</h2>
+                <p>Priority Formatives/Preboards plus Lorimar, Yellow Book 4.0, Ma'am Jenny, MET Reviewer & Teach Pinas drills.</p>
+              </div>
+            </div>
+            <div class="section-body">
+              <h3 class="sub-heading" style="margin-top:0;">Priority Mock Boards (Formatives & Preboards)</h3>
+              <div id="priority-mocks-container" class="cards-grid"></div>
+
+              <h3 class="sub-heading">Additional Mock Exams & Review Books</h3>
+              <div id="additional-mocks-container"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- FOOTER                                                                -->
+      <!-- ===================================================================== -->
+      <footer class="site-footer">
+        <div class="container">
+          <div class="footer-quote">
+            "Sometimes, it is better to walk forward blind to the chaos around you than to see every danger clearly and freeze in fear."
+            <div class="footer-author">— by Rodnick Rotoni</div>
+          </div>
+
+          <div class="footer-bottom">
+            <span>© 2026 3Rs: Rodnick Rotoni's Review Studio. All Rights Reserved.</span>
+            <button type="button" class="btn-header" data-nav-view="home" style="background:#1a3365; border-color:#2c5299; color:#ffffff;">Back to Home ↑</button>
           </div>
         </div>
+      </footer>
 
-        <div id="embedded-quizzes-container" class="cards-grid"></div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- PUBLIC TOP STUDENTS RANKING / LEADERBOARD (PRIVACY-PROTECTED)       -->
-    <!-- =================================================================== -->
-    <section id="leaderboard" class="section-card collapsible-section">
-      <div class="section-header">
-        <div>
-          <span class="section-tag">Public Studio Honor Roll • Privacy Protected</span>
-          <h2>🏆 Top Students Ranking</h2>
-          <p>Public leaderboard ranked by Weighted LEPT Readiness Rating (%), Quiz Accuracy, and Total Timed Practice. Gmail addresses are never exposed publicly.</p>
-        </div>
-        <button type="button" class="btn-collapse toggle-section-btn">Collapse ▾</button>
-      </div>
-      <div class="section-body">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
-          <div class="btn-group">
-            <button type="button" id="lb-filter-all" class="nav-pill" style="border-color:var(--gold); color:var(--gold);">All + Studio Benchmarks</button>
-            <button type="button" id="lb-filter-registered" class="nav-pill">Registered Students Only</button>
-          </div>
-          <button type="button" id="sync-leaderboard-btn" class="nav-pill">🔄 Refresh Public Ranking</button>
-        </div>
-
-        <div class="table-scroll">
-          <table class="rank-table">
-            <thead>
-              <tr>
-                <th>Rank</th>
-                <th>Student Display Name</th>
-                <th>Status</th>
-                <th>Readiness Rating</th>
-                <th>Target Goal</th>
-                <th>Quizzes Done</th>
-                <th>Avg Accuracy</th>
-                <th>Total Time</th>
-              </tr>
-            </thead>
-            <tbody id="leaderboard-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- GENERAL INSTRUCTIONS (COLLAPSIBLE)                                  -->
-    <!-- =================================================================== -->
-    <section id="guidelines" class="section-card collapsible-section">
-      <div class="section-header subtle">
-        <div>
-          <h2 style="margin:0;">How to Use This Reviewer: General Instructions</h2>
-          <p>Essential reminders on free vs. enrollee access, exam strategy, and confidentiality</p>
-        </div>
-        <button type="button" class="btn-collapse toggle-section-btn">Collapse ▾</button>
-      </div>
-      <div class="section-body">
-        <div class="rules-grid">
-          <div class="rule-box">
-            <span class="rule-pill">01 • Free vs. Enrollee Access</span>
-            <h3>Account Tiers</h3>
-            <p>Anyone can register with a <strong>@gmail.com</strong> account to access free timed drills and starter modules. Official reviewees with an <strong>Enrollee Access Code</strong> unlock all 50+ HOTS modules, handouts, and mock boards.</p>
-          </div>
-          <div class="rule-box">
-            <span class="rule-pill">02 • AI Disclaimer</span>
-            <h3>Disclaimer on AI-Generated Content</h3>
-            <p>Most external links were generated with AI assistance and may occasionally contain errors or reference quirks. Always <strong>exercise critical thinking</strong> and cross-check with your official notes and lecturers.</p>
-          </div>
-          <div class="rule-box">
-            <span class="rule-pill">03 • Confidentiality</span>
-            <h3>Confidentiality & Intellectual Property</h3>
-            <p>Please <strong>refrain from sharing, distributing, or forwarding</strong> your enrollee code or review links to unauthorized individuals. Kindly respect the time and effort invested in compiling these materials.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- SECTION 1: PROFESSIONAL EDUCATION (PROF ED)                         -->
-    <!-- =================================================================== -->
-    <section id="prof-ed" class="section-card collapsible-section searchable-section">
-      <div class="section-header">
-        <div>
-          <span class="section-tag">Section 1 • 40% LET Weight</span>
-          <h2>Professional Education (Prof Ed)</h2>
-          <p>Free built-in diagnostic + PROF ED 1 starter module; PROF ED 2 to 10 unlocked with Enrollee Access Code.</p>
-        </div>
-        <button type="button" class="btn-collapse toggle-section-btn">Collapse ▾</button>
-      </div>
-      <div class="section-body">
-        <div class="pretest-banner">
-          <div>
-            <strong style="display:block; font-size:0.95rem;">Free Built-In Timed Quiz: Prof Ed Classroom Application (HOTS)</strong>
-            <span style="font-size:0.8rem; color:var(--text-muted);">Take this embedded timed exam to auto-update your Prof Ed readiness percentage & download your answer copy.</span>
-          </div>
-          <button type="button" class="res-btn res-hots launch-embedded-quiz" data-quiz-id="quiz-profed">⏱️ Start Timed Prof Ed Quiz</button>
-        </div>
-        <div id="prof-ed-container" class="cards-grid"></div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- SECTION 2: GENERAL EDUCATION (GEN ED)                               -->
-    <!-- =================================================================== -->
-    <section id="gen-ed" class="section-card collapsible-section searchable-section">
-      <div class="section-header">
-        <div>
-          <span class="section-tag">Section 2 • 20% LET Weight</span>
-          <h2>General Education (Gen Ed)</h2>
-          <p>Free built-in diagnostic + GED 1 starter module; GED 2 through GED 9 unlocked with Enrollee Access Code.</p>
-        </div>
-        <button type="button" class="btn-collapse toggle-section-btn">Collapse ▾</button>
-      </div>
-      <div class="section-body">
-        <div class="pretest-banner">
-          <div>
-            <strong style="display:block; font-size:0.95rem;">Free Built-In Timed Quiz: Gen Ed & Mathematics Mastery</strong>
-            <span style="font-size:0.8rem; color:var(--text-muted);">Take this embedded timed exam to auto-update your Gen Ed readiness percentage & download your answer copy.</span>
-          </div>
-          <button type="button" class="res-btn res-hots launch-embedded-quiz" data-quiz-id="quiz-gened">⏱️ Start Timed Gen Ed Quiz</button>
-        </div>
-        <div id="gen-ed-container" class="cards-grid"></div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- SECTION 3: MAJORSHIP (ENGLISH)                                      -->
-    <!-- =================================================================== -->
-    <section id="majorship" class="section-card collapsible-section searchable-section">
-      <div class="section-header">
-        <div>
-          <span class="section-tag">Section 3 • 40% LET Weight</span>
-          <h2>Majorship (English)</h2>
-          <p>Free timed diagnostics + Subjects 01–02 starter drills; Subjects 03–26 & Domain Diagnostics unlocked with Enrollee Access Code.</p>
-        </div>
-        <button type="button" class="btn-collapse toggle-section-btn">Collapse ▾</button>
-      </div>
-      <div class="section-body">
-        <div class="pretest-banner">
-          <div>
-            <strong style="display:block; font-size:0.95rem;">English Majorship Diagnostics & Timed Tests</strong>
-            <span style="font-size:0.8rem; color:var(--text-muted);">Start with the free embedded timed English quizzes or unlock the full external Pretest & HOTS library.</span>
-          </div>
-          <div class="btn-group">
-            <button type="button" class="res-btn res-hots launch-embedded-quiz" data-quiz-id="quiz-eng-found">⏱️ Timed Linguistics & Teaching</button>
-            <button type="button" class="res-btn res-flash launch-embedded-quiz" data-quiz-id="quiz-eng-lit">⏱️ Timed Literature & Criticism</button>
-            <span id="majorship-pretest-slot"></span>
-          </div>
-        </div>
-
-        <div class="rules-grid" style="margin-bottom:20px;">
-          <div class="rule-box">
-            <span class="rule-pill">Step 1 • Concept Recall (LOTS)</span>
-            <h3>150-Item Foundation Drill</h3>
-            <p>Builds core recall. Skip occasional AI citation/reference quirks and verify questionable items with your notes.</p>
-          </div>
-          <div class="rule-box" style="border-color:var(--gold-border); background-color:var(--gold-bg);">
-            <span class="rule-pill">Step 2 • ★ HOTS Priority</span>
-            <h3>Classroom Application</h3>
-            <p>Authored by <strong>Rodnick N. Rotoni</strong>, aligned with <strong>CMO No. 75, s. 2017</strong>, <strong>PPST Domains</strong>, and the <strong>2025 Amended TOS</strong>. Do not share links.</p>
-          </div>
-          <div class="rule-box">
-            <span class="rule-pill">Step 3 • Flashcards</span>
-            <h3>Active Recall Reinforcement</h3>
-            <p>Use during quick study breaks or commutes for spaced repetition after finishing Recall and HOTS drills.</p>
-          </div>
-        </div>
-
-        <h3 class="sub-heading">All 26 English Majorship Subjects</h3>
-        <div id="majorship-container" class="cards-grid"></div>
-
-        <h3 class="sub-heading">Additional Domain Diagnostics (English)</h3>
-        <div id="diagnostics-container" class="cards-grid"></div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- SECTION 4: MOCK BOARDS                                              -->
-    <!-- =================================================================== -->
-    <section id="mock-boards" class="section-card collapsible-section searchable-section">
-      <div class="section-header">
-        <div>
-          <span class="section-tag">Section 4 • Enrollee Exam Simulation</span>
-          <h2>Mock Boards & Comprehensive Compilations</h2>
-          <p>Priority Formatives/Preboards plus Lorimar, Yellow Book 4.0, Ma'am Jenny, MET Reviewer & Teach Pinas drills.</p>
-        </div>
-        <button type="button" class="btn-collapse toggle-section-btn">Collapse ▾</button>
-      </div>
-      <div class="section-body">
-        <h3 class="sub-heading" style="margin-top:0;">Priority Mock Boards (Formatives & Preboards)</h3>
-        <div id="priority-mocks-container" class="cards-grid"></div>
-
-        <h3 class="sub-heading">Additional Mock Exams & Review Books</h3>
-        <div id="additional-mocks-container"></div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ===================================================================== -->
-  <!-- FOOTER                                                                -->
-  <!-- ===================================================================== -->
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-quote">
-        "Sometimes, it is better to walk forward blind to the chaos around you than to see every danger clearly and freeze in fear."
-        <div class="footer-author">— by Rodnick Rotoni</div>
-      </div>
-
-      <div class="footer-bottom">
-        <span>© 2026 3Rs: Rodnick Rotoni's Review Studio. All Rights Reserved.</span>
-        <a href="#top" class="btn-header" style="background:#1a3365; border-color:#2c5299; color:#ffffff;">Back to Top ↑</a>
-      </div>
     </div>
-  </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 0: STUDIO ANNOUNCEMENTS (GOOGLE SHEET CONNECTED ONLY)           -->
+  <!-- ===================================================================== -->
+  <div id="notif-modal" class="modal-backdrop hidden">
+    <div class="modal-card quiz-wide" style="max-width:640px;">
+      <button type="button" id="close-notif-btn" class="modal-close" aria-label="Close">×</button>
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding-right:34px; margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0; font-size:1.15rem; font-weight:900;">🔔 Studio Announcements & Advisories</h3>
+          <p style="margin:2px 0 0 0; font-size:0.78rem; color:var(--text-muted);" id="notif-sync-subtitle">
+            Automatically synced from Coach Rodnick's Studio Google Sheet
+          </p>
+        </div>
+        <button type="button" id="refresh-notif-btn" class="nav-pill">🔄 Refresh from Sheet</button>
+      </div>
+      <div id="notif-feed-container"></div>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- MODAL 1: GMAIL ACCOUNT & ENROLLEE CODE UNLOCK                         -->
@@ -2067,7 +2860,6 @@
           <div id="active-user-sub" style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;"></div>
         </div>
 
-        <!-- Privacy Toggle for Public Leaderboard -->
         <div style="padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border);">
           <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.78rem; font-weight:700; cursor:pointer;">
             <input type="checkbox" id="active-mask-toggle" style="margin-top:3px;" />
@@ -2078,7 +2870,6 @@
           </label>
         </div>
 
-        <!-- Enrollee Code Activation Box (Visible when Free Tier) -->
         <div id="redeem-code-box" style="padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
           <div style="font-size:0.8rem; font-weight:800;">🔑 Unlock Full Enrollee Access</div>
           <p style="margin:0; font-size:0.75rem; color:var(--text-muted);">
@@ -2261,7 +3052,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       'use strict';
 
       // ===================================================================
-      // 0. STUDIO GOOGLE APPS SCRIPT BACKEND URL (PASTE YOUR DEPLOYED URL)
+      // 0. STUDIO GOOGLE APPS SCRIPT BACKEND URL
       // ===================================================================
       const STUDIO_API_URL = 'https://script.google.com/macros/s/AKfycbycuPSO9U6zquts1i-gnkUGYk8-6PnUX7zPIZwdQFji8HURZaCvZcwJTL7VhS0WOC88/exec';
 
@@ -2269,7 +3060,6 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         return STUDIO_API_URL && STUDIO_API_URL.startsWith('https://script.google.com/');
       }
 
-      // Free Starter Module IDs accessible without an Enrollee Code
       const FREE_MODULE_IDS = new Set(['pe1', 'ge1', 'm01', 'm02']);
 
       // ===================================================================
@@ -2327,8 +3117,189 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         return `${maskedFirst} ${last[0].toUpperCase()}.`;
       }
 
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
       // ===================================================================
-      // 2. BUILT-IN TIMED QUIZZES (FREE FOR ALL STUDENTS)
+      // 2. MULTI-VIEW NAVIGATION & COLLAPSIBLE LEFT SIDEBAR
+      // ===================================================================
+      const VIEW_IDS = [
+        'view-home',
+        'view-dashboard',
+        'view-timed-quizzes',
+        'view-leaderboard',
+        'view-guidelines',
+        'view-prof-ed',
+        'view-gen-ed',
+        'view-majorship',
+        'view-mock-boards'
+      ];
+
+      let currentView = 'home';
+
+      function switchView(viewName) {
+        currentView = viewName;
+
+        // Close mobile drawer if open
+        document.body.classList.remove('mobile-sidebar-open');
+        document.getElementById('sidebar-backdrop').classList.remove('open');
+
+        // Highlight active sidebar & top-strip buttons
+        document.querySelectorAll('[data-nav-view]').forEach(el => {
+          const target = el.getAttribute('data-nav-view');
+          if (el.classList.contains('sb-nav-btn')) {
+            el.classList.toggle('active', target === viewName);
+          } else if (el.classList.contains('nav-pill')) {
+            el.classList.toggle('active-pill', target === viewName);
+          }
+        });
+
+        if (viewName === 'all') {
+          VIEW_IDS.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('active', id !== 'view-home');
+          });
+        } else {
+          VIEW_IDS.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('active', id === 'view-' + viewName);
+          });
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function toggleSidebar() {
+        if (window.innerWidth < 1100) {
+          document.body.classList.toggle('mobile-sidebar-open');
+          document.getElementById('sidebar-backdrop').classList.toggle('open');
+        } else {
+          document.body.classList.toggle('sidebar-collapsed');
+        }
+      }
+
+      // ===================================================================
+      // 3. GOOGLE SHEET ANNOUNCEMENTS (NOTIFICATION BELL - NO IN-APP COMPOSER)
+      // ===================================================================
+      const SEEN_ANN_KEY = '3rs_seen_ann_v1';
+      const CACHED_ANN_KEY = '3rs_cached_ann_v1';
+
+      function getDefaultAnnouncements() {
+        return [
+          {
+            id: 'welcome-advisory-2026',
+            date: 'Studio Advisory',
+            category: 'Welcome',
+            title: "Welcome to 3Rs: Rodnick Rotoni's Review Studio!",
+            message: "Start with our 4 Free Timed Diagnostic Quizzes and starter modules (PROF ED 1, GED 1, and Majorship 01–02), or log in with your @gmail.com and Enrollee Access Code to unlock all 50+ HOTS modules and mock boards.\n\nAll official advisories added by Coach Rodnick in the Studio Google Sheet appear here automatically!"
+          }
+        ];
+      }
+
+      let announcements = [];
+      try {
+        const cached = JSON.parse(getStore(CACHED_ANN_KEY) || '[]');
+        announcements = Array.isArray(cached) && cached.length ? cached : getDefaultAnnouncements();
+      } catch (e) {
+        announcements = getDefaultAnnouncements();
+      }
+
+      function getSeenAnnSet() {
+        try {
+          return new Set(JSON.parse(getStore(SEEN_ANN_KEY) || '[]'));
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function saveSeenAnnSet(setObj) {
+        setStore(SEEN_ANN_KEY, JSON.stringify([...setObj]));
+      }
+
+      function updateNotifBadges() {
+        const seen = getSeenAnnSet();
+        const unread = announcements.filter(a => !seen.has(a.id)).length;
+        document.querySelectorAll('.notif-badge').forEach(badge => {
+          if (unread > 0) {
+            badge.textContent = unread > 9 ? '9+' : String(unread);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        });
+      }
+
+      function renderNotifModalFeed() {
+        const box = document.getElementById('notif-feed-container');
+        if (!box) return;
+        const list = announcements.length ? announcements : getDefaultAnnouncements();
+        box.innerHTML = list.map(a => {
+          const isUrgent = /urgent|exam|schedule|board|live|important/i.test((a.category || '') + ' ' + (a.title || ''));
+          return `
+            <div class="ann-card ${isUrgent ? 'is-urgent' : ''}">
+              <div class="ann-meta">
+                <span class="rule-pill" style="margin:0;">${escapeHtml(a.category || 'Advisory')}</span>
+                <span>📅 ${escapeHtml(a.date || 'Studio Notice')}</span>
+              </div>
+              <div class="ann-title">${escapeHtml(a.title || 'Announcement')}</div>
+              <div class="ann-body">${escapeHtml(a.message || '')}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function fetchSheetAnnouncements(isManual) {
+        const btn = document.getElementById('refresh-notif-btn');
+        if (isManual && btn) btn.textContent = '⏳ Syncing...';
+        if (!isBackendConfigured()) {
+          updateNotifBadges();
+          return;
+        }
+        try {
+          const res = await fetch(`${STUDIO_API_URL}?action=announcements&t=${Date.now()}`);
+          const data = await res.json();
+          const rawRows = Array.isArray(data.announcements)
+            ? data.announcements
+            : (Array.isArray(data.rows) ? data.rows : []);
+
+          const activeRows = rawRows
+            .filter(r => {
+              const st = String(r.status || 'ACTIVE').trim().toUpperCase();
+              return st !== 'HIDDEN' && st !== 'DRAFT' && (r.title || r.message);
+            })
+            .map((r, i) => ({
+              id: String(r.id || ('sheet_ann_' + i + '_' + (r.title || '').slice(0, 18))),
+              date: String(r.date || r.timestamp || 'Studio Notice'),
+              category: String(r.category || 'Advisory'),
+              title: String(r.title || 'Studio Announcement'),
+              message: String(r.message || '')
+            }));
+
+          if (activeRows.length > 0) {
+            announcements = activeRows;
+            setStore(CACHED_ANN_KEY, JSON.stringify(announcements));
+          }
+          const sub = document.getElementById('notif-sync-subtitle');
+          if (sub) sub.textContent = 'Live feed synced from Coach Rodnick’s Studio Google Sheet';
+        } catch (e) {
+          const sub = document.getElementById('notif-sync-subtitle');
+          if (sub) sub.textContent = 'Showing cached advisories (will auto-sync when online)';
+        } finally {
+          if (isManual && btn) btn.textContent = '🔄 Refresh from Sheet';
+          updateNotifBadges();
+          if (!document.getElementById('notif-modal').classList.contains('hidden')) {
+            renderNotifModalFeed();
+          }
+        }
+      }
+
+      // ===================================================================
+      // 4. BUILT-IN TIMED QUIZZES (FREE FOR ALL STUDENTS)
       // ===================================================================
       const DEFAULT_QUIZZES = [
         {
@@ -2718,7 +3689,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       ];
 
       // ===================================================================
-      // 3. COMPLETE ORIGINAL REVIEWER MODULES & VERIFIED URLS
+      // 5. COMPLETE ORIGINAL REVIEWER MODULES & VERIFIED URLS
       // ===================================================================
       const PROF_ED = [
         { id: 'pe1', title: 'PROF ED 1', buttons: [
@@ -3061,7 +4032,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       ];
 
       // ===================================================================
-      // 4. GMAIL ACCOUNTS, TIER ACCESS CONTROL & GOOGLE SHEETS SYNC
+      // 6. GMAIL ACCOUNTS, TIER ACCESS CONTROL & GOOGLE SHEETS SYNC
       // ===================================================================
       const ACCOUNTS_KEY = '3rs_gmail_accounts_v4';
       const ACTIVE_GMAIL_KEY = '3rs_active_gmail_v4';
@@ -3076,7 +4047,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         gmail: '',
         displayName: 'Guest Reviewee',
         hideNamePublic: true,
-        tier: 'FREE', // 'FREE' or 'ENROLLED'
+        tier: 'FREE',
         unlockedCode: '',
         done: {},
         examDate: '2027-03-21',
@@ -3151,7 +4122,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       async function callStudioBackend(payload) {
         if (!isBackendConfigured()) {
-          return { ok: false, offline: true, error: 'Google Apps Script URL not yet configured in index.html.' };
+          return { ok: false, offline: true, error: 'Google Apps Script URL not yet configured.' };
         }
         try {
           const res = await fetch(STUDIO_API_URL, {
@@ -3261,7 +4232,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       loadState();
 
       // ===================================================================
-      // 5. RENDERING MODULES (FREE VS. ENROLLEE-EXCLUSIVE), QUIZZES & RANKING
+      // 7. RENDERING MODULES, QUIZZES & RANKING
       // ===================================================================
       function btnClass(type) {
         if (type === 'hots') return 'res-btn res-hots';
@@ -3286,7 +4257,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
         if (item.comingSoon) {
           return `
-            <div id="card-${item.id}" class="module-card searchable-card" data-id="${item.id}" data-title="${rawTitle.replace(/"/g, '&quot;')}" data-section="${sectionName}" data-search="${searchStr}" style="opacity:0.78; border-style:dashed;">
+            <div id="card-${item.id}" class="module-card searchable-card" data-id="${item.id}" data-title="${rawTitle.replace(/"/g, '&quot;')}" data-section="${sectionName}" data-search="${searchStr}" style="opacity:0.82; border-style:dashed;">
               <div class="module-top">
                 <div class="module-title-wrap">
                   <span class="num-badge">${item.num}</span>
@@ -3334,6 +4305,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       function renderEmbeddedQuizzes() {
         const quizzes = getAllQuizzes();
+        document.getElementById('sb-pill-quizzes').textContent = String(quizzes.length);
         document.getElementById('embedded-quizzes-container').innerHTML = quizzes.map(q => {
           const past = state.attempts.filter(a => a.quizId === q.id);
           const best = past.length ? Math.max(...past.map(a => a.pct)) : null;
@@ -3361,7 +4333,6 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         const rows = [];
         const myPublicName = state.hideNamePublic ? maskDisplayName(state.displayName) : state.displayName;
 
-        // If connected to Google Sheets backend and remote rows exist, merge them safely (no Gmail exposed!)
         if (Array.isArray(remoteLeaderboardRows) && remoteLeaderboardRows.length > 0) {
           remoteLeaderboardRows.forEach((r, i) => {
             const isMe = activeGmail && r.publicName === myPublicName && Math.abs((r.weighted || 0) - calcWeighted(state.scores)) < 0.05;
@@ -3374,12 +4345,10 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
               quizzes: parseInt(r.quizzes, 10) || 0,
               avgAcc: parseFloat(r.avgAcc) || 0,
               totalSec: parseInt(r.totalSec, 10) || 0,
-              isMe: !!isMe,
-              isBenchmark: false
+              isMe: !!isMe
             });
           });
         } else {
-          // Local registered accounts (privacy-masked)
           const accounts = getAccountsMap();
           Object.keys(accounts).forEach(key => {
             const acc = accounts[key];
@@ -3408,13 +4377,11 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
               quizzes: attempts.length,
               avgAcc: avgAcc,
               totalSec: totalSec,
-              isMe: !!(activeGmail && activeGmail.toLowerCase() === key),
-              isBenchmark: false
+              isMe: !!(activeGmail && activeGmail.toLowerCase() === key)
             });
           });
         }
 
-        // Include Guest session if not logged in
         if (!activeGmail) {
           const weighted = calcWeighted(state.scores);
           const avgAcc = state.attempts.length ? (state.attempts.reduce((s, a) => s + a.pct, 0) / state.attempts.length) : weighted;
@@ -3428,17 +4395,15 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
             quizzes: state.attempts.length,
             avgAcc: avgAcc,
             totalSec: totalSec,
-            isMe: true,
-            isBenchmark: false
+            isMe: true
           });
         }
 
-        // Studio Benchmarks for calibration
         if (leaderboardMode === 'all') {
           rows.push(
-            { id: 'b1', name: 'Studio Benchmark: Topnotcher Pace', tier: 'BENCHMARK', weighted: 91.20, target: 90.00, quizzes: 12, avgAcc: 92.5, totalSec: 8420, isMe: false, isBenchmark: true },
-            { id: 'b2', name: 'Studio Benchmark: Honor LPT Pace', tier: 'BENCHMARK', weighted: 85.40, target: 85.00, quizzes: 8, avgAcc: 86.0, totalSec: 5940, isMe: false, isBenchmark: true },
-            { id: 'b3', name: 'Studio Benchmark: Passing LPT Pace', tier: 'BENCHMARK', weighted: 76.80, target: 75.00, quizzes: 5, avgAcc: 77.5, totalSec: 3610, isMe: false, isBenchmark: true }
+            { id: 'b1', name: 'Studio Benchmark: Topnotcher Pace', tier: 'BENCHMARK', weighted: 91.20, target: 90.00, quizzes: 12, avgAcc: 92.5, totalSec: 8420, isMe: false },
+            { id: 'b2', name: 'Studio Benchmark: Honor LPT Pace', tier: 'BENCHMARK', weighted: 85.40, target: 85.00, quizzes: 8, avgAcc: 86.0, totalSec: 5940, isMe: false },
+            { id: 'b3', name: 'Studio Benchmark: Passing LPT Pace', tier: 'BENCHMARK', weighted: 76.80, target: 75.00, quizzes: 5, avgAcc: 77.5, totalSec: 3610, isMe: false }
           );
         }
 
@@ -3513,7 +4478,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       }
 
       // ===================================================================
-      // 6. PROGRESS, GMAIL AUTH & READINESS UI SYNC
+      // 8. PROGRESS, GMAIL AUTH & READINESS UI SYNC
       // ===================================================================
       function updateProgressCounters() {
         const trackableCards = document.querySelectorAll('.module-card[data-card-id]');
@@ -3528,6 +4493,32 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         document.getElementById('nav-done-pill').textContent = `${doneCount} / ${total} Done`;
         document.getElementById('hero-progress-text').textContent = `${doneCount} / ${total} Modules Completed (${pct}%)`;
         document.getElementById('vault-stats-display').textContent = `${doneCount} modules done • ${state.attempts.length} timed quizzes taken`;
+
+        // Domain-level sidebar & hub card counters
+        const countDoneInList = (arr) => arr.filter(i => !i.comingSoon && state.done[i.id]).length;
+        const countTotalInList = (arr) => arr.filter(i => !i.comingSoon).length;
+
+        const peDone = countDoneInList(PROF_ED);
+        const peTot = countTotalInList(PROF_ED);
+        document.getElementById('sb-pill-profed').textContent = `${peDone}/${peTot}`;
+        document.getElementById('hub-badge-profed').textContent = `${peDone} / ${peTot} Done`;
+
+        const geDone = countDoneInList(GEN_ED);
+        const geTot = countTotalInList(GEN_ED);
+        document.getElementById('sb-pill-gened').textContent = `${geDone}/${geTot}`;
+        document.getElementById('hub-badge-gened').textContent = `${geDone} / ${geTot} Done`;
+
+        const mjList = MAJORSHIP.concat(DIAGNOSTICS);
+        const mjDone = countDoneInList(mjList);
+        const mjTot = countTotalInList(mjList);
+        document.getElementById('sb-pill-major').textContent = `${mjDone}/${mjTot}`;
+        document.getElementById('hub-badge-major').textContent = `${mjDone} / ${mjTot} Done`;
+
+        const mkList = PRIORITY_MOCKS.concat(ADDITIONAL_MOCKS.flatMap(c => c.items));
+        const mkDone = countDoneInList(mkList);
+        const mkTot = countTotalInList(mkList);
+        document.getElementById('sb-pill-mocks').textContent = `${mkDone}/${mkTot}`;
+        document.getElementById('hub-badge-mocks').textContent = `${mkDone} / ${mkTot} Done`;
 
         const totalSec = state.attempts.reduce((sum, a) => sum + (a.elapsedSec || 0), 0);
         document.getElementById('quiz-attempts-count').textContent = state.attempts.length;
@@ -3550,6 +4541,9 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         document.getElementById('vault-user-display').textContent = activeGmail
           ? `${state.displayName} (${activeGmail})`
           : 'Guest Session';
+
+        document.getElementById('sb-user-name').textContent = activeGmail ? state.displayName : 'Guest Session';
+        document.getElementById('sb-user-tier').textContent = enrolled ? '★ Full Enrollee Access' : 'Free Tier Access';
 
         const vaultBadge = document.getElementById('vault-tier-badge');
         vaultBadge.textContent = enrolled ? '★ Full Enrollee' : 'Free Access';
@@ -3633,7 +4627,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       }
 
       // ===================================================================
-      // 7. SEARCH ENGINE (EXACT MATCHES VS. RELATED MATCHES)
+      // 9. SEARCH ENGINE (EXACT MATCHES VS. RELATED MATCHES + MULTI-VIEW JUMP)
       // ===================================================================
       const searchInput = document.getElementById('live-search-input');
       const searchBadge = document.getElementById('search-badge');
@@ -3641,14 +4635,6 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       const searchDrawer = document.getElementById('search-results-drawer');
       const srSummaryText = document.getElementById('sr-summary-text');
       const srList = document.getElementById('sr-list');
-
-      function toggleSection(sectionEl, expand) {
-        const body = sectionEl.querySelector('.section-body');
-        const btn = sectionEl.querySelector('.toggle-section-btn');
-        if (!body) return;
-        body.classList.toggle('hidden', !expand);
-        if (btn) btn.textContent = expand ? 'Collapse ▾' : 'Expand ▸';
-      }
 
       function escapeRegExp(str) {
         return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -3664,14 +4650,12 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         const q = (raw || '').trim();
         const qLower = q.toLowerCase();
         const cards = document.querySelectorAll('.searchable-card');
-        const sections = document.querySelectorAll('.searchable-section');
 
         if (!qLower) {
           searchBadge.textContent = 'All';
           searchClearBtn.classList.add('hidden');
           searchDrawer.classList.add('hidden');
           cards.forEach(c => c.classList.remove('hidden'));
-          sections.forEach(s => s.classList.remove('hidden'));
           return;
         }
 
@@ -3700,12 +4684,6 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           }
         });
 
-        sections.forEach(sec => {
-          const visible = sec.querySelectorAll('.searchable-card:not(.hidden)').length;
-          sec.classList.toggle('hidden', visible === 0);
-          if (visible > 0) toggleSection(sec, true);
-        });
-
         const total = exactMatches.length + relatedMatches.length;
         searchBadge.textContent = `${exactMatches.length} exact • ${relatedMatches.length} rel`;
         searchDrawer.classList.remove('hidden');
@@ -3730,7 +4708,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
                 ${highlightMatch(m.title, q)}
               </div>
             </div>
-            <button type="button" class="nav-pill jump-to-card-btn" data-target-id="${m.id}">Jump ↓</button>
+            <button type="button" class="nav-pill jump-to-card-btn" data-target-id="${m.id}">Open ↓</button>
           </div>
         `).join('');
       }
@@ -3740,7 +4718,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       });
 
       // ===================================================================
-      // 8. EMBEDDED TIMED QUIZ ENGINE, HH:MM:SS TIMER & COPY GENERATOR
+      // 10. EMBEDDED TIMED QUIZ ENGINE, HH:MM:SS TIMER & COPY GENERATOR
       // ===================================================================
       const quizModal = document.getElementById('quiz-modal');
       const quizTimerDisplay = document.getElementById('quiz-timer-display');
@@ -3949,7 +4927,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       }
 
       // ===================================================================
-      // 9. COUNTDOWN TIMER & SLIDER INPUT SYNC
+      // 11. COUNTDOWN TIMER & SLIDER INPUT SYNC
       // ===================================================================
       const examDateInput = document.getElementById('exam-date-input');
 
@@ -4002,7 +4980,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       });
 
       // ===================================================================
-      // 10. THEME SWITCHER
+      // 12. THEME SWITCHER
       // ===================================================================
       function applyTheme(mode) {
         const isDark = mode === 'dark';
@@ -4021,9 +4999,10 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       applyTheme(getStore(THEME_KEY) || 'light');
 
       // ===================================================================
-      // 11. SINGLE DELEGATED CLICK HANDLER FOR ALL INTERACTIONS
+      // 13. SINGLE DELEGATED CLICK HANDLER FOR ALL INTERACTIONS
       // ===================================================================
       let authMode = 'login';
+      const notifModal = document.getElementById('notif-modal');
       const authModal = document.getElementById('auth-modal');
       const lockedModal = document.getElementById('locked-modal');
       const targetModal = document.getElementById('target-modal');
@@ -4046,6 +5025,44 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       document.body.addEventListener('click', async function (e) {
         const target = e.target;
+
+        // Sidebar Toggle & Backdrop
+        if (target.closest('#hamburger-toggle-btn') || target.id === 'sb-close-btn') {
+          toggleSidebar();
+          return;
+        }
+        if (target.id === 'sidebar-backdrop') {
+          document.body.classList.remove('mobile-sidebar-open');
+          document.getElementById('sidebar-backdrop').classList.remove('open');
+          return;
+        }
+
+        // Multi-View Navigation
+        const navTarget = target.closest('[data-nav-view]');
+        if (navTarget) {
+          switchView(navTarget.getAttribute('data-nav-view'));
+          return;
+        }
+
+        // Notification Bell & Feed Modal
+        if (target.closest('.open-notif-btn')) {
+          renderNotifModalFeed();
+          notifModal.classList.remove('hidden');
+          const seen = getSeenAnnSet();
+          announcements.forEach(a => seen.add(a.id));
+          saveSeenAnnSet(seen);
+          updateNotifBadges();
+          fetchSheetAnnouncements(false);
+          return;
+        }
+        if (target.id === 'refresh-notif-btn') {
+          fetchSheetAnnouncements(true);
+          return;
+        }
+        if (target.id === 'close-notif-btn' || target === notifModal) {
+          notifModal.classList.add('hidden');
+          return;
+        }
 
         // Theme Toggle
         if (target.closest('.theme-toggle-btn')) {
@@ -4075,7 +5092,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         }
         if (target.id === 'locked-try-free-btn') {
           lockedModal.classList.add('hidden');
-          document.getElementById('timed-quizzes').scrollIntoView({ behavior: 'smooth' });
+          switchView('timed-quizzes');
           return;
         }
 
@@ -4095,25 +5112,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           return;
         }
 
-        // Collapse / Expand Section
-        const secBtn = target.closest('.toggle-section-btn');
-        if (secBtn) {
-          const sec = secBtn.closest('.collapsible-section');
-          const body = sec.querySelector('.section-body');
-          toggleSection(sec, body.classList.contains('hidden'));
-          return;
-        }
-
-        if (target.id === 'btn-expand-all') {
-          document.querySelectorAll('.collapsible-section').forEach(s => toggleSection(s, true));
-          return;
-        }
-        if (target.id === 'btn-collapse-all') {
-          document.querySelectorAll('.collapsible-section').forEach(s => toggleSection(s, false));
-          return;
-        }
-
-        // Search Clear & Jump-to-Item
+        // Search Clear & Jump-to-Item across Multi-View Panels
         if (target.id === 'search-clear-btn' || target.id === 'drawer-clear-btn') {
           searchInput.value = '';
           runSearch('');
@@ -4124,13 +5123,17 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         if (jumpBtn) {
           const cardEl = document.getElementById(jumpBtn.getAttribute('data-target-id'));
           if (cardEl) {
-            const sec = cardEl.closest('.collapsible-section');
-            if (sec) toggleSection(sec, true);
+            const parentPanel = cardEl.closest('.view-panel');
+            if (parentPanel && parentPanel.id.startsWith('view-')) {
+              switchView(parentPanel.id.replace('view-', ''));
+            }
             searchDrawer.classList.add('hidden');
-            cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            cardEl.classList.remove('pulse-highlight');
-            void cardEl.offsetWidth;
-            cardEl.classList.add('pulse-highlight');
+            setTimeout(() => {
+              cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              cardEl.classList.remove('pulse-highlight');
+              void cardEl.offsetWidth;
+              cardEl.classList.add('pulse-highlight');
+            }, 60);
           }
           return;
         }
@@ -4332,66 +5335,69 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         if (target.id === 'tab-login') { switchAuthTab('login'); return; }
         if (target.id === 'tab-register') { switchAuthTab('register'); return; }
 
-        // Redeem Enrollee Access Code (Verified securely against private Google Sheet)
+        // Redeem Enrollee Access Code
         if (target.id === 'redeem-code-btn') {
           const codeInput = document.getElementById('redeem-code-input');
           const statusMsg = document.getElementById('redeem-status-msg');
-          const rawCode = (codeInput.value || '').trim().toUpperCase();
-          if (!rawCode) {
+          const code = (codeInput.value || '').trim().toUpperCase();
+          if (!code) {
             statusMsg.style.color = 'var(--rose)';
-            statusMsg.textContent = 'Please enter your Enrollee Access Code.';
+            statusMsg.textContent = 'Please enter your Enrollee Access Code first.';
             statusMsg.classList.remove('hidden');
             return;
           }
-          if (!activeGmail) return;
-
+          if (!isBackendConfigured()) {
+            statusMsg.style.color = 'var(--rose)';
+            statusMsg.textContent = 'Google Apps Script URL is not yet connected.';
+            statusMsg.classList.remove('hidden');
+            return;
+          }
           statusMsg.style.color = 'var(--gold)';
-          statusMsg.textContent = 'Verifying code with studio roster...';
+          statusMsg.textContent = 'Verifying Enrollee Code with Studio Sheet...';
           statusMsg.classList.remove('hidden');
 
-          const accounts = getAccountsMap();
-          const acc = accounts[activeGmail.toLowerCase()] || {};
           const res = await callStudioBackend({
             action: 'redeemCode',
             gmail: activeGmail.toLowerCase(),
-            passcodeHash: acc.passHash || '',
-            code: rawCode
+            code: code
           });
 
-          if (res && res.ok && res.tier === 'ENROLLED') {
+          if (res && res.ok) {
             state.tier = 'ENROLLED';
-            state.unlockedCode = rawCode;
+            state.unlockedCode = code;
             saveState();
-            renderAll();
             syncAuthDisplay();
+            renderAll();
             statusMsg.style.color = 'var(--emerald)';
-            statusMsg.textContent = '✓ Enrollee Access Unlocked! All modules are now open.';
+            statusMsg.textContent = '✓ Enrollee Access Unlocked! All 50+ modules are now open.';
           } else {
             statusMsg.style.color = 'var(--rose)';
-            statusMsg.textContent = (res && res.error) || 'Invalid or already used Enrollee Access Code.';
+            statusMsg.textContent = (res && res.error) || 'Invalid or already claimed Enrollee Code.';
           }
           return;
         }
 
+        // Logout
         if (target.id === 'logout-btn') {
           activeGmail = null;
           setStore(ACTIVE_GMAIL_KEY, '');
           loadState();
-          renderAll();
+          syncAuthDisplay();
           syncDateUI();
           updateReadinessUI();
-          syncAuthDisplay();
+          renderAll();
           authModal.classList.add('hidden');
           return;
         }
 
-        // Leaderboard Filter Buttons
+        // Leaderboard Filters & Refresh
         if (target.id === 'lb-filter-all') {
           leaderboardMode = 'all';
           target.style.borderColor = 'var(--gold)';
           target.style.color = 'var(--gold)';
-          document.getElementById('lb-filter-registered').style.borderColor = 'var(--border)';
-          document.getElementById('lb-filter-registered').style.color = 'var(--text)';
+          const regBtn = document.getElementById('lb-filter-registered');
+          regBtn.style.borderColor = '';
+          regBtn.style.color = '';
           renderLeaderboard();
           return;
         }
@@ -4399,191 +5405,212 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           leaderboardMode = 'registered';
           target.style.borderColor = 'var(--gold)';
           target.style.color = 'var(--gold)';
-          document.getElementById('lb-filter-all').style.borderColor = 'var(--border)';
-          document.getElementById('lb-filter-all').style.color = 'var(--text)';
+          const allBtn = document.getElementById('lb-filter-all');
+          allBtn.style.borderColor = '';
+          allBtn.style.color = '';
           renderLeaderboard();
           return;
         }
         if (target.id === 'sync-leaderboard-btn') {
-          fetchPublicLeaderboard();
+          target.textContent = '⏳ Syncing...';
+          await fetchPublicLeaderboard();
+          target.textContent = '🔄 Refresh Public Ranking';
           return;
         }
 
-        // Reset Confirmation
-        if (target.id === 'open-reset-btn') {
-          resetModal.classList.remove('hidden');
-          return;
-        }
-        if (target.id === 'cancel-reset-btn' || target === resetModal) {
-          resetModal.classList.add('hidden');
-          return;
-        }
+        // Reset Progress
+        if (target.id === 'open-reset-btn') { resetModal.classList.remove('hidden'); return; }
+        if (target.id === 'cancel-reset-btn' || target === resetModal) { resetModal.classList.add('hidden'); return; }
         if (target.id === 'confirm-reset-btn') {
           state.done = {};
           state.scores = { gened: 0, profed: 0, major: 0 };
           state.attempts = [];
           saveState();
-          renderAll();
           updateReadinessUI();
+          renderAll();
           resetModal.classList.add('hidden');
+          return;
         }
       });
 
-      // Public Leaderboard Privacy Checkbox Change
+      // Toggle Privacy Masking on Active Profile
       document.getElementById('active-mask-toggle').addEventListener('change', function () {
-        if (!activeGmail) return;
-        state.hideNamePublic = this.checked;
+        state.hideNamePublic = !!this.checked;
         saveState();
         syncAuthDisplay();
         renderLeaderboard();
       });
 
-      // Gmail Auth Form Submit (Create Account / Log In)
+      // Gmail Login & Registration Form Handler
       document.getElementById('auth-form').addEventListener('submit', async function (e) {
         e.preventDefault();
-        const fullName = document.getElementById('auth-fullname-input').value.trim();
         const gmailRaw = document.getElementById('auth-gmail-input').value.trim().toLowerCase();
-        const pass = document.getElementById('auth-pass-input').value;
-        const initCode = (document.getElementById('auth-init-code-input').value || '').trim().toUpperCase();
-        const maskName = document.getElementById('auth-mask-name-input').checked;
+        const passRaw = document.getElementById('auth-pass-input').value.trim();
+        const fullNameRaw = document.getElementById('auth-fullname-input').value.trim();
+        const initCodeRaw = document.getElementById('auth-init-code-input').value.trim().toUpperCase();
+        const maskChecked = document.getElementById('auth-mask-name-input').checked;
         const errEl = document.getElementById('auth-error-msg');
         const submitBtn = document.getElementById('auth-submit-btn');
 
         errEl.classList.add('hidden');
 
         if (!isValidGmail(gmailRaw)) {
-          errEl.textContent = 'Please enter a valid @gmail.com email address (e.g., student@gmail.com).';
+          errEl.textContent = 'Please enter a valid @gmail.com email address.';
           errEl.classList.remove('hidden');
           return;
         }
-        if (!pass || pass.length < 4) {
+
+        if (passRaw.length < 4) {
           errEl.textContent = 'Passcode must be at least 4 characters.';
           errEl.classList.remove('hidden');
           return;
         }
 
-        const passHash = await hashPasscode(pass);
+        const passHash = await hashPasscode(passRaw);
         const accounts = getAccountsMap();
 
-        submitBtn.disabled = true;
-        const origBtnText = submitBtn.textContent;
-        submitBtn.textContent = 'Connecting to Studio...';
+        if (authMode === 'register') {
+          if (fullNameRaw.length < 2) {
+            errEl.textContent = 'Please enter your Full Name so it is recorded on the Studio Roster.';
+            errEl.classList.remove('hidden');
+            return;
+          }
 
-        try {
-          if (authMode === 'register') {
-            if (!fullName) {
-              errEl.textContent = 'Please enter your Full Name so your coach can verify your record.';
-              errEl.classList.remove('hidden');
-              return;
-            }
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Creating Gmail Account...';
 
-            if (isBackendConfigured()) {
-              const res = await callStudioBackend({
-                action: 'register',
-                gmail: gmailRaw,
-                fullName: fullName,
-                publicAlias: maskDisplayName(fullName),
-                hideNamePublic: maskName,
-                passcodeHash: passHash,
-                code: initCode
-              });
-              if (!res || !res.ok) {
-                errEl.textContent = (res && res.error) || 'Could not create account. This Gmail may already be registered.';
-                errEl.classList.remove('hidden');
-                return;
-              }
-              accounts[gmailRaw] = { fullName: fullName, passHash: passHash, tier: res.tier || 'FREE' };
-              setStore(ACCOUNTS_KEY, JSON.stringify(accounts));
-              activeGmail = gmailRaw;
-              setStore(ACTIVE_GMAIL_KEY, activeGmail);
-              loadState();
-              state.gmail = gmailRaw;
-              state.displayName = fullName;
-              state.hideNamePublic = maskName;
-              state.tier = res.tier || 'FREE';
-              state.unlockedCode = res.tier === 'ENROLLED' ? initCode : '';
-              saveState();
-            } else {
-              if (accounts[gmailRaw]) {
-                errEl.textContent = 'This @gmail.com is already registered on this device. Switch to "Log In".';
-                errEl.classList.remove('hidden');
-                return;
-              }
-              accounts[gmailRaw] = { fullName: fullName, passHash: passHash, tier: 'FREE' };
-              setStore(ACCOUNTS_KEY, JSON.stringify(accounts));
-              activeGmail = gmailRaw;
-              setStore(ACTIVE_GMAIL_KEY, activeGmail);
-              loadState();
-              state.gmail = gmailRaw;
-              state.displayName = fullName;
-              state.hideNamePublic = maskName;
-              state.tier = 'FREE';
-              saveState();
-            }
-          } else {
-            // Log In
-            if (isBackendConfigured()) {
-              const res = await callStudioBackend({
-                action: 'login',
-                gmail: gmailRaw,
-                passcodeHash: passHash
-              });
-              if (!res || !res.ok) {
-                errEl.textContent = (res && res.error) || 'Invalid @gmail.com or passcode.';
-                errEl.classList.remove('hidden');
-                return;
-              }
-              const remoteProf = res.profile || {};
-              accounts[gmailRaw] = {
-                fullName: remoteProf.displayName || gmailRaw,
-                passHash: passHash,
-                tier: remoteProf.tier || 'FREE'
-              };
-              setStore(ACCOUNTS_KEY, JSON.stringify(accounts));
-              activeGmail = gmailRaw;
-              setStore(ACTIVE_GMAIL_KEY, activeGmail);
-              if (remoteProf && remoteProf.gmail) {
-                setStore(getDataKey(gmailRaw), JSON.stringify(remoteProf));
-              }
-              loadState();
-              state.tier = remoteProf.tier || state.tier;
-              if (remoteProf.displayName) state.displayName = remoteProf.displayName;
-              setStore(getDataKey(gmailRaw), JSON.stringify(state));
-            } else {
-              if (!accounts[gmailRaw] || accounts[gmailRaw].passHash !== passHash) {
-                errEl.textContent = 'Invalid @gmail.com or passcode.';
-                errEl.classList.remove('hidden');
-                return;
-              }
-              activeGmail = gmailRaw;
-              setStore(ACTIVE_GMAIL_KEY, activeGmail);
-              loadState();
+          let assignedTier = 'FREE';
+          let cloudError = null;
+
+          if (isBackendConfigured()) {
+            const res = await callStudioBackend({
+              action: 'register',
+              gmail: gmailRaw,
+              passcodeHash: passHash,
+              fullName: fullNameRaw,
+              publicAlias: maskDisplayName(fullNameRaw),
+              hideNamePublic: maskChecked,
+              code: initCodeRaw
+            });
+            if (res && !res.ok) {
+              cloudError = res.error || 'Registration failed on Studio Sheet.';
+            } else if (res && res.ok) {
+              assignedTier = res.tier || 'FREE';
             }
           }
 
-          renderAll();
-          syncDateUI();
-          updateReadinessUI();
-          syncAuthDisplay();
-          fetchPublicLeaderboard();
-          authModal.classList.add('hidden');
-        } finally {
           submitBtn.disabled = false;
-          submitBtn.textContent = origBtnText;
+          submitBtn.textContent = 'Create Gmail Account & Sync';
+
+          if (cloudError) {
+            errEl.textContent = cloudError;
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          accounts[gmailRaw] = {
+            gmail: gmailRaw,
+            fullName: fullNameRaw,
+            passHash: passHash,
+            tier: assignedTier
+          };
+          setStore(ACCOUNTS_KEY, JSON.stringify(accounts));
+
+          activeGmail = gmailRaw;
+          setStore(ACTIVE_GMAIL_KEY, activeGmail);
+          loadState();
+          state.gmail = gmailRaw;
+          state.displayName = fullNameRaw;
+          state.hideNamePublic = maskChecked;
+          state.tier = assignedTier;
+          if (assignedTier === 'ENROLLED') state.unlockedCode = initCodeRaw;
+          saveState();
+        } else {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Verifying Gmail Account...';
+
+          let remoteProfile = null;
+          if (isBackendConfigured()) {
+            const res = await callStudioBackend({
+              action: 'login',
+              gmail: gmailRaw,
+              passcodeHash: passHash
+            });
+            if (res && !res.ok && !res.offline) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Log In & Sync Progress';
+              errEl.textContent = res.error || 'Invalid Gmail or passcode.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            if (res && res.ok) {
+              remoteProfile = res;
+            }
+          }
+
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Log In & Sync Progress';
+
+          const localAcc = accounts[gmailRaw];
+          if (!remoteProfile) {
+            if (!localAcc) {
+              errEl.textContent = 'No account found for this @gmail.com. Switch to "Create Account" first.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            if (localAcc.passHash !== passHash) {
+              errEl.textContent = 'Incorrect passcode for this @gmail.com address.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+          } else {
+            accounts[gmailRaw] = {
+              gmail: gmailRaw,
+              fullName: remoteProfile.fullName || (localAcc && localAcc.fullName) || gmailRaw.split('@')[0],
+              passHash: passHash,
+              tier: remoteProfile.tier || 'FREE'
+            };
+            setStore(ACCOUNTS_KEY, JSON.stringify(accounts));
+          }
+
+          activeGmail = gmailRaw;
+          setStore(ACTIVE_GMAIL_KEY, activeGmail);
+          loadState();
+
+          if (remoteProfile) {
+            if (remoteProfile.progressJson) {
+              try {
+                const parsedCloud = JSON.parse(remoteProfile.progressJson);
+                state = Object.assign({}, state, parsedCloud);
+              } catch (err) {}
+            }
+            state.gmail = gmailRaw;
+            state.displayName = remoteProfile.fullName || state.displayName;
+            state.tier = remoteProfile.tier || state.tier;
+            saveState();
+          }
         }
+
+        syncAuthDisplay();
+        syncDateUI();
+        updateReadinessUI();
+        renderAll();
+        fetchPublicLeaderboard();
+        authModal.classList.add('hidden');
       });
 
       // ===================================================================
-      // 12. INITIAL BOOT
+      // 14. INITIAL BOOTSTRAP
       // ===================================================================
-      renderAll();
+      syncAuthDisplay();
       syncDateUI();
       updateReadinessUI();
-      syncAuthDisplay();
+      renderAll();
+      updateNotifBadges();
       fetchPublicLeaderboard();
+      fetchSheetAnnouncements(false);
+      setInterval(() => fetchSheetAnnouncements(false), 90000);
     })();
   </script>
 </body>
 </html>
-index_updated.html
-Displaying index_updated.html.
