@@ -2095,6 +2095,10 @@
             <button type="button" class="sb-nav-btn" data-nav-view="all">
               <span class="sb-nav-left"><span>📑</span><span>View All Sections</span></span>
             </button>
+            <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="sb-nav-btn" style="border-color:var(--gold-border); background-color:var(--gold-bg); margin-top:4px;">
+              <span class="sb-nav-left"><span>📄</span><span>LEPT Answer Sheet</span></span>
+              <span class="sb-count-pill" style="background:var(--gold); color:#ffffff; border-color:var(--gold);">PDF</span>
+            </a>
           </div>
         </div>
 
@@ -2135,6 +2139,7 @@
 
                   <div class="hero-cta-row">
                     <button type="button" id="hero-open-menu-btn" class="res-btn res-hots">☰ Open Review Menu</button>
+                    <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-handout" title="Download and print the official answer sheet to simulate real licensure exams">📄 Download Answer Sheet (Simulate Real Exam)</a>
                     <button type="button" class="res-btn res-flash open-target-btn">🎯 Set Target Rating (<span class="target-rating-label">80.00%</span>)</button>
                     <button type="button" class="res-btn res-test open-auth-btn" style="border-color:rgba(255,255,255,0.28);">🔑 Log In / Enrollee Code</button>
                   </div>
@@ -2200,71 +2205,54 @@
                     <p>Please <strong>refrain from sharing, distributing, or forwarding</strong> your enrollee code or review links to unauthorized individuals. Kindly respect the time and effort invested in compiling these materials.</p>
                   </div>
                 </div>
+
+                <!-- Official LEPT Answer Sheet Download Banner -->
+                <div class="pretest-banner" style="margin-top:16px; margin-bottom:0;">
+                  <div style="max-width:740px;">
+                    <span class="rule-pill" style="margin-bottom:6px;">04 • Real Board Exam Simulation</span>
+                    <strong style="display:block; font-size:0.96rem; margin-bottom:3px;">Official LEPT Shading Answer Sheet (Download & Print)</strong>
+                    <span style="font-size:0.82rem; color:var(--text-muted);">
+                      Download and print this official PRC-style bubble answer sheet before taking your Mock Boards and Drills to <strong>simulate real licensure exam conditions</strong>, practice proper shading, and build time-management discipline.
+                    </span>
+                  </div>
+                  <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-hots">
+                    📥 Download Official Answer Sheet
+                  </a>
+                </div>
               </div>
             </section>
           </div>
         </div>
 
         <!-- ===================================================================== -->
-        <!-- VIEW 2: STUDENT DASHBOARD (INCLUDES MOVED QUIZ & MODULE PROGRESS)     -->
+        <!-- VIEW 2: STUDENT DASHBOARD (COUNTDOWN, READINESS & PROGRESS VAULT)     -->
         <!-- ===================================================================== -->
         <div id="view-dashboard" class="view-panel">
           <div class="container main-wrap">
             <div class="view-subbar">
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
-                <strong style="font-size:1rem;">📊 Student Dashboard & Progress</strong>
+                <strong style="font-size:1rem;">📊 Student Dashboard: Exam Countdown, Readiness & Progress</strong>
               </div>
               <div class="btn-group">
-                <span id="nav-done-pill" class="nav-pill progress-pill">0 / 0 Modules Done</span>
-                <span id="dash-quizzes-pill" class="nav-pill progress-pill">0 Quizzes Finished</span>
+                <button type="button" class="nav-pill open-target-btn">🎯 Desired Rating: <span class="target-rating-label">80.00%</span></button>
+                <button type="button" class="nav-pill" data-nav-view="timed-quizzes">⏱️ Take Timed Quiz →</button>
               </div>
             </div>
 
-            <section id="dashboard" class="dashboard-grid">
-              <!-- Card 1: Enrollee Account & Quiz/Module Completion Progress -->
+            <div class="dashboard-grid">
+              <!-- Card 1: Target LEPT Exam Countdown -->
               <div class="dash-card">
                 <div>
-                  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-                    <div class="dash-title-group">
-                      <div class="dash-icon">📈</div>
-                      <div>
-                        <h2>Account & Quiz Progress</h2>
-                        <p class="dash-sub">Auto-sync across devices with @gmail.com</p>
-                      </div>
-                    </div>
-                    <span id="vault-tier-badge" class="access-badge tier-free">Free Access</span>
-                  </div>
-
-                  <div style="margin-top:12px; padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border); font-size:0.82rem;">
-                    <div>Student: <strong id="vault-user-display" style="color:var(--gold);">Guest Session</strong></div>
-                    <div style="margin-top:6px; font-weight:800; color:var(--text);" id="hero-progress-text">0 / 0 Modules Completed (0%)</div>
-                    <div class="readiness-bar-track" style="margin:6px 0 8px 0;">
-                      <div id="dash-mod-bar-fill" class="readiness-bar-fill"></div>
-                    </div>
-                    <div style="color:var(--text-muted);" id="vault-stats-display">0 modules done • 0 timed quizzes finished</div>
-                    <div style="margin-top:4px; font-size:0.74rem; color:var(--emerald);" id="cloud-status-line">● Free Drills Active — Enter Enrollee Code for Full Access</div>
-                  </div>
-                </div>
-
-                <div class="btn-group">
-                  <button type="button" class="res-btn res-test open-auth-btn">👤 Gmail Log In</button>
-                  <button type="button" id="open-unlock-btn" class="res-btn res-hots">🔑 Access Code</button>
-                </div>
-              </div>
-
-              <!-- Card 2: Board Exam Countdown Calendar -->
-              <div class="dash-card">
-                <div>
-                  <div class="dash-title-group">
+                  <div class="dash-title-group" style="margin-bottom:12px;">
                     <div class="dash-icon">📅</div>
                     <div>
-                      <h2>Board Exam Countdown</h2>
-                      <p class="dash-sub" id="countdown-status-label">Target Licensure Examination Date</p>
+                      <h2>Target LEPT Countdown</h2>
+                      <p id="countdown-status-label" class="dash-sub">Counting down to your licensure exam</p>
                     </div>
                   </div>
 
-                  <div class="countdown-boxes" style="margin-top:14px;">
+                  <div class="countdown-boxes">
                     <div class="cd-box"><strong id="cd-days">00</strong><span>Days</span></div>
                     <div class="cd-box"><strong id="cd-hours">00</strong><span>Hours</span></div>
                     <div class="cd-box"><strong id="cd-mins">00</strong><span>Mins</span></div>
@@ -2272,42 +2260,44 @@
                   </div>
                 </div>
 
-                <div class="date-row">
-                  <input type="date" id="exam-date-input" class="date-input" aria-label="Target Board Exam Date" />
-                  <div class="btn-group">
+                <div>
+                  <div class="btn-group" style="margin-bottom:10px;">
+                    <button type="button" class="nav-pill preset-date" data-date="2026-09-27">Sept 2026</button>
                     <button type="button" class="nav-pill preset-date" data-date="2027-03-21">Mar 2027</button>
-                    <button type="button" class="nav-pill preset-date" data-date="2027-09-26">Sep 2027</button>
+                    <button type="button" class="nav-pill preset-date" data-date="2027-09-26">Sept 2027</button>
+                  </div>
+                  <div class="date-row">
+                    <label for="exam-date-input" style="font-size:0.76rem; font-weight:800;">Custom Exam Date:</label>
+                    <input type="date" id="exam-date-input" class="date-input" value="2027-03-21" />
                   </div>
                 </div>
               </div>
 
-              <!-- Card 3: Desired Board Rating & LEPT Readiness Meter -->
+              <!-- Card 2: Weighted LEPT Readiness Meter -->
               <div class="dash-card">
                 <div>
-                  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-                    <div class="dash-title-group">
-                      <div class="dash-icon">🎯</div>
-                      <div>
-                        <h2>LEPT Readiness Meter</h2>
-                        <p class="dash-sub">20% Gen Ed + 40% Prof Ed + 40% Major</p>
-                      </div>
+                  <div class="dash-title-group" style="margin-bottom:12px;">
+                    <div class="dash-icon">📈</div>
+                    <div>
+                      <h2>Weighted LEPT Readiness</h2>
+                      <p class="dash-sub">Gen Ed (20%) + Prof Ed (40%) + Major (40%)</p>
                     </div>
-                    <button type="button" class="nav-pill open-target-btn" style="border-color:var(--gold); color:var(--gold);">
-                      🎯 Set Goal
-                    </button>
                   </div>
 
-                  <div class="readiness-summary" style="margin-top:12px;">
-                    <span id="readiness-score-text" class="readiness-score-big">0.00%</span>
+                  <div class="readiness-summary" style="margin-bottom:10px;">
+                    <div>
+                      <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:var(--text-muted);">Projected GWA</div>
+                      <div id="readiness-score-text" class="readiness-score-big">0.00%</div>
+                    </div>
                     <span id="readiness-tier-badge" class="tier-badge">Foundation Stage</span>
                   </div>
 
-                  <div class="target-banner" style="margin-top:8px;">
-                    <span>Goal: <strong class="target-rating-label">80.00%</strong></span>
-                    <span id="target-gap-text" style="color:var(--gold);">80.00% needed to hit target</span>
+                  <div class="target-banner" style="margin-bottom:10px;">
+                    <span>Goal: <strong class="target-rating-label">80.00%</strong> • <span id="target-gap-text">80.00% needed to hit goal</span></span>
+                    <button type="button" class="nav-pill open-target-btn" style="height:26px; font-size:0.7rem;">Edit</button>
                   </div>
 
-                  <div class="readiness-bar-track" style="margin:10px 0 12px 0;">
+                  <div class="readiness-bar-track" style="margin-bottom:12px;">
                     <div id="readiness-bar-fill" class="readiness-bar-fill"></div>
                   </div>
 
@@ -2323,14 +2313,52 @@
                       <input type="number" id="num-profed" min="0" max="100" step="0.5" value="0" />
                     </div>
                     <div class="slider-row">
-                      <span>Majorship (40%)</span>
+                      <span>Major (40%)</span>
                       <input type="range" id="range-major" min="0" max="100" step="0.5" value="0" />
                       <input type="number" id="num-major" min="0" max="100" step="0.5" value="0" />
                     </div>
                   </div>
                 </div>
               </div>
-            </section>
+
+              <!-- Card 3: Study Progress & Enrollee Vault -->
+              <div class="dash-card">
+                <div>
+                  <div class="dash-title-group" style="margin-bottom:12px;">
+                    <div class="dash-icon">🔐</div>
+                    <div>
+                      <h2>Progress & Enrollee Vault</h2>
+                      <p class="dash-sub">Gmail cloud sync & module tracker</p>
+                    </div>
+                  </div>
+
+                  <div style="padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border); margin-bottom:10px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+                      <strong id="vault-user-display" style="font-size:0.86rem;">Guest Session</strong>
+                      <span id="vault-tier-badge" class="access-badge tier-free">Free Access</span>
+                    </div>
+                    <div id="vault-stats-display" style="font-size:0.76rem; color:var(--text-muted); margin-bottom:4px;">0 modules done • 0 timed quizzes finished</div>
+                    <div id="cloud-status-line" style="font-size:0.74rem; font-weight:800; color:var(--gold);">● Free Drills Active — Enter Enrollee Code for Full Access</div>
+                  </div>
+
+                  <div style="padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border);">
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                      <span id="nav-done-pill" class="nav-pill progress-pill">0 / 0 Modules Done</span>
+                      <span id="dash-quizzes-pill" class="nav-pill">0 Quizzes Finished</span>
+                    </div>
+                    <div id="hero-progress-text" style="font-size:0.78rem; font-weight:800; margin-bottom:6px;">0 / 0 Modules Completed (0%)</div>
+                    <div class="readiness-bar-track">
+                      <div id="dash-mod-bar-fill" class="readiness-bar-fill"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="btn-group">
+                  <button type="button" id="open-unlock-btn" class="res-btn res-hots" style="flex:1; justify-content:center;">🔑 Gmail Log In / Enrollee Code</button>
+                  <button type="button" class="res-btn res-test" data-nav-view="leaderboard">🏆 Ranking</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -2362,6 +2390,17 @@
                 <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:16px;">
                   Completed Attempts: <strong id="quiz-attempts-count" style="color:var(--text);">0</strong> • Total Study Time Logged: <strong id="total-study-time-text" style="color:var(--gold);">00h 00m 00s</strong>
                 </div>
+
+                <div class="pretest-banner">
+                  <div style="max-width:740px;">
+                    <strong style="display:block; font-size:0.94rem;">📄 Simulate Real Licensure Exams with the Official Answer Sheet</strong>
+                    <span style="font-size:0.8rem; color:var(--text-muted);">Download and print the official bubble answer sheet to practice real board exam shading alongside your timed drills.</span>
+                  </div>
+                  <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-handout">
+                    📥 Download Answer Sheet
+                  </a>
+                </div>
+
                 <div id="embedded-quizzes-container" class="cards-grid"></div>
               </div>
             </section>
@@ -2455,6 +2494,19 @@
                     <h3>Confidentiality & Intellectual Property</h3>
                     <p>Please <strong>refrain from sharing, distributing, or forwarding</strong> your enrollee code or review links to unauthorized individuals. Kindly respect the time and effort invested in compiling these materials.</p>
                   </div>
+                </div>
+
+                <div class="pretest-banner" style="margin-top:16px; margin-bottom:0;">
+                  <div style="max-width:740px;">
+                    <span class="rule-pill" style="margin-bottom:6px;">04 • Real Board Exam Simulation</span>
+                    <strong style="display:block; font-size:0.96rem; margin-bottom:3px;">Official LEPT Shading Answer Sheet (Download & Print)</strong>
+                    <span style="font-size:0.82rem; color:var(--text-muted);">
+                      Download and print this official PRC-style bubble answer sheet before taking your Mock Boards and Drills to <strong>simulate real licensure exam conditions</strong>, practice proper shading, and build time-management discipline.
+                    </span>
+                  </div>
+                  <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-hots">
+                    📥 Download Official Answer Sheet
+                  </a>
                 </div>
               </div>
             </section>
@@ -2555,38 +2607,20 @@
               <div class="section-body">
                 <div class="pretest-banner">
                   <div>
-                    <strong style="display:block; font-size:0.95rem;">English Majorship Diagnostics & Timed Tests</strong>
-                    <span style="font-size:0.8rem; color:var(--text-muted);">Start with the free embedded timed English quizzes or unlock the full external Pretest & HOTS library.</span>
+                    <strong style="display:block; font-size:0.95rem;">English Majorship Diagnostics & Pretest</strong>
+                    <span style="font-size:0.8rem; color:var(--text-muted);">Take our free built-in Linguistics & Literature diagnostics or launch the full external pretest.</span>
                   </div>
                   <div class="btn-group">
-                    <button type="button" class="res-btn res-hots launch-embedded-quiz" data-quiz-id="quiz-eng-found">⏱️ Timed Linguistics & Teaching</button>
-                    <button type="button" class="res-btn res-flash launch-embedded-quiz" data-quiz-id="quiz-eng-lit">⏱️ Timed Literature & Criticism</button>
+                    <button type="button" class="res-btn res-hots launch-embedded-quiz" data-quiz-id="quiz-eng-found">⏱️ Free Linguistics Quiz</button>
+                    <button type="button" class="res-btn res-flash launch-embedded-quiz" data-quiz-id="quiz-eng-lit">⏱️ Free Literature Quiz</button>
                     <span id="majorship-pretest-slot"></span>
                   </div>
                 </div>
 
-                <div class="rules-grid" style="margin-bottom:20px;">
-                  <div class="rule-box">
-                    <span class="rule-pill">Step 1 • Concept Recall (LOTS)</span>
-                    <h3>150-Item Foundation Drill</h3>
-                    <p>Builds core recall. Skip occasional AI citation/reference quirks and verify questionable items with your notes.</p>
-                  </div>
-                  <div class="rule-box" style="border-color:var(--gold-border); background-color:var(--gold-bg);">
-                    <span class="rule-pill">Step 2 • ★ HOTS Priority</span>
-                    <h3>Classroom Application</h3>
-                    <p>Authored by <strong>Rodnick N. Rotoni</strong>, aligned with <strong>CMO No. 75, s. 2017</strong>, <strong>PPST Domains</strong>, and the <strong>2025 Amended TOS</strong>. Do not share links.</p>
-                  </div>
-                  <div class="rule-box">
-                    <span class="rule-pill">Step 3 • Flashcards</span>
-                    <h3>Active Recall Reinforcement</h3>
-                    <p>Use during quick study breaks or commutes for spaced repetition after finishing Recall and HOTS drills.</p>
-                  </div>
-                </div>
-
-                <h3 class="sub-heading">All 26 English Majorship Subjects</h3>
+                <h3 class="sub-heading" style="margin-top:0;">Core English Majorship Subjects (01–26)</h3>
                 <div id="majorship-container" class="cards-grid"></div>
 
-                <h3 class="sub-heading">Additional Domain Diagnostics (English)</h3>
+                <h3 class="sub-heading">Domain Diagnostics (Domains A–E)</h3>
                 <div id="diagnostics-container" class="cards-grid"></div>
               </div>
             </section>
@@ -2594,27 +2628,40 @@
         </div>
 
         <!-- ===================================================================== -->
-        <!-- VIEW 9: MOCK BOARDS                                                   -->
+        <!-- VIEW 9: MOCK BOARDS & REVIEW BOOKS                                    -->
         <!-- ===================================================================== -->
         <div id="view-mock-boards" class="view-panel">
           <div class="container main-wrap">
             <div class="view-subbar">
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
-                <strong style="font-size:1rem;">🎯 Mock Boards & Comprehensive Compilations</strong>
+                <strong style="font-size:1rem;">🎯 Mock Boards, Preboards & Review Compilations</strong>
               </div>
-              <button type="button" class="nav-pill" data-nav-view="dashboard">📊 Check Readiness Meter →</button>
+              <button type="button" class="nav-pill" data-nav-view="dashboard">View Readiness Meter →</button>
             </div>
 
             <section id="mock-boards" class="section-card searchable-section">
               <div class="section-header">
                 <div>
-                  <span class="section-tag">Section 4 • Enrollee Exam Simulation</span>
-                  <h2>Mock Boards & Comprehensive Compilations</h2>
-                  <p>Priority Formatives/Preboards plus Lorimar, Yellow Book 4.0, Ma'am Jenny, MET Reviewer & Teach Pinas drills.</p>
+                  <span class="section-tag">Section 4 • Full Board Exam Simulation</span>
+                  <h2>Priority Mock Boards & Compilations</h2>
+                  <p>Simulate actual PRC Licensure Examination for Teachers conditions across Gen Ed, Prof Ed, and English Majorship.</p>
                 </div>
               </div>
               <div class="section-body">
+                <div class="pretest-banner">
+                  <div style="max-width:740px;">
+                    <span class="rule-pill" style="margin-bottom:6px;">Real Board Exam Simulation</span>
+                    <strong style="display:block; font-size:0.96rem;">Download the Official LEPT Answer Sheet Before Starting Your Mock Boards</strong>
+                    <span style="font-size:0.82rem; color:var(--text-muted);">
+                      Download and print this official bubble answer sheet so you can shade your answers manually and <strong>simulate real licensure exam conditions</strong> during your Preboards and Mock Compilations.
+                    </span>
+                  </div>
+                  <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-hots">
+                    📥 Download Official Answer Sheet
+                  </a>
+                </div>
+
                 <h3 class="sub-heading" style="margin-top:0;">Priority Mock Boards (Formatives & Preboards)</h3>
                 <div id="priority-mocks-container" class="cards-grid"></div>
 
@@ -5247,50 +5294,63 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           return;
         }
         if (target.id === 'tab-login') {
-          document.getElementById('auth-error-msg').classList.add('hidden');
           switchAuthTab('login');
           return;
         }
         if (target.id === 'tab-register') {
-          document.getElementById('auth-error-msg').classList.add('hidden');
           switchAuthTab('register');
           return;
         }
 
-        // Redeem Enrollee Code Inside Active Account
-        if (target.id === 'redeem-code-btn' && activeGmail) {
-          const codeVal = (document.getElementById('redeem-code-input').value || '').trim().toUpperCase();
+        // Redeem Enrollee Access Code
+        if (target.id === 'redeem-code-btn') {
+          const codeInput = document.getElementById('redeem-code-input');
           const msgEl = document.getElementById('redeem-status-msg');
-          const btn = document.getElementById('redeem-code-btn');
-          if (!codeVal) {
+          const code = (codeInput.value || '').trim().toUpperCase();
+
+          if (!activeGmail) {
             msgEl.style.color = 'var(--rose)';
-            msgEl.textContent = 'Please enter your official Enrollee Access Code.';
+            msgEl.textContent = 'Please log in with your @gmail.com account first.';
             msgEl.classList.remove('hidden');
             return;
           }
-          btn.disabled = true;
-          btn.textContent = 'Verifying...';
+          if (!code) {
+            msgEl.style.color = 'var(--rose)';
+            msgEl.textContent = 'Please enter your Enrollee Access Code.';
+            msgEl.classList.remove('hidden');
+            return;
+          }
+          if (!isBackendConfigured()) {
+            msgEl.style.color = 'var(--rose)';
+            msgEl.textContent = 'Enrollee code verification requires connecting your Studio Google Apps Script URL.';
+            msgEl.classList.remove('hidden');
+            return;
+          }
+
+          target.textContent = 'Verifying...';
+          target.disabled = true;
+
           const res = await callStudioBackend({
             action: 'redeemCode',
             gmail: activeGmail.toLowerCase(),
-            fullName: state.displayName,
-            code: codeVal
+            code: code
           });
-          btn.disabled = false;
-          btn.textContent = 'Unlock';
+
+          target.textContent = 'Unlock';
+          target.disabled = false;
 
           if (res && res.ok) {
             state.tier = 'ENROLLED';
-            state.unlockedCode = codeVal;
+            state.unlockedCode = code;
             saveState();
             syncAuthDisplay();
             renderAll();
             msgEl.style.color = 'var(--emerald)';
-            msgEl.textContent = '✓ Enrollee Code Verified! All 50+ modules are now unlocked.';
+            msgEl.textContent = '✓ Verified! All 50+ review modules and mock boards are now unlocked.';
             msgEl.classList.remove('hidden');
           } else {
             msgEl.style.color = 'var(--rose)';
-            msgEl.textContent = (res && res.error) || 'Invalid or already claimed enrollee code.';
+            msgEl.textContent = (res && res.error) || 'Invalid or already claimed enrollee code. Contact Coach Rodnick.';
             msgEl.classList.remove('hidden');
           }
           return;
@@ -5322,36 +5382,38 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           state.scores = { gened: 0, profed: 0, major: 0 };
           state.attempts = [];
           saveState();
-          syncDateUI();
-          updateReadinessUI();
           renderAll();
+          updateReadinessUI();
           resetModal.classList.add('hidden');
+          return;
         }
       });
 
-      // Toggle Public Name Privacy in Active Profile
+      // Toggle Public Name Masking when logged in
       document.getElementById('active-mask-toggle').addEventListener('change', function () {
-        if (!activeGmail) return;
         state.hideNamePublic = !!this.checked;
         saveState();
         syncAuthDisplay();
         renderLeaderboard();
       });
 
-      // Gmail Account Form Submit (Log In or Create Account + Cloud Sync)
+      // Gmail Account Form Submit (Log In or Create Account)
       document.getElementById('auth-form').addEventListener('submit', async function (e) {
         e.preventDefault();
-        const gmailRaw = (document.getElementById('auth-gmail-input').value || '').trim().toLowerCase();
-        const pass = document.getElementById('auth-pass-input').value || '';
+        const gmailRaw = document.getElementById('auth-gmail-input').value.trim().toLowerCase();
+        const pass = document.getElementById('auth-pass-input').value.trim();
+        const fullNameRaw = document.getElementById('auth-fullname-input').value.trim();
+        const initCode = document.getElementById('auth-init-code-input').value.trim().toUpperCase();
+        const maskName = document.getElementById('auth-mask-name-input').checked;
         const errEl = document.getElementById('auth-error-msg');
         const submitBtn = document.getElementById('auth-submit-btn');
+        errEl.classList.add('hidden');
 
         if (!isValidGmail(gmailRaw)) {
-          errEl.textContent = 'Please enter a valid @gmail.com email address.';
+          errEl.textContent = 'Please enter a valid @gmail.com address (e.g., juandelacruz@gmail.com).';
           errEl.classList.remove('hidden');
           return;
         }
-
         if (pass.length < 4) {
           errEl.textContent = 'Passcode must be at least 4 characters.';
           errEl.classList.remove('hidden');
@@ -5359,119 +5421,132 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         }
 
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Syncing with Studio...';
+        submitBtn.textContent = 'Verifying Gmail Account...';
         const passHash = await hashPasscode(pass);
         const accounts = getAccountsMap();
 
         if (authMode === 'register') {
-          const fullName = (document.getElementById('auth-fullname-input').value || '').trim();
-          const initCode = (document.getElementById('auth-init-code-input').value || '').trim().toUpperCase();
-          const hideName = document.getElementById('auth-mask-name-input').checked;
-
-          if (!fullName || fullName.length < 2) {
-            errEl.textContent = 'Please enter your Full Name for the Studio Roster.';
-            errEl.classList.remove('hidden');
+          if (!fullNameRaw) {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Create Gmail Account & Sync';
+            errEl.textContent = 'Please enter your Full Name for the Studio Roster.';
+            errEl.classList.remove('hidden');
             return;
           }
 
-          let assignedTier = 'FREE';
-          let verifiedCode = '';
-
           if (isBackendConfigured()) {
-            const remoteRes = await callStudioBackend({
+            const res = await callStudioBackend({
               action: 'register',
               gmail: gmailRaw,
               passcodeHash: passHash,
-              fullName: fullName,
-              publicAlias: maskDisplayName(fullName),
-              hideNamePublic: hideName,
+              fullName: fullNameRaw,
+              publicAlias: maskDisplayName(fullNameRaw),
+              hideNamePublic: maskName,
               code: initCode
             });
-            if (remoteRes && !remoteRes.ok) {
-              errEl.textContent = remoteRes.error || 'Registration failed.';
-              errEl.classList.remove('hidden');
-              submitBtn.disabled = false;
-              submitBtn.textContent = 'Create Gmail Account & Sync';
-              return;
-            }
-            if (remoteRes && remoteRes.tier === 'ENROLLED') {
-              assignedTier = 'ENROLLED';
-              verifiedCode = initCode;
-            }
-          } else if (accounts[gmailRaw]) {
-            errEl.textContent = 'That Gmail address is already registered on this device. Switch to "Log In".';
-            errEl.classList.remove('hidden');
+
             submitBtn.disabled = false;
             submitBtn.textContent = 'Create Gmail Account & Sync';
-            return;
+
+            if (!res || !res.ok) {
+              errEl.textContent = (res && res.error) || 'Could not register account.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+
+            accounts[gmailRaw] = {
+              fullName: fullNameRaw,
+              passHash: passHash,
+              tier: res.tier || 'FREE'
+            };
+            setStore(ACCOUNTS_KEY, JSON.stringify(accounts));
+            activeGmail = gmailRaw;
+            setStore(ACTIVE_GMAIL_KEY, gmailRaw);
+
+            loadState();
+            state.gmail = gmailRaw;
+            state.displayName = fullNameRaw;
+            state.hideNamePublic = maskName;
+            state.tier = res.tier || 'FREE';
+            if (state.tier === 'ENROLLED') state.unlockedCode = initCode;
+            saveState();
+          } else {
+            if (initCode) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Create Gmail Account & Sync';
+              errEl.textContent = 'Leave Enrollee Access Code blank for Free Tier, or connect your Google Sheets backend URL first.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            accounts[gmailRaw] = { fullName: fullNameRaw, passHash: passHash, tier: 'FREE' };
+            setStore(ACCOUNTS_KEY, JSON.stringify(accounts));
+            activeGmail = gmailRaw;
+            setStore(ACTIVE_GMAIL_KEY, gmailRaw);
+            loadState();
+            state.gmail = gmailRaw;
+            state.displayName = fullNameRaw;
+            state.hideNamePublic = maskName;
+            state.tier = 'FREE';
+            saveState();
+            submitBtn.disabled = false;
           }
-
-          accounts[gmailRaw] = { fullName: fullName, passHash: passHash, tier: assignedTier };
-          setStore(ACCOUNTS_KEY, JSON.stringify(accounts));
-
-          activeGmail = gmailRaw;
-          setStore(ACTIVE_GMAIL_KEY, activeGmail);
-          loadState();
-          state.gmail = gmailRaw;
-          state.displayName = fullName;
-          state.hideNamePublic = hideName;
-          state.tier = assignedTier;
-          state.unlockedCode = verifiedCode;
-          saveState();
         } else {
           if (isBackendConfigured()) {
-            const loginRes = await callStudioBackend({
+            const res = await callStudioBackend({
               action: 'login',
               gmail: gmailRaw,
               passcodeHash: passHash
             });
-            if (loginRes && loginRes.ok && loginRes.profile) {
-              const p = loginRes.profile;
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Log In & Sync Progress';
+
+            if (res && res.ok) {
               accounts[gmailRaw] = {
-                fullName: p.fullName || gmailRaw.split('@')[0],
+                fullName: res.fullName || gmailRaw.split('@')[0],
                 passHash: passHash,
-                tier: p.tier || 'FREE'
+                tier: res.tier || 'FREE'
               };
               setStore(ACCOUNTS_KEY, JSON.stringify(accounts));
               activeGmail = gmailRaw;
-              setStore(ACTIVE_GMAIL_KEY, activeGmail);
-              loadState();
-              if (p.progressJson) {
+              setStore(ACTIVE_GMAIL_KEY, gmailRaw);
+
+              if (res.progressJson) {
                 try {
-                  const cloudState = JSON.parse(p.progressJson);
-                  state = Object.assign({}, state, cloudState);
+                  const cloudState = JSON.parse(res.progressJson);
+                  setStore(getDataKey(gmailRaw), JSON.stringify(cloudState));
                 } catch (err) {}
               }
+              loadState();
               state.gmail = gmailRaw;
-              state.displayName = p.fullName || state.displayName;
-              state.tier = p.tier || state.tier;
-              setStore(getDataKey(activeGmail), JSON.stringify(state));
-            } else if (loginRes && !loginRes.offline) {
-              errEl.textContent = loginRes.error || 'Incorrect Gmail or passcode.';
+              state.displayName = res.fullName || state.displayName;
+              state.tier = res.tier || state.tier;
+              saveState();
+            } else if (res && res.error) {
+              errEl.textContent = res.error;
               errEl.classList.remove('hidden');
-              submitBtn.disabled = false;
-              submitBtn.textContent = 'Log In & Sync Progress';
               return;
             }
           } else {
-            const existing = accounts[gmailRaw];
-            if (!existing || existing.passHash !== passHash) {
-              errEl.textContent = 'Gmail not found or incorrect passcode. Click "Create Account" to register.';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Log In & Sync Progress';
+            const localAcc = accounts[gmailRaw];
+            if (!localAcc) {
+              errEl.textContent = 'No account found for this Gmail. Switch to "Create Account" to register.';
               errEl.classList.remove('hidden');
-              submitBtn.disabled = false;
-              submitBtn.textContent = 'Log In & Sync Progress';
+              return;
+            }
+            if (localAcc.passHash !== passHash) {
+              errEl.textContent = 'Incorrect passcode for this Gmail account.';
+              errEl.classList.remove('hidden');
               return;
             }
             activeGmail = gmailRaw;
-            setStore(ACTIVE_GMAIL_KEY, activeGmail);
+            setStore(ACTIVE_GMAIL_KEY, gmailRaw);
             loadState();
           }
         }
 
-        submitBtn.disabled = false;
-        submitBtn.textContent = authMode === 'register' ? 'Create Gmail Account & Sync' : 'Log In & Sync Progress';
         document.getElementById('auth-pass-input').value = '';
         syncAuthDisplay();
         syncDateUI();
@@ -5481,16 +5556,15 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       });
 
       // ===================================================================
-      // 14. INITIALIZE STUDIO
+      // 14. INITIAL BOOT
       // ===================================================================
-      switchView('home');
       syncAuthDisplay();
       syncDateUI();
       updateReadinessUI();
       renderAll();
       updateNotifBadges();
-      fetchSheetAnnouncements(false);
       fetchPublicLeaderboard();
+      fetchSheetAnnouncements(false);
     })();
   </script>
 </body>
