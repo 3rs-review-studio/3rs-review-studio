@@ -6352,6 +6352,9 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       updateNotifBadges();
       renderAnnouncements();
       setInterval(updateCountdownClock, 1000);
+      // Expose existing helpers for the Admin Handout Manager and initial load
+      window.fetchDynamicHandouts = fetchDynamicHandouts;
+      window.escapeHtml = escapeHtml;
       fetchPublicLeaderboard();
       fetchSheetAnnouncements(false);
     })();
@@ -6381,18 +6384,129 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         document.body.appendChild(wrap);
         let token = '';
         const $ = id => document.getElementById(id);
-        const api = async payload => { const r=await fetch(STUDIO_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); return r.json(); };
-        const message = t => { $('hm-message').textContent=t||''; };
-        $('hm-close').onclick=()=>wrap.remove();
-        $('hm-login-btn').onclick=async()=>{ try { const d=await api({action:'adminLogin',email:$('hm-email').value,password:$('hm-password').value}); if(!d.ok) throw new Error(d.error||'Sign-in failed'); token=d.token; $('hm-login').hidden=true; $('hm-app').hidden=false; loadList(); } catch(e){alert(e.message);} };
-        async function loadList(){ const d=await api({action:'adminListHandouts',token}); if(!d.ok){alert(d.error||'Could not load handouts');return;} $('hm-list').innerHTML=(d.handouts||[]).map(h=>`<div style="border:1px solid #334155;border-radius:10px;padding:12px;margin:9px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong>${escapeHtml(h.title)}</strong><div style="color:#9ca3af">${escapeHtml(h.subject)} · ${escapeHtml(h.topic||'No topic')} · ${h.extractedChars} extracted characters</div><div><a style="color:#93c5fd" href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener">Open file</a> · ${escapeHtml(h.status)}</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label><input type="checkbox" data-ai="${escapeHtml(h.id)}" ${h.aiEnabled?'checked':''}> Rody AI</label><label><input type="checkbox" data-pub="${escapeHtml(h.id)}" ${h.published?'checked':''}> Published</label><button data-archive="${escapeHtml(h.id)}">${h.status==='ARCHIVED'?'Restore':'Archive'}</button><button data-delete="${escapeHtml(h.id)}">Delete</button></div></div>`).join('') || '<p>No handouts uploaded yet.</p>'; }
-        $('hm-list').addEventListener('change',async e=>{const id=e.target.dataset.ai||e.target.dataset.pub;if(!id)return;const h=(await api({action:'adminListHandouts',token})).handouts.find(x=>x.id===id);const d={action:'adminUpdateHandout',token,id};if(e.target.dataset.ai)d.aiEnabled=e.target.checked;if(e.target.dataset.pub)d.published=e.target.checked;await api(d);});
-        $('hm-list').addEventListener('click',async e=>{const id=e.target.dataset.archive||e.target.dataset.delete;if(!id)return;if(e.target.dataset.delete){if(!confirm('Remove this handout from the manager? The Drive original will be retained.'))return;await api({action:'adminDeleteHandout',token,id});}else{const d=await api({action:'adminUpdateHandout',token,id,status:e.target.textContent==='Restore'?'ACTIVE':'ARCHIVED'});if(!d.ok)alert(d.error||'Update failed');}loadList();});
-        $('hm-upload-btn').onclick=async()=>{try{const file=$('hm-file').files[0];if(!file)throw new Error('Choose a file first.');if(file.size>6*1024*1024)throw new Error('Maximum file size is 6 MB.');$('hm-upload-btn').disabled=true;message('Reading file…');const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});message('Uploading and extracting text…');const d=await api({action:'adminUploadHandout',token,title:$('hm-title').value,subject:$('hm-subject').value,topic:$('hm-topic').value,description:$('hm-description').value,fileName:file.name,mimeType:file.type,base64});if(!d.ok)throw new Error(d.error||'Upload failed');message(d.extractionWarning||`Uploaded. ${d.indexedChunks} knowledge chunks indexed.`);$('hm-title').value='';$('hm-topic').value='';$('hm-description').value='';$('hm-file').value='';loadList();fetchDynamicHandouts();}catch(e){message(e.message);alert(e.message);}finally{$('hm-upload-btn').disabled=false;}};
+        const api = async payload => {
+          const r = await fetch(STUDIO_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          return r.json();
+        };
+        const message = t => { $('hm-message').textContent = t || ''; };
+        $('hm-close').onclick = () => wrap.remove();
+        $('hm-login-btn').onclick = async () => {
+          try {
+            const d = await api({ action: 'adminLogin', email: $('hm-email').value, password: $('hm-password').value });
+            if (!d.ok) throw new Error(d.error || 'Sign-in failed');
+            token = d.token;
+            $('hm-login').hidden = true;
+            $('hm-app').hidden = false;
+            loadList();
+          } catch (e) {
+            alert(e.message);
+          }
+        };
+        async function loadList() {
+          try {
+            const d = await api({ action: 'adminListHandouts', token });
+            if (!d.ok) {
+              alert(d.error || 'Could not load handouts');
+              return;
+            }
+            $('hm-list').innerHTML = (d.handouts || []).map(h =>
+              `<div style="border:1px solid #334155;border-radius:10px;padding:12px;margin:9px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">` +
+                `<div><strong>${window.escapeHtml(h.title)}</strong>` +
+                `<div style="color:#9ca3af">${window.escapeHtml(h.subject)} · ${window.escapeHtml(h.topic || 'No topic')} · ${Number(h.extractedChars) || 0} extracted characters</div>` +
+                `<div><a style="color:#93c5fd" href="${window.escapeHtml(h.fileUrl)}" target="_blank" rel="noopener">Open file</a> · ${window.escapeHtml(h.status)}</div></div>` +
+                `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">` +
+                `<label><input type="checkbox" data-ai="${window.escapeHtml(h.id)}" ${h.aiEnabled ? 'checked' : ''}> Rody AI</label>` +
+                `<label><input type="checkbox" data-pub="${window.escapeHtml(h.id)}" ${h.published ? 'checked' : ''}> Published</label>` +
+                `<button data-archive="${window.escapeHtml(h.id)}">${h.status === 'ARCHIVED' ? 'Restore' : 'Archive'}</button>` +
+                `<button data-delete="${window.escapeHtml(h.id)}">Delete</button>` +
+                `</div></div>`
+            ).join('') || '<p>No handouts uploaded yet.</p>';
+          } catch (e) {
+            alert(e.message || 'Could not load handouts.');
+          }
+        }
+        $('hm-list').addEventListener('change', async e => {
+          const id = e.target.dataset.ai || e.target.dataset.pub;
+          if (!id) return;
+          const d = { action: 'adminUpdateHandout', token, id };
+          if (e.target.dataset.ai) d.aiEnabled = e.target.checked;
+          if (e.target.dataset.pub) d.published = e.target.checked;
+          try {
+            const res = await api(d);
+            if (!res.ok) throw new Error(res.error || 'Update failed');
+            if (e.target.dataset.pub) window.fetchDynamicHandouts();
+          } catch (err) {
+            alert(err.message);
+            loadList();
+          }
+        });
+        $('hm-list').addEventListener('click', async e => {
+          const id = e.target.dataset.archive || e.target.dataset.delete;
+          if (!id) return;
+          try {
+            if (e.target.dataset.delete) {
+              if (!confirm('Remove this handout from the manager? The Drive original will be retained.')) return;
+              const res = await api({ action: 'adminDeleteHandout', token, id });
+              if (!res.ok) throw new Error(res.error || 'Delete failed');
+            } else {
+              const res = await api({ action: 'adminUpdateHandout', token, id, status: e.target.textContent === 'Restore' ? 'ACTIVE' : 'ARCHIVED' });
+              if (!res.ok) throw new Error(res.error || 'Update failed');
+            }
+            await loadList();
+            window.fetchDynamicHandouts();
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+        $('hm-upload-btn').onclick = async () => {
+          try {
+            if (!$('hm-title').value.trim()) throw new Error('Enter a handout title first.');
+            const file = $('hm-file').files[0];
+            if (!file) throw new Error('Choose a file first.');
+            if (file.size > 6 * 1024 * 1024) throw new Error('Maximum file size is 6 MB.');
+            $('hm-upload-btn').disabled = true;
+            message('Reading file…');
+            const base64 = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result).split(',')[1]);
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+            message('Uploading and extracting text…');
+            const d = await api({
+              action: 'adminUploadHandout',
+              token,
+              title: $('hm-title').value,
+              subject: $('hm-subject').value,
+              topic: $('hm-topic').value,
+              description: $('hm-description').value,
+              fileName: file.name,
+              mimeType: file.type,
+              base64
+            });
+            if (!d.ok) throw new Error(d.error || 'Upload failed');
+            message(d.extractionWarning || `Uploaded. ${d.indexedChunks} knowledge chunks indexed.`);
+            $('hm-title').value = '';
+            $('hm-topic').value = '';
+            $('hm-description').value = '';
+            $('hm-file').value = '';
+            await loadList();
+            await window.fetchDynamicHandouts();
+          } catch (e) {
+            message(e.message);
+            alert(e.message);
+          } finally {
+            $('hm-upload-btn').disabled = false;
+          }
+        };
       })();
 
       // Load student-visible handouts from the backend after initial render.
-      fetchDynamicHandouts();
+      window.fetchDynamicHandouts();
 
   </script>
 </body>
