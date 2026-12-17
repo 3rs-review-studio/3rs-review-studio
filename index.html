@@ -6291,7 +6291,6 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
        : (aiRes && aiRes.error
            ? `**⚠️ Rody AI Notice**\n${aiRes.error}`
            : generateLocalFallbackResponse(text));
-```[cite: 5]
 
         aiMessages.pop();
         aiMessages.push({ role: 'assistant', text: replyText });
