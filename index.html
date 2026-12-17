@@ -6975,12 +6975,25 @@ const MUTE_KEY = 'studio_chat_muted_v1';
         let hasLoadedChatOnce = false;
         let lastChimedId = '';
 
+        let sharedAudioCtx = null;
+        function unlockAudioCtx() {
+          try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+            if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+            return sharedAudioCtx;
+          } catch (e) {
+            return null;
+          }
+        }
+        document.addEventListener('pointerdown', unlockAudioCtx, { once: true, passive: true });
+
         function playChatChime() {
           if (isMuted) return;
           try {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return;
-            const ctx = new Ctx();
+            const ctx = unlockAudioCtx();
+            if (!ctx) return;
             const now = ctx.currentTime;
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
@@ -7396,6 +7409,7 @@ $('sc-mute').addEventListener('click', e => {
             input.value = '';
             chatMessages = Array.isArray(d.messages) ? d.messages : chatMessages;
             renderBody();
+            playChatChime();
             markAllMessagesRead();
             showStatus('Sent!', false);
             setTimeout(() => showStatus(''), 1800);
