@@ -2516,6 +2516,7 @@
               <div class="hero-grid">
                 <div>
                   <span class="hero-kicker">Interactive LEPT Review Portal</span>
+                  <div id="hero-guest-copy">
                   <h1 class="hero-title">Welcome to <span>3Rs: Rodnick Rotoni's Review Studio!</span></h1>
 
                   <div class="hero-tagline-box">
@@ -2525,9 +2526,12 @@
                   </div>
 
                   <p class="hero-desc">
-                    <div id="hero-guest-copy">
+                    
                     Welcome to 3Rs: Rodnick Rotoni's Review Studio, future LPTs! I personally compiled and created this interactive reviewer to support your journey toward passing—and topping—the Licensure Examination for Teachers across <strong>General Education (20%)</strong>, <strong>Professional Education (40%)</strong>, and <strong>Majorship in English (40%)</strong>.
                   </p>
+                    <p style="margin: 10px 0 0; font-weight: 600;">
+  Create an account or log in to get started and track your LEPT review progress.
+</p>
 </div>
 <div id="hero-member-copy" style="display:none;">
   <h1 id="hero-member-greeting">Good day, Future LPT!</h1>
@@ -3388,20 +3392,21 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       </div>
     </div>
 
-    <div class="ai-context-banner">
-      <span id="ai-context-scores">Readiness: Gen Ed 0% • Prof Ed 0% • Major 0% (Goal: 80.00%)</span>
-      <button type="button" id="ai-upgrade-hint-btn" class="nav-pill" style="height:24px; font-size:0.68rem; padding:0 8px;">🔑 Unlock 40/day</button>
+    <div id="ai-scroll-area" style="flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column;">
+      <div class="ai-context-banner" style="flex-shrink:0;">
+        <span id="ai-context-scores">Readiness: Gen Ed 0% • Prof Ed 0% • Major 0% (Goal: 80.00%)</span>
+        <button type="button" id="ai-upgrade-hint-btn" class="nav-pill" style="height:24px; font-size:0.68rem; padding:0 8px;">🔑 Unlock 40/day</button>
+      </div>
+
+      <div class="ai-chips-bar" style="flex-shrink:0; display:flex; flex-wrap:nowrap; overflow-x:auto; gap:6px; -webkit-overflow-scrolling:touch;">
+        <button type="button" class="ai-chip" data-ai-chip="weakest" style="white-space:nowrap; flex-shrink:0;">🎯 Analyze My Weakest Domain</button>
+        <button type="button" class="ai-chip" data-ai-chip="hots" style="white-space:nowrap; flex-shrink:0;">⚡ Generate 3 HOTS Items</button>
+        <button type="button" class="ai-chip" data-ai-chip="mnemonic" style="white-space:nowrap; flex-shrink:0;">🧠 Memory Mnemonics</button>
+        <button type="button" class="ai-chip" data-ai-chip="gemdas" style="white-space:nowrap; flex-shrink:0;">🔢 Explain GEMDAS</button>
+      </div>
+
+      <div id="ai-chat-feed" class="ai-chat-feed" style="flex:0 0 auto; overflow:visible;"></div>
     </div>
-
-    <div class="ai-chips-bar">
-      <button type="button" class="ai-chip" data-ai-chip="weakest">🎯 Analyze My Weakest Domain</button>
-      <button type="button" class="ai-chip" data-ai-chip="hots">⚡ Generate 3 HOTS Items</button>
-      <button type="button" class="ai-chip" data-ai-chip="mnemonic">🧠 Memory Mnemonics</button>
-      <button type="button" class="ai-chip" data-ai-chip="gemdas">🔢 Explain GEMDAS</button>
-    </div>
-
-    <div id="ai-chat-feed" class="ai-chat-feed"></div>
-
     <form id="ai-chat-form" class="ai-input-bar">
       <textarea id="ai-user-input" class="ai-textarea" rows="1" placeholder="Ask Rody AI anything (e.g., What is GEMDAS, ZPD, Krashen, RA 7836)..."></textarea>
       <button type="submit" id="ai-send-btn" class="ai-send-btn">Send ➤</button>
