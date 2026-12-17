@@ -4648,7 +4648,21 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         const subtitleHtml = mod.subtitle
           ? `<div style="font-size:0.74rem; color:var(--text-muted); margin-top:3px; line-height:1.35;">${highlightSearchMatch(mod.subtitle, searchQuery)}</div>`
           : '';
-
+const matchCode = v => String(v || '').trim().toLowerCase();
+        const modCodeNorm = matchCode(mod.code);
+        const modExtraQuizzes = (DYNAMIC_QUIZZES || []).filter(q => matchCode(q.moduleCode) && (matchCode(q.moduleCode) === modCodeNorm || matchCode(q.moduleCode) === matchCode(mod.id)));
+        const modExtraFlash = (DYNAMIC_FLASHCARDS || []).filter(f => matchCode(f.moduleCode) && (matchCode(f.moduleCode) === modCodeNorm || matchCode(f.moduleCode) === matchCode(mod.id)));
+        const renderExtraBtn = (item, icon, cls) => {
+          const allowed = item.accessTier !== 'ENROLLED' || isEnrolledUser();
+          if (allowed) {
+            return `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="res-btn ${cls}">${icon} ${escapeHtml(item.title)} ↗</a>`;
+          }
+          return `<button type="button" class="res-btn res-locked locked-resource-btn" data-mod-title="${escapeHtml(item.title)}">🔒 ${escapeHtml(item.title)}</button>`;
+        };
+        const extraResButtons = []
+          .concat(modExtraFlash.map(f => renderExtraBtn(f, '🃏', 'res-flash')))
+          .concat(modExtraQuizzes.map(q => renderExtraBtn(q, '📝', 'res-test')))
+          .join('');
         return `
           <article id="card-${escapeHtml(mod.id)}" class="module-card ${isDone ? 'is-done' : ''} ${!unlocked ? 'is-locked-card' : ''}">
             <div class="module-top">
@@ -4670,7 +4684,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
                 ${isDone ? '✓ Done' : '○ Mark'}
               </button>
             </div>
-            <div class="btn-group">${linksHtml}</div>
+            <div class="btn-group">${linksHtml}${extraResButtons}</div>
           </article>
         `;
       }
@@ -4761,8 +4775,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       function renderDynamicHandoutShelf(subject) {
         const handouts = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject);
-        const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => f.subject === subject);
-        const quizzes = (DYNAMIC_QUIZZES || []).filter(q => q.subject === subject);
+        const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => f.subject === subject && !String(f.moduleCode || '').trim());
+        const quizzes = (DYNAMIC_QUIZZES || []).filter(q => q.subject === subject && !String(q.moduleCode || '').trim());
         if (!handouts.length && !flashcards.length && !quizzes.length) return '';
 
         const canOpen = item => item.accessTier !== 'ENROLLED' || isEnrolledUser();
@@ -6439,6 +6453,18 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       // Expose existing helpers for the Admin Handout Manager and initial load
       window.fetchDynamicHandouts = fetchDynamicHandouts;
       window.escapeHtml = escapeHtml;
+      window.getCommunitySession = function () {
+        try {
+          const u = state && state.user ? state.user : null;
+          return {
+            gmail: u && u.gmail ? String(u.gmail).trim().toLowerCase() : '',
+            passcodeHash: u && u.passcodeHash ? String(u.passcodeHash) : '',
+            enrolled: isEnrolledUser()
+          };
+        } catch (e) {
+          return { gmail: '', passcodeHash: '', enrolled: false };
+        }
+      };
       window.getStudioModulesForAdmin = function () {
         const extraMocks = ADDITIONAL_MOCK_GROUPS.reduce((acc, g) => acc.concat(g.items), []);
         return []
@@ -6889,6 +6915,264 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       // Load student-visible handouts from the backend after initial render.
       window.fetchDynamicHandouts();
+    /* ==========================================================
+         ONLINE PRESENCE, ENROLLEES-ONLY CHAT & WEEKLY ACTIVE TOP
+         ========================================================== */
+      (function initCommunityWidget() {
+        if (window.location.search.indexOf('admin=1') !== -1) return;
+
+        const IDLE_PAUSE_MS = 2 * 60 * 1000; // Pause pings after 2 mins idle
+        const HEARTBEAT_MS = 60 * 1000;      // Ping every 60s while active
+        const CHAT_POLL_MS = 25 * 1000;      // Refresh open chat every 25s
+
+        const esc = s => (typeof window.escapeHtml === 'function'
+          ? window.escapeHtml(s)
+          : String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])));
+
+        const getSession = () => (typeof window.getCommunitySession === 'function'
+          ? window.getCommunitySession()
+          : { gmail: '', passcodeHash: '', enrolled: false });
+
+        let isOpen = false;
+        let activeTab = 'chat';
+        let lastActivityMs = Date.now();
+        let onlineUsers = [];
+        let chatMessages = [];
+        let weeklyLeaders = [];
+        let weekKey = '';
+
+        // Floating pill button (bottom-left so it stays clear of other widgets)
+        const fab = document.createElement('button');
+        fab.id = 'studio-community-fab';
+        fab.type = 'button';
+        fab.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9990;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font:600 13px/1 Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;';
+        fab.innerHTML = '<span style="width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;"></span><span id="sc-fab-count">0 Online</span><span>· Study Chat</span>';
+        document.body.appendChild(fab);
+
+        // Popup panel
+        const panel = document.createElement('div');
+        panel.id = 'studio-community-panel';
+        panel.hidden = true;
+        panel.style.cssText = 'position:fixed;left:16px;bottom:64px;z-index:9991;width:min(360px,calc(100vw - 32px));max-height:70vh;display:flex;flex-direction:column;background:#0f172a;color:#e5e7eb;border:1px solid #334155;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5);overflow:hidden;font:13px/1.45 Arial,sans-serif;';
+        panel.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#111c2e;border-bottom:1px solid #334155;">' +
+            '<strong>Study Community</strong>' +
+            '<span id="sc-idle-pill" style="font-size:11px;color:#86efac;">● Active</span>' +
+            '<button id="sc-close" type="button" style="background:none;border:0;color:#cbd5e1;font-size:18px;cursor:pointer;line-height:1;">×</button>' +
+          '</div>' +
+          '<div id="sc-tabs" style="display:flex;border-bottom:1px solid #334155;background:#111c2e;">' +
+            '<button type="button" data-tab="chat" style="flex:1;padding:9px 6px;border:0;cursor:pointer;font-weight:700;font-size:12px;">Chat</button>' +
+            '<button type="button" data-tab="online" style="flex:1;padding:9px 6px;border:0;cursor:pointer;font-weight:700;font-size:12px;">Online</button>' +
+            '<button type="button" data-tab="top" style="flex:1;padding:9px 6px;border:0;cursor:pointer;font-weight:700;font-size:12px;">Weekly Top</button>' +
+          '</div>' +
+          '<div id="sc-body" style="flex:1;overflow-y:auto;padding:12px;min-height:220px;max-height:360px;"></div>' +
+          '<form id="sc-form" style="display:flex;gap:6px;padding:10px;border-top:1px solid #334155;background:#111c2e;">' +
+            '<input id="sc-input" type="text" maxlength="600" placeholder="Share a thought..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-size:13px;">' +
+            '<button id="sc-send" type="submit" style="padding:8px 12px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;">Send</button>' +
+          '</form>' +
+          '<div id="sc-note" hidden style="padding:9px 12px;border-top:1px solid #334155;background:#111c2e;color:#fde68a;font-size:12px;text-align:center;">Enrollees only can post in the study room chat.</div>';
+        document.body.appendChild(panel);
+
+        const $ = id => document.getElementById(id);
+        const isIdleOrHidden = () => document.hidden || (Date.now() - lastActivityMs > IDLE_PAUSE_MS);
+
+        function updateIdlePill() {
+          const pill = $('sc-idle-pill');
+          if (!pill) return;
+          if (isIdleOrHidden()) {
+            pill.textContent = '○ Paused (Idle)';
+            pill.style.color = '#94a3b8';
+          } else {
+            pill.textContent = '● Active';
+            pill.style.color = '#86efac';
+          }
+        }
+
+        function markActive() {
+          const wasIdle = Date.now() - lastActivityMs > IDLE_PAUSE_MS;
+          lastActivityMs = Date.now();
+          updateIdlePill();
+          if (wasIdle && !document.hidden) {
+            sendHeartbeat();
+            if (isOpen) refreshActiveTab();
+          }
+        }
+        ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(ev => {
+          document.addEventListener(ev, markActive, { passive: true });
+        });
+        document.addEventListener('visibilitychange', () => {
+          updateIdlePill();
+          if (!document.hidden) markActive();
+        });
+
+        function renderTabs() {
+          panel.querySelectorAll('#sc-tabs button[data-tab]').forEach(btn => {
+            const on = btn.dataset.tab === activeTab;
+            btn.style.background = on ? '#1e293b' : 'transparent';
+            btn.style.color = on ? '#fbbf24' : '#94a3b8';
+            btn.style.borderBottom = on ? '2px solid #fbbf24' : '2px solid transparent';
+          });
+          const s = getSession();
+          const showForm = activeTab === 'chat' && s.gmail && s.enrolled;
+          $('sc-form').hidden = !showForm;
+          $('sc-note').hidden = !(activeTab === 'chat' && !showForm);
+        }
+
+        function renderBody() {
+          const body = $('sc-body');
+          if (!body) return;
+          if (activeTab === 'online') {
+            body.innerHTML = onlineUsers.length
+              ? onlineUsers.map(u =>
+                  '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #1e293b;">' +
+                    '<span><span style="color:#22c55e;">●</span> ' + esc(u.publicName) + '</span>' +
+                    '<span style="font-size:10px;padding:2px 7px;border-radius:999px;background:' + (u.tier === 'ENROLLED' ? '#78350f' : '#064e3b') + ';color:' + (u.tier === 'ENROLLED' ? '#fde68a' : '#a7f3d0') + ';">' + esc(u.tier) + '</span>' +
+                  '</div>'
+                ).join('')
+              : '<p style="color:#94a3b8;text-align:center;margin:20px 0;">No one else is active right now.</p>';
+          } else if (activeTab === 'top') {
+            body.innerHTML =
+              '<div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Most Active This Week ' + (weekKey ? '(' + esc(weekKey) + ')' : '') + '</div>' +
+              (weeklyLeaders.length
+                ? weeklyLeaders.map((u, i) => {
+                    const medal = i === 0 ? '🏆 ' : (i === 1 ? '🥈 ' : (i === 2 ? '🥉 ' : (i + 1) + '. '));
+                    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #1e293b;">' +
+                      '<span><strong>' + medal + esc(u.publicName) + '</strong></span>' +
+                      '<span style="color:#fde68a;font-size:12px;">' + (Number(u.weeklyMinutes) || 0) + ' min</span>' +
+                    '</div>';
+                  }).join('')
+                : '<p style="color:#94a3b8;text-align:center;margin:20px 0;">No weekly activity recorded yet.</p>');
+          } else {
+            body.innerHTML = chatMessages.length
+              ? chatMessages.map(m => {
+                  const badgeHtml = m.badge
+                    ? ' <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#78350f;color:#fde68a;font-weight:700;">' + esc(m.badge) + '</span>'
+                    : '';
+                  const timeStr = m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                  return '<div style="margin-bottom:10px;padding:8px 10px;border-radius:10px;background:#1e293b;">' +
+                    '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:3px;">' +
+                      '<span style="font-weight:700;font-size:12px;color:#f8fafc;">' + esc(m.publicName) + badgeHtml + '</span>' +
+                      '<span style="font-size:10px;color:#94a3b8;">' + esc(timeStr) + '</span>' +
+                    '</div>' +
+                    '<div style="color:#e2e8f0;word-break:break-word;">' + esc(m.message) + '</div>' +
+                  '</div>';
+                }).join('')
+              : '<p style="color:#94a3b8;text-align:center;margin:20px 0;">No messages yet. Say hi to your fellow reviewees!</p>';
+            body.scrollTop = body.scrollHeight;
+          }
+        }
+
+        async function fetchGet(action) {
+          const r = await fetch(STUDIO_API_URL + '?action=' + encodeURIComponent(action));
+          return r.json();
+        }
+
+        async function sendHeartbeat() {
+          if (isIdleOrHidden()) return;
+          const s = getSession();
+          if (!s.gmail || !s.passcodeHash) {
+            try {
+              const d = await fetchGet('onlineUsers');
+              if (d.ok && Array.isArray(d.online)) {
+                onlineUsers = d.online;
+                $('sc-fab-count').textContent = onlineUsers.length + ' Online';
+                if (isOpen && activeTab === 'online') renderBody();
+              }
+            } catch (e) {}
+            return;
+          }
+          try {
+            const r = await fetch(STUDIO_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'heartbeat', gmail: s.gmail, passcodeHash: s.passcodeHash })
+            });
+            const d = await r.json();
+            if (d.ok && Array.isArray(d.online)) {
+              onlineUsers = d.online;
+              $('sc-fab-count').textContent = onlineUsers.length + ' Online';
+              if (isOpen && activeTab === 'online') renderBody();
+            }
+          } catch (e) {}
+        }
+
+        async function fetchChat() {
+          try {
+            const d = await fetchGet('communityChat');
+            if (d.ok && Array.isArray(d.messages)) {
+              chatMessages = d.messages;
+              if (isOpen && activeTab === 'chat') renderBody();
+            }
+          } catch (e) {}
+        }
+
+        async function fetchWeeklyTop() {
+          try {
+            const d = await fetchGet('weeklyActive');
+            if (d.ok && Array.isArray(d.leaders)) {
+              weekKey = d.weekKey || '';
+              weeklyLeaders = d.leaders;
+              if (isOpen && activeTab === 'top') renderBody();
+            }
+          } catch (e) {}
+        }
+
+        function refreshActiveTab() {
+          if (activeTab === 'chat') fetchChat();
+          else if (activeTab === 'online') sendHeartbeat();
+          else if (activeTab === 'top') fetchWeeklyTop();
+        }
+
+        fab.onclick = () => {
+          isOpen = !isOpen;
+          panel.hidden = !isOpen;
+          if (isOpen) {
+            renderTabs();
+            renderBody();
+            refreshActiveTab();
+            sendHeartbeat();
+          }
+        };
+        $('sc-close').onclick = () => { isOpen = false; panel.hidden = true; };
+        $('sc-tabs').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-tab]');
+          if (!btn) return;
+          activeTab = btn.dataset.tab;
+          renderTabs();
+          renderBody();
+          refreshActiveTab();
+        });
+
+        $('sc-form').onsubmit = async e => {
+          e.preventDefault();
+          const s = getSession();
+          const input = $('sc-input');
+          const msg = input.value.trim();
+          if (!msg || !s.gmail || !s.enrolled) return;
+          $('sc-send').disabled = true;
+          try {
+            const r = await fetch(STUDIO_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'postChat', gmail: s.gmail, passcodeHash: s.passcodeHash, message: msg })
+            });
+            const d = await r.json();
+            if (!d.ok) throw new Error(d.error || 'Could not send message.');
+            input.value = '';
+            chatMessages = Array.isArray(d.messages) ? d.messages : chatMessages;
+            renderBody();
+          } catch (err) {
+            alert(err.message);
+          } finally {
+            $('sc-send').disabled = false;
+          }
+        };
+
+        // Initial load + gentle idle-aware timers
+        setTimeout(() => { sendHeartbeat(); fetchWeeklyTop(); }, 2500);
+        setInterval(() => { if (!isIdleOrHidden()) sendHeartbeat(); updateIdlePill(); }, HEARTBEAT_MS);
+        setInterval(() => { if (isOpen && activeTab === 'chat' && !isIdleOrHidden()) fetchChat(); }, CHAT_POLL_MS);
+      })();
 
   </script>
 </body>
