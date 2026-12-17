@@ -6969,7 +6969,33 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         let chatMessages = [];
         let weeklyLeaders = [];
         let weekKey = '';
+const MUTE_KEY = 'studio_chat_muted_v1';
+        let isMuted = false;
+        try { isMuted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
+        let hasLoadedChatOnce = false;
+        let lastChimedId = '';
 
+        function playChatChime() {
+          if (isMuted) return;
+          try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.26);
+          } catch (e) {}
+        }
         // Remove any previous instance if re-run
         const oldFab = document.getElementById('studio-community-fab');
         const oldPanel = document.getElementById('studio-community-panel');
@@ -7015,6 +7041,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:#111c2e;border-bottom:1px solid #334155;">' +
             '<div style="display:flex;align-items:center;gap:8px;"><strong>Study Community</strong><span id="sc-total-msg" style="font-size:11px;color:#94a3b8;">(0)</span></div>' +
             '<span id="sc-idle-pill" style="font-size:11px;color:#86efac;">● Active</span>' +
+          '<button id="sc-mute" type="button" title="Mute/Unmute notification sound" style="background:#1e293b;border:1px solid #475569;color:#f8fafc;width:28px;height:28px;border-radius:8px;font-size:13px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;">' + (isMuted ? '🔕' : '🔔') + '</button>' +
             '<button id="sc-close" type="button" aria-label="Close chat" style="background:#1e293b;border:1px solid #475569;color:#f8fafc;width:28px;height:28px;border-radius:8px;font-size:18px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;">×</button>' +
           '</div>' +
           '<div id="sc-tabs" style="display:flex;border-bottom:1px solid #334155;background:#111c2e;">' +
@@ -7131,7 +7158,14 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           e.stopPropagation();
           setOpen(false);
         });
-
+$('sc-mute').addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          isMuted = !isMuted;
+          try { localStorage.setItem(MUTE_KEY, isMuted ? '1' : '0'); } catch (err) {}
+          $('sc-mute').textContent = isMuted ? '🔕' : '🔔';
+          if (!isMuted) playChatChime();
+        });
         function updateUnreadBadge() {
           const badge = $('sc-unread-badge');
           const totalEl = $('sc-total-msg');
@@ -7275,11 +7309,23 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           } catch (e) {}
         }
 
-        async function fetchChat() {
+       async function fetchChat() {
           try {
             const d = await fetchGet('communityChat');
             if (d.ok && Array.isArray(d.messages)) {
+              const prevIds = new Set(chatMessages.map(m => m && m.id).filter(Boolean));
               chatMessages = d.messages;
+              if (hasLoadedChatOnce) {
+                const newest = chatMessages[chatMessages.length - 1];
+                if (newest && newest.id && !prevIds.has(newest.id) && newest.id !== lastChimedId) {
+                  lastChimedId = newest.id;
+                  playChatChime();
+                }
+              } else {
+                hasLoadedChatOnce = true;
+                const newest = chatMessages[chatMessages.length - 1];
+                if (newest && newest.id) lastChimedId = newest.id;
+              }
               if (isOpen && activeTab === 'chat') {
                 renderBody();
                 markAllMessagesRead();
