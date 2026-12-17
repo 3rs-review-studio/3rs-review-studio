@@ -6455,10 +6455,17 @@ const matchCode = v => String(v || '').trim().toLowerCase();
       window.escapeHtml = escapeHtml;
       window.getCommunitySession = function () {
         try {
-          const u = state && state.user ? state.user : null;
+          const gmail = String(
+            localStorage.getItem('3rs_active_gmail_v4') ||
+            localStorage.getItem('3rs_active_gmail') ||
+            ''
+          ).trim().toLowerCase();
+          const passcodeHash = gmail
+            ? String(localStorage.getItem('3rs_passhash_' + gmail) || '')
+            : '';
           return {
-            gmail: u && u.gmail ? String(u.gmail).trim().toLowerCase() : '',
-            passcodeHash: u && u.passcodeHash ? String(u.passcodeHash) : '',
+            gmail: gmail,
+            passcodeHash: passcodeHash,
             enrolled: isEnrolledUser()
           };
         } catch (e) {
