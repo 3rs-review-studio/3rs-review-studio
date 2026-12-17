@@ -2525,16 +2525,20 @@
                   </div>
 
                   <p class="hero-desc">
+                    <div id="hero-guest-copy">
                     Welcome to 3Rs: Rodnick Rotoni's Review Studio, future LPTs! I personally compiled and created this interactive reviewer to support your journey toward passing—and topping—the Licensure Examination for Teachers across <strong>General Education (20%)</strong>, <strong>Professional Education (40%)</strong>, and <strong>Majorship in English (40%)</strong>.
                   </p>
-
-                  <div class="hero-cta-row">
-                    <button type="button" id="hero-open-menu-btn" class="res-btn res-hots">☰ Open Review Menu</button>
-                    <a href="https://drive.google.com/file/d/1HyKRmbLBfEFyJ6TaZ6N-6YPnK50kywZX/view?usp=sharing" target="_blank" rel="noopener" class="res-btn res-handout" title="Download and print the 3Rs Sample LEPT Scantron Answer Sheet created by 3Rs to simulate scantron shading (not an official PRC form)">📄 3Rs Sample Scantron Sheet (Practice Shading)</a>
-                    <button type="button" class="res-btn res-flash open-target-btn">🎯 Set Target Rating (<span class="target-rating-label">80.00%</span>)</button>
-                    <button type="button" class="res-btn res-test open-auth-btn" style="border-color:rgba(255,255,255,0.28);">🔑 Log In / Enrollee Code</button>
-                  </div>
-
+</div>
+<div id="hero-member-copy" style="display:none;">
+  <h1 id="hero-member-greeting">Good day, Future LPT!</h1>
+  <p id="hero-member-last-activity" style="margin: 10px 0 6px; font-weight: 500;">
+    Pick up right where you left off in your review.
+  </p>
+  <p id="hero-member-countdown" style="margin: 0 0 12px; opacity: 0.9;">
+    Loading your board exam countdown...
+  </p>
+</div>
+                  
                   <div class="hero-status-bar">
                     <span class="status-dot"></span>
                     <span id="hero-user-text" style="color:#fcd34d;">Guest Session (Free Tier)</span>
@@ -4565,6 +4569,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
             attempts: []
           };
         }
+        updateHomeHeroGreeting(state);
 
         try {
           const cq = JSON.parse(getStore('3rs_custom_quizzes_v1') || '[]');
@@ -6968,7 +6973,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         }
         async function loadEnrollees() {
           try {
-            $('hm-enr-list').innerHTML = '<tr><td colspan="5" style="padding:12px;color:#9ca3af">Loading...</td></tr>';
+            $('hm-enr-list').innerHTML = '<tr><td colspan="6" style="padding:12px;color:#9ca3af">Loading...</td></tr>';
             const d = await api({ action: 'adminListEnrollees', token });
             if (!d.ok) return alert(d.error || 'Could not load student roster.');
             enrolleesCache = Array.isArray(d.enrollees) ? d.enrollees : [];
@@ -7603,7 +7608,82 @@ $('sc-body').addEventListener('click', async e => {
         setInterval(() => { if (!isIdleOrHidden()) sendHeartbeat(); updateIdlePill(); }, HEARTBEAT_MS);
         setInterval(() => { if (!isIdleOrHidden()) fetchChat(); }, CHAT_POLL_MS);
       })();
+// --- Home Hero: Time-based greeting, last activity & exam countdown ---
+function getTimeOfDayGreeting_() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
 
+function getFirstName_(fullName) {
+  const clean = String(fullName || '').trim();
+  if (!clean) return 'Future LPT';
+  return clean.split(/\s+/)[0];
+}
+
+function getDaysUntilExam_(examDateStr) {
+  if (!examDateStr) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const parts = String(examDateStr).split('-').map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return null;
+  const target = new Date(parts[0], parts[1] - 1, parts[2]);
+  return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+}
+
+function updateHomeHeroGreeting(profile) {
+  const guestBox = document.getElementById('hero-guest-copy');
+  const memberBox = document.getElementById('hero-member-copy');
+  if (!guestBox || !memberBox) return;
+
+  const isEnrolledOrSignedIn = Boolean(
+    profile && (profile.gmail || profile.tier === 'ENROLLED')
+  );
+
+  if (!isEnrolledOrSignedIn) {
+    guestBox.style.display = '';
+    memberBox.style.display = 'none';
+    return;
+  }
+
+  guestBox.style.display = 'none';
+  memberBox.style.display = '';
+
+  const firstName = getFirstName_(profile.displayName || profile.fullName || '');
+  const greetingEl = document.getElementById('hero-member-greeting');
+  if (greetingEl) {
+    greetingEl.textContent = getTimeOfDayGreeting_() + ', ' + firstName + '!';
+  }
+
+  const lastEl = document.getElementById('hero-member-last-activity');
+if (lastEl) {
+ let lastLabel = profile.lastActivityTitle || profile.lastSubject || '';
+ if (!lastLabel && Array.isArray(profile.attempts) && profile.attempts.length > 0) {
+   const latest = profile.attempts[profile.attempts.length - 1];
+   lastLabel = latest.quizTitle || latest.title || latest.category || latest.subject || '';
+ }
+ lastEl.textContent = lastLabel
+   ? 'You left off at: ' + lastLabel + '.'
+   : 'Ready to continue your LEPT review? Open a subject from the menu to get started.';
+}
+  const countdownEl = document.getElementById('hero-member-countdown');
+  if (countdownEl) {
+    const examDate = profile.examDate || '2027-03-21';
+    const daysLeft = getDaysUntilExam_(examDate);
+    if (daysLeft === null) {
+      countdownEl.textContent = 'Set your LET examination date in your profile to track your countdown.';
+    } else if (daysLeft > 1) {
+      countdownEl.textContent = daysLeft + ' days left before your LET examination (' + examDate + ').';
+    } else if (daysLeft === 1) {
+      countdownEl.textContent = '1 day left before your LET examination (' + examDate + ')!';
+    } else if (daysLeft === 0) {
+      countdownEl.textContent = "Today is your LET examination day (" + examDate + "). You've got this!";
+    } else {
+      countdownEl.textContent = 'Selected exam date (' + examDate + ') has passed. Update it to start a new countdown.';
+    }
+  }
+}
   </script>
 </body>
 </html>
