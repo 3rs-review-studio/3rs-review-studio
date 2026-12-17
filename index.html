@@ -6518,6 +6518,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
                 '<button type="button" data-tab="flashcards" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Flashcards</button>' +
                 '<button type="button" data-tab="quizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Quizzes</button>' +
                 '<button type="button" data-tab="enrollees" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Enrollees</button>' +
+          '<button type="button" data-tab="community" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Community</button>' +
               '</div>' +
 
               '<section id="hm-pane-handouts">' +
@@ -6575,10 +6576,21 @@ const matchCode = v => String(v || '').trim().toLowerCase();
                   '<select id="hm-enr-filter" style="padding:8px 10px;border-radius:6px"><option value="ALL">All Students</option><option value="ENROLLED">Enrolled Only</option><option value="FREE">Free Only</option></select>' +
                 '</div>' +
                 '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">' +
-                  '<thead><tr style="border-bottom:1px solid #475569;text-align:left;color:#9ca3af"><th style="padding:8px">Student</th><th style="padding:8px">Tier</th><th style="padding:8px">Code</th><th style="padding:8px">Readiness</th><th style="padding:8px;text-align:right">Action</th></tr></thead>' +
-                  '<tbody id="hm-enr-list"><tr><td colspan="5" style="padding:12px;color:#9ca3af">Loading...</td></tr></tbody>' +
+                  '<thead><tr style="border-bottom:1px solid #475569;text-align:left;color:#9ca3af"><th style="padding:8px">Student</th><th style="padding:8px">Tier</th><th style="padding:8px">Code</th><th style="padding:8px">Readiness</th><th style="padding:8px">Weekly</th><th style="padding:8px;text-align:right">Action</th></tr></thead>' +
+'<tbody id="hm-enr-list"><tr><td colspan="6" style="padding:12px;color:#9ca3af">Loading...</td></tr></tbody>' +
                 '</table></div>' +
               '</section>' +
+          '<section id="hm-pane-community" hidden>' +
+  '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+    '<div>' +
+      '<h3 style="margin:0">Community Chat Moderation</h3>' +
+      '<div id="hm-comm-summary" style="color:#86efac;font-weight:700;font-size:13px;margin-top:4px">Recent Chat Messages (Last 80)</div>' +
+    '</div>' +
+    '<button id="hm-comm-refresh" type="button" style="padding:7px 12px;border-radius:6px;cursor:pointer">Refresh</button>' +
+  '</div>' +
+  '<div id="hm-comm-msg" style="color:#fde68a;font-size:12px;margin:8px 0"></div>' +
+  '<div id="hm-chat-mod-list" style="display:flex;flex-direction:column;gap:8px">Loading...</div>' +
+'</section>' +
             '</div>' +
           '</div>';
 
@@ -6618,6 +6630,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           $('hm-pane-modules').hidden = tab !== 'modules';
           $('hm-pane-catalog').hidden = tab !== 'flashcards' && tab !== 'quizzes';
           $('hm-pane-enrollees').hidden = tab !== 'enrollees';
+          $('hm-pane-community').hidden = tab !== 'community';
 
           if (tab === 'handouts') loadHandouts();
           else if (tab === 'modules') loadModules();
@@ -6627,7 +6640,61 @@ const matchCode = v => String(v || '').trim().toLowerCase();
             $('hm-cat-msg').textContent = '';
             loadCatalog(tab);
           } else if (tab === 'enrollees') loadEnrollees();
+          else if (tab === 'community') loadAdminChat();
         }
+
+        async function loadAdminChat() {
+          try {
+            $('hm-comm-msg').textContent = 'Refreshing...';
+            const d = await api({ action: 'adminListChat', token });
+            if (!d.ok) throw new Error(d.error || 'Could not load chat messages.');
+            const list = d.messages || [];
+            $('hm-comm-summary').textContent = 'Loaded ' + list.length + ' recent message(s)';
+            $('hm-chat-mod-list').innerHTML = list.map(m => {
+              const hidden = String(m.status || 'ACTIVE').toUpperCase() === 'HIDDEN';
+              const nextStatus = hidden ? 'ACTIVE' : 'HIDDEN';
+              const timeStr = m.timestamp ? new Date(m.timestamp).toLocaleString() : '';
+              const replyHtml = m.replyTo
+                ? '<div style="margin:5px 0;padding:4px 8px;border-left:3px solid #fbbf24;background:#0f172a;border-radius:6px;font-size:12px;color:#cbd5e1">' +
+                    '<strong style="color:#fde68a">↩ ' + esc(m.replyTo.name || 'Reviewee') + ':</strong> ' + esc(m.replyTo.snippet || '') +
+                  '</div>'
+                : '';
+              return '<div style="border:1px solid ' + (hidden ? '#7f1d1d' : '#334155') + ';border-radius:10px;padding:10px 12px;background:#0f172a;opacity:' + (hidden ? '0.78' : '1') + '">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+                  '<div><strong>' + esc(m.publicName || 'Reviewee') + '</strong> <span style="color:#9ca3af;font-size:12px">(' + esc(m.gmail || '') + ') · ' + esc(timeStr) + '</span></div>' +
+                  '<div style="display:flex;gap:8px;align-items:center">' +
+                    '<span style="font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;background:' + (hidden ? '#7f1d1d' : '#064e3b') + ';color:' + (hidden ? '#fecaca' : '#a7f3d0') + '">' + esc(hidden ? 'HIDDEN' : 'ACTIVE') + '</span>' +
+                    '<button type="button" data-chat-id="' + esc(m.id) + '" data-next-status="' + nextStatus + '" style="padding:5px 10px;border-radius:6px;cursor:pointer;border:0;font-size:12px;background:' + (hidden ? '#059669' : '#be123c') + ';color:#fff">' + (hidden ? 'Restore' : 'Hide') + '</button>' +
+                  '</div>' +
+                '</div>' +
+                replyHtml +
+                '<div style="margin:6px 0;color:#e5e7eb;word-break:break-word">' + esc(m.message || '') + '</div>' +
+                '<div style="font-size:12px;color:#94a3b8">Reactions: ' + (Number(m.reactionTotal) || 0) + '</div>' +
+              '</div>';
+            }).join('') || '<p style="color:#9ca3af">No chat messages found.</p>';
+            $('hm-comm-msg').textContent = '';
+          } catch (e) {
+            $('hm-comm-msg').textContent = e.message;
+          }
+        }
+
+        async function toggleChatStatus(id, status, btn) {
+          try {
+            if (btn) btn.disabled = true;
+            const d = await api({ action: 'adminSetChatStatus', token, id, status });
+            if (!d.ok) throw new Error(d.error || 'Could not update message status.');
+            await loadAdminChat();
+          } catch (e) {
+            alert(e.message);
+            if (btn) btn.disabled = false;
+          }
+        }
+
+        $('hm-comm-refresh').onclick = loadAdminChat;
+        $('hm-chat-mod-list').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-chat-id]');
+          if (btn) toggleChatStatus(btn.dataset.chatId, btn.dataset.nextStatus, btn);
+        });
 
         $('hm-close').onclick = () => wrap.remove();
         $('hm-tabs').addEventListener('click', e => {
@@ -6872,7 +6939,12 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           const filt = $('hm-enr-filter').value || 'ALL';
           const total = enrolleesCache.length;
           const enrolledCount = enrolleesCache.filter(x => x.tier === 'ENROLLED').length;
-          $('hm-enr-stats').textContent = 'Total: ' + total + '  |  Enrolled: ' + enrolledCount + '  |  Free: ' + (total - enrolledCount);
+          const onlineCount = enrolleesCache.filter(x => x.isOnline).length;
+          $('hm-enr-stats').innerHTML =
+            'Total: ' + total +
+            '  |  Enrolled: ' + enrolledCount +
+            '  |  Free: ' + (total - enrolledCount) +
+            '  |  <span style="color:#86efac">● Online Now: ' + onlineCount + '</span>';
           const rows = enrolleesCache.filter(x => {
             if (filt !== 'ALL' && x.tier !== filt) return false;
             if (q && !(x.fullName + ' ' + x.gmail + ' ' + (x.redeemedCode || '')).toLowerCase().includes(q)) return false;
@@ -6882,13 +6954,17 @@ const matchCode = v => String(v || '').trim().toLowerCase();
             const isEnr = x.tier === 'ENROLLED';
             const nextTier = isEnr ? 'FREE' : 'ENROLLED';
             return '<tr style="border-bottom:1px solid #334155">' +
-              '<td style="padding:8px"><strong>' + esc(x.fullName) + '</strong><br><span style="color:#9ca3af;font-size:12px">' + esc(x.gmail) + '</span></td>' +
+              '<td style="padding:8px">' +
+                '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (x.isOnline ? '#22c55e' : '#475569') + ';margin-right:6px"></span>' +
+                '<strong>' + esc(x.fullName) + '</strong><br><span style="color:#9ca3af;font-size:12px">' + esc(x.gmail) + '</span>' +
+              '</td>' +
               '<td style="padding:8px"><span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:' + (isEnr ? '#78350f' : '#064e3b') + ';color:' + (isEnr ? '#fde68a' : '#a7f3d0') + '">' + (isEnr ? 'ENROLLED' : 'FREE') + '</span></td>' +
               '<td style="padding:8px;color:#cbd5e1">' + esc(x.redeemedCode || '-') + '</td>' +
               '<td style="padding:8px">' + Number(x.readiness || 0).toFixed(2) + '% (' + (Number(x.quizzesDone) || 0) + ' qz)</td>' +
+              '<td style="padding:8px;color:#fde68a">' + (Number(x.weeklyMinutes) || 0) + ' min</td>' +
               '<td style="padding:8px;text-align:right"><button type="button" data-tier-gmail="' + esc(x.gmail) + '" data-next-tier="' + nextTier + '" style="padding:6px 10px;border-radius:6px;cursor:pointer;background:' + (isEnr ? '#7f1d1d' : '#1d4ed8') + ';color:#fff;border:0;font-size:12px">' + (isEnr ? 'Set Free' : 'Set Enrolled') + '</button></td>' +
             '</tr>';
-          }).join('') || '<tr><td colspan="5" style="padding:12px;color:#9ca3af">No matching students found.</td></tr>';
+          }).join('') || '<tr><td colspan="6" style="padding:12px;color:#9ca3af">No matching students found.</td></tr>';
         }
         async function loadEnrollees() {
           try {
