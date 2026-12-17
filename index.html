@@ -6969,6 +6969,8 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         let chatMessages = [];
         let weeklyLeaders = [];
         let weekKey = '';
+        let replyingTo = null; // { id, name, snippet }
+        const CHAT_EMOJIS = ['👍', '❤️', '😂', '🔥', '👏'];
 const MUTE_KEY = 'studio_chat_muted_v1';
         let isMuted = false;
         try { isMuted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
@@ -7064,6 +7066,10 @@ const MUTE_KEY = 'studio_chat_muted_v1';
           '</div>' +
           '<div id="sc-body" style="flex:1;overflow-y:auto;padding:12px;min-height:220px;max-height:360px;"></div>' +
           '<div id="sc-status" style="display:none;padding:6px 12px;font-size:11px;background:#1e293b;color:#fca5a5;border-top:1px solid #334155;"></div>' +
+          '<div id="sc-reply-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:#1e293b;border-top:1px solid #334155;font-size:11px;color:#cbd5e1;">' +
+            '<span id="sc-reply-text" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>' +
+            '<button id="sc-reply-cancel" type="button" style="background:none;border:0;color:#fca5a5;font-weight:700;cursor:pointer;font-size:12px;">✕</button>' +
+          '</div>' +
           '<form id="sc-form" style="display:none;gap:6px;padding:10px;border-top:1px solid #334155;background:#111c2e;">' +
             '<input id="sc-input" type="text" maxlength="600" placeholder="Share a thought..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-size:13px;">' +
             '<button id="sc-send" type="submit" style="padding:8px 12px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;">Send</button>' +
@@ -7073,7 +7079,22 @@ const MUTE_KEY = 'studio_chat_muted_v1';
 
         const $ = id => document.getElementById(id);
         const isIdleOrHidden = () => document.hidden || (Date.now() - lastActivityMs > IDLE_PAUSE_MS);
-
+function updateReplyBar() {
+          const bar = $('sc-reply-bar');
+          const txt = $('sc-reply-text');
+          if (!bar || !txt) return;
+          if (!replyingTo || activeTab !== 'chat') {
+            bar.style.display = 'none';
+            txt.textContent = '';
+            return;
+          }
+          txt.textContent = 'Replying to ' + replyingTo.name + ': "' + replyingTo.snippet + '"';
+          bar.style.display = 'flex';
+        }
+        $('sc-reply-cancel').addEventListener('click', () => {
+          replyingTo = null;
+          updateReplyBar();
+        });
         function showStatus(msg, isError) {
           const el = $('sc-status');
           if (!el) return;
@@ -7269,22 +7290,47 @@ $('sc-mute').addEventListener('click', e => {
                   }).join('')
                 : '<p style="color:#94a3b8;text-align:center;margin:20px 0;">No weekly activity recorded yet.</p>');
           } else {
+            const s = getSession();
+            const canInteract = !!(s.gmail && s.passcodeHash);
+            const canReply = !!(s.gmail && s.enrolled);
+
             body.innerHTML = chatMessages.length
               ? chatMessages.map(m => {
                   const badgeHtml = m.badge
                     ? ' <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#78350f;color:#fde68a;font-weight:700;">' + esc(m.badge) + '</span>'
                     : '';
                   const timeStr = m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                  const replyQuote = m.replyTo
+                    ? '<div style="margin:4px 0 6px;padding:5px 8px;border-left:3px solid #fbbf24;background:#0f172a;border-radius:6px;font-size:11px;color:#cbd5e1;">' +
+                        '<strong style="color:#fde68a;">' + esc(m.replyTo.name || 'Reviewee') + '</strong>: ' + esc(m.replyTo.snippet || '') +
+                      '</div>'
+                    : '';
+                  const rxMap = m.reactions || {};
+                  const rxHtml = CHAT_EMOJIS.map(em => {
+                    const cnt = Number(rxMap[em]) || 0;
+                    if (!canInteract && cnt === 0) return '';
+                    return '<button type="button" data-react-id="' + esc(m.id) + '" data-emoji="' + esc(em) + '" ' +
+                      (canInteract ? '' : 'disabled ') +
+                      'style="padding:2px 6px;border-radius:999px;border:1px solid ' + (cnt > 0 ? '#fbbf24' : '#334155') + ';background:' + (cnt > 0 ? '#78350f' : '#0f172a') + ';color:#f8fafc;font-size:11px;cursor:' + (canInteract ? 'pointer' : 'default') + ';">' +
+                      em + (cnt > 0 ? ' ' + cnt : '') +
+                    '</button>';
+                  }).join('');
+                  const replyBtn = canReply
+                    ? '<button type="button" data-reply-id="' + esc(m.id) + '" style="margin-left:auto;padding:2px 8px;border-radius:999px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:11px;cursor:pointer;">↩ Reply</button>'
+                    : '';
                   return '<div style="margin-bottom:10px;padding:8px 10px;border-radius:10px;background:#1e293b;">' +
                     '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:3px;">' +
                       '<span style="font-weight:700;font-size:12px;color:#f8fafc;">' + esc(m.publicName) + badgeHtml + '</span>' +
                       '<span style="font-size:10px;color:#94a3b8;">' + esc(timeStr) + '</span>' +
                     '</div>' +
+                    replyQuote +
                     '<div style="color:#e2e8f0;word-break:break-word;">' + esc(m.message) + '</div>' +
+                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;">' + rxHtml + replyBtn + '</div>' +
                   '</div>';
                 }).join('')
               : '<p style="color:#94a3b8;text-align:center;margin:20px 0;">No messages yet. Say hi to your fellow reviewees!</p>';
             body.scrollTop = body.scrollHeight;
+            updateReplyBar();
           }
         }
 
@@ -7375,7 +7421,57 @@ $('sc-mute').addEventListener('click', e => {
           refreshActiveTab();
           if (activeTab === 'chat') markAllMessagesRead();
         });
+$('sc-body').addEventListener('click', async e => {
+          const replyBtn = e.target.closest('button[data-reply-id]');
+          if (replyBtn) {
+            const id = replyBtn.getAttribute('data-reply-id');
+            const m = chatMessages.find(x => String(x.id) === String(id));
+            if (m) {
+              replyingTo = {
+                id: m.id,
+                name: m.publicName || 'Reviewee',
+                snippet: String(m.message || '').slice(0, 80)
+              };
+              updateReplyBar();
+              const inp = $('sc-input');
+              if (inp) inp.focus();
+            }
+            return;
+          }
 
+          const reactBtn = e.target.closest('button[data-react-id]');
+          if (reactBtn) {
+            const s = getSession();
+            if (!s.gmail || !s.passcodeHash) return;
+            const messageId = reactBtn.getAttribute('data-react-id');
+            const emoji = reactBtn.getAttribute('data-emoji');
+            reactBtn.disabled = true;
+            try {
+              const r = await fetch(STUDIO_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                  action: 'reactChat',
+                  gmail: s.gmail,
+                  passcodeHash: s.passcodeHash,
+                  messageId: messageId,
+                  emoji: emoji
+                })
+              });
+              const d = await r.json();
+              if (d.ok && Array.isArray(d.messages)) {
+                chatMessages = d.messages;
+                renderBody();
+              } else if (d.error) {
+                showStatus(d.error, true);
+              }
+            } catch (err) {
+              showStatus('Could not save reaction.', true);
+            } finally {
+              reactBtn.disabled = false;
+            }
+          }
+        });
         $('sc-form').addEventListener('submit', async e => {
           e.preventDefault();
           showStatus('');
@@ -7401,12 +7497,17 @@ $('sc-mute').addEventListener('click', e => {
                 action: 'postChat',
                 gmail: s.gmail,
                 passcodeHash: s.passcodeHash,
-                message: msg
+                message: msg,
+                replyToId: replyingTo ? replyingTo.id : '',
+                replyToName: replyingTo ? replyingTo.name : '',
+                replyToSnippet: replyingTo ? replyingTo.snippet : ''
               })
             });
             const d = await r.json();
             if (!d.ok) throw new Error(d.error || 'Could not send message.');
             input.value = '';
+            replyingTo = null;
+            updateReplyBar();
             chatMessages = Array.isArray(d.messages) ? d.messages : chatMessages;
             renderBody();
             playChatChime();
