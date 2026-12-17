@@ -4511,7 +4511,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         if (loaded && typeof loaded === 'object') {
           state = Object.assign({
             gmail: activeGmail,
-            displayName: activeGmail ? activeGmail.split('@')[0] : 'Guest Session',
+            displayName: activeGmail ? 'Future LPT' : 'Guest Session',
             hideNamePublic: true,
             tier: 'FREE',
             unlockedCode: '',
@@ -4524,7 +4524,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         } else {
           state = {
             gmail: activeGmail,
-            displayName: activeGmail ? activeGmail.split('@')[0] : 'Guest Session',
+            displayName: activeGmail ? 'Future LPT' : 'Guest Session',
             hideNamePublic: true,
             tier: 'FREE',
             unlockedCode: '',
@@ -4553,10 +4553,13 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
             ? Math.round(attempts.reduce((sum, attempt) => sum + (Number(attempt.pct) || 0), 0) / attempts.length)
             : 0;
           callStudioBackend({
-            action: 'syncProfile',
-            gmail: activeGmail,
-            passcodeHash: activePasscodeHash,
-            readinessRating: Number(calcWeighted(state.scores).toFixed(2)),
+         action: 'syncProfile',
+         gmail: activeGmail,
+         passcodeHash: activePasscodeHash,
+         fullName: state.displayName || 'Future LPT',
+         publicAlias: maskDisplayName(state.displayName || 'Future LPT'),
+         hideNamePublic: !!state.hideNamePublic,
+         readinessRating: Number(calcWeighted(state.scores).toFixed(2)),
             targetRating: Number(state.targetRating) || 80,
             genedScore: Number(state.scores.gened) || 0,
             profedScore: Number(state.scores.profed) || 0,
@@ -5101,25 +5104,38 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
             state.tier = result.tier || profile.tier || (initCode ? 'ENROLLED' : 'FREE');
             state.unlockedCode = result.unlockedCode || profile.redeemedCode || initCode || '';
           } else {
-            state.displayName = profile.fullName || profile.displayName || state.displayName || gmail.split('@')[0];
-            state.hideNamePublic = profile.hideNamePublic !== undefined ? !!profile.hideNamePublic : state.hideNamePublic;
-            state.tier = profile.tier || result.tier || state.tier || 'FREE';
-            state.unlockedCode = profile.redeemedCode || profile.unlockedCode || state.unlockedCode || '';
-            if (profile.readinessRating !== undefined) state.scores = Object.assign({}, state.scores, {
-              gened: Number(profile.genedScore) || 0,
-              profed: Number(profile.profedScore) || 0,
-              major: Number(profile.majorScore) || 0
-            });
-            if (profile.targetRating !== undefined) state.targetRating = Number(profile.targetRating) || 80;
-            if (profile.examDate) state.examDate = profile.examDate;
+            const rawServerName = String(profile.fullName || profile.displayName || '').trim();
+            const serverName = (rawServerName && !rawServerName.includes('@')) ? rawServerName : 'Future LPT';
+            const serverHide = profile.hideNamePublic !== undefined ? !!profile.hideNamePublic : state.hideNamePublic;
+            const serverTier = profile.tier || result.tier || state.tier || 'FREE';
+            const serverCode = profile.redeemedCode || profile.unlockedCode || state.unlockedCode || '';
+
             if (profile.progressJson) {
               try {
                 const savedProgress = JSON.parse(profile.progressJson);
-                if (savedProgress && typeof savedProgress === 'object') state = Object.assign(state, savedProgress, { gmail });
+                if (savedProgress && typeof savedProgress === 'object') {
+                  state = Object.assign(state, savedProgress);
+                }
               } catch (parseError) { console.warn('Saved progress could not be parsed.'); }
             }
+
+            state.gmail = gmail;
+            state.displayName = serverName;
+            state.hideNamePublic = serverHide;
+            state.tier = serverTier;
+            state.unlockedCode = serverCode;
+            if (profile.genedScore !== undefined || profile.profedScore !== undefined || profile.majorScore !== undefined) {
+              state.scores = Object.assign({}, state.scores, {
+                gened: Number(profile.genedScore) || 0,
+                profed: Number(profile.profedScore) || 0,
+                major: Number(profile.majorScore) || 0
+              });
+            }
+            if (profile.targetRating !== undefined) state.targetRating = Number(profile.targetRating) || 80;
+            if (profile.examDate) state.examDate = profile.examDate;
           }
           saveState();
+          aiMessages = [];
           syncAuthDisplay();
           syncDateUI();
           updateReadinessUI();
@@ -5176,6 +5192,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       onEl('logout-btn', 'click', function () {
         activePasscodeHash = '';
+        aiMessages = [];
         loadStateForUser('');
         syncAuthDisplay();
         syncDateUI();
@@ -5204,7 +5221,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         try {
           const serverAnnouncements = await fetchStudioAnnouncements();
           if (serverAnnouncements) {
-            announcements = serverAnnouncements.filter(item => item && String(item.status || 'ACTIVE').toUpperCase() === 'ACTIVE').reverse();
+            announcements = serverAnnouncements.filter(item => item && String(item.status || 'ACTIVE').toUpperCase() === 'ACTIVE');
             updateNotifBadges();
             renderAnnouncements();
             if (refreshBtn) refreshBtn.textContent = '🔄 Refresh';
@@ -5242,8 +5259,19 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         if (subEl) subEl.textContent = 'Latest studio announcements and advisories';
       }
 
+      function getSeenAnnouncementIds() {
+        try { return JSON.parse(getStore('3rs_seen_ann_ids') || '[]'); } catch (e) { return []; }
+      }
+
+      function markAnnouncementsSeen() {
+        const ids = announcements.map(a => a.id).filter(Boolean);
+        setStore('3rs_seen_ann_ids', JSON.stringify(ids));
+        updateNotifBadges();
+      }
+
       function updateNotifBadges() {
-        const count = announcements.length;
+        const seen = new Set(getSeenAnnouncementIds());
+        const count = announcements.filter(a => a.id && !seen.has(a.id)).length;
         document.querySelectorAll('.notif-badge').forEach(badge => {
           badge.textContent = String(count);
           badge.classList.toggle('hidden', count === 0);
@@ -5688,6 +5716,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       document.querySelectorAll('.open-notif-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           renderAnnouncements();
+          markAnnouncementsSeen();
           document.getElementById('notif-modal').classList.remove('hidden');
           fetchSheetAnnouncements(false);
         });
@@ -6187,7 +6216,13 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
             history
           }
         });
-        return result && result.ok && result.reply ? String(result.reply).trim() : null;
+        if (result && result.ok && result.reply) {
+       return { ok: true, reply: String(result.reply).trim() };
+     }
+     return {
+       ok: false,
+       error: (result && result.error) ? String(result.error) : null
+     };
       }
 
       function generateLocalFallbackResponse(promptText) {
@@ -6249,12 +6284,14 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         aiMessages.push({ role: 'assistant', typing: true, text: '' });
         renderAIChatFeed();
 
-        let replyText = await askGeminiRodyAI(text);
-        let usedLiveAI = !!replyText;
-
-        if (!replyText) {
-          replyText = generateLocalFallbackResponse(text);
-        }
+        const aiRes = await askGeminiRodyAI(text);
+     let usedLiveAI = !!(aiRes && aiRes.ok);
+     let replyText = usedLiveAI
+       ? aiRes.reply
+       : (aiRes && aiRes.error
+           ? `**⚠️ Rody AI Notice**\n${aiRes.error}`
+           : generateLocalFallbackResponse(text));
+```[cite: 5]
 
         aiMessages.pop();
         aiMessages.push({ role: 'assistant', text: replyText });
