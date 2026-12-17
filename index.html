@@ -2306,6 +2306,52 @@
       opacity: 0.55;
       cursor: not-allowed;
     }
+    /* --- Chibi Rody AI Avatar & Motion --- */
+.rody-avatar {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-image: url('https://drive.google.com/thumbnail?id=1z4i03PtJDs5OmKI4etItkJkK97eQh0xQ&sz=w256');
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-color: #ffffff;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.rody-btn-avatar {
+  display: inline-block;
+  width: 34px;
+  height: 44px;
+  background-image: url('https://drive.google.com/thumbnail?id=1z4i03PtJDs5OmKI4etItkJkK97eQh0xQ&sz=w256');
+  background-size: contain;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  vertical-align: middle;
+  margin-right: 4px;
+  flex-shrink: 0;
+  animation: rody-idle-bob 3.5s ease-in-out infinite;
+}
+
+/* Hover & click reactions on the floating button */
+#ai-open-btn:hover .rody-btn-avatar {
+  animation: rody-wave 0.7s ease-in-out;
+}
+#ai-open-btn:active .rody-btn-avatar {
+  transform: scale(1.15);
+}
+
+@keyframes rody-idle-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.02); }
+}
+@keyframes rody-wave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg) translateY(-2px); }
+  75% { transform: rotate(6deg) translateY(-2px); }
+}
   </style>
 </head>
 <body>
@@ -2453,7 +2499,7 @@
               <span class="sb-nav-left"><span>🏆</span><span>Leaderboard</span></span>
             </button>
             <button type="button" id="sb-open-ai-btn" class="sb-nav-btn" style="border-color:var(--gold-border); background-color:var(--gold-bg); margin-top:4px;">
-              <span class="sb-nav-left"><span>🤖</span><span>Rody AI</span></span>
+              <span class="sb-nav-left"><span><span class="rody-btn-avatar"></span></span><span>Rody AI</span></span>
               <span class="sb-count-pill" style="background:#f59e0b; color:#0f172a; border-color:#d97706;">24/7</span>
             </button>
           </div>
@@ -3360,7 +3406,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
   <!-- FLOATING AI BUTTON & RODY AI SLIDE-OVER MENTOR DRAWER                 -->
   <!-- ===================================================================== -->
   <button type="button" id="ai-fab-btn" class="ai-fab" aria-label="Open Rody AI Study Companion">
-    <span>🤖 Ask Rody AI</span>
+    <span><span class="rody-avatar" style="width:20px; height:20px; margin-right:6px;"></span> Ask Rody AI</span>
     <span class="ai-fab-pill">24/7</span>
   </button>
 
@@ -3374,7 +3420,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
             3Rs: Rodnick Rotoni's Review Studio
           </div>
           <h3 style="margin:2px 0 0 0; font-size:1.04rem; font-weight:900; color:#ffffff;">
-            🤖 Rody AI • Your 24/7 Study Assistant
+            <span class="rody-avatar" style="width:26px; height:26px; margin-right:6px;"></span> Rody AI • Your 24/7 Study Assistant
           </h3>
           <div style="font-size:0.72rem; color:#e2e8f0; margin-top:3px; line-height:1.36;">
             Coach Rodnick not available right now? Ask me (<strong>Rody AI</strong>) any question—no matter how basic or advanced across Gen Ed, Prof Ed, English Majorship, or any LEPT topic!
