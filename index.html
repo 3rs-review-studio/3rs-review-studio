@@ -6918,12 +6918,18 @@ const matchCode = v => String(v || '').trim().toLowerCase();
     /* ==========================================================
          ONLINE PRESENCE, ENROLLEES-ONLY CHAT & WEEKLY ACTIVE TOP
          ========================================================== */
+     /* ==========================================================
+         ONLINE PRESENCE, ENROLLEES-ONLY CHAT & WEEKLY ACTIVE TOP
+         (Draggable Messenger Bubble + Unread Badge)
+         ========================================================== */
       (function initCommunityWidget() {
         if (window.location.search.indexOf('admin=1') !== -1) return;
 
         const IDLE_PAUSE_MS = 2 * 60 * 1000; // Pause pings after 2 mins idle
         const HEARTBEAT_MS = 60 * 1000;      // Ping every 60s while active
-        const CHAT_POLL_MS = 25 * 1000;      // Refresh open chat every 25s
+        const CHAT_POLL_MS = 25 * 1000;      // Refresh chat every 25s while active
+        const READ_KEY = 'studio_chat_seen_ids_v1';
+        const POS_KEY = 'studio_chat_bubble_pos_v1';
 
         const esc = s => (typeof window.escapeHtml === 'function'
           ? window.escapeHtml(s)
@@ -6933,6 +6939,22 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           ? window.getCommunitySession()
           : { gmail: '', passcodeHash: '', enrolled: false });
 
+        function loadSeenIds() {
+          try {
+            const raw = localStorage.getItem(READ_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr.slice(-200) : [];
+          } catch (e) {
+            return [];
+          }
+        }
+        function saveSeenIds(ids) {
+          try {
+            localStorage.setItem(READ_KEY, JSON.stringify(Array.from(new Set(ids)).slice(-200)));
+          } catch (e) {}
+        }
+
+        let seenIds = loadSeenIds();
         let isOpen = false;
         let activeTab = 'chat';
         let lastActivityMs = Date.now();
@@ -6941,24 +6963,52 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         let weeklyLeaders = [];
         let weekKey = '';
 
-        // Floating pill button (bottom-left so it stays clear of other widgets)
+        // Remove any previous instance if re-run
+        const oldFab = document.getElementById('studio-community-fab');
+        const oldPanel = document.getElementById('studio-community-panel');
+        if (oldFab) oldFab.remove();
+        if (oldPanel) oldPanel.remove();
+
+        // Draggable Messenger-style floating bubble
         const fab = document.createElement('button');
         fab.id = 'studio-community-fab';
         fab.type = 'button';
-        fab.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9990;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font:600 13px/1 Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;';
-        fab.innerHTML = '<span style="width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;"></span><span id="sc-fab-count">0 Online</span><span>· Study Chat</span>';
+        fab.title = 'Open Study Community Chat (drag to move)';
+        fab.style.cssText = 'position:fixed;right:20px;bottom:24px;z-index:99990;display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;border:1px solid #fbbf24;background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc;font:700 13px/1 Arial,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.45);cursor:grab;touch-action:none;user-select:none;';
+        fab.innerHTML =
+          '<span style="width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;flex-shrink:0;"></span>' +
+          '<span>💬 Chat</span>' +
+          '<span id="sc-fab-count" style="font-weight:600;color:#cbd5e1;font-size:12px;">0</span>' +
+          '<span id="sc-unread-badge" style="display:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;box-sizing:border-box;">0</span>';
         document.body.appendChild(fab);
 
-        // Popup panel
+        // Restore saved bubble position if valid
+        function applySavedPos() {
+          try {
+            const raw = localStorage.getItem(POS_KEY);
+            if (!raw) return;
+            const pos = JSON.parse(raw);
+            if (typeof pos.left === 'number' && typeof pos.top === 'number') {
+              const maxL = Math.max(8, window.innerWidth - fab.offsetWidth - 8);
+              const maxT = Math.max(8, window.innerHeight - fab.offsetHeight - 8);
+              fab.style.left = Math.min(Math.max(8, pos.left), maxL) + 'px';
+              fab.style.top = Math.min(Math.max(8, pos.top), maxT) + 'px';
+              fab.style.right = 'auto';
+              fab.style.bottom = 'auto';
+            }
+          } catch (e) {}
+        }
+        applySavedPos();
+
+        // Popup panel (starts hidden with explicit display:none)
         const panel = document.createElement('div');
         panel.id = 'studio-community-panel';
-        panel.hidden = true;
-        panel.style.cssText = 'position:fixed;left:16px;bottom:64px;z-index:9991;width:min(360px,calc(100vw - 32px));max-height:70vh;display:flex;flex-direction:column;background:#0f172a;color:#e5e7eb;border:1px solid #334155;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5);overflow:hidden;font:13px/1.45 Arial,sans-serif;';
+        panel.style.cssText = 'position:fixed;right:20px;bottom:78px;z-index:99991;width:min(360px,calc(100vw - 24px));max-height:72vh;display:none;flex-direction:column;background:#0f172a;color:#e5e7eb;border:1px solid #334155;border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.55);overflow:hidden;font:13px/1.45 Arial,sans-serif;';
         panel.innerHTML =
-          '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#111c2e;border-bottom:1px solid #334155;">' +
-            '<strong>Study Community</strong>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:#111c2e;border-bottom:1px solid #334155;">' +
+            '<div style="display:flex;align-items:center;gap:8px;"><strong>Study Community</strong><span id="sc-total-msg" style="font-size:11px;color:#94a3b8;">(0)</span></div>' +
             '<span id="sc-idle-pill" style="font-size:11px;color:#86efac;">● Active</span>' +
-            '<button id="sc-close" type="button" style="background:none;border:0;color:#cbd5e1;font-size:18px;cursor:pointer;line-height:1;">×</button>' +
+            '<button id="sc-close" type="button" aria-label="Close chat" style="background:#1e293b;border:1px solid #475569;color:#f8fafc;width:28px;height:28px;border-radius:8px;font-size:18px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;">×</button>' +
           '</div>' +
           '<div id="sc-tabs" style="display:flex;border-bottom:1px solid #334155;background:#111c2e;">' +
             '<button type="button" data-tab="chat" style="flex:1;padding:9px 6px;border:0;cursor:pointer;font-weight:700;font-size:12px;">Chat</button>' +
@@ -6966,21 +7016,142 @@ const matchCode = v => String(v || '').trim().toLowerCase();
             '<button type="button" data-tab="top" style="flex:1;padding:9px 6px;border:0;cursor:pointer;font-weight:700;font-size:12px;">Weekly Top</button>' +
           '</div>' +
           '<div id="sc-body" style="flex:1;overflow-y:auto;padding:12px;min-height:220px;max-height:360px;"></div>' +
-          '<form id="sc-form" style="display:flex;gap:6px;padding:10px;border-top:1px solid #334155;background:#111c2e;">' +
+          '<div id="sc-status" style="display:none;padding:6px 12px;font-size:11px;background:#1e293b;color:#fca5a5;border-top:1px solid #334155;"></div>' +
+          '<form id="sc-form" style="display:none;gap:6px;padding:10px;border-top:1px solid #334155;background:#111c2e;">' +
             '<input id="sc-input" type="text" maxlength="600" placeholder="Share a thought..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-size:13px;">' +
             '<button id="sc-send" type="submit" style="padding:8px 12px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;">Send</button>' +
           '</form>' +
-          '<div id="sc-note" hidden style="padding:9px 12px;border-top:1px solid #334155;background:#111c2e;color:#fde68a;font-size:12px;text-align:center;">Enrollees only can post in the study room chat.</div>';
+          '<div id="sc-note" style="display:none;padding:9px 12px;border-top:1px solid #334155;background:#111c2e;color:#fde68a;font-size:12px;text-align:center;">Enrollees only can post in the study room chat.</div>';
         document.body.appendChild(panel);
 
         const $ = id => document.getElementById(id);
         const isIdleOrHidden = () => document.hidden || (Date.now() - lastActivityMs > IDLE_PAUSE_MS);
 
+        function showStatus(msg, isError) {
+          const el = $('sc-status');
+          if (!el) return;
+          if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
+          el.textContent = msg;
+          el.style.color = isError ? '#fca5a5' : '#86efac';
+          el.style.display = 'block';
+        }
+
+        function positionPanelNearFab() {
+          const rect = fab.getBoundingClientRect();
+          const pW = Math.min(360, window.innerWidth - 24);
+          let left = rect.right - pW;
+          if (left < 12) left = 12;
+          if (left + pW > window.innerWidth - 12) left = window.innerWidth - pW - 12;
+          panel.style.left = left + 'px';
+          panel.style.right = 'auto';
+
+          const spaceAbove = rect.top - 16;
+          if (spaceAbove > 280) {
+            panel.style.bottom = (window.innerHeight - rect.top + 10) + 'px';
+            panel.style.top = 'auto';
+          } else {
+            panel.style.top = Math.min(window.innerHeight - 320, rect.bottom + 10) + 'px';
+            panel.style.bottom = 'auto';
+          }
+        }
+
+        function setOpen(nextOpen) {
+          isOpen = !!nextOpen;
+          panel.style.display = isOpen ? 'flex' : 'none';
+          if (isOpen) {
+            positionPanelNearFab();
+            renderTabs();
+            renderBody();
+            refreshActiveTab();
+            sendHeartbeat();
+            if (activeTab === 'chat') markAllMessagesRead();
+          }
+        }
+
+        // Drag logic for Messenger bubble
+        let dragging = false;
+        let dragMoved = false;
+        let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+        fab.addEventListener('pointerdown', e => {
+          dragging = true;
+          dragMoved = false;
+          const rect = fab.getBoundingClientRect();
+          startX = e.clientX;
+          startY = e.clientY;
+          origLeft = rect.left;
+          origTop = rect.top;
+          fab.style.cursor = 'grabbing';
+          if (fab.setPointerCapture) fab.setPointerCapture(e.pointerId);
+        });
+
+        fab.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (Math.abs(dx) > 5 || Math.abs(dy) > 5) dragMoved = true;
+          if (!dragMoved) return;
+          const maxL = Math.max(8, window.innerWidth - fab.offsetWidth - 8);
+          const maxT = Math.max(8, window.innerHeight - fab.offsetHeight - 8);
+          const nextL = Math.min(Math.max(8, origLeft + dx), maxL);
+          const nextT = Math.min(Math.max(8, origTop + dy), maxT);
+          fab.style.left = nextL + 'px';
+          fab.style.top = nextT + 'px';
+          fab.style.right = 'auto';
+          fab.style.bottom = 'auto';
+          if (isOpen) positionPanelNearFab();
+        });
+
+        function endDrag() {
+          if (!dragging) return;
+          dragging = false;
+          fab.style.cursor = 'grab';
+          if (dragMoved) {
+            const rect = fab.getBoundingClientRect();
+            try { localStorage.setItem(POS_KEY, JSON.stringify({ left: rect.left, top: rect.top })); } catch (e) {}
+          }
+        }
+        fab.addEventListener('pointerup', endDrag);
+        fab.addEventListener('pointercancel', endDrag);
+
+        fab.addEventListener('click', () => {
+          if (dragMoved) { dragMoved = false; return; }
+          setOpen(!isOpen);
+        });
+
+        $('sc-close').addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+        });
+
+        function updateUnreadBadge() {
+          const badge = $('sc-unread-badge');
+          const totalEl = $('sc-total-msg');
+          if (totalEl) totalEl.textContent = '(' + chatMessages.length + ')';
+          if (!badge) return;
+          const unreadCount = chatMessages.filter(m => m && m.id && seenIds.indexOf(m.id) === -1).length;
+          if (unreadCount > 0 && !(isOpen && activeTab === 'chat')) {
+            badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+            badge.style.display = 'inline-flex';
+          } else {
+            badge.style.display = 'none';
+          }
+        }
+
+        function markAllMessagesRead() {
+          const newIds = chatMessages.map(m => m && m.id).filter(Boolean);
+          if (!newIds.length) return;
+          seenIds = Array.from(new Set(seenIds.concat(newIds))).slice(-200);
+          saveSeenIds(seenIds);
+          updateUnreadBadge();
+        }
+
         function updateIdlePill() {
           const pill = $('sc-idle-pill');
           if (!pill) return;
           if (isIdleOrHidden()) {
-            pill.textContent = '○ Paused (Idle)';
+            pill.textContent = '○ Paused';
             pill.style.color = '#94a3b8';
           } else {
             pill.textContent = '● Active';
@@ -6994,7 +7165,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           updateIdlePill();
           if (wasIdle && !document.hidden) {
             sendHeartbeat();
-            if (isOpen) refreshActiveTab();
+            fetchChat();
           }
         }
         ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(ev => {
@@ -7014,8 +7185,9 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           });
           const s = getSession();
           const showForm = activeTab === 'chat' && s.gmail && s.enrolled;
-          $('sc-form').hidden = !showForm;
-          $('sc-note').hidden = !(activeTab === 'chat' && !showForm);
+          $('sc-form').style.display = showForm ? 'flex' : 'none';
+          $('sc-note').style.display = (activeTab === 'chat' && !showForm) ? 'block' : 'none';
+          if (activeTab !== 'chat') showStatus('');
         }
 
         function renderBody() {
@@ -7075,7 +7247,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
               const d = await fetchGet('onlineUsers');
               if (d.ok && Array.isArray(d.online)) {
                 onlineUsers = d.online;
-                $('sc-fab-count').textContent = onlineUsers.length + ' Online';
+                $('sc-fab-count').textContent = String(onlineUsers.length);
                 if (isOpen && activeTab === 'online') renderBody();
               }
             } catch (e) {}
@@ -7090,7 +7262,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
             const d = await r.json();
             if (d.ok && Array.isArray(d.online)) {
               onlineUsers = d.online;
-              $('sc-fab-count').textContent = onlineUsers.length + ' Online';
+              $('sc-fab-count').textContent = String(onlineUsers.length);
               if (isOpen && activeTab === 'online') renderBody();
             }
           } catch (e) {}
@@ -7101,7 +7273,12 @@ const matchCode = v => String(v || '').trim().toLowerCase();
             const d = await fetchGet('communityChat');
             if (d.ok && Array.isArray(d.messages)) {
               chatMessages = d.messages;
-              if (isOpen && activeTab === 'chat') renderBody();
+              if (isOpen && activeTab === 'chat') {
+                renderBody();
+                markAllMessagesRead();
+              } else {
+                updateUnreadBadge();
+              }
             }
           } catch (e) {}
         }
@@ -7123,17 +7300,6 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           else if (activeTab === 'top') fetchWeeklyTop();
         }
 
-        fab.onclick = () => {
-          isOpen = !isOpen;
-          panel.hidden = !isOpen;
-          if (isOpen) {
-            renderTabs();
-            renderBody();
-            refreshActiveTab();
-            sendHeartbeat();
-          }
-        };
-        $('sc-close').onclick = () => { isOpen = false; panel.hidden = true; };
         $('sc-tabs').addEventListener('click', e => {
           const btn = e.target.closest('button[data-tab]');
           if (!btn) return;
@@ -7141,37 +7307,57 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           renderTabs();
           renderBody();
           refreshActiveTab();
+          if (activeTab === 'chat') markAllMessagesRead();
         });
 
-        $('sc-form').onsubmit = async e => {
+        $('sc-form').addEventListener('submit', async e => {
           e.preventDefault();
+          showStatus('');
           const s = getSession();
           const input = $('sc-input');
-          const msg = input.value.trim();
-          if (!msg || !s.gmail || !s.enrolled) return;
+          const msg = (input.value || '').trim();
+          if (!msg) return;
+          if (!s.gmail || !s.passcodeHash) {
+            showStatus('Please sign in first to send a message.', true);
+            return;
+          }
+          if (!s.enrolled) {
+            showStatus('Only Enrolled students can post in this chat.', true);
+            return;
+          }
           $('sc-send').disabled = true;
+          $('sc-send').textContent = '...';
           try {
             const r = await fetch(STUDIO_API_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'postChat', gmail: s.gmail, passcodeHash: s.passcodeHash, message: msg })
+              body: JSON.stringify({
+                action: 'postChat',
+                gmail: s.gmail,
+                passcodeHash: s.passcodeHash,
+                message: msg
+              })
             });
             const d = await r.json();
             if (!d.ok) throw new Error(d.error || 'Could not send message.');
             input.value = '';
             chatMessages = Array.isArray(d.messages) ? d.messages : chatMessages;
             renderBody();
+            markAllMessagesRead();
+            showStatus('Sent!', false);
+            setTimeout(() => showStatus(''), 1800);
           } catch (err) {
-            alert(err.message);
+            showStatus(err.message || 'Network error while sending.', true);
           } finally {
             $('sc-send').disabled = false;
+            $('sc-send').textContent = 'Send';
           }
-        };
+        });
 
         // Initial load + gentle idle-aware timers
-        setTimeout(() => { sendHeartbeat(); fetchWeeklyTop(); }, 2500);
+        setTimeout(() => { sendHeartbeat(); fetchChat(); fetchWeeklyTop(); }, 2000);
         setInterval(() => { if (!isIdleOrHidden()) sendHeartbeat(); updateIdlePill(); }, HEARTBEAT_MS);
-        setInterval(() => { if (isOpen && activeTab === 'chat' && !isIdleOrHidden()) fetchChat(); }, CHAT_POLL_MS);
+        setInterval(() => { if (!isIdleOrHidden()) fetchChat(); }, CHAT_POLL_MS);
       })();
 
   </script>
