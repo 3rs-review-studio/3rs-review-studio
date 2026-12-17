@@ -2309,48 +2309,53 @@
     /* --- Chibi Rody AI Avatar & Motion --- */
 .rody-avatar {
   display: inline-block;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background-image: url('https://drive.google.com/thumbnail?id=1z4i03PtJDs5OmKI4etItkJkK97eQh0xQ&sz=w256');
-  background-size: cover;
-  background-position: center top;
+  background-image: url('https://drive.google.com/thumbnail?id=10AsWxT3KX_X3VKfOsunf1ibEEmDd975o&sz=w256');
+  background-size: 135% auto;
+  background-position: center 12%;
   background-repeat: no-repeat;
-  background-color: #ffffff;
+  background-color: transparent;
   vertical-align: middle;
   flex-shrink: 0;
 }
 
 .rody-btn-avatar {
   display: inline-block;
-  width: 34px;
+  width: 36px;
   height: 44px;
-  background-image: url('https://drive.google.com/thumbnail?id=1z4i03PtJDs5OmKI4etItkJkK97eQh0xQ&sz=w256');
+  background-image: url('https://drive.google.com/thumbnail?id=10AsWxT3KX_X3VKfOsunf1ibEEmDd975o&sz=w256');
   background-size: contain;
   background-position: center bottom;
   background-repeat: no-repeat;
+  background-color: transparent;
   vertical-align: middle;
   margin-right: 4px;
   flex-shrink: 0;
-  animation: rody-idle-bob 3.5s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+  animation: rody-idle-bob 2.8s ease-in-out infinite;
 }
 
-/* Hover & click reactions on the floating button */
-#ai-open-btn:hover .rody-btn-avatar {
-  animation: rody-wave 0.7s ease-in-out;
+/* Hover & click reactions */
+button:hover .rody-btn-avatar,
+.rody-btn-avatar:hover {
+  animation: rody-wave 0.6s ease-in-out;
 }
-#ai-open-btn:active .rody-btn-avatar {
-  transform: scale(1.15);
+button:active .rody-btn-avatar,
+.rody-btn-avatar:active {
+  transform: scale(1.18);
 }
 
 @keyframes rody-idle-bob {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-3px) scale(1.02); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 @keyframes rody-wave {
   0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-6deg) translateY(-2px); }
-  75% { transform: rotate(6deg) translateY(-2px); }
+  25% { transform: rotate(-10deg) translateY(-2px); }
+  75% { transform: rotate(10deg) translateY(-2px); }
 }
   </style>
 </head>
