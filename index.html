@@ -3450,14 +3450,44 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
 
       const STUDIO_SHEET_ID = '1dvdToDqFlyf8BjZ1AGtbXh28RHRZYb1SoDotyYg_Y8c';
       let DYNAMIC_HANDOUTS = [];
+      let DYNAMIC_FLASHCARDS = [];
+      let DYNAMIC_QUIZZES = [];
+      let MODULE_ACCESS_OVERRIDES = {};
+
+      function getEffectiveModuleAccess(mod) {
+        const override = MODULE_ACCESS_OVERRIDES && MODULE_ACCESS_OVERRIDES[mod.id];
+        const enrolled = isEnrolledUser();
+        if (override === 'FREE') return { unlocked: true, badge: 'free' };
+        if (override === 'LOCKED_ALL') return { unlocked: false, badge: 'locked_all' };
+        if (override === 'ENROLLED') return { unlocked: enrolled, badge: enrolled ? 'enrolled' : 'locked' };
+        return { unlocked: !!(mod.free || enrolled), badge: mod.free ? 'free' : (enrolled ? 'enrolled' : 'locked') };
+      }
 
       async function fetchDynamicHandouts() {
         try {
-          const r = await fetch(STUDIO_API_URL + '?action=handouts', {cache:'no-store'});
+          const r = await fetch(STUDIO_API_URL + '?action=studioCatalog', { cache: 'no-store' });
           const d = await r.json();
-          DYNAMIC_HANDOUTS = d && d.ok && Array.isArray(d.handouts) ? d.handouts : [];
+          if (d && d.ok) {
+            DYNAMIC_HANDOUTS = Array.isArray(d.handouts) ? d.handouts : [];
+            DYNAMIC_FLASHCARDS = Array.isArray(d.flashcards) ? d.flashcards : [];
+            DYNAMIC_QUIZZES = Array.isArray(d.quizzes) ? d.quizzes : [];
+            const map = {};
+            if (Array.isArray(d.modules)) {
+              d.modules.forEach(m => {
+                if (m && m.moduleId) map[String(m.moduleId)] = String(m.accessMode || '').toUpperCase();
+              });
+            }
+            MODULE_ACCESS_OVERRIDES = map;
+            renderAll(typeof searchInput !== 'undefined' && searchInput ? searchInput.value : '');
+            return;
+          }
+        } catch (e) {}
+        try {
+          const r2 = await fetch(STUDIO_API_URL + '?action=handouts', { cache: 'no-store' });
+          const d2 = await r2.json();
+          DYNAMIC_HANDOUTS = d2 && d2.ok && Array.isArray(d2.handouts) ? d2.handouts : [];
           renderAll(typeof searchInput !== 'undefined' && searchInput ? searchInput.value : '');
-        } catch (e) { console.warn('Could not load published handouts.', e); }
+        } catch (e2) { console.warn('Could not load published handouts.', e2); }
       }
 
       function getHandoutSubjectForModule(mod) {
@@ -4602,8 +4632,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       }
 
       function renderModuleCard(mod, searchQuery) {
-        const enrolled = isEnrolledUser();
-        const unlocked = mod.free || enrolled;
+        const access = getEffectiveModuleAccess(mod); 
+        const unlocked = access.unlocked;
         const isDone = !!(state.done && state.done[mod.id]);
         const titleHtml = highlightSearchMatch(mod.title, searchQuery);
         const linksHtml = (mod.links && mod.links.length > 0)
@@ -4628,9 +4658,9 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
                   <h4 class="module-title">${titleHtml}</h4>
                   ${subtitleHtml}
                   <div style="margin-top:5px;">
-                    ${mod.free
-                      ? '<span class="access-badge tier-free">Free Starter</span>'
-                      : (enrolled
+                   ${access.badge === 'free'
+                      ? '<span class="access-badge tier-free">Free Access</span>'
+                      : (access.badge === 'enrolled'
                           ? '<span class="access-badge tier-enrolled">★ Unlocked</span>'
                           : '<span class="access-badge tier-locked">Enrollee Exclusive</span>')}
                   </div>
@@ -4730,9 +4760,27 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       }
 
       function renderDynamicHandoutShelf(subject) {
-        const items = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject);
-        if (!items.length) return '';
-        return `<section class="module-card" style="margin:12px 0;border-style:dashed"><div class="module-top"><div><h4 class="module-title">📚 Uploaded ${escapeHtml(subject)} Handouts</h4><div style="font-size:.74rem;color:var(--text-muted)">Resources added by the administrator</div></div><span class="access-badge tier-free">${items.length} Resource${items.length===1?'':'s'}</span></div><div class="btn-group">${items.map(h=>`<a href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener" class="res-btn res-handout">📄 ${escapeHtml(h.title)} ↗</a>`).join('')}</div></section>`;
+        const handouts = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject);
+        const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => f.subject === subject);
+        const quizzes = (DYNAMIC_QUIZZES || []).filter(q => q.subject === subject);
+        if (!handouts.length && !flashcards.length && !quizzes.length) return '';
+
+        const canOpen = item => item.accessTier !== 'ENROLLED' || isEnrolledUser();
+        const renderItemBtn = (item, icon, cls) => {
+          if (canOpen(item)) {
+            return `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="res-btn ${cls}">${icon} ${escapeHtml(item.title)} ↗</a>`;
+          }
+          return `<button type="button" class="res-btn res-locked locked-resource-btn" data-mod-title="${escapeHtml(item.title)}">🔒 ${escapeHtml(item.title)}</button>`;
+        };
+
+        const totalCount = handouts.length + flashcards.length + quizzes.length;
+        const buttonsHtml = []
+          .concat(handouts.map(h => `<a href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener" class="res-btn res-handout">📄 ${escapeHtml(h.title)} ↗</a>`))
+          .concat(flashcards.map(f => renderItemBtn(f, '🃏', 'res-flash')))
+          .concat(quizzes.map(q => renderItemBtn(q, '📝', 'res-test')))
+          .join('');
+
+        return `<section class="module-card" style="margin:12px 0;border-style:dashed"><div class="module-top"><div><h4 class="module-title">📚 Studio Resources — ${escapeHtml(subject)}</h4><div style="font-size:.74rem;color:var(--text-muted)">Handouts, flashcards & quizzes published from your Google Sheet</div></div><span class="access-badge tier-free">${totalCount} Resource${totalCount===1?'':'s'}</span></div><div class="btn-group">${buttonsHtml}</div></section>`;
       }
 
       function renderAll(searchQuery) {
@@ -6391,6 +6439,16 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       // Expose existing helpers for the Admin Handout Manager and initial load
       window.fetchDynamicHandouts = fetchDynamicHandouts;
       window.escapeHtml = escapeHtml;
+      window.getStudioModulesForAdmin = function () {
+        const extraMocks = ADDITIONAL_MOCK_GROUPS.reduce((acc, g) => acc.concat(g.items), []);
+        return []
+          .concat(PROF_ED_MODULES.map(m => ({ id: m.id, area: 'Professional Education', code: m.code, title: m.title, defaultFree: !!m.free })))
+          .concat(GEN_ED_MODULES.map(m => ({ id: m.id, area: 'General Education', code: m.code, title: m.title, defaultFree: !!m.free })))
+          .concat(MAJORSHIP_SUBJECTS.map(m => ({ id: m.id, area: 'Major in English', code: m.code, title: m.title, defaultFree: !!m.free })))
+          .concat(DOMAIN_DIAGNOSTICS.map(m => ({ id: m.id, area: 'Major in English', code: m.code, title: m.title, defaultFree: !!m.free })))
+          .concat(PRIORITY_MOCKS.map(m => ({ id: m.id, area: 'Mock Boards', code: m.code, title: m.title, defaultFree: !!m.free })))
+          .concat(extraMocks.map(m => ({ id: m.id, area: 'Mock Boards', code: m.code, title: m.title, defaultFree: !!m.free })));
+      };
       fetchPublicLeaderboard();
       fetchSheetAnnouncements(false);
     })();
@@ -6398,28 +6456,108 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       // --------------------------------------------------
       // DYNAMIC HANDOUT ADMIN MANAGER (?admin=1)
       // --------------------------------------------------
-      (function initHandoutAdminManager(){
+     (function initHandoutAdminManager(){
         const params = new URLSearchParams(window.location.search);
         if (params.get('admin') !== '1') return;
+
+        const esc = s => (typeof window.escapeHtml === 'function' ? window.escapeHtml(s) : String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])));
         const wrap = document.createElement('div');
         wrap.id = 'three-rs-handout-admin';
-        wrap.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b1220;color:#e5e7eb;overflow:auto;padding:24px;font:14px/1.5 Arial,sans-serif;';
-        wrap.innerHTML = `<div style="max-width:1000px;margin:auto;background:#111c2e;border:1px solid #334155;border-radius:16px;padding:22px;">
-          <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h2 style="margin:0 0 4px">3Rs Handout Manager</h2><p style="margin:0;color:#9ca3af">Upload and publish resources without editing the website code.</p></div><button id="hm-close" style="padding:9px 14px;border-radius:8px">Close</button></div>
-          <div id="hm-login" style="margin-top:22px"><label>Administrator email and password</label><div style="display:flex;gap:8px;max-width:700px;margin-top:6px;flex-wrap:wrap"><input id="hm-email" type="email" placeholder="Administrator Gmail" autocomplete="username" style="flex:1;min-width:200px;padding:11px;border-radius:8px"><input id="hm-password" type="password" placeholder="Password" autocomplete="current-password" style="flex:1;min-width:200px;padding:11px;border-radius:8px"><button id="hm-login-btn" style="padding:10px 16px;border-radius:8px">Sign in</button></div></div>
-          <div id="hm-app" hidden style="margin-top:22px">
-            <h3>Upload a handout</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
-              <label>Title<input id="hm-title" style="display:block;width:100%;padding:10px;margin-top:5px;box-sizing:border-box"></label>
-              <label>Subject<select id="hm-subject" style="display:block;width:100%;padding:10px;margin-top:5px"><option>General Education</option><option>Professional Education</option><option>Major in English</option></select></label>
-              <label>Topic / category<input id="hm-topic" style="display:block;width:100%;padding:10px;margin-top:5px;box-sizing:border-box"></label>
-              <label>File (PDF, DOCX, TXT; max 6 MB)<input id="hm-file" type="file" accept=".pdf,.docx,.txt" style="display:block;width:100%;margin-top:8px"></label>
-            </div><label style="display:block;margin-top:10px">Description<textarea id="hm-description" rows="2" style="display:block;width:100%;padding:10px;box-sizing:border-box;margin-top:5px"></textarea></label>
-            <button id="hm-upload-btn" style="padding:11px 18px;margin-top:12px;border-radius:8px">Upload and index</button><span id="hm-message" style="margin-left:10px;color:#a7f3d0"></span>
-            <hr style="border-color:#334155;margin:22px 0"><h3>Uploaded handouts</h3><div id="hm-list">Loading…</div>
-          </div></div>`;
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b1220;color:#e5e7eb;overflow:auto;padding:20px;font:14px/1.5 Arial,sans-serif;';
+        wrap.innerHTML =
+          '<div style="max-width:1040px;margin:auto;background:#111c2e;border:1px solid #334155;border-radius:16px;padding:22px;">' +
+            '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">' +
+              '<div><h2 style="margin:0 0 4px">3Rs Admin Control Panel</h2><p style="margin:0;color:#9ca3af">Manage handouts, subject access, flashcards, quizzes, and enrollees.</p></div>' +
+              '<button id="hm-close" type="button" style="padding:8px 14px;border-radius:8px;cursor:pointer">Close</button>' +
+            '</div>' +
+            '<div id="hm-login" style="margin-top:22px">' +
+              '<label>Administrator email and password</label>' +
+              '<div style="display:flex;gap:8px;max-width:700px;margin-top:6px;flex-wrap:wrap">' +
+                '<input id="hm-email" type="email" placeholder="Administrator Gmail" autocomplete="username" style="flex:1;min-width:200px;padding:10px;border-radius:8px">' +
+                '<input id="hm-password" type="password" placeholder="Password" autocomplete="current-password" style="flex:1;min-width:200px;padding:10px;border-radius:8px">' +
+                '<button id="hm-login-btn" type="button" style="padding:10px 16px;border-radius:8px;cursor:pointer">Sign in</button>' +
+              '</div>' +
+            '</div>' +
+            '<div id="hm-app" hidden style="margin-top:18px">' +
+              '<div id="hm-tabs" style="display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #334155;padding-bottom:12px;margin-bottom:16px">' +
+                '<button type="button" data-tab="handouts" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Handouts</button>' +
+                '<button type="button" data-tab="modules" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Subjects (Lock/Unlock)</button>' +
+                '<button type="button" data-tab="flashcards" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Flashcards</button>' +
+                '<button type="button" data-tab="quizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Quizzes</button>' +
+                '<button type="button" data-tab="enrollees" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Enrollees</button>' +
+              '</div>' +
+
+              '<section id="hm-pane-handouts">' +
+                '<h3 style="margin-top:0">Upload a Handout (PDF, DOCX, TXT; max 6 MB)</h3>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">' +
+                  '<label>Title<input id="hm-title" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>Subject<select id="hm-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option>General Education</option><option>Professional Education</option><option>Major in English</option></select></label>' +
+                  '<label>Topic / Category<input id="hm-topic" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>File<input id="hm-file" type="file" accept=".pdf,.docx,.txt" style="display:block;width:100%;margin-top:6px"></label>' +
+                '</div>' +
+                '<label style="display:block;margin-top:10px">Description<textarea id="hm-description" rows="2" style="display:block;width:100%;padding:9px;box-sizing:border-box;margin-top:4px"></textarea></label>' +
+                '<button id="hm-upload-btn" type="button" style="padding:10px 16px;margin-top:10px;border-radius:8px;cursor:pointer">Upload and index</button>' +
+                '<span id="hm-message" style="margin-left:10px;color:#a7f3d0"></span>' +
+                '<hr style="border-color:#334155;margin:20px 0"><h4>Uploaded Handouts</h4><div id="hm-list">Loading...</div>' +
+              '</section>' +
+
+              '<section id="hm-pane-modules" hidden>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+                  '<h3 style="margin:0">Subject Access Control</h3>' +
+                  '<div style="display:flex;gap:8px;align-items:center">' +
+                    '<select id="hm-mod-area" style="padding:7px 10px;border-radius:6px"><option value="ALL">All Areas</option><option>General Education</option><option>Professional Education</option><option>Major in English</option><option>Mock Boards</option></select>' +
+                    '<button id="hm-mod-refresh" type="button" style="padding:7px 12px;border-radius:6px;cursor:pointer">Refresh</button>' +
+                  '</div>' +
+                '</div>' +
+                '<p style="color:#9ca3af;margin:6px 0 12px">Switch any module between FREE, ENROLLED (code required), or LOCKED_ALL. Changes apply right away.</p>' +
+                '<div id="hm-mod-msg" style="color:#a7f3d0;margin-bottom:8px"></div>' +
+                '<div id="hm-mod-list">Loading...</div>' +
+              '</section>' +
+
+              '<section id="hm-pane-catalog" hidden>' +
+                '<h3 id="hm-cat-heading" style="margin-top:0">Manage Flashcards</h3>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">' +
+                  '<label>Title<input id="hm-cat-title" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>Subject<select id="hm-cat-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option>General Education</option><option>Professional Education</option><option>Major in English</option></select></label>' +
+                  '<label>Module Code (optional)<input id="hm-cat-code" placeholder="e.g. PROF ED 1" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>Who Can Open<select id="hm-cat-tier" style="display:block;width:100%;padding:9px;margin-top:4px"><option value="FREE">FREE (Everyone)</option><option value="ENROLLED">ENROLLED (Code Only)</option></select></label>' +
+                  '<label>Source Type<select id="hm-cat-type" style="display:block;width:100%;padding:9px;margin-top:4px"><option value="LINK">External Link</option><option value="FILE">Upload File (max 6 MB)</option></select></label>' +
+                '</div>' +
+                '<div id="hm-cat-url-wrap" style="margin-top:10px"><label>External URL (https://...)<input id="hm-cat-url" type="url" placeholder="https://share.gemini.google/..." style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label></div>' +
+                '<div id="hm-cat-file-wrap" hidden style="margin-top:10px"><label>File (PDF, DOCX, TXT)<input id="hm-cat-file" type="file" accept=".pdf,.docx,.txt" style="display:block;width:100%;margin-top:4px"></label><label style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input id="hm-cat-ai" type="checkbox"> Also index text for Rody AI</label></div>' +
+                '<label style="display:block;margin-top:10px">Description (optional)<input id="hm-cat-desc" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                '<button id="hm-cat-save-btn" type="button" style="padding:10px 16px;margin-top:10px;border-radius:8px;cursor:pointer">Add & Publish</button>' +
+                '<span id="hm-cat-msg" style="margin-left:10px;color:#a7f3d0"></span>' +
+                '<hr style="border-color:#334155;margin:20px 0"><div id="hm-cat-list">Loading...</div>' +
+              '</section>' +
+
+              '<section id="hm-pane-enrollees" hidden>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+                  '<h3 style="margin:0">Students & Enrollees Roster</h3>' +
+                  '<button id="hm-enr-refresh" type="button" style="padding:7px 12px;border-radius:6px;cursor:pointer">Refresh Roster</button>' +
+                '</div>' +
+                '<div id="hm-enr-stats" style="margin:10px 0;color:#fde68a;font-weight:700">Total: 0 | Enrolled: 0 | Free: 0</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
+                  '<input id="hm-enr-search" placeholder="Search name, Gmail, or code..." style="flex:1;min-width:220px;padding:8px 10px;border-radius:6px">' +
+                  '<select id="hm-enr-filter" style="padding:8px 10px;border-radius:6px"><option value="ALL">All Students</option><option value="ENROLLED">Enrolled Only</option><option value="FREE">Free Only</option></select>' +
+                '</div>' +
+                '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">' +
+                  '<thead><tr style="border-bottom:1px solid #475569;text-align:left;color:#9ca3af"><th style="padding:8px">Student</th><th style="padding:8px">Tier</th><th style="padding:8px">Code</th><th style="padding:8px">Readiness</th><th style="padding:8px;text-align:right">Action</th></tr></thead>' +
+                  '<tbody id="hm-enr-list"><tr><td colspan="5" style="padding:12px;color:#9ca3af">Loading...</td></tr></tbody>' +
+                '</table></div>' +
+              '</section>' +
+            '</div>' +
+          '</div>';
+
         document.body.appendChild(wrap);
         let token = '';
+        let activeTab = 'handouts';
+        let activeCatalogKind = 'flashcards';
+        let moduleOverrides = {};
+        let enrolleesCache = [];
+
         const $ = id => document.getElementById(id);
+        const refreshPublic = () => { if (typeof window.fetchDynamicHandouts === 'function') window.fetchDynamicHandouts(); };
         const api = async payload => {
           const r = await fetch(STUDIO_API_URL, {
             method: 'POST',
@@ -6428,38 +6566,74 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           });
           return r.json();
         };
-        const message = t => { $('hm-message').textContent = t || ''; };
+        const fileToBase64 = file => new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        function switchTab(tab) {
+          activeTab = tab;
+          wrap.querySelectorAll('#hm-tabs button[data-tab]').forEach(btn => {
+            const on = btn.dataset.tab === tab;
+            btn.style.background = on ? '#f59e0b' : '#1e293b';
+            btn.style.color = on ? '#0f172a' : '#e5e7eb';
+            btn.style.border = on ? '1px solid #fbbf24' : '1px solid #475569';
+          });
+          $('hm-pane-handouts').hidden = tab !== 'handouts';
+          $('hm-pane-modules').hidden = tab !== 'modules';
+          $('hm-pane-catalog').hidden = tab !== 'flashcards' && tab !== 'quizzes';
+          $('hm-pane-enrollees').hidden = tab !== 'enrollees';
+
+          if (tab === 'handouts') loadHandouts();
+          else if (tab === 'modules') loadModules();
+          else if (tab === 'flashcards' || tab === 'quizzes') {
+            activeCatalogKind = tab;
+            $('hm-cat-heading').textContent = tab === 'quizzes' ? 'Manage Quizzes (Links or Files)' : 'Manage Flashcards (Links or Files)';
+            $('hm-cat-msg').textContent = '';
+            loadCatalog(tab);
+          } else if (tab === 'enrollees') loadEnrollees();
+        }
+
         $('hm-close').onclick = () => wrap.remove();
+        $('hm-tabs').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-tab]');
+          if (btn) switchTab(btn.dataset.tab);
+        });
+
         $('hm-login-btn').onclick = async () => {
           try {
-            const d = await api({ action: 'adminLogin', email: $('hm-email').value, password: $('hm-password').value });
+            $('hm-login-btn').disabled = true;
+            const d = await api({ action: 'adminLogin', email: $('hm-email').value.trim(), password: $('hm-password').value });
             if (!d.ok) throw new Error(d.error || 'Sign-in failed');
             token = d.token;
             $('hm-login').hidden = true;
             $('hm-app').hidden = false;
-            loadList();
+            switchTab('handouts');
           } catch (e) {
             alert(e.message);
+          } finally {
+            $('hm-login-btn').disabled = false;
           }
         };
-        async function loadList() {
+
+        // --- TAB 1: HANDOUTS ---
+        async function loadHandouts() {
           try {
             const d = await api({ action: 'adminListHandouts', token });
-            if (!d.ok) {
-              alert(d.error || 'Could not load handouts');
-              return;
-            }
+            if (!d.ok) return alert(d.error || 'Could not load handouts');
             $('hm-list').innerHTML = (d.handouts || []).map(h =>
-              `<div style="border:1px solid #334155;border-radius:10px;padding:12px;margin:9px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">` +
-                `<div><strong>${window.escapeHtml(h.title)}</strong>` +
-                `<div style="color:#9ca3af">${window.escapeHtml(h.subject)} · ${window.escapeHtml(h.topic || 'No topic')} · ${Number(h.extractedChars) || 0} extracted characters</div>` +
-                `<div><a style="color:#93c5fd" href="${window.escapeHtml(h.fileUrl)}" target="_blank" rel="noopener">Open file</a> · ${window.escapeHtml(h.status)}</div></div>` +
-                `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">` +
-                `<label><input type="checkbox" data-ai="${window.escapeHtml(h.id)}" ${h.aiEnabled ? 'checked' : ''}> Rody AI</label>` +
-                `<label><input type="checkbox" data-pub="${window.escapeHtml(h.id)}" ${h.published ? 'checked' : ''}> Published</label>` +
-                `<button data-archive="${window.escapeHtml(h.id)}">${h.status === 'ARCHIVED' ? 'Restore' : 'Archive'}</button>` +
-                `<button data-delete="${window.escapeHtml(h.id)}">Delete</button>` +
-                `</div></div>`
+              '<div style="border:1px solid #334155;border-radius:10px;padding:12px;margin:9px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
+                '<div><strong>' + esc(h.title) + '</strong>' +
+                '<div style="color:#9ca3af">' + esc(h.subject) + ' · ' + esc(h.topic || 'No topic') + ' · ' + (Number(h.extractedChars) || 0) + ' chars</div>' +
+                '<div><a style="color:#93c5fd" href="' + esc(h.fileUrl) + '" target="_blank" rel="noopener">Open file</a> · ' + esc(h.status) + '</div></div>' +
+                '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+                  '<label><input type="checkbox" data-ai="' + esc(h.id) + '" ' + (h.aiEnabled ? 'checked' : '') + '> Rody AI</label>' +
+                  '<label><input type="checkbox" data-pub="' + esc(h.id) + '" ' + (h.published ? 'checked' : '') + '> Published</label>' +
+                  '<button type="button" data-archive="' + esc(h.id) + '">' + (h.status === 'ARCHIVED' ? 'Restore' : 'Archive') + '</button>' +
+                  '<button type="button" data-delete="' + esc(h.id) + '">Delete</button>' +
+                '</div></div>'
             ).join('') || '<p>No handouts uploaded yet.</p>';
           } catch (e) {
             alert(e.message || 'Could not load handouts.');
@@ -6468,16 +6642,16 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         $('hm-list').addEventListener('change', async e => {
           const id = e.target.dataset.ai || e.target.dataset.pub;
           if (!id) return;
-          const d = { action: 'adminUpdateHandout', token, id };
-          if (e.target.dataset.ai) d.aiEnabled = e.target.checked;
-          if (e.target.dataset.pub) d.published = e.target.checked;
+          const payload = { action: 'adminUpdateHandout', token, id };
+          if (e.target.dataset.ai) payload.aiEnabled = e.target.checked;
+          if (e.target.dataset.pub) payload.published = e.target.checked;
           try {
-            const res = await api(d);
+            const res = await api(payload);
             if (!res.ok) throw new Error(res.error || 'Update failed');
-            if (e.target.dataset.pub) window.fetchDynamicHandouts();
+            if (e.target.dataset.pub) refreshPublic();
           } catch (err) {
             alert(err.message);
-            loadList();
+            loadHandouts();
           }
         });
         $('hm-list').addEventListener('click', async e => {
@@ -6492,11 +6666,9 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
               const res = await api({ action: 'adminUpdateHandout', token, id, status: e.target.textContent === 'Restore' ? 'ACTIVE' : 'ARCHIVED' });
               if (!res.ok) throw new Error(res.error || 'Update failed');
             }
-            await loadList();
-            window.fetchDynamicHandouts();
-          } catch (err) {
-            alert(err.message);
-          }
+            await loadHandouts();
+            refreshPublic();
+          } catch (err) { alert(err.message); }
         });
         $('hm-upload-btn').onclick = async () => {
           try {
@@ -6505,40 +6677,214 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
             if (!file) throw new Error('Choose a file first.');
             if (file.size > 6 * 1024 * 1024) throw new Error('Maximum file size is 6 MB.');
             $('hm-upload-btn').disabled = true;
-            message('Reading file…');
-            const base64 = await new Promise((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result).split(',')[1]);
-              reader.onerror = reject;
-              reader.readAsDataURL(file);
-            });
-            message('Uploading and extracting text…');
+            $('hm-message').textContent = 'Reading file...';
+            const base64 = await fileToBase64(file);
+            $('hm-message').textContent = 'Uploading and extracting text...';
             const d = await api({
-              action: 'adminUploadHandout',
-              token,
-              title: $('hm-title').value,
-              subject: $('hm-subject').value,
-              topic: $('hm-topic').value,
-              description: $('hm-description').value,
-              fileName: file.name,
-              mimeType: file.type,
-              base64
+              action: 'adminUploadHandout', token,
+              title: $('hm-title').value, subject: $('hm-subject').value,
+              topic: $('hm-topic').value, description: $('hm-description').value,
+              fileName: file.name, mimeType: file.type, base64
             });
             if (!d.ok) throw new Error(d.error || 'Upload failed');
-            message(d.extractionWarning || `Uploaded. ${d.indexedChunks} knowledge chunks indexed.`);
-            $('hm-title').value = '';
-            $('hm-topic').value = '';
-            $('hm-description').value = '';
-            $('hm-file').value = '';
-            await loadList();
-            await window.fetchDynamicHandouts();
+            $('hm-message').textContent = d.extractionWarning || ('Uploaded. ' + d.indexedChunks + ' chunks indexed.');
+            $('hm-title').value = ''; $('hm-topic').value = ''; $('hm-description').value = ''; $('hm-file').value = '';
+            await loadHandouts(); refreshPublic();
           } catch (e) {
-            message(e.message);
-            alert(e.message);
-          } finally {
-            $('hm-upload-btn').disabled = false;
-          }
+            $('hm-message').textContent = e.message; alert(e.message);
+          } finally { $('hm-upload-btn').disabled = false; }
         };
+
+        // --- TAB 2: SUBJECT LOCK / UNLOCK ---
+        function renderModules() {
+          const filt = $('hm-mod-area').value || 'ALL';
+          const list = (typeof window.getStudioModulesForAdmin === 'function' ? window.getStudioModulesForAdmin() : [])
+            .filter(m => filt === 'ALL' || m.area === filt);
+          $('hm-mod-list').innerHTML = list.map(m => {
+            const mode = moduleOverrides[m.id] || (m.defaultFree ? 'FREE' : 'ENROLLED');
+            const color = mode === 'FREE' ? '#a7f3d0' : (mode === 'LOCKED_ALL' ? '#fda4af' : '#fde68a');
+            return '<div style="border:1px solid #334155;border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+              '<div><strong>' + esc(m.code) + ': ' + esc(m.title) + '</strong>' +
+              '<div style="font-size:12px;color:#9ca3af">' + esc(m.area) + ' · Current: <span style="color:' + color + ';font-weight:700">' + esc(mode) + '</span></div></div>' +
+              '<select data-mod-id="' + esc(m.id) + '" data-mod-area="' + esc(m.area) + '" data-mod-code="' + esc(m.code) + '" data-mod-title="' + esc(m.title) + '" style="padding:7px 10px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569">' +
+                '<option value="FREE"' + (mode === 'FREE' ? ' selected' : '') + '>FREE (Everyone)</option>' +
+                '<option value="ENROLLED"' + (mode === 'ENROLLED' ? ' selected' : '') + '>ENROLLED (Code Only)</option>' +
+                '<option value="LOCKED_ALL"' + (mode === 'LOCKED_ALL' ? ' selected' : '') + '>LOCKED_ALL (Locked)</option>' +
+              '</select></div>';
+          }).join('') || '<p style="color:#9ca3af">No modules found.</p>';
+        }
+        async function loadModules() {
+          try {
+            $('hm-mod-list').textContent = 'Loading...';
+            const d = await api({ action: 'adminListModules', token });
+            if (!d.ok) return alert(d.error || 'Could not load module access.');
+            moduleOverrides = {};
+            (d.modules || []).forEach(m => { if (m.moduleId) moduleOverrides[m.moduleId] = m.accessMode; });
+            renderModules();
+          } catch (e) { alert(e.message); }
+        }
+        $('hm-mod-area').onchange = renderModules;
+        $('hm-mod-refresh').onclick = loadModules;
+        $('hm-mod-list').addEventListener('change', async e => {
+          const sel = e.target;
+          if (!sel.dataset.modId) return;
+          try {
+            sel.disabled = true;
+            $('hm-mod-msg').textContent = 'Saving ' + sel.dataset.modCode + '...';
+            const res = await api({
+              action: 'adminSetModuleAccess', token,
+              moduleId: sel.dataset.modId, area: sel.dataset.modArea,
+              code: sel.dataset.modCode, title: sel.dataset.modTitle, accessMode: sel.value
+            });
+            if (!res.ok) throw new Error(res.error || 'Save failed');
+            moduleOverrides[sel.dataset.modId] = sel.value;
+            $('hm-mod-msg').textContent = 'Saved ' + sel.dataset.modCode + ' -> ' + sel.value;
+            renderModules(); refreshPublic();
+          } catch (err) {
+            alert(err.message); loadModules();
+          }
+        });
+
+        // --- TABS 3 & 4: FLASHCARDS & QUIZZES ---
+        $('hm-cat-type').onchange = () => {
+          const isFile = $('hm-cat-type').value === 'FILE';
+          $('hm-cat-url-wrap').hidden = isFile;
+          $('hm-cat-file-wrap').hidden = !isFile;
+        };
+        async function loadCatalog(kind) {
+          try {
+            $('hm-cat-list').textContent = 'Loading...';
+            const d = await api({ action: 'adminListCatalog', token, kind });
+            if (!d.ok) return alert(d.error || 'Could not load list.');
+            if (kind !== activeCatalogKind) return;
+            $('hm-cat-list').innerHTML = (d.items || []).map(item =>
+              '<div style="border:1px solid #334155;border-radius:10px;padding:12px;margin:9px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
+                '<div><strong>' + esc(item.title) + '</strong>' +
+                '<div style="color:#9ca3af;font-size:12px">' + esc(item.subject) + (item.moduleCode ? ' · ' + esc(item.moduleCode) : '') + ' · ' + esc(item.resourceType) + ' · ' + esc(item.accessTier) + ' · ' + esc(item.status) + '</div>' +
+                '<div><a style="color:#93c5fd" href="' + esc(item.url) + '" target="_blank" rel="noopener">Open resource ↗</a></div></div>' +
+                '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+                  '<label><input type="checkbox" data-cat-pub="' + esc(item.id) + '" ' + (item.published ? 'checked' : '') + '> Published</label>' +
+                  '<button type="button" data-cat-tier="' + esc(item.id) + '" data-next="' + (item.accessTier === 'ENROLLED' ? 'FREE' : 'ENROLLED') + '">Set ' + (item.accessTier === 'ENROLLED' ? 'FREE' : 'ENROLLED') + '</button>' +
+                  '<button type="button" data-cat-url="' + esc(item.id) + '" data-cur="' + esc(item.url) + '">Edit Link</button>' +
+                  '<button type="button" data-cat-del="' + esc(item.id) + '">Delete</button>' +
+                '</div></div>'
+            ).join('') || '<p style="color:#9ca3af">No items added yet.</p>';
+          } catch (e) { alert(e.message); }
+        }
+        $('hm-cat-save-btn').onclick = async () => {
+          try {
+            const title = $('hm-cat-title').value.trim();
+            if (!title) throw new Error('Enter a title first.');
+            const rType = $('hm-cat-type').value;
+            const payload = {
+              action: 'adminSaveCatalogItem', token, kind: activeCatalogKind,
+              title, subject: $('hm-cat-subject').value, moduleCode: $('hm-cat-code').value.trim(),
+              description: $('hm-cat-desc').value.trim(), resourceType: rType,
+              accessTier: $('hm-cat-tier').value, published: true, indexForAI: $('hm-cat-ai').checked
+            };
+            if (rType === 'FILE') {
+              const file = $('hm-cat-file').files[0];
+              if (!file) throw new Error('Choose a file first.');
+              if (file.size > 6 * 1024 * 1024) throw new Error('Maximum file size is 6 MB.');
+              payload.fileName = file.name; payload.mimeType = file.type;
+              payload.base64 = await fileToBase64(file);
+            } else {
+              payload.url = $('hm-cat-url').value.trim();
+              if (!payload.url) throw new Error('Paste a valid https:// link.');
+            }
+            $('hm-cat-save-btn').disabled = true;
+            $('hm-cat-msg').textContent = 'Saving...';
+            const res = await api(payload);
+            if (!res.ok) throw new Error(res.error || 'Save failed');
+            $('hm-cat-msg').textContent = 'Saved and published!';
+            $('hm-cat-title').value = ''; $('hm-cat-code').value = ''; $('hm-cat-url').value = '';
+            $('hm-cat-desc').value = ''; $('hm-cat-file').value = '';
+            await loadCatalog(activeCatalogKind); refreshPublic();
+          } catch (e) {
+            $('hm-cat-msg').textContent = e.message; alert(e.message);
+          } finally { $('hm-cat-save-btn').disabled = false; }
+        };
+        $('hm-cat-list').addEventListener('change', async e => {
+          const id = e.target.dataset.catPub;
+          if (!id) return;
+          try {
+            const res = await api({ action: 'adminUpdateCatalogItem', token, kind: activeCatalogKind, id, published: e.target.checked });
+            if (!res.ok) throw new Error(res.error || 'Update failed');
+            refreshPublic();
+          } catch (err) { alert(err.message); loadCatalog(activeCatalogKind); }
+        });
+        $('hm-cat-list').addEventListener('click', async e => {
+          const btn = e.target;
+          try {
+            if (btn.dataset.catTier) {
+              const res = await api({ action: 'adminUpdateCatalogItem', token, kind: activeCatalogKind, id: btn.dataset.catTier, accessTier: btn.dataset.next });
+              if (!res.ok) throw new Error(res.error || 'Update failed');
+            } else if (btn.dataset.catUrl) {
+              const nextUrl = prompt('Enter the new https:// link:', btn.dataset.cur || '');
+              if (nextUrl === null) return;
+              const res = await api({ action: 'adminUpdateCatalogItem', token, kind: activeCatalogKind, id: btn.dataset.catUrl, url: nextUrl.trim() });
+              if (!res.ok) throw new Error(res.error || 'Link update failed');
+            } else if (btn.dataset.catDel) {
+              if (!confirm('Delete this item from the catalog?')) return;
+              const res = await api({ action: 'adminUpdateCatalogItem', token, kind: activeCatalogKind, id: btn.dataset.catDel, status: 'DELETED' });
+              if (!res.ok) throw new Error(res.error || 'Delete failed');
+            } else return;
+            await loadCatalog(activeCatalogKind); refreshPublic();
+          } catch (err) { alert(err.message); }
+        });
+
+        // --- TAB 5: ENROLLEES ROSTER & TIER TOGGLE ---
+        function renderEnrollees() {
+          const q = ($('hm-enr-search').value || '').trim().toLowerCase();
+          const filt = $('hm-enr-filter').value || 'ALL';
+          const total = enrolleesCache.length;
+          const enrolledCount = enrolleesCache.filter(x => x.tier === 'ENROLLED').length;
+          $('hm-enr-stats').textContent = 'Total: ' + total + '  |  Enrolled: ' + enrolledCount + '  |  Free: ' + (total - enrolledCount);
+          const rows = enrolleesCache.filter(x => {
+            if (filt !== 'ALL' && x.tier !== filt) return false;
+            if (q && !(x.fullName + ' ' + x.gmail + ' ' + (x.redeemedCode || '')).toLowerCase().includes(q)) return false;
+            return true;
+          });
+          $('hm-enr-list').innerHTML = rows.map(x => {
+            const isEnr = x.tier === 'ENROLLED';
+            const nextTier = isEnr ? 'FREE' : 'ENROLLED';
+            return '<tr style="border-bottom:1px solid #334155">' +
+              '<td style="padding:8px"><strong>' + esc(x.fullName) + '</strong><br><span style="color:#9ca3af;font-size:12px">' + esc(x.gmail) + '</span></td>' +
+              '<td style="padding:8px"><span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:' + (isEnr ? '#78350f' : '#064e3b') + ';color:' + (isEnr ? '#fde68a' : '#a7f3d0') + '">' + (isEnr ? 'ENROLLED' : 'FREE') + '</span></td>' +
+              '<td style="padding:8px;color:#cbd5e1">' + esc(x.redeemedCode || '-') + '</td>' +
+              '<td style="padding:8px">' + Number(x.readiness || 0).toFixed(2) + '% (' + (Number(x.quizzesDone) || 0) + ' qz)</td>' +
+              '<td style="padding:8px;text-align:right"><button type="button" data-tier-gmail="' + esc(x.gmail) + '" data-next-tier="' + nextTier + '" style="padding:6px 10px;border-radius:6px;cursor:pointer;background:' + (isEnr ? '#7f1d1d' : '#1d4ed8') + ';color:#fff;border:0;font-size:12px">' + (isEnr ? 'Set Free' : 'Set Enrolled') + '</button></td>' +
+            '</tr>';
+          }).join('') || '<tr><td colspan="5" style="padding:12px;color:#9ca3af">No matching students found.</td></tr>';
+        }
+        async function loadEnrollees() {
+          try {
+            $('hm-enr-list').innerHTML = '<tr><td colspan="5" style="padding:12px;color:#9ca3af">Loading...</td></tr>';
+            const d = await api({ action: 'adminListEnrollees', token });
+            if (!d.ok) return alert(d.error || 'Could not load student roster.');
+            enrolleesCache = Array.isArray(d.enrollees) ? d.enrollees : [];
+            renderEnrollees();
+          } catch (e) { alert(e.message); }
+        }
+        $('hm-enr-refresh').onclick = loadEnrollees;
+        $('hm-enr-search').oninput = renderEnrollees;
+        $('hm-enr-filter').onchange = renderEnrollees;
+        $('hm-enr-list').addEventListener('click', async e => {
+          const btn = e.target.closest('button[data-tier-gmail]');
+          if (!btn) return;
+          const gmail = btn.dataset.tierGmail;
+          const nextTier = btn.dataset.nextTier;
+          if (!confirm('Change ' + gmail + ' to ' + nextTier + '?')) return;
+          try {
+            btn.disabled = true;
+            const res = await api({ action: 'adminSetStudentTier', token, gmail, tier: nextTier });
+            if (!res.ok) throw new Error(res.error || 'Failed to update student tier.');
+            await loadEnrollees();
+          } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+          }
+        });
       })();
 
       // Load student-visible handouts from the backend after initial render.
