@@ -7324,37 +7324,96 @@ const matchCode = v => String(v || '').trim().toLowerCase();
             if (!title) throw new Error('Enter a title first.');
             const rType = $('hm-cat-type').value;
 
-            // Flashcard FILE upload -> convert into a built-in interactive deck using Rody AI
+            // Flashcard FILE upload:
+            // - .csv / .json (or .txt with | / tabs) -> instant import via adminSaveFlashcardDeck (0 AI quota)
+            // - .pdf / .docx / plain .txt handout -> convert via Rody AI
             if (activeCatalogKind === 'flashcards' && rType === 'FILE') {
               const file = $('hm-cat-file').files[0];
-              if (!file) throw new Error('Choose a PDF, DOCX, or TXT file first.');
+              if (!file) throw new Error('Choose a CSV, JSON, PDF, DOCX, or TXT file first.');
               if (file.size > 6 * 1024 * 1024) throw new Error('Maximum file size is 6 MB.');
 
               $('hm-cat-save-btn').disabled = true;
-              $('hm-cat-msg').textContent = 'Extracting text & generating flashcards with Rody AI... (15–30 sec)';
+              const isCsvOrJson = /\.(csv|json)$/i.test(file.name);
+              const isTxt = /\.txt$/i.test(file.name);
+              let directCards = null;
 
-              const base64Data = await fileToBase64(file);
-              const res = await api({
-                action: 'adminConvertFileToFlashcards',
-                token,
-                title,
-                subject: $('hm-cat-subject').value,
-                moduleCode: $('hm-cat-code').value.trim(),
-                description: $('hm-cat-desc').value.trim(),
-                accessTier: $('hm-cat-tier').value,
-                published: true,
-                cardCount: 20,
-                fileName: file.name,
-                mimeType: file.type,
-                base64Data
-              });
-              if (!res.ok) throw new Error(res.error || 'Could not convert file to flashcards.');
+              if (isCsvOrJson || isTxt) {
+                const rawText = (await file.text()).replace(/^\uFEFF/, '').trim();
+                if (/\.json$/i.test(file.name)) {
+                  const parsed = JSON.parse(rawText);
+                  if (!Array.isArray(parsed)) throw new Error('JSON must be an array of {front, back, hint} cards.');
+                  directCards = parsed.map(c => ({
+                    front: String(c.front || c.question || c.term || '').trim(),
+                    back: String(c.back || c.answer || c.definition || '').trim(),
+                    hint: String(c.hint || '').trim()
+                  })).filter(c => c.front && c.back);
+                } else if (/\.csv$/i.test(file.name)) {
+                  const rows = parseCsvRows(rawText);
+                  const startIdx = rows.length && /^(front|question|term)$/i.test(String(rows[0][0] || '').trim()) ? 1 : 0;
+                  directCards = rows.slice(startIdx).map(r => ({
+                    front: String(r[0] || '').trim(),
+                    back: String(r[1] || '').trim(),
+                    hint: String(r[2] || '').trim()
+                  })).filter(c => c.front && c.back);
+                } else if (isTxt && (rawText.includes('|') || rawText.includes('\t'))) {
+                  directCards = rawText.split(/\r?\n/).map(line => {
+                    const parts = line.includes('|') ? line.split('|') : line.split('\t');
+                    return {
+                      front: String(parts[0] || '').trim(),
+                      back: String(parts[1] || '').trim(),
+                      hint: String(parts[2] || '').trim()
+                    };
+                  }).filter(c => c.front && c.back);
+                }
+              }
 
-              $('hm-cat-msg').textContent = 'Success! Built-in deck created with ' + (res.cardCount || 0) + ' flashcards.';
+              let res;
+              if (directCards && directCards.length) {
+                if (directCards.length > 500) {
+                  throw new Error('This file has ' + directCards.length + ' cards (maximum is 500 per deck).');
+                }
+                $('hm-cat-msg').textContent = 'Importing ' + directCards.length + ' flashcards directly...';
+                res = await api({
+                  action: 'adminSaveFlashcardDeck',
+                  token,
+                  title,
+                  subject: $('hm-cat-subject').value,
+                  moduleCode: $('hm-cat-code').value.trim(),
+                  description: $('hm-cat-desc').value.trim(),
+                  accessTier: $('hm-cat-tier').value,
+                  published: true,
+                  cards: directCards
+                });
+                if (!res.ok) throw new Error(res.error || 'Could not save flashcard deck.');
+                $('hm-cat-msg').textContent = 'Imported! Built-in deck saved with ' + (res.cardCount || directCards.length) + ' flashcards (0 AI quota used).';
+              } else {
+                $('hm-cat-msg').textContent = 'Extracting text & generating flashcards with Rody AI... (15–30 sec)';
+                const base64Data = await fileToBase64(file);
+                res = await api({
+                  action: 'adminConvertFileToFlashcards',
+                  token,
+                  title,
+                  subject: $('hm-cat-subject').value,
+                  moduleCode: $('hm-cat-code').value.trim(),
+                  description: $('hm-cat-desc').value.trim(),
+                  accessTier: $('hm-cat-tier').value,
+                  published: true,
+                  cardCount: 20,
+                  fileName: file.name,
+                  mimeType: file.type,
+                  base64Data
+                });
+                if (!res.ok) throw new Error(res.error || 'Could not convert file to flashcards.');
+                $('hm-cat-msg').textContent = 'Success! Built-in deck created with ' + (res.cardCount || 0) + ' flashcards.';
+              }
+
               $('hm-cat-title').value = ''; $('hm-cat-code').value = ''; $('hm-cat-url').value = '';
               $('hm-cat-desc').value = ''; $('hm-cat-file').value = '';
-              await loadCatalog(activeCatalogKind); refreshPublic();
+              await loadCatalog(activeCatalogKind);
+              if (typeof window.fetchBuiltInFlashcardDecks === 'function') window.fetchBuiltInFlashcardDecks();
+              refreshPublic();
               return;
+            }
             }
 
             // Everything else (external links & quiz files) works as before
