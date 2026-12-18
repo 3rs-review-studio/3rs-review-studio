@@ -2366,6 +2366,188 @@ button:active .rody-btn-avatar,
   line-height: 1.6 !important;
   padding: 32px !important;
 }
+    /* --- 3-Panel Flashcards Hub --- */
+.fc-hub-wrap {
+  margin: 18px 0 26px;
+}
+.fc-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.fc-hub-grid.focus-single {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 980px) {
+  .fc-hub-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.fc-domain-panel {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.fc-domain-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(30, 41, 59, 0.65);
+}
+.fc-domain-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.fc-domain-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fc-ready-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  white-space: nowrap;
+}
+.fc-toggle-btn {
+  display: inline-flex;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.fc-toggle-btn button {
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.fc-toggle-btn button.active {
+  background: #f59e0b;
+  color: #0f172a;
+}
+.fc-domain-scroll {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+.fc-domain-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.fc-domain-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+.fc-subject-card {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: rgba(15, 23, 42, 0.55);
+}
+.fc-subject-card.is-ready {
+  border-color: rgba(245, 158, 11, 0.65);
+}
+.fc-subject-card.is-soon {
+  opacity: 0.62;
+}
+.fc-subject-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  margin-bottom: 4px;
+}
+.fc-subject-name {
+  font-weight: 600;
+  font-size: 0.88rem;
+  line-height: 1.3;
+}
+.fc-soon-pill {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #94a3b8;
+}
+
+/* --- Collapsible Sidebar Sub-Menu under Flashcards --- */
+.fc-nav-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.fc-nav-row > button:first-child {
+  flex: 1;
+}
+.fc-chevron-btn {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  transition: transform 0.2s ease;
+}
+.fc-chevron-btn.open {
+  transform: rotate(180deg);
+}
+.fc-submenu {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 10px 8px 26px;
+}
+.fc-submenu.open {
+  display: flex;
+}
+.fc-submenu button {
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  padding: 5px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.fc-submenu button:hover,
+.fc-submenu button.active {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+
+/* --- Larger Opened Flashcard Modal --- */
+#flashcardPlayerModal .modal-box,
+#flashcardModal .modal-box,
+.flashcard-modal-content {
+  width: min(920px, 95vw) !important;
+  max-width: 920px !important;
+  padding: 26px !important;
+}
+    .fc-card,
+.flashcard-card,
+.flashcard-inner {
+  min-height: 360px !important;
+  font-size: 1.25rem !important;
+  line-height: 1.6 !important;
+  padding: 32px !important;
+}
   </style>
 </head>
 <body>
@@ -10267,180 +10449,6 @@ if (!section) {
     refBtn.appendChild(nextEl);
   }
 })();
-/* --- 3-Panel Flashcards Hub --- */
-.fc-hub-wrap {
-  margin: 18px 0 26px;
-}
-.fc-hub-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.fc-hub-grid.focus-single {
-  grid-template-columns: 1fr;
-}
-@media (max-width: 980px) {
-  .fc-hub-grid {
-    grid-template-columns: 1fr;
-  }
-}
-.fc-domain-panel {
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 14px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.fc-domain-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px 14px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(30, 41, 59, 0.65);
-}
-.fc-domain-title {
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-.fc-domain-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.fc-ready-badge {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
-  white-space: nowrap;
-}
-.fc-toggle-btn {
-  display: inline-flex;
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.fc-toggle-btn button {
-  border: 0;
-  background: transparent;
-  color: #cbd5e1;
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 4px 8px;
-  cursor: pointer;
-}
-.fc-toggle-btn button.active {
-  background: #f59e0b;
-  color: #0f172a;
-}
-.fc-domain-scroll {
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 520px;
-  overflow-y: auto;
-}
-.fc-domain-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-.fc-domain-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
-  border-radius: 999px;
-}
-.fc-subject-card {
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 10px;
-  padding: 11px 12px;
-  background: rgba(15, 23, 42, 0.55);
-}
-.fc-subject-card.is-ready {
-  border-color: rgba(245, 158, 11, 0.65);
-}
-.fc-subject-card.is-soon {
-  opacity: 0.62;
-}
-.fc-subject-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.72rem;
-  margin-bottom: 4px;
-}
-.fc-subject-name {
-  font-weight: 600;
-  font-size: 0.88rem;
-  line-height: 1.3;
-}
-.fc-soon-pill {
-  font-size: 0.68rem;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.16);
-  color: #94a3b8;
-}
-
-/* --- Collapsible Sidebar Sub-Menu under Flashcards --- */
-.fc-nav-row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-.fc-nav-row > button:first-child {
-  flex: 1;
-}
-.fc-chevron-btn {
-  background: transparent;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  padding: 6px 8px;
-  font-size: 0.85rem;
-  transition: transform 0.2s ease;
-}
-.fc-chevron-btn.open {
-  transform: rotate(180deg);
-}
-.fc-submenu {
-  display: none;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px 10px 8px 26px;
-}
-.fc-submenu.open {
-  display: flex;
-}
-.fc-submenu button {
-  text-align: left;
-  background: transparent;
-  border: 0;
-  color: #cbd5e1;
-  font-size: 0.8rem;
-  padding: 5px 8px;
-  border-radius: 7px;
-  cursor: pointer;
-}
-.fc-submenu button:hover,
-.fc-submenu button.active {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
-}
-
-/* --- Larger Opened Flashcard Modal --- */
-#flashcardPlayerModal .modal-box,
-#flashcardModal .modal-box,
-.flashcard-modal-content {
-  width: min(920px, 95vw) !important;
-  max-width: 920px !important;
-  padding: 26px !important;
-}
 
     
 </script>
