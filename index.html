@@ -10054,30 +10054,39 @@ let lastLoadedProfileGmail = '';
       ? window.escapeHtml(s)
       : String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])));
 
-    // Creates a clean container section inside <main> (or bottom of page)
+    const apiBase =
+      (typeof STUDIO_API_URL !== 'undefined' && STUDIO_API_URL) ||
+      (typeof API_URL !== 'undefined' && API_URL) ||
+      window.STUDIO_API_URL ||
+      window.API_URL ||
+      '';
+
     let section = document.getElementById('p3-flashcard-decks-section');
     if (!section) {
       section = document.createElement('section');
       section.id = 'p3-flashcard-decks-section';
-      section.style.cssText = 'max-width:1100px;margin:24px auto;padding:18px;border:1px solid #334155;border-radius:16px;background:#0f172a;color:#f8fafc;';
+      section.style.cssText = 'display:block !important;visibility:visible !important;max-width:1100px;margin:24px auto;padding:18px;border:1px solid #334155;border-radius:16px;background:#0f172a;color:#f8fafc;';
       section.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
           '<h3 style="margin:0;font-size:1.1rem">Interactive Flashcard Decks</h3>' +
           '<button id="p3-fc-refresh" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e5e7eb;cursor:pointer;font-size:12px">Refresh</button>' +
         '</div>' +
         '<div id="p3-fc-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;font-size:13px;color:#94a3b8">Loading decks...</div>';
-      const anchor = document.querySelector('main') || document.body;
-      anchor.appendChild(section);
+      (document.querySelector('main') || document.body).appendChild(section);
     }
 
     async function loadDecks() {
       const grid = document.getElementById('p3-fc-grid');
       if (!grid) return;
+      if (!apiBase) {
+        grid.innerHTML = '<p style="margin:0;color:#fda4af">Missing API URL constant on student page.</p>';
+        return;
+      }
       try {
-        const r = await fetch(STUDIO_API_URL + '?action=flashcardDecks&_t=' + Date.now());
+        const r = await fetch(apiBase + (apiBase.includes('?') ? '&' : '?') + 'action=flashcardDecks&_t=' + Date.now());
         const d = await r.json();
-        if (!d.ok) throw new Error(d.error || 'Could not load decks.');
-        const decks = d.decks || [];
+        if (!d || !d.ok) throw new Error((d && d.error) || 'Could not load decks.');
+        const decks = Array.isArray(d.decks) ? d.decks : [];
         if (!decks.length) {
           grid.innerHTML = '<p style="margin:0;color:#94a3b8">No built-in flashcard decks published yet.</p>';
           return;
@@ -10096,7 +10105,7 @@ let lastLoadedProfileGmail = '';
           '</div>';
         }).join('');
       } catch (e) {
-        grid.innerHTML = '<p style="margin:0;color:#fda4af">' + esc(e.message) + '</p>';
+        grid.innerHTML = '<p style="margin:0;color:#fda4af">Deck load error: ' + esc(e.message) + '</p>';
       }
     }
 
@@ -10111,7 +10120,11 @@ let lastLoadedProfileGmail = '';
     });
     document.getElementById('p3-fc-refresh').onclick = loadDecks;
     window.fetchBuiltInFlashcardDecks = loadDecks;
-    loadDecks();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', loadDecks);
+    } else {
+      loadDecks();
+    }
   })();
     
 </script>
