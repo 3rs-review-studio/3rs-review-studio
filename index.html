@@ -2737,15 +2737,15 @@ button:active .rody-btn-avatar,
             <div class="fc-nav-row">
               <button type="button" class="sb-nav-btn" data-nav-view="mock-boards" style="flex:1; margin:0;">
                 <span class="sb-nav-left"><span>🎯</span><span>Mock Boards</span></span>
-                <span class="sb-count-pill" id="sb-pill-mocks">0/16</span>
+                <span class="sb-count-pill" id="sb-pill-mocks">0</span>
               </button>
               <button type="button" id="mbNavChevron" class="fc-chevron-btn" title="Toggle Mock Board Subjects" onclick="event.stopPropagation(); toggleHubSubmenu('mocks');">⌄</button>
             </div>
             <div id="mbSidebarSubmenu" class="fc-submenu">
-              <button type="button" onclick="openHubDomain('mocks', 'ALL')">All Domains (45)</button>
-              <button type="button" onclick="openHubDomain('mocks', 'General Education')">Gen Ed (9)</button>
-              <button type="button" onclick="openHubDomain('mocks', 'Professional Education')">Prof Ed (10)</button>
-              <button type="button" onclick="openHubDomain('mocks', 'Major in English')">Major in English (26)</button>
+              <button type="button" onclick="openHubDomain('mocks', 'ALL')">All Areas</button>
+              <button type="button" onclick="openHubDomain('mocks', 'General Education')">Gen Ed</button>
+              <button type="button" onclick="openHubDomain('mocks', 'Professional Education')">Prof Ed</button>
+              <button type="button" onclick="openHubDomain('mocks', 'Major in English')">Major in English</button>
             </div>
 
             <button type="button" class="sb-nav-btn" data-nav-view="leaderboard">
@@ -6826,7 +6826,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
                 '<button type="button" data-tab="quizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Quizzes</button>' +
                 '<button type="button" data-tab="enrollees" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Enrollees</button>' +
           '<button type="button" data-tab="community" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Community</button>' +
-          '<button type="button" data-tab="timedquizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Timed Quizzes</button>' +
+          '<button type="button" data-tab="timedquizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Tests</button>' +
           '<button type="button" data-tab="notifications" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Notifications</button>' +
           '<button type="button" data-tab="feedback" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Feedback</button>' +
               '</div>' +
@@ -6836,7 +6836,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
                 '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">' +
                   '<label>Title<input id="hm-title" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
                   '<label>Subject<select id="hm-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option>General Education</option><option>Professional Education</option><option>Major in English</option></select></label>' +
-                  '<label>Topic / Category<input id="hm-topic" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>Subject / Module<select id="hm-topic" style="display:block;width:100%;padding:9px;margin-top:4px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;"><option value="">-- Select Subject --</option></select></label>' +
                   '<label>File<input id="hm-file" type="file" accept=".pdf,.docx,.txt" style="display:block;width:100%;margin-top:6px"></label>' +
                 '</div>' +
                 '<label style="display:block;margin-top:10px">Description<textarea id="hm-description" rows="2" style="display:block;width:100%;padding:9px;box-sizing:border-box;margin-top:4px"></textarea></label>' +
@@ -6903,13 +6903,13 @@ const matchCode = v => String(v || '').trim().toLowerCase();
 '</section>' +
           '<section id="hm-pane-timedquizzes" hidden>' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
-                  '<div><h3 style="margin:0">Timed Quizzes Manager (50–100+ Items)</h3><p style="margin:4px 0 0;color:#9ca3af;font-size:12px">Upload 1 CSV/TXT file containing Questions, Choices A–D, Correct Answer, and Rationalization. Answer keys stay hidden on the server.</p></div>' +
+                  '<div><h3 style="margin:0">Tests Manager (50–100+ Items)</h3><p style="margin:4px 0 0;color:#9ca3af;font-size:12px">Upload 1 CSV/TXT file containing Questions, Choices A–D, Correct Answer, and Rationalization. Answer keys stay hidden on the server.</p></div>' +
                   '<button id="hm-tq-template" type="button" style="padding:7px 12px;border-radius:6px;cursor:pointer;background:#1e293b;color:#fde68a;border:1px solid #fbbf24">Download CSV Template</button>' +
                 '</div>' +
                 '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px">' +
                   '<label>Quiz Title<input id="hm-tq-title" placeholder="e.g. Prof Ed Set 1" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
                   '<label>Subject<select id="hm-tq-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option>General Education</option><option>Professional Education</option><option>Major in English</option><option>Mock Boards</option></select></label>' +
-                  '<label>Module Code (optional)<input id="hm-tq-code" placeholder="e.g. PROF ED 1" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>Module Code<select id="hm-tq-code" style="display:block;width:100%;padding:9px;margin-top:4px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;"><option value="">-- Select Subject --</option></select></label>' +
                   '<label>Timer (Minutes)<input id="hm-tq-duration" type="number" min="1" max="300" value="60" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
                   '<label>Who Can Open<select id="hm-tq-tier" style="display:block;width:100%;padding:9px;margin-top:4px"><option value="FREE">FREE (Everyone)</option><option value="ENROLLED">ENROLLED (Code Only)</option></select></label>' +
                 '</div>' +
@@ -10739,12 +10739,45 @@ function renderStudioHub(hubKey) {
   let totalReadyAll = 0;
   let totalSubjectsAll = 0;
 
+  const isAreaOnly = hubKey === 'mocks';
+
   const panelsHtml = visibleDomains.map(domain => {
-    const subjects = curriculum[domain] || [];
     const domainItems = (st.items || []).filter(item =>
       String(item.subject || '').trim().toLowerCase() === domain.toLowerCase()
     );
 
+    // ---- MOCK BOARDS: 3 Area Panels Only (no per-subject list) ----
+    if (isAreaOnly) {
+      totalReadyAll += domainItems.length;
+      const cardsHtml = domainItems.length
+        ? domainItems.map(item => `
+            <div class="fc-subject-card is-ready">
+              <div class="fc-subject-top">
+                <span style="font-weight:700;color:#fbbf24;">${item.accessTier === 'ENROLLED' ? '★ ENROLLED' : 'FREE'}</span>
+                <span class="fc-ready-badge">Ready</span>
+              </div>
+              <div class="fc-subject-name">${item.title}</div>
+              ${item.description ? `<div style="font-size:0.75rem;opacity:.75;margin-top:4px;">${item.description}</div>` : ''}
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+                ${item.url ? `<a href="${item.url}" target="_blank" rel="noopener" style="font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open Mock Board ↗</a>` : ''}
+              </div>
+            </div>`).join('')
+        : `<div style="font-size:0.8rem;opacity:.68;padding:12px 4px;">No mock boards uploaded for ${domain} yet.</div>`;
+
+      return `
+        <div class="fc-domain-panel">
+          <div class="fc-domain-header">
+            <div class="fc-domain-title">${domain}</div>
+            <div class="fc-domain-meta">
+              <span class="fc-ready-badge">${domainItems.length} Uploaded</span>
+            </div>
+          </div>
+          <div class="fc-domain-scroll">${cardsHtml}</div>
+        </div>`;
+    }
+
+    // ---- HANDOUTS & TESTS: Per-Subject Panels (9 / 10 / 26) ----
+    const subjects = curriculum[domain] || [];
     const matchedIds = new Set();
     const rows = subjects.map(sub => {
       const sc = normHubCode_(sub.code);
@@ -10803,19 +10836,23 @@ function renderStudioHub(hubKey) {
   }).join('');
 
   const pillEl = document.getElementById(cfg.pillId);
-  if (pillEl) pillEl.textContent = `${totalReadyAll}/${totalSubjectsAll}`;
+  if (pillEl) pillEl.textContent = isAreaOnly ? String(totalReadyAll) : `${totalReadyAll}/${totalSubjectsAll}`;
+
+  const subtitle = isAreaOnly
+    ? 'Full-area mock board exams grouped by General Education, Professional Education, and Major in English'
+    : 'Organized across Gen Ed (9), Prof Ed (10), and Major in English (26)';
 
   container.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
       <div>
         <h2 style="margin:0;font-size:1.35rem;">${cfg.icon} ${cfg.title}</h2>
-        <div style="font-size:0.82rem;opacity:.78;margin-top:2px;">Organized across Gen Ed (9), Prof Ed (10), and Major in English (26)</div>
+        <div style="font-size:0.82rem;opacity:.78;margin-top:2px;">${subtitle}</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         ${['ALL', ...domains].map(d => `
           <button type="button" onclick="openHubDomain('${hubKey}','${d}')"
             style="padding:5px 11px;border-radius:999px;border:1px solid rgba(148,163,184,0.3);font-size:0.75rem;font-weight:700;cursor:pointer;background:${st.focus === d ? '#f59e0b' : 'transparent'};color:${st.focus === d ? '#0f172a' : 'inherit'};">
-            ${d === 'ALL' ? 'All Domains' : d}
+            ${d === 'ALL' ? (isAreaOnly ? 'All Areas' : 'All Domains') : d}
           </button>`).join('')}
       </div>
     </div>
@@ -10884,6 +10921,266 @@ document.addEventListener('click', e => {
 renderStudioHub('handouts');
 renderStudioHub('tests');
 renderStudioHub('mocks');
+  // =====================================================================
+// ADMIN CENTER: MOCK BOARDS PANEL (3 Areas Only, Free-Text Title)
+// =====================================================================
+(function wireAdminMockBoardsPanel() {
+  const STORAGE_KEY = '3rs_mock_boards_v1';
+
+  function loadMockBoardsLocal() {
+    try {
+      const rows = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(rows) ? rows : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveMockBoardsLocal(rows) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+    if (window.STUDIO_HUB_STATE && window.STUDIO_HUB_STATE.mocks) {
+      window.STUDIO_HUB_STATE.mocks.items = rows;
+      if (typeof renderStudioHub === 'function') renderStudioHub('mocks');
+    }
+  }
+
+  function renderAdminMockList() {
+    const listEl = document.getElementById('admin-mb-list');
+    if (!listEl) return;
+    const rows = loadMockBoardsLocal();
+    if (!rows.length) {
+      listEl.innerHTML = `<div style="font-size:0.8rem;opacity:.7;padding:8px 0;">No mock boards uploaded yet.</div>`;
+      return;
+    }
+    listEl.innerHTML = rows.map(r => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid rgba(148,163,184,0.22);border-radius:9px;margin-bottom:6px;background:rgba(15,23,42,0.5);">
+        <div>
+          <div style="font-size:0.72rem;font-weight:700;color:#fbbf24;">${r.subject} • ${r.accessTier}</div>
+          <div style="font-size:0.86rem;font-weight:600;">${r.title}</div>
+        </div>
+        <button type="button" onclick="window.__deleteMockBoard('${r.id}')" style="background:transparent;border:1px solid rgba(248,113,113,0.5);color:#f87171;border-radius:7px;padding:3px 9px;font-size:0.72rem;cursor:pointer;">Delete</button>
+      </div>
+    `).join('');
+  }
+
+  window.__deleteMockBoard = function(id) {
+    const next = loadMockBoardsLocal().filter(r => r.id !== id);
+    saveMockBoardsLocal(next);
+    renderAdminMockList();
+  };
+
+  function injectAdminTabIfReady() {
+    if (document.getElementById('admin-mb-tab-btn')) return;
+
+    // Find the Admin Center tab button that says "Flashcards"
+    const buttons = [...document.querySelectorAll('button')];
+    const fcTabBtn = buttons.find(b =>
+      b.textContent.trim() === 'Flashcards' &&
+      b.parentElement &&
+      /Handouts/.test(b.parentElement.textContent || '')
+    );
+    if (!fcTabBtn) return;
+
+    const tabBar = fcTabBtn.parentElement;
+    const newBtn = document.createElement('button');
+    newBtn.type = 'button';
+    newBtn.id = 'admin-mb-tab-btn';
+    newBtn.className = fcTabBtn.className;
+    newBtn.textContent = 'Mock Boards';
+    tabBar.appendChild(newBtn);
+
+    // Find the main Admin Center panel container right after the tab bar
+    const modalContent = tabBar.parentElement;
+    const panel = document.createElement('div');
+    panel.id = 'admin-mb-panel';
+    panel.style.display = 'none';
+    panel.style.padding = '12px 0';
+    panel.innerHTML = `
+      <h4 style="margin:0 0 10px;">Manage Mock Boards (By Area)</h4>
+      <div style="display:grid;gap:10px;max-width:560px;">
+        <label style="font-size:0.78rem;font-weight:700;">Area (Target Section)
+          <select id="admin-mb-area" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;">
+            <option value="General Education">General Education</option>
+            <option value="Professional Education">Professional Education</option>
+            <option value="Major in English">Major in English</option>
+          </select>
+        </label>
+        <label style="font-size:0.78rem;font-weight:700;">Title (your custom name)
+          <input id="admin-mb-title" type="text" placeholder="e.g., Preboard Set A — Full Simulation" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;" />
+        </label>
+        <label style="font-size:0.78rem;font-weight:700;">Who Can Open
+          <select id="admin-mb-tier" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;">
+            <option value="FREE">FREE (Everyone)</option>
+            <option value="ENROLLED">ENROLLED (Unlocked Only)</option>
+          </select>
+        </label>
+        <label style="font-size:0.78rem;font-weight:700;">External URL (https://...)
+          <input id="admin-mb-url" type="url" placeholder="https://share.gemini.google/..." style="width:100%;margin-top:4px;padding:8px;border-radius:8px;" />
+        </label>
+        <label style="font-size:0.78rem;font-weight:700;">Description (optional)
+          <textarea id="admin-mb-desc" rows="2" placeholder="Optional notes..." style="width:100%;margin-top:4px;padding:8px;border-radius:8px;"></textarea>
+        </label>
+        <button type="button" id="admin-mb-save-btn" style="padding:9px 14px;border-radius:9px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer;">Add & Publish Mock Board</button>
+      </div>
+      <div id="admin-mb-list" style="margin-top:16px;"></div>
+    `;
+    modalContent.appendChild(panel);
+
+    newBtn.addEventListener('click', () => {
+      // Hide sibling admin panels inside the modal
+      [...modalContent.children].forEach(ch => {
+        if (ch !== tabBar && ch !== panel && ch.tagName === 'DIV') {
+          ch.style.display = 'none';
+        }
+      });
+      panel.style.display = 'block';
+      renderAdminMockList();
+    });
+
+    // Hide our panel when any other Admin Center tab is clicked
+    tabBar.addEventListener('click', e => {
+      if (e.target && e.target.id !== 'admin-mb-tab-btn') {
+        panel.style.display = 'none';
+      }
+    });
+
+    document.getElementById('admin-mb-save-btn').addEventListener('click', () => {
+      const subject = document.getElementById('admin-mb-area').value;
+      const title = document.getElementById('admin-mb-title').value.trim();
+      const accessTier = document.getElementById('admin-mb-tier').value;
+      const url = document.getElementById('admin-mb-url').value.trim();
+      const description = document.getElementById('admin-mb-desc').value.trim();
+
+      if (!title || !url) {
+        alert('Please enter both a Title and an External URL.');
+        return;
+      }
+
+      const rows = loadMockBoardsLocal();
+      rows.unshift({
+        id: 'mb_' + Date.now(),
+        subject,
+        title,
+        accessTier,
+        url,
+        description
+      });
+      saveMockBoardsLocal(rows);
+      renderAdminMockList();
+
+      document.getElementById('admin-mb-title').value = '';
+      document.getElementById('admin-mb-url').value = '';
+      document.getElementById('admin-mb-desc').value = '';
+    });
+  }
+
+  // Load saved mock boards into the hub on startup
+  saveMockBoardsLocal(loadMockBoardsLocal());
+
+  // Watch for when the Admin Center modal opens
+  const obs = new MutationObserver(injectAdminTabIfReady);
+  obs.observe(document.body, { childList: true, subtree: true });
+  injectAdminTabIfReady();
+})();
+  // =====================================================================
+// STEP 3: SYNC HANDOUTS & TESTS ADMIN DROPDOWNS + LOAD LIVE HUB DATA
+// =====================================================================
+(function wireHandoutsAndTestsHubs() {
+  function fillModuleDropdown(areaId, moduleId) {
+    const areaEl = document.getElementById(areaId);
+    const modEl = document.getElementById(moduleId);
+    if (!areaEl || !modEl || typeof getFlashcardCurriculum_ !== 'function') return;
+
+    const curriculum = getFlashcardCurriculum_();
+    const list = curriculum[areaEl.value] || [];
+    const currentVal = modEl.value;
+
+    modEl.innerHTML = `<option value="">-- Select Subject --</option>` +
+      list.map(sub => {
+        const val = sub.code || sub.title;
+        const label = sub.code ? `${sub.code} — ${sub.title}` : sub.title;
+        return `<option value="${val}">${label}</option>`;
+      }).join('');
+
+    if (currentVal && [...modEl.options].some(o => o.value === currentVal)) {
+      modEl.value = currentVal;
+    }
+  }
+
+  function autoFillTitleFromSelect(modEl, titleId) {
+    const opt = modEl.options[modEl.selectedIndex];
+    const titleEl = document.getElementById(titleId);
+    if (!opt || !opt.value || !titleEl) return;
+    titleEl.value = opt.text.includes('—')
+      ? opt.text.split('—').slice(1).join('—').trim()
+      : opt.text.trim();
+  }
+
+  function syncAllDropdowns() {
+    fillModuleDropdown('hm-subject', 'hm-topic');
+    fillModuleDropdown('hm-tq-subject', 'hm-tq-code');
+  }
+
+  // Re-populate on Subject change & auto-fill Title on Module change
+  document.addEventListener('change', e => {
+    const id = e.target && e.target.id;
+    if (id === 'hm-subject') fillModuleDropdown('hm-subject', 'hm-topic');
+    if (id === 'hm-topic') autoFillTitleFromSelect(e.target, 'hm-title');
+    if (id === 'hm-tq-subject') fillModuleDropdown('hm-tq-subject', 'hm-tq-code');
+    if (id === 'hm-tq-code') autoFillTitleFromSelect(e.target, 'hm-tq-title');
+  });
+
+  // Refresh dropdowns whenever Handouts or Tests tabs are clicked in Admin Center
+  document.addEventListener('click', e => {
+    const tab = e.target && e.target.dataset && e.target.dataset.tab;
+    if (tab === 'handouts' || tab === 'timedquizzes') {
+      setTimeout(syncAllDropdowns, 80);
+    }
+  });
+
+  // Fetch live Handouts & Timed Quizzes (Tests) from Code.gs into the 3-panel hubs
+  async function loadLiveHubData() {
+    if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
+    try {
+      const [hoRes, tqRes] = await Promise.all([
+        fetch(STUDIO_API_URL + '?action=handouts').then(r => r.json()).catch(() => null),
+        fetch(STUDIO_API_URL + '?action=timedQuizzes').then(r => r.json()).catch(() => null)
+      ]);
+
+      if (hoRes && hoRes.ok && Array.isArray(hoRes.handouts) && window.STUDIO_HUB_STATE) {
+        window.STUDIO_HUB_STATE.handouts.items = hoRes.handouts.map(h => ({
+          id: h.id,
+          title: h.title,
+          subject: h.subject,
+          moduleCode: h.topic || h.moduleCode || '',
+          description: h.description || '',
+          url: h.url || h.viewUrl || '',
+          accessTier: h.accessTier || 'FREE'
+        }));
+        if (typeof renderStudioHub === 'function') renderStudioHub('handouts');
+      }
+
+      if (tqRes && tqRes.ok && Array.isArray(tqRes.quizzes) && window.STUDIO_HUB_STATE) {
+        window.STUDIO_HUB_STATE.tests.items = tqRes.quizzes.map(q => ({
+          id: q.id,
+          title: q.title,
+          subject: q.subject,
+          moduleCode: q.moduleCode || '',
+          description: q.description || '',
+          url: q.url || '',
+          accessTier: q.accessTier || 'FREE'
+        }));
+        if (typeof renderStudioHub === 'function') renderStudioHub('tests');
+      }
+    } catch (err) {
+      console.warn('Hub data fetch warning:', err);
+    }
+  }
+
+  window.refreshStudioHubs = loadLiveHubData;
+  syncAllDropdowns();
+  loadLiveHubData();
+})();
 </script>
 </body>
 </html>
