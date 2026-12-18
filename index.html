@@ -10616,6 +10616,56 @@ function syncAdminFlashcardSubjectDropdown(areaSelectId, moduleSelectId) {
       return `<option value="${val}">${label}</option>`;
     }).join('');
 }
+  // Ensure Admin Center Subject -> Module dropdown always populates & auto-fills Title
+(function wireAdminFlashcardDropdownNow() {
+  function populateNow() {
+    const areaEl = document.getElementById('hm-cat-subject');
+    const modEl = document.getElementById('hm-cat-code');
+    if (!areaEl || !modEl || typeof getFlashcardCurriculum_ !== 'function') return;
+
+    const curriculum = getFlashcardCurriculum_();
+    const list = curriculum[areaEl.value] || [];
+    const currentVal = modEl.value;
+
+    modEl.innerHTML = `<option value="">-- Select Subject --</option>` +
+      list.map(sub => {
+        const val = sub.code || sub.title;
+        const label = sub.code ? `${sub.code} — ${sub.title}` : sub.title;
+        return `<option value="${val}">${label}</option>`;
+      }).join('');
+
+    if (currentVal && [...modEl.options].some(o => o.value === currentVal)) {
+      modEl.value = currentVal;
+    }
+  }
+
+  // Run immediately once the page is ready
+  populateNow();
+
+  // Re-populate whenever Subject changes, and auto-fill Title when Module changes
+  document.addEventListener('change', e => {
+    if (e.target && e.target.id === 'hm-cat-subject') {
+      populateNow();
+    }
+    if (e.target && e.target.id === 'hm-cat-code') {
+      const modEl = e.target;
+      const opt = modEl.options[modEl.selectedIndex];
+      const titleEl = document.getElementById('hm-cat-title');
+      if (opt && opt.value && titleEl) {
+        titleEl.value = opt.text.includes('—')
+          ? opt.text.split('—').slice(1).join('—').trim()
+          : opt.text.trim();
+      }
+    }
+  });
+
+  // Also refresh if the Admin Center Flashcards tab is clicked later
+  document.addEventListener('click', e => {
+    if (e.target && /flashcards/i.test(e.target.textContent || '')) {
+      setTimeout(populateNow, 80);
+    }
+  });
+})();
 </script>
 </body>
 </html>
