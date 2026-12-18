@@ -6955,6 +6955,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
 
         document.body.appendChild(wrap);
         let token = '';
+       window.__ADMIN_TOKEN = token;
         let activeTab = 'handouts';
         let activeCatalogKind = 'flashcards';
         let moduleOverrides = {};
@@ -10922,37 +10923,37 @@ renderStudioHub('handouts');
 renderStudioHub('tests');
 renderStudioHub('mocks');
   // =====================================================================
-// ADMIN CENTER: MOCK BOARDS PANEL (3 Areas Only, Free-Text Title)
+// ADMIN CENTER + PUBLIC HUB: MOCK BOARDS (Synced with Code.gs)
 // =====================================================================
 (function wireAdminMockBoardsPanel() {
-  const STORAGE_KEY = '3rs_mock_boards_v1';
+  let mockBoardsCache = [];
 
-  function loadMockBoardsLocal() {
-    try {
-      const rows = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      return Array.isArray(rows) ? rows : [];
-    } catch (e) {
-      return [];
+  function syncHubState(rows) {
+    mockBoardsCache = Array.isArray(rows) ? rows : [];
+    if (window.STUDIO_HUB_STATE && window.STUDIO_HUB_STATE.mocks) {
+      window.STUDIO_HUB_STATE.mocks.items = mockBoardsCache;
+      if (typeof renderStudioHub === 'function') renderStudioHub('mocks');
     }
   }
 
-  function saveMockBoardsLocal(rows) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
-    if (window.STUDIO_HUB_STATE && window.STUDIO_HUB_STATE.mocks) {
-      window.STUDIO_HUB_STATE.mocks.items = rows;
-      if (typeof renderStudioHub === 'function') renderStudioHub('mocks');
+  async function loadPublicMockBoards() {
+    if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
+    try {
+      const res = await fetch(STUDIO_API_URL + '?action=mockBoards').then(r => r.json());
+      if (res && res.ok) syncHubState(res.mockBoards || []);
+    } catch (err) {
+      console.warn('Could not load mock boards:', err);
     }
   }
 
   function renderAdminMockList() {
     const listEl = document.getElementById('admin-mb-list');
     if (!listEl) return;
-    const rows = loadMockBoardsLocal();
-    if (!rows.length) {
+    if (!mockBoardsCache.length) {
       listEl.innerHTML = `<div style="font-size:0.8rem;opacity:.7;padding:8px 0;">No mock boards uploaded yet.</div>`;
       return;
     }
-    listEl.innerHTML = rows.map(r => `
+    listEl.innerHTML = mockBoardsCache.map(r => `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid rgba(148,163,184,0.22);border-radius:9px;margin-bottom:6px;background:rgba(15,23,42,0.5);">
         <div>
           <div style="font-size:0.72rem;font-weight:700;color:#fbbf24;">${r.subject} • ${r.accessTier}</div>
@@ -10963,16 +10964,28 @@ renderStudioHub('mocks');
     `).join('');
   }
 
-  window.__deleteMockBoard = function(id) {
-    const next = loadMockBoardsLocal().filter(r => r.id !== id);
-    saveMockBoardsLocal(next);
-    renderAdminMockList();
+  async function postAdmin(payload) {
+    const res = await fetch(STUDIO_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return res.json();
+  }
+
+  window.__deleteMockBoard = async function(id) {
+    const token = window.__ADMIN_TOKEN || '';
+    const res = await postAdmin({ action: 'adminDeleteMockBoard', token, id });
+    if (res && res.ok) {
+      syncHubState(res.mockBoards || []);
+      renderAdminMockList();
+    } else {
+      alert((res && res.error) || 'Could not delete mock board.');
+    }
   };
 
   function injectAdminTabIfReady() {
     if (document.getElementById('admin-mb-tab-btn')) return;
-
-    // Find the Admin Center tab button that says "Flashcards"
     const buttons = [...document.querySelectorAll('button')];
     const fcTabBtn = buttons.find(b =>
       b.textContent.trim() === 'Flashcards' &&
@@ -10989,14 +11002,13 @@ renderStudioHub('mocks');
     newBtn.textContent = 'Mock Boards';
     tabBar.appendChild(newBtn);
 
-    // Find the main Admin Center panel container right after the tab bar
     const modalContent = tabBar.parentElement;
     const panel = document.createElement('div');
     panel.id = 'admin-mb-panel';
     panel.style.display = 'none';
     panel.style.padding = '12px 0';
     panel.innerHTML = `
-      <h4 style="margin:0 0 10px;">Manage Mock Boards (By Area)</h4>
+      <h4 style="margin:0 0 10px;">Manage Mock Boards (By Area — Cloud Synced)</h4>
       <div style="display:grid;gap:10px;max-width:560px;">
         <label style="font-size:0.78rem;font-weight:700;">Area (Target Section)
           <select id="admin-mb-area" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;">
@@ -11026,25 +11038,20 @@ renderStudioHub('mocks');
     `;
     modalContent.appendChild(panel);
 
-    newBtn.addEventListener('click', () => {
-      // Hide sibling admin panels inside the modal
+    newBtn.addEventListener('click', async () => {
       [...modalContent.children].forEach(ch => {
-        if (ch !== tabBar && ch !== panel && ch.tagName === 'DIV') {
-          ch.style.display = 'none';
-        }
+        if (ch !== tabBar && ch !== panel && ch.tagName === 'DIV') ch.style.display = 'none';
       });
       panel.style.display = 'block';
+      await loadPublicMockBoards();
       renderAdminMockList();
     });
 
-    // Hide our panel when any other Admin Center tab is clicked
     tabBar.addEventListener('click', e => {
-      if (e.target && e.target.id !== 'admin-mb-tab-btn') {
-        panel.style.display = 'none';
-      }
+      if (e.target && e.target.id !== 'admin-mb-tab-btn') panel.style.display = 'none';
     });
 
-    document.getElementById('admin-mb-save-btn').addEventListener('click', () => {
+    document.getElementById('admin-mb-save-btn').addEventListener('click', async () => {
       const subject = document.getElementById('admin-mb-area').value;
       const title = document.getElementById('admin-mb-title').value.trim();
       const accessTier = document.getElementById('admin-mb-tier').value;
@@ -11056,28 +11063,34 @@ renderStudioHub('mocks');
         return;
       }
 
-      const rows = loadMockBoardsLocal();
-      rows.unshift({
-        id: 'mb_' + Date.now(),
-        subject,
-        title,
-        accessTier,
-        url,
-        description
-      });
-      saveMockBoardsLocal(rows);
-      renderAdminMockList();
-
-      document.getElementById('admin-mb-title').value = '';
-      document.getElementById('admin-mb-url').value = '';
-      document.getElementById('admin-mb-desc').value = '';
+      const btn = document.getElementById('admin-mb-save-btn');
+      btn.disabled = true;
+      btn.textContent = 'Publishing...';
+      try {
+        const res = await postAdmin({
+          action: 'adminAddMockBoard',
+          token: window.__ADMIN_TOKEN || '',
+          subject, title, accessTier, url, description
+        });
+        if (res && res.ok) {
+          syncHubState(res.mockBoards || []);
+          renderAdminMockList();
+          document.getElementById('admin-mb-title').value = '';
+          document.getElementById('admin-mb-url').value = '';
+          document.getElementById('admin-mb-desc').value = '';
+        } else {
+          alert((res && res.error) || 'Could not publish mock board.');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Add & Publish Mock Board';
+      }
     });
   }
 
-  // Load saved mock boards into the hub on startup
-  saveMockBoardsLocal(loadMockBoardsLocal());
+  window.refreshMockBoardsHub = loadPublicMockBoards;
+  loadPublicMockBoards();
 
-  // Watch for when the Admin Center modal opens
   const obs = new MutationObserver(injectAdminTabIfReady);
   obs.observe(document.body, { childList: true, subtree: true });
   injectAdminTabIfReady();
