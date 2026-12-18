@@ -2824,7 +2824,7 @@ button:active .rody-btn-avatar,
               </div>
               <div class="btn-group">
                 <button type="button" id="open-history-btn" class="nav-pill">📜 View My Response Copies</button>
-                <button type="button" id="open-create-quiz-btn" class="nav-pill" style="border-color:var(--gold); color:var(--gold);">+ Import / Create Quiz</button>
+                
               </div>
             </div>
 
@@ -6580,6 +6580,8 @@ const matchCode = v => String(v || '').trim().toLowerCase();
                 '<button type="button" data-tab="quizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Quizzes</button>' +
                 '<button type="button" data-tab="enrollees" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Enrollees</button>' +
           '<button type="button" data-tab="community" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Community</button>' +
+          '<button type="button" data-tab="timedquizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Timed Quizzes</button>' +
+          '<button type="button" data-tab="notifications" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Notifications</button>' +
               '</div>' +
 
               '<section id="hm-pane-handouts">' +
@@ -6652,6 +6654,48 @@ const matchCode = v => String(v || '').trim().toLowerCase();
   '<div id="hm-comm-msg" style="color:#fde68a;font-size:12px;margin:8px 0"></div>' +
   '<div id="hm-chat-mod-list" style="display:flex;flex-direction:column;gap:8px">Loading...</div>' +
 '</section>' +
+          '<section id="hm-pane-timedquizzes" hidden>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+                  '<div><h3 style="margin:0">Timed Quizzes Manager (50–100+ Items)</h3><p style="margin:4px 0 0;color:#9ca3af;font-size:12px">Upload 1 CSV/TXT file containing Questions, Choices A–D, Correct Answer, and Rationalization. Answer keys stay hidden on the server.</p></div>' +
+                  '<button id="hm-tq-template" type="button" style="padding:7px 12px;border-radius:6px;cursor:pointer;background:#1e293b;color:#fde68a;border:1px solid #fbbf24">Download CSV Template</button>' +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px">' +
+                  '<label>Quiz Title<input id="hm-tq-title" placeholder="e.g. Prof Ed Set 1" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>Subject<select id="hm-tq-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option>General Education</option><option>Professional Education</option><option>Major in English</option><option>Mock Boards</option></select></label>' +
+                  '<label>Module Code (optional)<input id="hm-tq-code" placeholder="e.g. PROF ED 1" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>Timer (Minutes)<input id="hm-tq-duration" type="number" min="1" max="300" value="60" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>Who Can Open<select id="hm-tq-tier" style="display:block;width:100%;padding:9px;margin-top:4px"><option value="FREE">FREE (Everyone)</option><option value="ENROLLED">ENROLLED (Code Only)</option></select></label>' +
+                '</div>' +
+                '<label style="display:block;margin-top:10px">Description (optional)<input id="hm-tq-desc" placeholder="Short instructions or coverage..." style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                '<div style="margin-top:10px;padding:12px;border:1px dashed #475569;border-radius:10px;background:#0f172a">' +
+                  '<label style="font-weight:700">Upload 1 Unified Quiz File (.csv or .json)</label>' +
+                  '<input id="hm-tq-file" type="file" accept=".csv,.json,.txt" style="display:block;width:100%;margin-top:6px">' +
+                  '<div id="hm-tq-preview" style="margin-top:8px;font-size:12px;color:#cbd5e1">No file loaded yet. Columns for CSV: <code>Question, A, B, C, D, Answer, Rationalization</code></div>' +
+                '</div>' +
+                '<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+                  '<button id="hm-tq-save-btn" type="button" style="padding:10px 16px;border-radius:8px;cursor:pointer;background:#059669;color:#fff;border:0;font-weight:700">Save & Publish Timed Quiz</button>' +
+                  '<span id="hm-tq-msg" style="color:#a7f3d0;font-size:13px"></span>' +
+                '</div>' +
+                '<hr style="border-color:#334155;margin:20px 0"><h4>Published & Draft Timed Quizzes</h4><div id="hm-tq-list">Loading...</div>' +
+              '</section>' +
+
+              '<section id="hm-pane-notifications" hidden>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+                  '<h3 style="margin:0">Announcements & Notifications</h3>' +
+                  '<button id="hm-ann-refresh" type="button" style="padding:7px 12px;border-radius:6px;cursor:pointer">Refresh</button>' +
+                '</div>' +
+                '<p style="color:#9ca3af;margin:6px 0 12px;font-size:12px">Post updates straight to the student notification bell without opening Google Sheets.</p>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">' +
+                  '<label>Title<input id="hm-ann-title" placeholder="e.g. New Mock Board Open!" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
+                  '<label>Category<select id="hm-ann-cat" style="display:block;width:100%;padding:9px;margin-top:4px"><option>Advisory</option><option>Quiz Alert</option><option>Schedule</option><option>Reminder</option><option>Update</option></select></label>' +
+                '</div>' +
+                '<label style="display:block;margin-top:10px">Message<textarea id="hm-ann-msg-input" rows="3" placeholder="Write the notification message..." style="display:block;width:100%;padding:9px;box-sizing:border-box;margin-top:4px"></textarea></label>' +
+                '<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+                  '<button id="hm-ann-post-btn" type="button" style="padding:10px 16px;border-radius:8px;cursor:pointer;background:#f59e0b;color:#0f172a;border:0;font-weight:700">Post Notification</button>' +
+                  '<span id="hm-ann-status" style="color:#a7f3d0;font-size:13px"></span>' +
+                '</div>' +
+                '<hr style="border-color:#334155;margin:20px 0"><h4>Posted Notifications</h4><div id="hm-ann-list">Loading...</div>' +
+              '</section>' +
             '</div>' +
           '</div>';
 
@@ -6692,6 +6736,8 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           $('hm-pane-catalog').hidden = tab !== 'flashcards' && tab !== 'quizzes';
           $('hm-pane-enrollees').hidden = tab !== 'enrollees';
           $('hm-pane-community').hidden = tab !== 'community';
+          $('hm-pane-timedquizzes').hidden = tab !== 'timedquizzes';
+          $('hm-pane-notifications').hidden = tab !== 'notifications';
 
           if (tab === 'handouts') loadHandouts();
           else if (tab === 'modules') loadModules();
@@ -6702,6 +6748,8 @@ const matchCode = v => String(v || '').trim().toLowerCase();
             loadCatalog(tab);
           } else if (tab === 'enrollees') loadEnrollees();
           else if (tab === 'community') loadAdminChat();
+          else if (tab === 'timedquizzes') loadTimedQuizzesAdmin();
+          else if (tab === 'notifications') loadAdminAnnouncements();
         }
 
         async function loadAdminChat() {
@@ -6752,6 +6800,235 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         }
 
         $('hm-comm-refresh').onclick = loadAdminChat;
+       // --- TAB: TIMED QUIZZES (UNIFIED CSV / JSON UPLOAD) ---
+        let parsedTimedQuizItems = [];
+
+        function parseCsvRows(text) {
+          const rows = [];
+          let row = [], cell = '', inQuotes = false;
+          for (let i = 0; i < text.length; i++) {
+            const ch = text[i], next = text[i + 1];
+            if (inQuotes) {
+              if (ch === '"' && next === '"') { cell += '"'; i++; }
+              else if (ch === '"') inQuotes = false;
+              else cell += ch;
+            } else {
+              if (ch === '"') inQuotes = true;
+              else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+              else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+                if (ch === '\r') i++;
+                row.push(cell.trim());
+                if (row.some(c => c !== '')) rows.push(row);
+                row = []; cell = '';
+              } else if (ch !== '\r') cell += ch;
+            }
+          }
+          if (cell.length || row.length) {
+            row.push(cell.trim());
+            if (row.some(c => c !== '')) rows.push(row);
+          }
+          return rows;
+        }
+
+        $('hm-tq-template').onclick = () => {
+          const sample =
+            'Question,A,B,C,D,Answer,Rationalization\n' +
+            '"Which philosopher is known for the idea of tabula rasa?","John Locke","Jean-Jacques Rousseau","John Dewey","Lev Vygotsky","A","John Locke proposed that the mind at birth is a blank slate (tabula rasa)."';
+          const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = '3Rs_Timed_Quiz_Template.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+        };
+
+        $('hm-tq-file').addEventListener('change', async e => {
+          const file = e.target.files[0];
+          parsedTimedQuizItems = [];
+          if (!file) { $('hm-tq-preview').textContent = 'No file loaded.'; return; }
+          try {
+            const text = await file.text();
+            let rawItems = [];
+            if (/\.json$/i.test(file.name)) {
+              rawItems = JSON.parse(text);
+              if (!Array.isArray(rawItems)) throw new Error('JSON must be an array of items.');
+            } else {
+              const rows = parseCsvRows(text);
+              if (rows.length < 2) throw new Error('CSV must have a header row and at least 1 question row.');
+              for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                rawItems.push({
+                  question: r[0] || '',
+                  choices: { A: r[1] || '', B: r[2] || '', C: r[3] || '', D: r[4] || '' },
+                  answer: (r[5] || '').toUpperCase().trim(),
+                  rationale: r[6] || ''
+                });
+              }
+            }
+            const errors = [];
+            let missingRationale = 0;
+            rawItems.forEach((it, idx) => {
+              const ch = it.choices || {};
+              if (!it.question || !ch.A || !ch.B || !ch.C || !ch.D || ['A','B','C','D'].indexOf(String(it.answer || '').toUpperCase()) === -1) {
+                errors.push('Item #' + (idx + 1));
+              }
+              if (!it.rationale) missingRationale++;
+            });
+            if (errors.length) {
+              $('hm-tq-preview').innerHTML = '<span style="color:#fda4af"><strong>Found issues in:</strong> ' + esc(errors.slice(0, 10).join(', ')) + (errors.length > 10 ? ' ...' : '') + '. Make sure every row has Question, A, B, C, D, and Answer (A/B/C/D).</span>';
+              return;
+            }
+            parsedTimedQuizItems = rawItems;
+            $('hm-tq-preview').innerHTML =
+              '<span style="color:#86efac"><strong>Ready!</strong> Verified <strong>' + rawItems.length + ' item(s)</strong> with valid A–D choices and answer keys.</span>' +
+              (missingRationale ? ' <span style="color:#fde68a">(' + missingRationale + ' without rationalization)</span>' : '') +
+              '<div style="margin-top:6px;color:#9ca3af">Sample #1: ' + esc(rawItems[0].question).slice(0, 120) + ' → Answer: <strong>' + esc(rawItems[0].answer) + '</strong></div>';
+          } catch (err) {
+            $('hm-tq-preview').innerHTML = '<span style="color:#fda4af">' + esc(err.message) + '</span>';
+          }
+        });
+
+        async function loadTimedQuizzesAdmin() {
+          try {
+            $('hm-tq-list').textContent = 'Loading...';
+            const d = await api({ action: 'adminListTimedQuizzes', token });
+            if (!d.ok) throw new Error(d.error || 'Could not load timed quizzes.');
+            $('hm-tq-list').innerHTML = (d.quizzes || []).map(q =>
+              '<div style="border:1px solid #334155;border-radius:10px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
+                '<div><strong>' + esc(q.title) + '</strong>' +
+                '<div style="color:#9ca3af;font-size:12px">' + esc(q.subject) + (q.moduleCode ? ' · ' + esc(q.moduleCode) : '') + ' · ' + q.itemCount + ' items · ' + q.durationMin + ' min · ' + esc(q.accessTier) + '</div></div>' +
+                '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+                  '<label style="font-size:12px"><input type="checkbox" data-tq-pub="' + esc(q.id) + '" ' + (q.published ? 'checked' : '') + '> Published</label>' +
+                  '<select data-tq-tier="' + esc(q.id) + '" style="padding:5px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;font-size:12px">' +
+                    '<option value="FREE"' + (q.accessTier === 'FREE' ? ' selected' : '') + '>FREE</option>' +
+                    '<option value="ENROLLED"' + (q.accessTier === 'ENROLLED' ? ' selected' : '') + '>ENROLLED</option>' +
+                  '</select>' +
+                  '<button type="button" data-tq-del="' + esc(q.id) + '" style="padding:5px 10px;border-radius:6px;cursor:pointer;background:#be123c;color:#fff;border:0;font-size:12px">Delete</button>' +
+                '</div>' +
+              '</div>'
+            ).join('') || '<p style="color:#9ca3af">No timed quizzes uploaded yet.</p>';
+          } catch (e) { $('hm-tq-list').innerHTML = '<p style="color:#fda4af">' + esc(e.message) + '</p>'; }
+        }
+
+        $('hm-tq-save-btn').onclick = async () => {
+          try {
+            const title = $('hm-tq-title').value.trim();
+            if (!title) throw new Error('Enter a quiz title.');
+            if (!parsedTimedQuizItems.length) throw new Error('Upload a valid CSV or JSON quiz file first.');
+            $('hm-tq-save-btn').disabled = true;
+            $('hm-tq-msg').textContent = 'Saving ' + parsedTimedQuizItems.length + ' items securely to Drive...';
+            const d = await api({
+              action: 'adminSaveTimedQuiz', token,
+              title,
+              subject: $('hm-tq-subject').value,
+              moduleCode: $('hm-tq-code').value.trim(),
+              durationMin: Number($('hm-tq-duration').value) || 60,
+              accessTier: $('hm-tq-tier').value,
+              description: $('hm-tq-desc').value.trim(),
+              published: true,
+              items: parsedTimedQuizItems
+            });
+            if (!d.ok) throw new Error(d.error || 'Could not save timed quiz.');
+            $('hm-tq-msg').textContent = 'Saved! ' + d.itemCount + ' items published.';
+            $('hm-tq-title').value = ''; $('hm-tq-code').value = ''; $('hm-tq-desc').value = ''; $('hm-tq-file').value = '';
+            parsedTimedQuizItems = [];
+            $('hm-tq-preview').textContent = 'Quiz saved. Upload another file when ready.';
+            await loadTimedQuizzesAdmin();
+            if (typeof window.fetchServerTimedQuizzes === 'function') window.fetchServerTimedQuizzes();
+          } catch (e) {
+            $('hm-tq-msg').textContent = e.message;
+            alert(e.message);
+          } finally { $('hm-tq-save-btn').disabled = false; }
+        };
+
+        $('hm-tq-list').addEventListener('change', async e => {
+          const pubId = e.target.dataset.tqPub;
+          const tierId = e.target.dataset.tqTier;
+          if (!pubId && !tierId) return;
+          try {
+            const payload = { action: 'adminUpdateTimedQuiz', token, id: pubId || tierId };
+            if (pubId) payload.published = e.target.checked;
+            if (tierId) payload.accessTier = e.target.value;
+            const res = await api(payload);
+            if (!res.ok) throw new Error(res.error || 'Update failed.');
+            if (typeof window.fetchServerTimedQuizzes === 'function') window.fetchServerTimedQuizzes();
+          } catch (err) { alert(err.message); loadTimedQuizzesAdmin(); }
+        });
+
+        $('hm-tq-list').addEventListener('click', async e => {
+          const delId = e.target.dataset.tqDel;
+          if (!delId) return;
+          if (!confirm('Delete this timed quiz?')) return;
+          try {
+            const res = await api({ action: 'adminDeleteTimedQuiz', token, id: delId });
+            if (!res.ok) throw new Error(res.error || 'Delete failed.');
+            await loadTimedQuizzesAdmin();
+            if (typeof window.fetchServerTimedQuizzes === 'function') window.fetchServerTimedQuizzes();
+          } catch (err) { alert(err.message); }
+        });
+
+        // --- TAB: NOTIFICATIONS / ANNOUNCEMENTS ---
+        async function loadAdminAnnouncements() {
+          try {
+            $('hm-ann-list').textContent = 'Loading...';
+            const d = await api({ action: 'adminListAnnouncements', token });
+            if (!d.ok) throw new Error(d.error || 'Could not load notifications.');
+            $('hm-ann-list').innerHTML = (d.announcements || []).map(a => {
+              const hidden = String(a.status || 'ACTIVE').toUpperCase() === 'HIDDEN';
+              return '<div style="border:1px solid ' + (hidden ? '#7f1d1d' : '#334155') + ';border-radius:10px;padding:12px;margin:8px 0;background:#0f172a;opacity:' + (hidden ? '0.75' : '1') + '">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+                  '<div><strong>' + esc(a.title || 'Announcement') + '</strong> <span style="color:#9ca3af;font-size:12px">· ' + esc(a.category) + ' · ' + esc(a.date) + '</span></div>' +
+                  '<div style="display:flex;gap:8px;align-items:center">' +
+                    '<button type="button" data-ann-toggle="' + esc(a.id) + '" data-next="' + (hidden ? 'ACTIVE' : 'HIDDEN') + '" style="padding:5px 10px;border-radius:6px;cursor:pointer;border:0;font-size:12px;background:' + (hidden ? '#059669' : '#475569') + ';color:#fff">' + (hidden ? 'Show' : 'Hide') + '</button>' +
+                    '<button type="button" data-ann-del="' + esc(a.id) + '" style="padding:5px 10px;border-radius:6px;cursor:pointer;border:0;font-size:12px;background:#be123c;color:#fff">Delete</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="margin-top:6px;color:#cbd5e1;font-size:13px;white-space:pre-wrap">' + esc(a.message || '') + '</div>' +
+              '</div>';
+            }).join('') || '<p style="color:#9ca3af">No notifications posted yet.</p>';
+          } catch (e) { $('hm-ann-list').innerHTML = '<p style="color:#fda4af">' + esc(e.message) + '</p>'; }
+        }
+
+        $('hm-ann-refresh').onclick = loadAdminAnnouncements;
+        $('hm-ann-post-btn').onclick = async () => {
+          try {
+            const title = $('hm-ann-title').value.trim();
+            const message = $('hm-ann-msg-input').value.trim();
+            if (!title && !message) throw new Error('Enter a title or message.');
+            $('hm-ann-post-btn').disabled = true;
+            $('hm-ann-status').textContent = 'Posting...';
+            const d = await api({
+              action: 'adminSaveAnnouncement', token,
+              category: $('hm-ann-cat').value,
+              title, message, status: 'ACTIVE'
+            });
+            if (!d.ok) throw new Error(d.error || 'Could not post notification.');
+            $('hm-ann-status').textContent = 'Posted to student bell!';
+            $('hm-ann-title').value = ''; $('hm-ann-msg-input').value = '';
+            await loadAdminAnnouncements();
+            if (typeof window.fetchAnnouncements === 'function') window.fetchAnnouncements();
+          } catch (e) {
+            $('hm-ann-status').textContent = e.message;
+            alert(e.message);
+          } finally { $('hm-ann-post-btn').disabled = false; }
+        };
+
+        $('hm-ann-list').addEventListener('click', async e => {
+          const toggleBtn = e.target.closest('button[data-ann-toggle]');
+          const delBtn = e.target.closest('button[data-ann-del]');
+          try {
+            if (toggleBtn) {
+              const res = await api({ action: 'adminSetAnnouncementStatus', token, id: toggleBtn.dataset.annToggle, status: toggleBtn.dataset.next });
+              if (!res.ok) throw new Error(res.error || 'Update failed.');
+              await loadAdminAnnouncements();
+            } else if (delBtn) {
+              if (!confirm('Delete this notification permanently?')) return;
+              const res = await api({ action: 'adminDeleteAnnouncement', token, id: delBtn.dataset.annDel });
+              if (!res.ok) throw new Error(res.error || 'Delete failed.');
+              await loadAdminAnnouncements();
+            }
+          } catch (err) { alert(err.message); }
+        });
         $('hm-chat-mod-list').addEventListener('click', e => {
           const btn = e.target.closest('button[data-chat-id]');
           if (btn) toggleChatStatus(btn.dataset.chatId, btn.dataset.nextStatus, btn);
@@ -7740,6 +8017,405 @@ if (lastEl) {
     }
   }
 }
+    // ===================================================================
+      // 3Rs STEP 3: DAY STREAK (FIRE), PERSONAL BEST & SERVER TIMED QUIZZES
+      // ===================================================================
+      (function initStreakAndServerQuizzes() {
+        const STREAK_KEY = '3rs_streak_v1';
+        const PB_KEY = '3rs_personal_best_v1';
+        const esc = s => (typeof window.escapeHtml === 'function'
+          ? window.escapeHtml(s)
+          : String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])));
+
+        // Return YYYY-MM-DD in Philippine Standard Time (UTC+8)
+        function pstDateKey(offsetDays = 0) {
+          const d = new Date(Date.now() + offsetDays * 86400000);
+          return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(d);
+        }
+
+        function loadStreak() {
+          try {
+            const raw = JSON.parse(localStorage.getItem(STREAK_KEY) || '{}') || {};
+            return {
+              current: Number(raw.current) || 0,
+              longest: Number(raw.longest) || 0,
+              lastDate: String(raw.lastDate || '')
+            };
+          } catch (e) {
+            return { current: 0, longest: 0, lastDate: '' };
+          }
+        }
+
+        function saveStreak(s) {
+          try { localStorage.setItem(STREAK_KEY, JSON.stringify(s)); } catch (e) {}
+        }
+
+        function loadPB() {
+          try {
+            const raw = JSON.parse(localStorage.getItem(PB_KEY) || '{}') || {};
+            return {
+              bestReadiness: Number(raw.bestReadiness) || 0,
+              bestQuizPct: Number(raw.bestQuizPct) || 0,
+              quizBests: (raw.quizBests && typeof raw.quizBests === 'object') ? raw.quizBests : {}
+            };
+          } catch (e) {
+            return { bestReadiness: 0, bestQuizPct: 0, quizBests: {} };
+          }
+        }
+
+        function savePB(pb) {
+          try { localStorage.setItem(PB_KEY, JSON.stringify(pb)); } catch (e) {}
+        }
+
+        function getEffectiveStreak() {
+          const s = loadStreak();
+          const today = pstDateKey(0);
+          const yesterday = pstDateKey(-1);
+          const isLit = s.lastDate === today;
+          // If missed yesterday and today, streak resets to 0 (longest stays preserved)
+          const alive = isLit || s.lastDate === yesterday;
+          return {
+            current: alive ? s.current : 0,
+            longest: s.longest,
+            lastDate: s.lastDate,
+            isLit: isLit
+          };
+        }
+
+        window.recordStudyActivity = function (quizResult, stats) {
+          // 1. Update Day Streak
+          const s = loadStreak();
+          const today = pstDateKey(0);
+          const yesterday = pstDateKey(-1);
+          if (s.lastDate !== today) {
+            s.current = (s.lastDate === yesterday) ? (s.current + 1) : 1;
+            s.lastDate = today;
+            if (s.current > s.longest) s.longest = s.current;
+            saveStreak(s);
+          }
+
+          // 2. Update Personal Best
+          const pb = loadPB();
+          let isNewQuizBest = false;
+          if (stats && Number(stats.weighted) > pb.bestReadiness) {
+            pb.bestReadiness = Number(stats.weighted);
+          }
+          if (quizResult && quizResult.quizId) {
+            const pct = Number(quizResult.pct) || 0;
+            const sec = Number(quizResult.elapsedSec) || 0;
+            if (pct > pb.bestQuizPct) pb.bestQuizPct = pct;
+            const prev = pb.quizBests[quizResult.quizId];
+            if (!prev || pct > prev.pct || (pct === prev.pct && sec < prev.sec)) {
+              pb.quizBests[quizResult.quizId] = { pct, sec, date: today };
+              isNewQuizBest = true;
+            }
+          }
+          savePB(pb);
+          renderStreakPills();
+          return { isNewQuizBest, streak: getEffectiveStreak(), pb };
+        };
+
+        function formatSec(sec) {
+          const s = Math.max(0, Math.round(Number(sec) || 0));
+          const m = Math.floor(s / 60);
+          const r = s % 60;
+          return m + ':' + String(r).padStart(2, '0');
+        }
+
+        // Inject CSS for glowing/dim flame pill & popover
+        const style = document.createElement('style');
+        style.textContent = `
+          .streak-pill-btn {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 6px 11px; border-radius: 999px; cursor: pointer;
+            font-weight: 800; font-size: 0.84rem; transition: all 0.2s ease;
+            border: 1px solid #475569; background: #1e293b; color: #94a3b8;
+          }
+          .streak-pill-btn.is-lit {
+            border-color: #f97316;
+            background: linear-gradient(135deg, rgba(249,115,22,0.22), rgba(245,158,11,0.18));
+            color: #fdba74;
+            box-shadow: 0 0 12px rgba(249,115,22,0.4);
+          }
+          .streak-pill-btn .flame-ico { display: inline-block; filter: grayscale(1) opacity(0.55); }
+          .streak-pill-btn.is-lit .flame-ico { filter: none; animation: flamePulse 1.8s ease-in-out infinite; }
+          @keyframes flamePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.16); }
+          }
+          #streak-popover-modal {
+            position: fixed; inset: 0; z-index: 99990;
+            background: rgba(2,6,23,0.65); display: flex;
+            align-items: center; justify-content: center; padding: 16px;
+          }
+          #streak-popover-modal.hidden { display: none; }
+          .streak-card {
+            width: 100%; max-width: 360px; background: #0f172a;
+            border: 1px solid #334155; border-radius: 16px; padding: 20px;
+            color: #e5e7eb; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+          }
+          .streak-stat-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0;
+          }
+          .streak-stat-box {
+            background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px;
+          }
+        `;
+        document.head.appendChild(style);
+
+        // Build Streak & Personal Best modal
+        const modal = document.createElement('div');
+        modal.id = 'streak-popover-modal';
+        modal.className = 'hidden';
+        modal.innerHTML =
+          '<div class="streak-card">' +
+            '<div id="sp-flame-big" style="font-size:2.6rem;line-height:1">🔥</div>' +
+            '<h3 id="sp-title" style="margin:8px 0 4px">0-Day Streak</h3>' +
+            '<p id="sp-sub" style="margin:0;color:#94a3b8;font-size:0.84rem"></p>' +
+            '<div class="streak-stat-grid">' +
+              '<div class="streak-stat-box"><div style="font-size:0.75rem;color:#94a3b8">Longest Streak</div><div id="sp-longest" style="font-size:1.2rem;font-weight:800;color:#fbbf24">0 days</div></div>' +
+              '<div class="streak-stat-box"><div style="font-size:0.75rem;color:#94a3b8">Last Review</div><div id="sp-last" style="font-size:0.95rem;font-weight:700;color:#e2e8f0">—</div></div>' +
+              '<div class="streak-stat-box"><div style="font-size:0.75rem;color:#94a3b8">Best Readiness</div><div id="sp-best-r" style="font-size:1.15rem;font-weight:800;color:#86efac">0%</div></div>' +
+              '<div class="streak-stat-box"><div style="font-size:0.75rem;color:#94a3b8">Best Quiz Score</div><div id="sp-best-q" style="font-size:1.15rem;font-weight:800;color:#93c5fd">0%</div></div>' +
+            '</div>' +
+            '<button id="sp-close-btn" type="button" style="width:100%;padding:9px;border-radius:10px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer">Keep Going</button>' +
+          '</div>';
+        document.body.appendChild(modal);
+        modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+        document.getElementById('sp-close-btn').onclick = () => modal.classList.add('hidden');
+
+        function openStreakModal() {
+          const eff = getEffectiveStreak();
+          const pb = loadPB();
+          document.getElementById('sp-flame-big').style.filter = eff.isLit ? 'none' : 'grayscale(1) opacity(0.45)';
+          document.getElementById('sp-title').textContent = eff.current + '-Day Streak';
+          document.getElementById('sp-sub').textContent = eff.isLit
+            ? 'Your fire is lit today! Come back tomorrow to keep it burning.'
+            : 'Finish a timed quiz today to light your streak fire!';
+          document.getElementById('sp-longest').textContent = eff.longest + (eff.longest === 1 ? ' day' : ' days');
+          document.getElementById('sp-last').textContent = eff.lastDate || 'None yet';
+          document.getElementById('sp-best-r').textContent = pb.bestReadiness.toFixed(1) + '%';
+          document.getElementById('sp-best-q').textContent = pb.bestQuizPct.toFixed(1) + '%';
+          modal.classList.remove('hidden');
+        }
+
+        function renderStreakPills() {
+          const eff = getEffectiveStreak();
+          document.querySelectorAll('.streak-pill-btn').forEach(btn => {
+            btn.classList.toggle('is-lit', eff.isLit);
+            btn.title = eff.isLit
+              ? 'Active streak! Longest: ' + eff.longest + ' days'
+              : 'Complete a timed quiz today to light your streak! Longest: ' + eff.longest + ' days';
+            btn.innerHTML = '<span class="flame-ico">🔥</span><span>' + eff.current + '</span>';
+          });
+        }
+
+        // Insert a streak pill right before every notification bell button
+        document.querySelectorAll('.open-notif-btn').forEach(notifBtn => {
+          if (notifBtn.parentNode.querySelector('.streak-pill-btn')) return;
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'streak-pill-btn';
+          pill.addEventListener('click', openStreakModal);
+          notifBtn.parentNode.insertBefore(pill, notifBtn);
+        });
+        renderStreakPills();
+
+        // Expose fetchAnnouncements helper for Admin Notifications tab
+        if (typeof fetchSheetAnnouncements === 'function') {
+          window.fetchAnnouncements = () => fetchSheetAnnouncements(true);
+        }
+
+        // ---------------------------------------------------------------
+        // SERVER-STORED TIMED QUIZZES (50-100+ ITEMS, SECURE GRADING)
+        // ---------------------------------------------------------------
+        let activeServerQuiz = null;
+        let activeServerTimer = null;
+        let activeServerStartMs = 0;
+
+        window.fetchServerTimedQuizzes = async function () {
+          const wrap = document.getElementById('embedded-quizzes-container');
+          if (!wrap || typeof STUDIO_API_URL === 'undefined') return;
+          try {
+            const res = await fetch(STUDIO_API_URL + '?action=timedQuizzes');
+            const d = await res.json();
+            if (!d.ok || !Array.isArray(d.quizzes) || !d.quizzes.length) return;
+            const pb = loadPB();
+            const existing = document.getElementById('server-timed-quizzes-wrap');
+            if (existing) existing.remove();
+            const holder = document.createElement('div');
+            holder.id = 'server-timed-quizzes-wrap';
+            holder.style.cssText = 'grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:14px;';
+            holder.innerHTML = d.quizzes.map(q => {
+              const best = pb.quizBests[q.id];
+              const badge = q.accessTier === 'ENROLLED'
+                ? '<span style="background:#78350f;color:#fde68a;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700">VIP ENROLLED</span>'
+                : '<span style="background:#064e3b;color:#a7f3d0;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700">FREE</span>';
+              const bestHtml = best
+                ? '<div style="margin-top:6px;font-size:12px;color:#86efac;font-weight:700">Personal Best: ' + best.pct + '% • ' + formatSec(best.sec) + '</div>'
+                : '<div style="margin-top:6px;font-size:12px;color:#94a3b8">No attempt yet</div>';
+              return '<div class="quiz-card" style="border:1px solid var(--border,#334155);border-radius:14px;padding:16px;background:var(--card-bg,#0f172a)">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">' +
+                  '<span style="font-size:11px;color:var(--text-muted,#94a3b8);font-weight:700">' + esc(q.subject) + (q.moduleCode ? ' • ' + esc(q.moduleCode) : '') + '</span>' +
+                  badge +
+                '</div>' +
+                '<h3 style="margin:0 0 6px;font-size:1rem">' + esc(q.title) + '</h3>' +
+                '<div style="font-size:12px;color:var(--text-muted,#94a3b8)">' + q.itemCount + ' items • ' + q.durationMin + ' min timer</div>' +
+                bestHtml +
+                '<button type="button" data-start-server-quiz="' + esc(q.id) + '" style="margin-top:12px;width:100%;padding:9px 12px;border-radius:10px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer">Start Timed Quiz</button>' +
+              '</div>';
+            }).join('');
+            wrap.prepend(holder);
+            holder.addEventListener('click', e => {
+              const btn = e.target.closest('button[data-start-server-quiz]');
+              if (btn) openServerTimedQuiz(btn.dataset.startServerQuiz);
+            });
+          } catch (e) {
+            console.warn('Could not load server timed quizzes:', e);
+          }
+        };
+
+        async function openServerTimedQuiz(quizId) {
+          const auth = (typeof state !== 'undefined' && state.auth) ? state.auth : (typeof state !== 'undefined' ? state : null);
+          const gmail = auth && auth.gmail ? auth.gmail : '';
+          const passcodeHash = auth && auth.passcodeHash ? auth.passcodeHash : '';
+          if (!gmail || !passcodeHash) {
+            alert('Please log in with your Gmail account first to take this timed quiz and save your Readiness Rating.');
+            return;
+          }
+          try {
+            const res = await fetch(STUDIO_API_URL + '?action=timedQuizItems&id=' + encodeURIComponent(quizId));
+            const d = await res.json();
+            if (!d.ok) throw new Error(d.error || 'Could not load quiz.');
+            activeServerQuiz = d;
+            activeServerStartMs = Date.now();
+            showServerQuizModal(d);
+          } catch (e) {
+            alert(e.message);
+          }
+        }
+
+        function showServerQuizModal(data) {
+          let overlay = document.getElementById('srv-quiz-overlay');
+          if (overlay) overlay.remove();
+          overlay = document.createElement('div');
+          overlay.id = 'srv-quiz-overlay';
+          overlay.style.cssText = 'position:fixed;inset:0;z-index:99995;background:#0b1220;color:#e5e7eb;overflow:auto;padding:20px;font:14px/1.5 Arial,sans-serif;';
+          const totalSec = (Number(data.quiz.durationMin) || 30) * 60;
+          overlay.innerHTML =
+            '<div style="max-width:860px;margin:auto">' +
+              '<div style="position:sticky;top:0;background:#0b1220;border-bottom:1px solid #334155;padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;z-index:2">' +
+                '<div><h2 style="margin:0;font-size:1.1rem">' + esc(data.quiz.title) + '</h2><div style="font-size:12px;color:#94a3b8">' + esc(data.quiz.subject) + ' • ' + data.items.length + ' items</div></div>' +
+                '<div style="display:flex;gap:10px;align-items:center">' +
+                  '<strong id="srv-quiz-timer" style="color:#fde68a;font-size:1rem">' + formatSec(totalSec) + '</strong>' +
+                  '<button id="srv-quiz-cancel" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e5e7eb;cursor:pointer">Exit</button>' +
+                '</div>' +
+              '</div>' +
+              '<form id="srv-quiz-form" style="margin-top:16px;display:flex;flex-direction:column;gap:14px">' +
+                data.items.map(it =>
+                  '<div style="border:1px solid #334155;border-radius:12px;padding:14px;background:#111c2e">' +
+                    '<div style="font-weight:700;margin-bottom:10px">' + it.index + '. ' + esc(it.question) + '</div>' +
+                    ['A','B','C','D'].map(letter =>
+                      '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer">' +
+                        '<input type="radio" name="q_' + it.index + '" value="' + letter + '" style="margin-top:4px">' +
+                        '<span><strong>' + letter + '.</strong> ' + esc(it.choices[letter] || '') + '</span>' +
+                      '</label>'
+                    ).join('') +
+                  '</div>'
+                ).join('') +
+                '<button id="srv-quiz-submit" type="submit" style="padding:12px 18px;border-radius:10px;border:0;background:#059669;color:#fff;font-weight:800;font-size:1rem;cursor:pointer">Submit & Grade</button>' +
+              '</form>' +
+              '<div id="srv-quiz-results" hidden style="margin-top:18px"></div>' +
+            '</div>';
+          document.body.appendChild(overlay);
+
+          let remaining = totalSec;
+          if (activeServerTimer) clearInterval(activeServerTimer);
+          activeServerTimer = setInterval(() => {
+            remaining--;
+            const el = document.getElementById('srv-quiz-timer');
+            if (el) el.textContent = formatSec(Math.max(0, remaining));
+            if (remaining <= 0) {
+              clearInterval(activeServerTimer);
+              submitServerQuiz();
+            }
+          }, 1000);
+
+          document.getElementById('srv-quiz-cancel').onclick = () => {
+            if (activeServerTimer) clearInterval(activeServerTimer);
+            overlay.remove();
+          };
+          document.getElementById('srv-quiz-form').onsubmit = e => {
+            e.preventDefault();
+            submitServerQuiz();
+          };
+        }
+
+        async function submitServerQuiz() {
+          if (!activeServerQuiz) return;
+          if (activeServerTimer) clearInterval(activeServerTimer);
+          const submitBtn = document.getElementById('srv-quiz-submit');
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Grading on server...'; }
+
+          const answers = {};
+          const form = document.getElementById('srv-quiz-form');
+          activeServerQuiz.items.forEach(it => {
+            const sel = form ? form.querySelector('input[name="q_' + it.index + '"]:checked') : null;
+            if (sel) answers[String(it.index)] = sel.value;
+          });
+          const elapsedSec = Math.round((Date.now() - activeServerStartMs) / 1000);
+          const auth = (typeof state !== 'undefined' && state.auth) ? state.auth : state;
+
+          try {
+            const r = await fetch(STUDIO_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'submitTimedQuiz',
+                gmail: auth.gmail,
+                passcodeHash: auth.passcodeHash,
+                quizId: activeServerQuiz.quiz.id,
+                answers,
+                elapsedSec
+              })
+            });
+            const d = await r.json();
+            if (!d.ok) throw new Error(d.error || 'Could not grade quiz.');
+
+            const meta = window.recordStudyActivity(d.result, d.stats);
+            if (typeof state !== 'undefined' && d.stats) {
+              state.genedScore = d.stats.gened;
+              state.profedScore = d.stats.profed;
+              state.majorScore = d.stats.major;
+              if (typeof updateReadinessUI === 'function') updateReadinessUI();
+            }
+
+            if (form) form.hidden = true;
+            const resDiv = document.getElementById('srv-quiz-results');
+            resDiv.hidden = false;
+            resDiv.innerHTML =
+              '<div style="border:1px solid #059669;border-radius:14px;padding:18px;background:#064e3b33;margin-bottom:16px">' +
+                '<div style="font-size:1.4rem;font-weight:800">' + d.result.score + ' / ' + d.result.total + ' (' + d.result.pct + '%) ' +
+                (meta.isNewQuizBest ? '<span style="background:#f59e0b;color:#0f172a;font-size:0.75rem;padding:3px 10px;border-radius:999px;vertical-align:middle">🏆 NEW PERSONAL BEST!</span>' : '') + '</div>' +
+                '<div style="color:#cbd5e1;margin-top:6px">Time: ' + formatSec(d.result.elapsedSec) + ' • Weighted Readiness: <strong>' + d.stats.weighted + '%</strong> • Streak: <strong>🔥 ' + meta.streak.current + '</strong></div>' +
+              '</div>' +
+              d.result.breakdown.map(b =>
+                '<div style="border:1px solid ' + (b.isCorrect ? '#059669' : '#be123c') + ';border-radius:10px;padding:12px;margin:8px 0;background:#111c2e">' +
+                  '<div><strong>' + b.index + '.</strong> ' + esc(b.question) + '</div>' +
+                  '<div style="margin-top:6px;font-size:13px">Your answer: <strong>' + esc(b.userAnswer || 'Blank') + '</strong> • Correct: <strong style="color:#86efac">' + esc(b.correctAnswer) + '</strong></div>' +
+                  (b.rationale ? '<div style="margin-top:6px;font-size:12px;color:#cbd5e1"><strong>Rationalization:</strong> ' + esc(b.rationale) + '</div>' : '') +
+                '</div>'
+              ).join('');
+            window.fetchServerTimedQuizzes();
+          } catch (e) {
+            alert(e.message);
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Submit & Grade'; }
+          }
+        }
+
+        // Load published server timed quizzes on page load
+        window.fetchServerTimedQuizzes();
+      })();
   </script>
 </body>
 </html>
