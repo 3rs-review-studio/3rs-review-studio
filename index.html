@@ -10175,6 +10175,45 @@ if (!section) {
     };
   }
 })();
+   (function fixSidebarFlashcardsRow() {
+  const fcBtn = document.querySelector('[data-studio-nav="flashcards"]');
+  if (!fcBtn) return;
+
+  // Match the look of the other sidebar items
+  fcBtn.removeAttribute('style');
+  fcBtn.style.cssText =
+    'display:flex;align-items:center;justify-content:space-between;gap:8px;' +
+    'width:100%;padding:10px 12px;margin:4px 0;border-radius:10px;' +
+    'background:transparent;color:#e2e8f0;border:1px solid transparent;cursor:pointer;font:inherit;text-align:left;';
+
+  // Pull any stray "4" badge right after Flashcards back into the Timed Quizzes row
+  const nextEl = fcBtn.nextElementSibling;
+  if (nextEl && nextEl.textContent.trim() === '4' && nextEl.children.length === 0) {
+    const prevEl = fcBtn.previousElementSibling;
+    if (prevEl) {
+      prevEl.style.display = prevEl.style.display || 'flex';
+      prevEl.style.alignItems = 'center';
+      prevEl.style.justifyContent = 'space-between';
+      prevEl.appendChild(nextEl);
+    }
+  }
+})(); 
+(function hideDecksOnStart() {
+  const sec = document.getElementById('p3-flashcard-decks-section');
+  const navBtn = document.querySelector('[data-studio-nav="flashcards"]');
+  if (!sec) return;
+
+  sec.hidden = true;
+  sec.style.setProperty('display', 'none', 'important');
+
+  if (navBtn) {
+    navBtn.addEventListener('click', () => {
+      sec.hidden = false;
+      sec.style.setProperty('display', 'block', 'important');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+})();
     
 </script>
 </body>
