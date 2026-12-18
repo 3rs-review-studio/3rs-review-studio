@@ -7317,7 +7317,38 @@ const matchCode = v => String(v || '').trim().toLowerCase();
                 '</div></div>'
             ).join('') || '<p style="color:#9ca3af">No items added yet.</p>';
           } catch (e) { alert(e.message); }
+          if (kind === 'flashcards') loadBuiltInDecksForAdmin();
         }
+
+    async function loadBuiltInDecksForAdmin() {
+       const host = $('hm-cat-list');
+       if (!host || activeCatalogKind !== 'flashcards') return;
+       try {
+         const d = await api({ action: 'adminListFlashcardDecks', token });
+         const decks = (d && d.ok && Array.isArray(d.decks)) ? d.decks : [];
+         if (!decks.length) return;
+         const box = document.createElement('div');
+         box.style.cssText = 'margin-top:18px;padding-top:14px;border-top:1px solid #334155;';
+         box.innerHTML =
+           '<h4 style="margin:0 0 10px;color:#fde68a">Built-in CSV/AI Flashcard Decks (' + decks.length + ')</h4>' +
+           decks.map(dk =>
+             '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border:1px solid #334155;border-radius:10px;background:#0f172a">' +
+               '<div><strong>' + esc(dk.title) + '</strong> <span style="color:#94a3b8;font-size:12px">• ' + esc(dk.subject) + (dk.moduleCode ? ' • ' + esc(dk.moduleCode) : '') + ' • ' + esc(dk.cardCount) + ' cards • ' + esc(dk.accessTier) + '</span></div>' +
+               '<button type="button" data-del-deck="' + esc(dk.id) + '" style="padding:5px 10px;border-radius:6px;border:0;background:#7f1d1d;color:#fff;cursor:pointer;font-size:12px">Delete</button>' +
+             '</div>'
+           ).join('');
+         box.addEventListener('click', async e => {
+           const b = e.target.closest('button[data-del-deck]');
+           if (!b || !confirm('Delete this flashcard deck?')) return;
+           const r = await api({ action: 'adminDeleteFlashcardDeck', token, id: b.dataset.delDeck });
+           if (!r.ok) return alert(r.error || 'Delete failed.');
+           await loadCatalog('flashcards');
+           if (typeof window.fetchBuiltInFlashcardDecks === 'function') window.fetchBuiltInFlashcardDecks();
+         });
+         host.appendChild(box);
+       } catch (err) { console.error(err); }
+     }
+
        $('hm-cat-save-btn').onclick = async () => {
           try {
             const title = $('hm-cat-title').value.trim();
