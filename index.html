@@ -4667,6 +4667,23 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       }
 
       loadStateForUser(activeGmail);
+      window.__get3RsSession = function () {
+        const g = (typeof activeGmail !== 'undefined' && activeGmail) ? String(activeGmail).trim() : '';
+        const h = (typeof activePasscodeHash !== 'undefined' && activePasscodeHash) ? String(activePasscodeHash).trim() : '';
+        const st = (typeof state !== 'undefined' && state) ? state : null;
+        if (!g) return null;
+        const isVIP = !!(st && (
+          String(st.tier || '').toUpperCase() === 'ENROLLED' ||
+          Boolean(st.unlockedCode)
+        ));
+        return {
+          gmail: g,
+          passcodeHash: h,
+          tier: isVIP ? 'ENROLLED' : 'FREE',
+          name: (st && st.displayName) ? st.displayName : 'Reviewee',
+          hideNamePublic: !!(st && st.hideNamePublic)
+        };
+      };
 
       // ===================================================================
       // 4. MODULE CARD & EMBEDDED QUIZ RENDERERS
@@ -7716,17 +7733,75 @@ $('sc-mute').addEventListener('click', e => {
           if (activeTab !== 'chat') showStatus('');
         }
 
+       let scProfilesLastFetch = 0;
+        let scProfilesFetching = false;
+
+        function scGetProf(name) {
+          const key = String(name || '').toLowerCase();
+          const map = window.__3rsPublicProfiles || window.__scProfiles || {};
+          return map[key] || {};
+        }
+
+        function scAvatarHtml(prof, size, isOnline, tier) {
+          const isVIP = String(tier || '').toUpperCase() === 'ENROLLED';
+          const ringStyle = isVIP
+            ? 'border:2.5px solid #fbbf24;box-shadow:0 0 8px rgba(251,191,36,0.45);'
+            : 'border:2.5px solid #38bdf8;';
+          const rawUrl = (prof && prof.avatarType === 'image' && prof.avatarValue) ? String(prof.avatarValue) : '';
+          const idMatch = rawUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/) || rawUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+          const fbUrl = idMatch ? ('https://lh3.googleusercontent.com/d/' + idMatch[1]) : '';
+          const av = rawUrl
+            ? '<img src="' + esc(rawUrl) + '" data-fb="' + esc(fbUrl) + '" referrerpolicy="no-referrer" alt="" style="width:100%;height:100%;border-radius:999px;object-fit:cover;display:block;" onerror="if(this.dataset.fb&&!this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fb;}else{this.outerHTML=\'<span>🎓</span>\';}">'
+            : '<span>' + esc((prof && prof.avatarValue) || '🎓') + '</span>';
+          const dotSize = size <= 28 ? 8 : 10;
+          const dot = isOnline
+            ? '<span title="Online now" style="position:absolute;right:-2px;bottom:-2px;width:' + dotSize + 'px;height:' + dotSize + 'px;border-radius:999px;background:#22c55e;border:2px solid #0f172a;box-shadow:0 0 6px rgba(34,197,94,0.85);"></span>'
+            : '';
+          return '<span style="position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:' + size + 'px;height:' + size + 'px;border-radius:999px;background:#1e293b;font-size:' + Math.round(size * 0.5) + 'px;box-sizing:border-box;overflow:visible;' + ringStyle + '">' + av + dot + '</span>';
+        }
+
+        function syncScProfilesIfNeeded() {
+          if (scProfilesFetching || (Date.now() - scProfilesLastFetch) < 15000) return;
+          scProfilesFetching = true;
+          scProfilesLastFetch = Date.now();
+          fetch(STUDIO_API_URL + '?action=studentProfilesPublic&_t=' + Date.now())
+            .then(r => r.json())
+            .then(d => {
+              if (d && d.ok && d.profiles) {
+                window.__3rsPublicProfiles = Object.assign({}, window.__3rsPublicProfiles || {}, d.profiles);
+                window.__scProfiles = window.__3rsPublicProfiles;
+                if (isOpen) renderBody();
+              }
+            })
+            .catch(() => {})
+            .finally(() => { scProfilesFetching = false; });
+        }
+
         function renderBody() {
           const body = $('sc-body');
           if (!body) return;
+          syncScProfilesIfNeeded();
+          const onlineMap = {};
+          (onlineUsers || []).forEach(u => {
+            onlineMap[String(u.publicName || '').toLowerCase()] = u;
+          });
+
           if (activeTab === 'online') {
             body.innerHTML = onlineUsers.length
-              ? onlineUsers.map(u =>
-                  '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #1e293b;">' +
-                    '<span><span style="color:#22c55e;">●</span> ' + esc(u.publicName) + '</span>' +
-                    '<span style="font-size:10px;padding:2px 7px;border-radius:999px;background:' + (u.tier === 'ENROLLED' ? '#78350f' : '#064e3b') + ';color:' + (u.tier === 'ENROLLED' ? '#fde68a' : '#a7f3d0') + ';">' + esc(u.tier) + '</span>' +
-                  '</div>'
-                ).join('')
+              ? onlineUsers.map(u => {
+                  const prof = scGetProf(u.publicName);
+                  const sub = [prof.major, prof.school].filter(Boolean).join(' • ');
+                  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #1e293b;">' +
+                    '<div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
+                      scAvatarHtml(prof, 32, true, u.tier) +
+                      '<div style="min-width:0;">' +
+                        '<div style="font-weight:700;font-size:12px;color:#f8fafc;">' + esc(u.publicName) + '</div>' +
+                        (sub ? '<div style="font-size:10px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(sub) + '</div>' : '') +
+                      '</div>' +
+                    '</div>' +
+                    '<span style="font-size:10px;padding:2px 7px;border-radius:999px;flex-shrink:0;background:' + (u.tier === 'ENROLLED' ? '#78350f' : '#064e3b') + ';color:' + (u.tier === 'ENROLLED' ? '#fde68a' : '#a7f3d0') + ';">' + esc(u.tier) + '</span>' +
+                  '</div>';
+                }).join('')
               : '<p style="color:#94a3b8;text-align:center;margin:20px 0;">No one else is active right now.</p>';
           } else if (activeTab === 'top') {
             body.innerHTML =
@@ -7734,9 +7809,20 @@ $('sc-mute').addEventListener('click', e => {
               (weeklyLeaders.length
                 ? weeklyLeaders.map((u, i) => {
                     const medal = i === 0 ? '🏆 ' : (i === 1 ? '🥈 ' : (i === 2 ? '🥉 ' : (i + 1) + '. '));
-                    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #1e293b;">' +
-                      '<span><strong>' + medal + esc(u.publicName) + '</strong></span>' +
-                      '<span style="color:#fde68a;font-size:12px;">' + (Number(u.weeklyMinutes) || 0) + ' min</span>' +
+                    const key = String(u.publicName || '').toLowerCase();
+                    const onlineMatch = onlineMap[key];
+                    const prof = scGetProf(u.publicName);
+                    const tier = String(u.tier || (onlineMatch && onlineMatch.tier) || prof.tier || 'FREE').toUpperCase();
+                    const sub = [prof.major, prof.school].filter(Boolean).join(' • ');
+                    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #1e293b;">' +
+                      '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+                        scAvatarHtml(prof, 30, !!onlineMatch, tier) +
+                        '<div style="min-width:0;">' +
+                          '<div style="font-size:12px;color:#f8fafc;"><strong>' + medal + esc(u.publicName) + '</strong></div>' +
+                          (sub ? '<div style="font-size:10px;color:#94a3b8;">' + esc(sub) + '</div>' : '') +
+                        '</div>' +
+                      '</div>' +
+                      '<span style="color:#fde68a;font-size:12px;flex-shrink:0;">' + (Number(u.weeklyMinutes) || 0) + ' min</span>' +
                     '</div>';
                   }).join('')
                 : '<p style="color:#94a3b8;text-align:center;margin:20px 0;">No weekly activity recorded yet.</p>');
@@ -7747,6 +7833,11 @@ $('sc-mute').addEventListener('click', e => {
 
             body.innerHTML = chatMessages.length
               ? chatMessages.map(m => {
+                  const key = String(m.publicName || '').toLowerCase();
+                  const onlineMatch = onlineMap[key];
+                  const prof = scGetProf(m.publicName);
+                  const tier = String(m.tier || (onlineMatch && onlineMatch.tier) || prof.tier || (m.badge ? 'ENROLLED' : 'FREE')).toUpperCase();
+                  const sub = [prof.major, prof.school].filter(Boolean).join(' • ');
                   const badgeHtml = m.badge
                     ? ' <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#78350f;color:#fde68a;font-weight:700;">' + esc(m.badge) + '</span>'
                     : '';
@@ -7770,13 +7861,19 @@ $('sc-mute').addEventListener('click', e => {
                     ? '<button type="button" data-reply-id="' + esc(m.id) + '" style="margin-left:auto;padding:2px 8px;border-radius:999px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:11px;cursor:pointer;">↩ Reply</button>'
                     : '';
                   return '<div style="margin-bottom:10px;padding:8px 10px;border-radius:10px;background:#1e293b;">' +
-                    '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:3px;">' +
-                      '<span style="font-weight:700;font-size:12px;color:#f8fafc;">' + esc(m.publicName) + badgeHtml + '</span>' +
-                      '<span style="font-size:10px;color:#94a3b8;">' + esc(timeStr) + '</span>' +
+                    '<div style="display:flex;gap:9px;align-items:flex-start;">' +
+                      scAvatarHtml(prof, 34, !!onlineMatch, tier) +
+                      '<div style="flex:1;min-width:0;">' +
+                        '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">' +
+                          '<span style="font-weight:700;font-size:12px;color:#f8fafc;">' + esc(m.publicName) + badgeHtml + '</span>' +
+                          '<span style="font-size:10px;color:#94a3b8;flex-shrink:0;">' + esc(timeStr) + '</span>' +
+                        '</div>' +
+                        (sub ? '<div style="font-size:10px;color:#94a3b8;margin-bottom:3px;">' + esc(sub) + '</div>' : '') +
+                        replyQuote +
+                        '<div style="color:#e2e8f0;word-break:break-word;margin-top:2px;">' + esc(m.message) + '</div>' +
+                        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;">' + rxHtml + replyBtn + '</div>' +
+                      '</div>' +
                     '</div>' +
-                    replyQuote +
-                    '<div style="color:#e2e8f0;word-break:break-word;">' + esc(m.message) + '</div>' +
-                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;">' + rxHtml + replyBtn + '</div>' +
                   '</div>';
                 }).join('')
               : '<p style="color:#94a3b8;text-align:center;margin:20px 0;">No messages yet. Say hi to your fellow reviewees!</p>';
@@ -7785,8 +7882,12 @@ $('sc-mute').addEventListener('click', e => {
           }
         }
 
+        window.__3rsRefreshOriginalChat = function () {
+          if (isOpen) renderBody();
+        };
+
         async function fetchGet(action) {
-          const r = await fetch(STUDIO_API_URL + '?action=' + encodeURIComponent(action));
+          const r = await fetch(STUDIO_API_URL + '?action=' + encodeURIComponent(action) + '&_t=' + Date.now());
           return r.json();
         }
 
@@ -8467,10 +8568,14 @@ if (lastEl) {
 
         // Reads your app's exact session variables (compatible with all old & new accounts)
         window.get3RsAuth = function () {
+          if (typeof window.__get3RsSession === 'function') {
+            const s = window.__get3RsSession();
+            if (s && s.gmail) return s;
+          }
           const st = (typeof state !== 'undefined' && state) ? state : null;
           const gmail = (typeof activeGmail !== 'undefined' && activeGmail) ? String(activeGmail).trim() : '';
           const hash = (typeof activePasscodeHash !== 'undefined' && activePasscodeHash) ? String(activePasscodeHash).trim() : '';
-          if (gmail && hash) {
+          if (gmail) {
             const isEnrolled = !!(st && (
               String(st.tier || '').toUpperCase() === 'ENROLLED' ||
               Boolean(st.unlockedCode)
@@ -8824,6 +8929,8 @@ if (lastEl) {
           if (sec) return sec;
           const card = authModal.querySelector('.modal-card, .modal-box, .modal-content, .auth-card') || authModal.firstElementChild;
           if (!card) return null;
+          card.style.maxHeight = '90vh';
+          card.style.overflowY = 'auto';
 
           sec = document.createElement('div');
           sec.id = 'p2-auth-profile-section';
@@ -8889,7 +8996,8 @@ if (lastEl) {
 
           sec.querySelector('#p2-prof-save').onclick = async () => {
             const auth = window.get3RsAuth();
-            if (!auth) return alert('Please log in first to save your profile.');
+            if (!auth || !auth.gmail) return alert('Please log in first to save your profile.');
+            if (!auth.passcodeHash) return alert('Your saved login is missing its verification key. Please sign out and sign back in once, then try saving again.');
             const msg = sec.querySelector('#p2-prof-msg');
             const btn = sec.querySelector('#p2-prof-save');
             btn.disabled = true;
@@ -8907,14 +9015,25 @@ if (lastEl) {
                 school: sec.querySelector('#p2-prof-school').value.trim()
               });
               if (!d.ok) throw new Error(d.error || 'Could not save profile.');
-              myProfile = Object.assign(myProfile, d.profile || {});
+             myProfile = Object.assign(myProfile, d.profile || {});
               selectedAvatarType = myProfile.avatarType;
               selectedAvatarValue = myProfile.avatarValue;
               pendingPhotoBase64 = '';
+              const snap = {
+                avatarType: myProfile.avatarType,
+                avatarValue: myProfile.avatarValue,
+                major: myProfile.major,
+                school: myProfile.school
+              };
+              if (myProfile.displayName) publicProfiles[String(myProfile.displayName).toLowerCase()] = snap;
+              if (auth.name) publicProfiles[String(auth.name).toLowerCase()] = snap;
+              window.__3rsPublicProfiles = Object.assign({}, window.__3rsPublicProfiles || {}, publicProfiles);
+              if (typeof window.__3rsRefreshOriginalChat === 'function') window.__3rsRefreshOriginalChat();
               msg.textContent = 'Saved!';
               renderProfileEditorUI();
               refreshHeaderAuthAvatars();
-              loadPublicProfiles();
+              await loadPublicProfiles();
+              await pollCommunityChat(false);
             } catch (err) {
               msg.textContent = err.message;
             } finally { btn.disabled = false; }
@@ -8927,8 +9046,10 @@ if (lastEl) {
           const sec = ensureProfileSectionInAuthModal();
           if (!sec) return;
           const auth = window.get3RsAuth();
-          sec.hidden = !auth;
-          if (!auth) return;
+          const loggedIn = !!(auth && auth.gmail);
+          sec.hidden = !loggedIn;
+          sec.style.display = loggedIn ? 'block' : 'none';
+          if (!loggedIn) return;
 
           const isVIP = auth.tier === 'ENROLLED';
           const badge = sec.querySelector('#p2-prof-tier-badge');
@@ -8987,7 +9108,7 @@ if (lastEl) {
 
         async function loadPublicProfiles() {
           try {
-            const r = await fetch(STUDIO_API_URL + '?action=studentProfilesPublic');
+            const r = await fetch(STUDIO_API_URL + '?action=studentProfilesPublic&_t=' + Date.now());
             const d = await r.json();
             if (d.ok && d.profiles) publicProfiles = d.profiles;
           } catch (e) {}
@@ -8995,7 +9116,7 @@ if (lastEl) {
 
         async function loadProfileAndSyncStreak() {
           const auth = window.get3RsAuth();
-          if (!auth) { refreshHeaderAuthAvatars(); return; }
+         if (!auth || !auth.passcodeHash) { refreshHeaderAuthAvatars(); return; }
           try {
             const d = await apiPost({
               action: 'getMyProfileAndAnalytics',
@@ -9096,10 +9217,14 @@ if (lastEl) {
 
         async function pollCommunityChat(isUserOpening = false) {
           try {
-            const [chatRes, onlineRes] = await Promise.all([
-              fetch(STUDIO_API_URL + '?action=communityChat').then(r => r.json()),
-              fetch(STUDIO_API_URL + '?action=onlineUsers').then(r => r.json()).catch(() => ({ online: [] }))
+            const [chatRes, onlineRes, profRes] = await Promise.all([
+              fetch(STUDIO_API_URL + '?action=communityChat&_t=' + Date.now()).then(r => r.json()),
+              fetch(STUDIO_API_URL + '?action=onlineUsers&_t=' + Date.now()).then(r => r.json()).catch(() => ({ online: [] })),
+              fetch(STUDIO_API_URL + '?action=studentProfilesPublic&_t=' + Date.now()).then(r => r.json()).catch(() => ({ ok: false }))
             ]);
+            if (profRes && profRes.ok && profRes.profiles) {
+              publicProfiles = Object.assign({}, publicProfiles, profRes.profiles);
+            }
             if (!chatRes.ok || !Array.isArray(chatRes.messages)) return;
             const onlineSet = new Set((onlineRes.online || []).map(u => String(u.publicName || '').toLowerCase()));
             const msgs = chatRes.messages;
