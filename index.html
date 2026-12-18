@@ -7577,9 +7577,16 @@ const matchCode = v => String(v || '').trim().toLowerCase();
       }
     }
 const catSubjEl = $('hm-cat-subject');
-       if (catSubjEl && $('hm-cat-code')) {
+       const catCodeEl = $('hm-cat-code');
+       if (catSubjEl && catCodeEl) {
          const updateCatModules = () => syncAdminFlashcardSubjectDropdown('hm-cat-subject', 'hm-cat-code');
          catSubjEl.addEventListener('change', updateCatModules);
+         catCodeEl.addEventListener('change', () => {
+           const opt = catCodeEl.options[catCodeEl.selectedIndex];
+           if (!opt || !opt.value) return;
+           const cleanTitle = opt.text.includes('—') ? opt.text.split('—').slice(1).join('—').trim() : opt.text.trim();
+           if ($('hm-cat-title')) $('hm-cat-title').value = cleanTitle;
+         });
          updateCatModules();
        }
        $('hm-cat-save-btn').onclick = async () => {
@@ -10461,36 +10468,18 @@ window.FC_FILTER_MODE = {
 };
 
 function getFlashcardCurriculum_() {
-  const result = {
-    'General Education': [],
-    'Professional Education': [],
-    'Major in English': []
+  const mapList = arr => (Array.isArray(arr) ? arr : []).map(m => ({
+    code: String(m.code || m.id || '').trim(),
+    title: String(m.title || '').trim()
+  })).filter(m => m.title);
+
+  return {
+    'General Education': mapList(typeof GEN_ED_MODULES !== 'undefined' ? GEN_ED_MODULES : []),
+    'Professional Education': mapList(typeof PROF_ED_MODULES !== 'undefined' ? PROF_ED_MODULES : []),
+    'Major in English': mapList(typeof MAJORSHIP_SUBJECTS !== 'undefined' ? MAJORSHIP_SUBJECTS : [])
   };
-
-  const source = window.MODULES || window.CURRICULUM || window.modules || [];
-  if (Array.isArray(source)) {
-    source.forEach(m => {
-      const areaRaw = String(m.area || m.subject || m.domain || '').toLowerCase();
-      const title = String(m.title || m.name || '').trim();
-      const code = String(m.code || m.id || '').trim();
-      if (!title) return;
-
-      if (/domain\s*diagnostics|domains?\s*a[\s–-]+e|additional resources/i.test(title)) {
-        return;
-      }
-
-      if (areaRaw.includes('gen')) {
-        result['General Education'].push({ code, title });
-      } else if (areaRaw.includes('prof')) {
-        result['Professional Education'].push({ code, title });
-      } else if (areaRaw.includes('major') || areaRaw.includes('english')) {
-        result['Major in English'].push({ code, title });
-      }
-    });
-  }
-  return result;
 }
-
+  
 function toggleFlashcardSubmenu() {
   const menu = document.getElementById('fcSidebarSubmenu');
   const chev = document.getElementById('fcNavChevron');
@@ -10535,13 +10524,21 @@ function renderFlashcardHub3Panels(decks) {
       d => String(d.subject || '').toLowerCase() === domain.toLowerCase()
     );
 
+    const normCode = v => {
+      const s = String(v || '').trim().toLowerCase();
+      return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/[\s\-_]+/g, '');
+    };
+    const normTitle = v => String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+
     const matchedIds = new Set();
     const rows = subjects.map(sub => {
+      const sc = normCode(sub.code);
+      const st = normTitle(sub.title);
       const deck = domainDecks.find(d => {
-        const mc = String(d.moduleCode || '').trim().toLowerCase();
-        const sc = String(sub.code || '').trim().toLowerCase();
+        if (matchedIds.has(d.id)) return false;
+        const mc = normCode(d.moduleCode);
         if (mc && sc && mc === sc) return true;
-        return String(d.title || '').trim().toLowerCase() === sub.title.trim().toLowerCase();
+        return !mc && normTitle(d.title) === st;
       });
       if (deck) matchedIds.add(deck.id);
       return { sub, deck };
