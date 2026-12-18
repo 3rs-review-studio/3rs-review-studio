@@ -6640,6 +6640,9 @@ const matchCode = v => String(v || '').trim().toLowerCase();
                 '</div>' +
                 '<div id="hm-cat-url-wrap" style="margin-top:10px"><label>External URL (https://...)<input id="hm-cat-url" type="url" placeholder="https://share.gemini.google/..." style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label></div>' +
                 '<div id="hm-cat-file-wrap" hidden style="margin-top:10px"><label>File (PDF, DOCX, TXT)<input id="hm-cat-file" type="file" accept=".pdf,.docx,.txt" style="display:block;width:100%;margin-top:4px"></label><label style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input id="hm-cat-ai" type="checkbox"> Also index text for Rody AI</label></div>' +
+          <button id="hm-fc-template" type="button" style="margin-top:8px;padding:6px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f8fafc;cursor:pointer;font-size:12px">
+  ⬇ Download Flashcard CSV Template
+</button>
                 '<label style="display:block;margin-top:10px">Description (optional)<input id="hm-cat-desc" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
                 '<button id="hm-cat-save-btn" type="button" style="padding:10px 16px;margin-top:10px;border-radius:8px;cursor:pointer">Add & Publish</button>' +
                 '<span id="hm-cat-msg" style="margin-left:10px;color:#a7f3d0"></span>' +
@@ -6934,6 +6937,22 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           a.click();
           URL.revokeObjectURL(a.href);
         };
+
+       if ($('hm-fc-template')) {
+          $('hm-fc-template').onclick = () => {
+            const sample =
+              'Front,Back,Hint\n' +
+              '"Who proposed the theory of Cognitive Development?","Jean Piaget","Think of sensorimotor, preoperational, concrete, and formal operational stages."\n' +
+              '"What is the meaning of tabula rasa?","Blank slate","Proposed by John Locke."\n' +
+              '"Which republic act professionalized teaching in the Philippines?","Republic Act No. 7836","Known as the Philippine Teachers Professionalization Act of 1994."';
+            const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = '3Rs_Flashcard_Template.csv';
+            a.click();
+            URL.revokeObjectURL(a.href);
+          };
+        }
 
         $('hm-tq-file').addEventListener('change', async e => {
           const file = e.target.files[0];
@@ -9921,6 +9940,73 @@ let lastLoadedProfileGmail = '';
     setTimeout(applyVisibility, 300);
     setTimeout(applyVisibility, 1200);
     setInterval(applyVisibility, 2000);
+  })();
+    // ===================================================================
+  // BUILT-IN INTERACTIVE FLASHCARD DECKS (STUDENT LOADER)
+  // ===================================================================
+  (function initBuiltInFlashcardDecks() {
+    const esc = s => (typeof window.escapeHtml === 'function'
+      ? window.escapeHtml(s)
+      : String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])));
+
+    // Creates a clean container section inside <main> (or bottom of page)
+    let section = document.getElementById('p3-flashcard-decks-section');
+    if (!section) {
+      section = document.createElement('section');
+      section.id = 'p3-flashcard-decks-section';
+      section.style.cssText = 'max-width:1100px;margin:24px auto;padding:18px;border:1px solid #334155;border-radius:16px;background:#0f172a;color:#f8fafc;';
+      section.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
+          '<h3 style="margin:0;font-size:1.1rem">🗂️ Interactive Flashcard Decks</h3>' +
+          '<button id="p3-fc-refresh" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e5e7eb;cursor:pointer;font-size:12px">Refresh</button>' +
+        '</div>' +
+        '<div id="p3-fc-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;font-size:13px;color:#94a3b8">Loading decks...</div>';
+      const anchor = document.querySelector('main') || document.body;
+      anchor.appendChild(section);
+    }
+
+    async function loadDecks() {
+      const grid = document.getElementById('p3-fc-grid');
+      if (!grid) return;
+      try {
+        const r = await fetch(STUDIO_API_URL + '?action=flashcardDecks&_t=' + Date.now());
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || 'Could not load decks.');
+        const decks = d.decks || [];
+        if (!decks.length) {
+          grid.innerHTML = '<p style="margin:0;color:#94a3b8">No built-in flashcard decks published yet.</p>';
+          return;
+        }
+        grid.innerHTML = decks.map(dk => {
+          const isVip = String(dk.accessTier || '').toUpperCase() === 'ENROLLED';
+          return '<div style="border:1px solid ' + (isVip ? '#fbbf24' : '#334155') + ';border-radius:12px;padding:14px;background:#1e293b;display:flex;flex-direction:column;gap:6px">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+              '<span style="font-size:11px;font-weight:700;color:' + (isVip ? '#fde68a' : '#86efac') + '">' + (isVip ? 'ENROLLED' : 'FREE') + '</span>' +
+              '<span style="font-size:11px;color:#94a3b8">' + esc(dk.cardCount) + ' cards</span>' +
+            '</div>' +
+            '<strong style="font-size:0.95rem;color:#f8fafc">' + esc(dk.title) + '</strong>' +
+            '<div style="font-size:12px;color:#cbd5e1">' + esc(dk.subject) + (dk.moduleCode ? ' • ' + esc(dk.moduleCode) : '') + '</div>' +
+            (dk.description ? '<div style="font-size:12px;color:#94a3b8">' + esc(dk.description) + '</div>' : '') +
+            '<button type="button" data-open-deck="' + esc(dk.id) + '" style="margin-top:8px;padding:8px 12px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer">Start Flashcards</button>' +
+          '</div>';
+        }).join('');
+      } catch (e) {
+        grid.innerHTML = '<p style="margin:0;color:#fda4af">' + esc(e.message) + '</p>';
+      }
+    }
+
+    document.getElementById('p3-fc-grid').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-open-deck]');
+      if (!btn) return;
+      if (typeof window.openFlashcardDeck === 'function') {
+        window.openFlashcardDeck(btn.dataset.openDeck);
+      } else {
+        alert('Flashcard player is not ready yet.');
+      }
+    });
+    document.getElementById('p3-fc-refresh').onclick = loadDecks;
+    window.fetchBuiltInFlashcardDecks = loadDecks;
+    loadDecks();
   })();
 </script>
 </body>
