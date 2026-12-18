@@ -10984,31 +10984,28 @@ renderStudioHub('mocks');
     }
   };
 
-  function injectAdminTabIfReady() {
+ function injectAdminTabIfReady() {
     if (document.getElementById('admin-mb-tab-btn')) return;
-    const buttons = [...document.querySelectorAll('button')];
-    const fcTabBtn = buttons.find(b =>
-      b.textContent.trim() === 'Flashcards' &&
-      b.parentElement &&
-      /Handouts/.test(b.parentElement.textContent || '')
-    );
-    if (!fcTabBtn) return;
 
-    const tabBar = fcTabBtn.parentElement;
+    const tabBar = document.getElementById('hm-tabs');
+    const hmApp = document.getElementById('hm-app');
+    if (!tabBar || !hmApp) return;
+
+    // Create Mock Boards tab button matching existing Admin tabs
     const newBtn = document.createElement('button');
     newBtn.type = 'button';
     newBtn.id = 'admin-mb-tab-btn';
-    newBtn.className = fcTabBtn.className;
+    newBtn.style.cssText = 'padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700;background:#1e293b;color:#e5e7eb;border:1px solid #475569;position:relative;z-index:2;';
     newBtn.textContent = 'Mock Boards';
     tabBar.appendChild(newBtn);
 
-    const modalContent = tabBar.parentElement;
-    const panel = document.createElement('div');
+    // Create the Mock Boards panel inside #hm-app
+    const panel = document.createElement('section');
     panel.id = 'admin-mb-panel';
-    panel.style.display = 'none';
+    panel.hidden = true;
     panel.style.padding = '12px 0';
     panel.innerHTML = `
-      <h4 style="margin:0 0 10px;">Manage Mock Boards (By Area — Cloud Synced)</h4>
+      <h3 style="margin:0 0 10px;">Manage Mock Boards (By Area — Cloud Synced)</h3>
       <div style="display:grid;gap:10px;max-width:560px;">
         <label style="font-size:0.78rem;font-weight:700;">Area (Target Section)
           <select id="admin-mb-area" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;">
@@ -11018,7 +11015,7 @@ renderStudioHub('mocks');
           </select>
         </label>
         <label style="font-size:0.78rem;font-weight:700;">Title (your custom name)
-          <input id="admin-mb-title" type="text" placeholder="e.g., Preboard Set A — Full Simulation" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;" />
+          <input id="admin-mb-title" type="text" placeholder="e.g., Preboard Set A — Full Simulation" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;box-sizing:border-box;" />
         </label>
         <label style="font-size:0.78rem;font-weight:700;">Who Can Open
           <select id="admin-mb-tier" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;">
@@ -11027,28 +11024,47 @@ renderStudioHub('mocks');
           </select>
         </label>
         <label style="font-size:0.78rem;font-weight:700;">External URL (https://...)
-          <input id="admin-mb-url" type="url" placeholder="https://share.gemini.google/..." style="width:100%;margin-top:4px;padding:8px;border-radius:8px;" />
+          <input id="admin-mb-url" type="url" placeholder="https://share.gemini.google/..." style="width:100%;margin-top:4px;padding:8px;border-radius:8px;box-sizing:border-box;" />
         </label>
         <label style="font-size:0.78rem;font-weight:700;">Description (optional)
-          <textarea id="admin-mb-desc" rows="2" placeholder="Optional notes..." style="width:100%;margin-top:4px;padding:8px;border-radius:8px;"></textarea>
+          <textarea id="admin-mb-desc" rows="2" placeholder="Optional notes..." style="width:100%;margin-top:4px;padding:8px;border-radius:8px;box-sizing:border-box;"></textarea>
         </label>
-        <button type="button" id="admin-mb-save-btn" style="padding:9px 14px;border-radius:9px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer;">Add & Publish Mock Board</button>
+        <button type="button" id="admin-mb-save-btn" style="padding:10px 14px;border-radius:9px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer;">Add & Publish Mock Board</button>
       </div>
       <div id="admin-mb-list" style="margin-top:16px;"></div>
     `;
-    modalContent.appendChild(panel);
+    hmApp.appendChild(panel);
 
-    newBtn.addEventListener('click', async () => {
-      [...modalContent.children].forEach(ch => {
-        if (ch !== tabBar && ch !== panel && ch.tagName === 'DIV') ch.style.display = 'none';
+    newBtn.addEventListener('click', async e => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Un-highlight other tab buttons & highlight Mock Boards
+      tabBar.querySelectorAll('button').forEach(b => {
+        const on = b.id === 'admin-mb-tab-btn';
+        b.style.background = on ? '#f59e0b' : '#1e293b';
+        b.style.color = on ? '#0f172a' : '#e5e7eb';
+        b.style.border = on ? '1px solid #fbbf24' : '1px solid #475569';
       });
-      panel.style.display = 'block';
+
+      // Hide all other <section> panes properly using hidden = true
+      hmApp.querySelectorAll(':scope > section').forEach(sec => {
+        sec.hidden = (sec.id !== 'admin-mb-panel');
+      });
+
       await loadPublicMockBoards();
       renderAdminMockList();
     });
 
+    // Hide Mock Boards panel when any other Admin Center tab is clicked
     tabBar.addEventListener('click', e => {
-      if (e.target && e.target.id !== 'admin-mb-tab-btn') panel.style.display = 'none';
+      const btn = e.target.closest('button');
+      if (btn && btn.id !== 'admin-mb-tab-btn') {
+        panel.hidden = true;
+        newBtn.style.background = '#1e293b';
+        newBtn.style.color = '#e5e7eb';
+        newBtn.style.border = '1px solid #475569';
+      }
     });
 
     document.getElementById('admin-mb-save-btn').addEventListener('click', async () => {
