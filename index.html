@@ -2358,6 +2358,14 @@ button:active .rody-btn-avatar,
   25% { transform: rotate(-10deg) translateY(-2px); }
   75% { transform: rotate(10deg) translateY(-2px); }
 }
+    .fc-card,
+.flashcard-card,
+.flashcard-inner {
+  min-height: 360px !important;
+  font-size: 1.25rem !important;
+  line-height: 1.6 !important;
+  padding: 32px !important;
+}
   </style>
 </head>
 <body>
@@ -10201,50 +10209,7 @@ if (!section) {
       });
     });
   })();
-    (function wireFlashcardsSidebarNav() {
-  const deckSection = document.getElementById('p3-flashcard-decks-section');
-  const navBtn = document.querySelector('[data-studio-nav="flashcards"]');
-  if (!deckSection || !navBtn) return;
-
-  function showFlashcardsView() {
-    document.querySelectorAll('main > section, [data-view], .view-panel').forEach(el => {
-      if (el !== deckSection) {
-        el.dataset.prevDisplay = el.style.display || '';
-        el.style.display = 'none';
-      }
-    });
-    deckSection.hidden = false;
-    deckSection.style.display = 'block';
-    deckSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (typeof window.fetchBuiltInFlashcardDecks === 'function') {
-      window.fetchBuiltInFlashcardDecks();
-    }
-  }
-
-  navBtn.addEventListener('click', showFlashcardsView);
-
-  document.addEventListener('click', e => {
-    const other = e.target.closest('aside button, aside a, nav button, nav a');
-    if (!other || other === navBtn) return;
-    deckSection.hidden = true;
-    deckSection.style.display = 'none';
-    document.querySelectorAll('main > section, [data-view], .view-panel').forEach(el => {
-      if (el !== deckSection && 'prevDisplay' in el.dataset) {
-        el.style.display = el.dataset.prevDisplay;
-      }
-    });
-  });
-
-  const origFetch = window.fetchBuiltInFlashcardDecks;
-  if (typeof origFetch === 'function') {
-    window.fetchBuiltInFlashcardDecks = async function () {
-      await origFetch();
-      const countEl = document.getElementById('p3-fc-nav-count');
-      const cards = document.querySelectorAll('#p3-fc-grid [data-open-deck], #p3-fc-grid [data-deck-id]').length;
-      if (countEl && cards) countEl.textContent = String(cards);
-    };
-  }
-})();
+    
    (function fixSidebarFlashcardsRow() {
   const fcBtn = document.querySelector('[data-studio-nav="flashcards"]');
   if (!fcBtn) return;
@@ -10476,14 +10441,7 @@ if (!section) {
   max-width: 920px !important;
   padding: 26px !important;
 }
-.fc-card,
-.flashcard-card,
-.flashcard-inner {
-  min-height: 360px !important;
-  font-size: 1.25rem !important;
-  line-height: 1.6 !important;
-  padding: 32px !important;
-}
+
     
 </script>
 <script>
