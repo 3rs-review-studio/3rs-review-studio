@@ -8416,6 +8416,552 @@ if (lastEl) {
         // Load published server timed quizzes on page load
         window.fetchServerTimedQuizzes();
       })();
+    // ===================================================================
+      // 3Rs PHASE 2 UPGRADES:
+      // 1. Steady Community Chat Dock + Toggleable New-Message Bubble
+      // 2. Profile Editor (Photo Upload / Icons, Major, School, Online Dot)
+      // 3. Built-In Interactive Flashcard Decks (Student + Admin)
+      // 4. Quiz Analytics (Subject Breakdown + Weakest Topics)
+      // 5. Cross-Device Streak & Personal Best Sync
+      // 6. Admin Edit / Re-upload for Timed Quizzes
+      // ===================================================================
+      (function initPhase2Upgrades() {
+        const esc = s => (typeof window.escapeHtml === 'function'
+          ? window.escapeHtml(s)
+          : String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])));
+
+        const getAuth = () => {
+          if (typeof state !== 'undefined' && state && state.gmail && state.passcodeHash) return state;
+          if (typeof state !== 'undefined' && state && state.auth && state.auth.gmail) return state.auth;
+          return null;
+        };
+
+        const apiPost = async (payload) => {
+          const r = await fetch(STUDIO_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          return r.json();
+        };
+
+        const DEFAULT_ICONS = ['🎓','📚','✏️','🧠','🏆','🌟','🦉','🦋','🔥','💡','🇵🇭','👩‍🏫','👨‍🏫','📝'];
+        let myProfile = {
+          avatarType: 'icon', avatarValue: '🎓', major: '', school: '',
+          currentStreak: 0, longestStreak: 0, lastStreakDate: '',
+          bestReadiness: 0, bestQuizPct: 0, quizBests: {}
+        };
+        let myAnalytics = { totalAttempts: 0, subjects: {}, weakestTopics: [], recentAttempts: [] };
+        let publicProfiles = {};
+
+        // Shared styles
+        const css = document.createElement('style');
+        css.textContent = `
+          .p2-avatar {
+            width: 34px; height: 34px; border-radius: 999px;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #1e293b; border: 2px solid #475569; font-size: 1.05rem;
+            object-fit: cover; flex-shrink: 0; position: relative; overflow: visible;
+          }
+          .p2-avatar img { width: 100%; height: 100%; border-radius: 999px; object-fit: cover; display: block; }
+          .p2-online-dot {
+            position: absolute; right: -2px; bottom: -2px;
+            width: 11px; height: 11px; border-radius: 999px;
+            background: #22c55e; border: 2px solid #0f172a;
+            box-shadow: 0 0 6px rgba(34,197,94,0.8);
+          }
+          .p2-profile-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 3px 10px 3px 4px; border-radius: 999px; cursor: pointer;
+            background: #1e293b; border: 1px solid #475569; color: #e5e7eb;
+            font-weight: 700; font-size: 0.8rem;
+          }
+          .p2-chat-dock {
+            position: fixed; right: 18px; bottom: 18px; z-index: 9990;
+            display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+          }
+          .p2-chat-bubble {
+            max-width: 280px; background: #0f172a; color: #f8fafc;
+            border: 1px solid #fbbf24; border-radius: 14px; padding: 10px 12px;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.45); font-size: 0.82rem;
+            position: relative; cursor: pointer;
+          }
+          .p2-chat-bubble.hidden { display: none; }
+          .p2-chat-bubble-close {
+            position: absolute; top: 4px; right: 6px; background: transparent;
+            border: 0; color: #94a3b8; font-size: 1rem; cursor: pointer; line-height: 1;
+          }
+          .p2-chat-dock-row {
+            display: flex; align-items: center; gap: 6px;
+          }
+          .p2-chat-standby {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 16px; border-radius: 999px; cursor: pointer;
+            background: #111c2e; color: #f8fafc; border: 1px solid #fbbf24;
+            font-weight: 800; font-size: 0.86rem; box-shadow: 0 8px 24px rgba(0,0,0,0.38);
+          }
+          .p2-chat-bell-toggle {
+            padding: 9px 10px; border-radius: 999px; cursor: pointer;
+            background: #1e293b; border: 1px solid #475569; color: #fde68a;
+            font-size: 0.85rem; box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+          }
+          .p2-chat-drawer {
+            position: fixed; right: 18px; bottom: 72px; z-index: 9991;
+            width: 340px; max-width: calc(100vw - 24px); height: 440px;
+            max-height: calc(100vh - 110px); background: #0f172a;
+            border: 1px solid #334155; border-radius: 16px; display: flex;
+            flex-direction: column; overflow: hidden; color: #e5e7eb;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+          }
+          .p2-chat-drawer.hidden { display: none; }
+          .p2-modal {
+            position: fixed; inset: 0; z-index: 99994;
+            background: rgba(2,6,23,0.72); display: flex;
+            align-items: center; justify-content: center; padding: 16px;
+          }
+          .p2-modal.hidden { display: none; }
+          .p2-card {
+            width: 100%; max-width: 520px; max-height: 90vh; overflow: auto;
+            background: #0f172a; border: 1px solid #334155; border-radius: 16px;
+            padding: 20px; color: #e5e7eb;
+          }
+          .p2-flash-box {
+            min-height: 190px; border: 1px solid #475569; border-radius: 14px;
+            background: #1e293b; padding: 24px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center;
+            cursor: pointer; user-select: none; margin: 14px 0; font-size: 1.05rem;
+          }
+          .p2-icon-grid {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px;
+          }
+          .p2-icon-opt {
+            padding: 6px; border-radius: 8px; border: 1px solid #334155;
+            background: #1e293b; cursor: pointer; font-size: 1.2rem;
+          }
+          .p2-icon-opt.active { border-color: #fbbf24; background: #334155; }
+        `;
+        document.head.appendChild(css);
+
+        function renderAvatarHtml(prof, size = 34, isOnline = false) {
+          const av = prof && prof.avatarType === 'image' && prof.avatarValue
+            ? '<img src="' + esc(prof.avatarValue) + '" alt="avatar">'
+            : '<span>' + esc((prof && prof.avatarValue) || '🎓') + '</span>';
+          return '<span class="p2-avatar" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.5) + 'px">' +
+            av + (isOnline ? '<span class="p2-online-dot" title="Online now"></span>' : '') +
+          '</span>';
+        }
+
+        // -----------------------------------------------------------------
+        // 1. PROFILE BUTTON + MODAL (Photo Upload, Icons, Major, School)
+        // -----------------------------------------------------------------
+        const profModal = document.createElement('div');
+        profModal.id = 'p2-profile-modal';
+        profModal.className = 'p2-modal hidden';
+        profModal.innerHTML =
+          '<div class="p2-card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
+              '<h3 style="margin:0">My Reviewee Profile</h3>' +
+              '<button id="p2-prof-close" type="button" style="background:transparent;border:0;color:#94a3b8;font-size:1.3rem;cursor:pointer">×</button>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">' +
+              '<div id="p2-prof-preview"></div>' +
+              '<div>' +
+                '<label style="display:inline-block;padding:7px 12px;border-radius:8px;background:#1e293b;border:1px solid #fbbf24;color:#fde68a;font-size:0.82rem;font-weight:700;cursor:pointer">' +
+                  '📷 Upload Photo<input id="p2-prof-photo" type="file" accept="image/*" hidden>' +
+                '</label>' +
+                '<div style="font-size:11px;color:#94a3b8;margin-top:4px">Or pick a default icon below (max 2 MB photo)</div>' +
+              '</div>' +
+            '</div>' +
+            '<div id="p2-prof-icons" class="p2-icon-grid"></div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">' +
+              '<label style="font-size:12px">Major / Field<input id="p2-prof-major" placeholder="e.g. English" style="display:block;width:100%;padding:8px;margin-top:4px;box-sizing:border-box;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f8fafc"></label>' +
+              '<label style="font-size:12px">School / University<input id="p2-prof-school" placeholder="e.g. Romblon State U" style="display:block;width:100%;padding:8px;margin-top:4px;box-sizing:border-box;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f8fafc"></label>' +
+            '</div>' +
+            '<div style="display:flex;gap:10px;align-items:center;margin-top:14px">' +
+              '<button id="p2-prof-save" type="button" style="padding:9px 16px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer">Save Profile</button>' +
+              '<span id="p2-prof-msg" style="font-size:12px;color:#86efac"></span>' +
+            '</div>' +
+            '<hr style="border-color:#334155;margin:18px 0">' +
+            '<h4 style="margin:0 0 8px">📊 My Quiz Analytics</h4>' +
+            '<div id="p2-analytics-box" style="font-size:0.84rem;color:#cbd5e1">Take a timed quiz to see your subject breakdown and weakest topics.</div>' +
+          '</div>';
+        document.body.appendChild(profModal);
+
+        let pendingPhotoBase64 = '';
+        let pendingPhotoMime = '';
+        let selectedAvatarType = 'icon';
+        let selectedAvatarValue = '🎓';
+
+        function renderProfileIcons() {
+          const grid = document.getElementById('p2-prof-icons');
+          grid.innerHTML = DEFAULT_ICONS.map(ico =>
+            '<button type="button" class="p2-icon-opt' + (selectedAvatarType === 'icon' && selectedAvatarValue === ico ? ' active' : '') + '" data-ico="' + esc(ico) + '">' + ico + '</button>'
+          ).join('');
+        }
+
+        function refreshProfilePreview() {
+          document.getElementById('p2-prof-preview').innerHTML = renderAvatarHtml(
+            { avatarType: selectedAvatarType, avatarValue: selectedAvatarValue }, 58, !!getAuth()
+          );
+          document.querySelectorAll('.p2-profile-btn').forEach(btn => {
+            btn.innerHTML = renderAvatarHtml(myProfile, 26, !!getAuth()) +
+              '<span>' + esc(myProfile.major ? myProfile.major : 'Profile') + '</span>';
+          });
+        }
+
+        function renderAnalytics() {
+          const box = document.getElementById('p2-analytics-box');
+          if (!box) return;
+          if (!myAnalytics || !myAnalytics.totalAttempts) {
+            box.innerHTML = '<p style="color:#94a3b8;margin:0">No graded server attempts yet. Complete a timed quiz to unlock your subject breakdown and weakest topics tracker.</p>';
+            return;
+          }
+          const subjRows = Object.keys(myAnalytics.subjects || {}).map(subj => {
+            const s = myAnalytics.subjects[subj];
+            return '<div style="margin:6px 0">' +
+              '<div style="display:flex;justify-content:space-between;font-size:12px"><span>' + esc(subj) + '</span><strong>' + s.avg + '% avg (best ' + s.best + '%)</strong></div>' +
+              '<div style="height:7px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:3px"><div style="height:100%;width:' + Math.min(100, s.avg) + '%;background:#f59e0b"></div></div>' +
+            '</div>';
+          }).join('');
+          const weakRows = (myAnalytics.weakestTopics || []).map(w =>
+            '<li style="margin:4px 0"><strong>' + esc(w.title) + '</strong> (' + esc(w.subject) + ') — <span style="color:#fda4af">' + w.avg + '%</span></li>'
+          ).join('');
+          box.innerHTML =
+            '<div style="margin-bottom:10px">' + subjRows + '</div>' +
+            (weakRows ? '<div style="margin-top:10px"><strong>Focus Next (Weakest Topics):</strong><ul style="margin:4px 0 0;padding-left:18px">' + weakRows + '</ul></div>' : '');
+        }
+
+        document.getElementById('p2-prof-close').onclick = () => profModal.classList.add('hidden');
+        profModal.addEventListener('click', e => { if (e.target === profModal) profModal.classList.add('hidden'); });
+        document.getElementById('p2-prof-icons').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-ico]');
+          if (!btn) return;
+          selectedAvatarType = 'icon';
+          selectedAvatarValue = btn.dataset.ico;
+          pendingPhotoBase64 = '';
+          renderProfileIcons();
+          refreshProfilePreview();
+        });
+        document.getElementById('p2-prof-photo').addEventListener('change', e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          if (file.size > 2 * 1024 * 1024) return alert('Please pick an image under 2 MB.');
+          const reader = new FileReader();
+          reader.onload = () => {
+            pendingPhotoBase64 = String(reader.result || '');
+            pendingPhotoMime = file.type || 'image/jpeg';
+            selectedAvatarType = 'image';
+            selectedAvatarValue = pendingPhotoBase64;
+            renderProfileIcons();
+            refreshProfilePreview();
+          };
+          reader.readAsDataURL(file);
+        });
+        document.getElementById('p2-prof-save').onclick = async () => {
+          const auth = getAuth();
+          if (!auth) return alert('Please log in first to save your profile.');
+          const msg = document.getElementById('p2-prof-msg');
+          msg.textContent = 'Saving...';
+          try {
+            const d = await apiPost({
+              action: 'saveMyProfile',
+              gmail: auth.gmail, passcodeHash: auth.passcodeHash,
+              avatarType: selectedAvatarType,
+              avatarValue: selectedAvatarType === 'icon' ? selectedAvatarValue : myProfile.avatarValue,
+              photoBase64: pendingPhotoBase64,
+              photoMime: pendingPhotoMime,
+              major: document.getElementById('p2-prof-major').value.trim(),
+              school: document.getElementById('p2-prof-school').value.trim()
+            });
+            if (!d.ok) throw new Error(d.error || 'Could not save profile.');
+            myProfile = d.profile;
+            pendingPhotoBase64 = '';
+            msg.textContent = 'Saved!';
+            refreshProfilePreview();
+            loadPublicProfiles();
+          } catch (err) { msg.textContent = err.message; }
+        };
+
+        // Insert Profile button right next to streak pill
+        document.querySelectorAll('.open-notif-btn').forEach(notifBtn => {
+          if (notifBtn.parentNode.querySelector('.p2-profile-btn')) return;
+          const pBtn = document.createElement('button');
+          pBtn.type = 'button';
+          pBtn.className = 'p2-profile-btn';
+          pBtn.title = 'Edit profile picture, major, school & quiz analytics';
+          pBtn.addEventListener('click', () => {
+            selectedAvatarType = myProfile.avatarType || 'icon';
+            selectedAvatarValue = myProfile.avatarValue || '🎓';
+            document.getElementById('p2-prof-major').value = myProfile.major || '';
+            document.getElementById('p2-prof-school').value = myProfile.school || '';
+            document.getElementById('p2-prof-msg').textContent = '';
+            renderProfileIcons();
+            refreshProfilePreview();
+            renderAnalytics();
+            loadProfileAndSyncStreak();
+            profModal.classList.remove('hidden');
+          });
+          notifBtn.parentNode.insertBefore(pBtn, notifBtn);
+        });
+        refreshProfilePreview();
+
+        async function loadPublicProfiles() {
+          try {
+            const r = await fetch(STUDIO_API_URL + '?action=studentProfilesPublic');
+            const d = await r.json();
+            if (d.ok && d.profiles) publicProfiles = d.profiles;
+          } catch (e) {}
+        }
+
+        // -----------------------------------------------------------------
+        // 2. CROSS-DEVICE STREAK & PERSONAL BEST SYNC
+        // -----------------------------------------------------------------
+        async function loadProfileAndSyncStreak() {
+          const auth = getAuth();
+          if (!auth) return;
+          try {
+            const d = await apiPost({
+              action: 'getMyProfileAndAnalytics',
+              gmail: auth.gmail, passcodeHash: auth.passcodeHash
+            });
+            if (!d.ok) return;
+            myProfile = Object.assign(myProfile, d.profile || {});
+            myAnalytics = d.analytics || myAnalytics;
+            // Merge remote streak/PB into localStorage so header flame matches across devices
+            const localS = JSON.parse(localStorage.getItem('3rs_streak_v1') || '{}') || {};
+            const mergedS = {
+              current: Math.max(Number(localS.current) || 0, Number(myProfile.currentStreak) || 0),
+              longest: Math.max(Number(localS.longest) || 0, Number(myProfile.longestStreak) || 0),
+              lastDate: (localS.lastDate || '') >= (myProfile.lastStreakDate || '') ? (localS.lastDate || '') : (myProfile.lastStreakDate || '')
+            };
+            localStorage.setItem('3rs_streak_v1', JSON.stringify(mergedS));
+            const localPB = JSON.parse(localStorage.getItem('3rs_personal_best_v1') || '{}') || {};
+            const mergedPB = {
+              bestReadiness: Math.max(Number(localPB.bestReadiness) || 0, Number(myProfile.bestReadiness) || 0),
+              bestQuizPct: Math.max(Number(localPB.bestQuizPct) || 0, Number(myProfile.bestQuizPct) || 0),
+              quizBests: Object.assign({}, myProfile.quizBests || {}, localPB.quizBests || {})
+            };
+            localStorage.setItem('3rs_personal_best_v1', JSON.stringify(mergedPB));
+            refreshProfilePreview();
+            renderAnalytics();
+          } catch (e) {}
+        }
+
+        // Hook window.recordStudyActivity so every quiz pushes Streak/PB to Sheets
+        const origRecord = window.recordStudyActivity;
+        if (typeof origRecord === 'function') {
+          window.recordStudyActivity = function (quizResult, stats) {
+            const meta = origRecord(quizResult, stats);
+            const auth = getAuth();
+            if (auth) {
+              apiPost({
+                action: 'syncStreakAndPB',
+                gmail: auth.gmail, passcodeHash: auth.passcodeHash,
+                currentStreak: meta.streak.current,
+                longestStreak: meta.streak.longest,
+                lastStreakDate: meta.streak.lastDate,
+                bestReadiness: meta.pb.bestReadiness,
+                bestQuizPct: meta.pb.bestQuizPct,
+                quizBests: meta.pb.quizBests
+              }).catch(() => {});
+            }
+            return meta;
+          };
+        }
+
+        // -----------------------------------------------------------------
+        // 3. STEADY COMMUNITY CHAT DOCK + OPTIONAL NEW-MESSAGE BUBBLE
+        // -----------------------------------------------------------------
+        const BUBBLE_PREF_KEY = '3rs_chat_bubble_enabled';
+        let bubbleEnabled = localStorage.getItem(BUBBLE_PREF_KEY) !== '0';
+        let lastSeenChatId = localStorage.getItem('3rs_last_seen_chat_id') || '';
+
+        const dock = document.createElement('div');
+        dock.className = 'p2-chat-dock';
+        dock.innerHTML =
+          '<div id="p2-chat-bubble" class="p2-chat-bubble hidden">' +
+            '<button id="p2-chat-bubble-close" class="p2-chat-bubble-close" type="button" title="Dismiss">×</button>' +
+            '<div style="font-size:11px;color:#fde68a;font-weight:700;margin-bottom:2px">New chat message</div>' +
+            '<div id="p2-chat-bubble-text"></div>' +
+          '</div>' +
+          '<div class="p2-chat-dock-row">' +
+            '<button id="p2-chat-bell-toggle" class="p2-chat-bell-toggle" type="button" title="Toggle chat popup bubbles"></button>' +
+            '<button id="p2-chat-standby" class="p2-chat-standby" type="button">💬 Study Chat</button>' +
+          '</div>';
+        document.body.appendChild(dock);
+
+        const drawer = document.createElement('div');
+        drawer.id = 'p2-chat-drawer';
+        drawer.className = 'p2-chat-drawer hidden';
+        drawer.innerHTML =
+          '<div style="padding:10px 14px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center">' +
+            '<strong>💬 Community Study Chat</strong>' +
+            '<button id="p2-drawer-close" type="button" style="background:transparent;border:0;color:#94a3b8;font-size:1.2rem;cursor:pointer">×</button>' +
+          '</div>' +
+          '<div id="p2-drawer-list" style="flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:0.83rem">Loading...</div>' +
+          '<div style="padding:8px;border-top:1px solid #334155;display:flex;gap:6px">' +
+            '<input id="p2-drawer-input" placeholder="Enrollees: type a message..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f8fafc">' +
+            '<button id="p2-drawer-send" type="button" style="padding:8px 12px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer">Send</button>' +
+          '</div>';
+        document.body.appendChild(drawer);
+
+        function updateBubbleToggleUI() {
+          const btn = document.getElementById('p2-chat-bell-toggle');
+          btn.textContent = bubbleEnabled ? '🔔' : '🔕';
+          btn.title = bubbleEnabled ? 'Chat pop-up bubble: ON (click to mute)' : 'Chat pop-up bubble: OFF (click to enable)';
+        }
+        updateBubbleToggleUI();
+
+        document.getElementById('p2-chat-bell-toggle').onclick = () => {
+          bubbleEnabled = !bubbleEnabled;
+          localStorage.setItem(BUBBLE_PREF_KEY, bubbleEnabled ? '1' : '0');
+          if (!bubbleEnabled) document.getElementById('p2-chat-bubble').classList.add('hidden');
+          updateBubbleToggleUI();
+        };
+        document.getElementById('p2-chat-bubble-close').onclick = e => {
+          e.stopPropagation();
+          document.getElementById('p2-chat-bubble').classList.add('hidden');
+        };
+        document.getElementById('p2-chat-bubble').onclick = () => {
+          document.getElementById('p2-chat-bubble').classList.add('hidden');
+          drawer.classList.remove('hidden');
+          pollCommunityChat(true);
+        };
+        document.getElementById('p2-chat-standby').onclick = () => {
+          drawer.classList.toggle('hidden');
+          document.getElementById('p2-chat-bubble').classList.add('hidden');
+          if (!drawer.classList.contains('hidden')) pollCommunityChat(true);
+        };
+        document.getElementById('p2-drawer-close').onclick = () => drawer.classList.add('hidden');
+
+        async function pollCommunityChat(isUserOpening = false) {
+          try {
+            const [chatRes, onlineRes] = await Promise.all([
+              fetch(STUDIO_API_URL + '?action=communityChat').then(r => r.json()),
+              fetch(STUDIO_API_URL + '?action=onlineUsers').then(r => r.json()).catch(() => ({ online: [] }))
+            ]);
+            if (!chatRes.ok || !Array.isArray(chatRes.messages)) return;
+            const onlineSet = new Set((onlineRes.online || []).map(u => String(u.publicName || '').toLowerCase()));
+            const msgs = chatRes.messages;
+            const list = document.getElementById('p2-drawer-list');
+            list.innerHTML = msgs.map(m => {
+              const nameKey = String(m.publicName || '').toLowerCase();
+              const prof = publicProfiles[nameKey] || { avatarType: 'icon', avatarValue: '🎓' };
+              const isOn = onlineSet.has(nameKey);
+              const sub = [prof.major, prof.school].filter(Boolean).join(' • ');
+              return '<div style="display:flex;gap:8px;align-items:flex-start;background:#1e293b;padding:8px 10px;border-radius:10px">' +
+                renderAvatarHtml(prof, 30, isOn) +
+                '<div style="min-width:0;flex:1">' +
+                  '<div style="display:flex;justify-content:space-between;gap:6px"><strong style="font-size:0.8rem">' + esc(m.publicName) + '</strong></div>' +
+                  (sub ? '<div style="font-size:10px;color:#94a3b8">' + esc(sub) + '</div>' : '') +
+                  '<div style="margin-top:3px;word-break:break-word;color:#e5e7eb">' + esc(m.message) + '</div>' +
+                '</div>' +
+              '</div>';
+            }).join('') || '<p style="color:#94a3b8">No messages yet.</p>';
+            if (isUserOpening) list.scrollTop = list.scrollHeight;
+
+            if (msgs.length) {
+              const latest = msgs[msgs.length - 1];
+              if (!lastSeenChatId) {
+                lastSeenChatId = latest.id;
+                localStorage.setItem('3rs_last_seen_chat_id', latest.id);
+              } else if (latest.id !== lastSeenChatId) {
+                lastSeenChatId = latest.id;
+                localStorage.setItem('3rs_last_seen_chat_id', latest.id);
+                if (bubbleEnabled && drawer.classList.contains('hidden')) {
+                  document.getElementById('p2-chat-bubble-text').innerHTML =
+                    '<strong>' + esc(latest.publicName) + ':</strong> ' + esc(latest.message).slice(0, 90);
+                  document.getElementById('p2-chat-bubble').classList.remove('hidden');
+                }
+              }
+            }
+          } catch (e) {}
+        }
+
+        document.getElementById('p2-drawer-send').onclick = async () => {
+          const auth = getAuth();
+          if (!auth) return alert('Please log in first to post in Community Chat.');
+          const inp = document.getElementById('p2-drawer-input');
+          const msg = inp.value.trim();
+          if (!msg) return;
+          inp.value = '';
+          const d = await apiPost({
+            action: 'postChat', gmail: auth.gmail, passcodeHash: auth.passcodeHash, message: msg
+          });
+          if (!d.ok) return alert(d.error || 'Could not send message.');
+          pollCommunityChat(true);
+        };
+
+        // -----------------------------------------------------------------
+        // 4. BUILT-IN INTERACTIVE FLASHCARD DECKS (STUDENT RUNNER)
+        // -----------------------------------------------------------------
+        const fcModal = document.createElement('div');
+        fcModal.id = 'p2-fc-modal';
+        fcModal.className = 'p2-modal hidden';
+        fcModal.innerHTML =
+          '<div class="p2-card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center">' +
+              '<h3 id="p2-fc-title" style="margin:0">Flashcards</h3>' +
+              '<button id="p2-fc-close" type="button" style="background:transparent;border:0;color:#94a3b8;font-size:1.3rem;cursor:pointer">×</button>' +
+            '</div>' +
+            '<div id="p2-fc-progress" style="font-size:12px;color:#94a3b8;margin-top:4px"></div>' +
+            '<div id="p2-fc-box" class="p2-flash-box"></div>' +
+            '<div style="display:flex;gap:8px;justify-content:center">' +
+              '<button id="p2-fc-again" type="button" style="padding:9px 14px;border-radius:8px;border:1px solid #be123c;background:#881337;color:#fecdd3;font-weight:700;cursor:pointer">Review Again</button>' +
+              '<button id="p2-fc-gotit" type="button" style="padding:9px 14px;border-radius:8px;border:0;background:#059669;color:#fff;font-weight:700;cursor:pointer">✓ Got It</button>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(fcModal);
+
+        let fcQueue = [], fcIdx = 0, fcFlipped = false, fcMastered = 0, fcTotal = 0;
+        function renderCurrentCard() {
+          const box = document.getElementById('p2-fc-box');
+          const prog = document.getElementById('p2-fc-progress');
+          if (!fcQueue.length) {
+            prog.textContent = 'Deck Complete!';
+            box.innerHTML = '<div>🎉 You mastered all <strong>' + fcTotal + '</strong> cards!</div>';
+            return;
+          }
+          const c = fcQueue[fcIdx % fcQueue.length];
+          prog.textContent = 'Mastered: ' + fcMastered + '/' + fcTotal + ' • Remaining: ' + fcQueue.length + ' (Tap card to flip)';
+          box.innerHTML = fcFlipped
+            ? '<div><div style="font-size:11px;color:#86efac;margin-bottom:6px">ANSWER</div><div>' + esc(c.back) + '</div></div>'
+            : '<div><div style="font-size:11px;color:#fde68a;margin-bottom:6px">QUESTION / TERM</div><div>' + esc(c.front) + '</div>' + (c.hint ? '<div style="font-size:12px;color:#94a3b8;margin-top:10px">Hint: ' + esc(c.hint) + '</div>' : '') + '</div>';
+        }
+        document.getElementById('p2-fc-close').onclick = () => fcModal.classList.add('hidden');
+        document.getElementById('p2-fc-box').onclick = () => { fcFlipped = !fcFlipped; renderCurrentCard(); };
+        document.getElementById('p2-fc-gotit').onclick = () => {
+          if (!fcQueue.length) return;
+          fcQueue.splice(fcIdx % fcQueue.length, 1);
+          fcMastered++; fcFlipped = false;
+          renderCurrentCard();
+        };
+        document.getElementById('p2-fc-again').onclick = () => {
+          if (!fcQueue.length) return;
+          fcIdx = (fcIdx + 1) % fcQueue.length;
+          fcFlipped = false;
+          renderCurrentCard();
+        };
+
+        window.openFlashcardDeck = async function (deckId) {
+          try {
+            const r = await fetch(STUDIO_API_URL + '?action=flashcardDeckItems&id=' + encodeURIComponent(deckId));
+            const d = await r.json();
+            if (!d.ok) throw new Error(d.error || 'Could not load deck.');
+            fcQueue = (d.cards || []).slice();
+            fcTotal = fcQueue.length; fcMastered = 0; fcIdx = 0; fcFlipped = false;
+            document.getElementById('p2-fc-title').textContent = d.deck.title;
+            renderCurrentCard();
+            fcModal.classList.remove('hidden');
+          } catch (e) { alert(e.message); }
+        };
+
+        // Initial load + gentle chat polling every 20s
+        loadPublicProfiles();
+        loadProfileAndSyncStreak();
+        pollCommunityChat(false);
+        setInterval(() => pollCommunityChat(false), 20000);
+      })();
   </script>
 </body>
 </html>
