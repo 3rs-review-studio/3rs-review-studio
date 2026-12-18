@@ -10012,7 +10012,7 @@ let lastLoadedProfileGmail = '';
       section.style.cssText = 'max-width:1100px;margin:24px auto;padding:18px;border:1px solid #334155;border-radius:16px;background:#0f172a;color:#f8fafc;';
       section.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
-          '<h3 style="margin:0;font-size:1.1rem">🗂️ Interactive Flashcard Decks</h3>' +
+          '<h3 style="margin:0;font-size:1.1rem">Interactive Flashcard Decks</h3>' +
           '<button id="p3-fc-refresh" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e5e7eb;cursor:pointer;font-size:12px">Refresh</button>' +
         '</div>' +
         '<div id="p3-fc-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;font-size:13px;color:#94a3b8">Loading decks...</div>';
@@ -10063,6 +10063,7 @@ let lastLoadedProfileGmail = '';
     window.fetchBuiltInFlashcardDecks = loadDecks;
     loadDecks();
   })();
+    
 </script>
 </body>
 </html>
