@@ -10991,7 +10991,6 @@ renderStudioHub('mocks');
     const hmApp = document.getElementById('hm-app');
     if (!tabBar || !hmApp) return;
 
-    // Create Mock Boards tab button matching existing Admin tabs
     const newBtn = document.createElement('button');
     newBtn.type = 'button';
     newBtn.id = 'admin-mb-tab-btn';
@@ -10999,47 +10998,124 @@ renderStudioHub('mocks');
     newBtn.textContent = 'Mock Boards';
     tabBar.appendChild(newBtn);
 
-    // Create the Mock Boards panel inside #hm-app
     const panel = document.createElement('section');
     panel.id = 'admin-mb-panel';
     panel.hidden = true;
     panel.style.padding = '12px 0';
     panel.innerHTML = `
-      <h3 style="margin:0 0 10px;">Manage Mock Boards (By Area — Cloud Synced)</h3>
-      <div style="display:grid;gap:10px;max-width:560px;">
-        <label style="font-size:0.78rem;font-weight:700;">Area (Target Section)
-          <select id="admin-mb-area" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">Mock Boards Manager (By Area — 50–150+ Items)</h3>
+          <p style="margin:4px 0 0;color:#9ca3af;font-size:12px;">Upload 1 CSV/JSON file (answer keys stay hidden on the server) or paste an External URL.</p>
+        </div>
+        <button id="admin-mb-template" type="button" style="padding:7px 12px;border-radius:6px;cursor:pointer;background:#1e293b;color:#fde68a;border:1px solid #fbbf24;">Download CSV Template</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">
+        <label style="font-size:0.78rem;font-weight:700;">Mock Board Title
+          <input id="admin-mb-title" type="text" placeholder="e.g., Prof Ed Preboard Set 1" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box;border-radius:8px;" />
+        </label>
+        <label style="font-size:0.78rem;font-weight:700;">Area (Target Panel)
+          <select id="admin-mb-area" style="display:block;width:100%;padding:9px;margin-top:4px;border-radius:8px;">
             <option value="General Education">General Education</option>
             <option value="Professional Education">Professional Education</option>
             <option value="Major in English">Major in English</option>
           </select>
         </label>
-        <label style="font-size:0.78rem;font-weight:700;">Title (your custom name)
-          <input id="admin-mb-title" type="text" placeholder="e.g., Preboard Set A — Full Simulation" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;box-sizing:border-box;" />
+        <label style="font-size:0.78rem;font-weight:700;">Timer (Minutes)
+          <input id="admin-mb-duration" type="number" min="1" max="300" value="60" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box;border-radius:8px;" />
         </label>
         <label style="font-size:0.78rem;font-weight:700;">Who Can Open
-          <select id="admin-mb-tier" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;">
+          <select id="admin-mb-tier" style="display:block;width:100%;padding:9px;margin-top:4px;border-radius:8px;">
             <option value="FREE">FREE (Everyone)</option>
-            <option value="ENROLLED">ENROLLED (Unlocked Only)</option>
+            <option value="ENROLLED">ENROLLED (Code Only)</option>
           </select>
         </label>
-        <label style="font-size:0.78rem;font-weight:700;">External URL (https://...)
-          <input id="admin-mb-url" type="url" placeholder="https://share.gemini.google/..." style="width:100%;margin-top:4px;padding:8px;border-radius:8px;box-sizing:border-box;" />
-        </label>
-        <label style="font-size:0.78rem;font-weight:700;">Description (optional)
-          <textarea id="admin-mb-desc" rows="2" placeholder="Optional notes..." style="width:100%;margin-top:4px;padding:8px;border-radius:8px;box-sizing:border-box;"></textarea>
-        </label>
-        <button type="button" id="admin-mb-save-btn" style="padding:10px 14px;border-radius:9px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer;">Add & Publish Mock Board</button>
       </div>
-      <div id="admin-mb-list" style="margin-top:16px;"></div>
+
+      <label style="display:block;margin-top:10px;font-size:0.78rem;font-weight:700;">Description (optional)
+        <input id="admin-mb-desc" type="text" placeholder="Short instructions or coverage..." style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box;border-radius:8px;" />
+      </label>
+
+      <div style="margin-top:10px;padding:12px;border:1px dashed #475569;border-radius:10px;background:#0f172a;">
+        <label style="font-weight:700;font-size:0.82rem;">Upload 1 Unified Mock Board File (.csv or .json)</label>
+        <input id="admin-mb-file" type="file" accept=".csv,.json,.txt" style="display:block;width:100%;margin-top:6px;" />
+        <div id="admin-mb-preview" style="margin-top:8px;font-size:12px;color:#cbd5e1;">
+          No file loaded yet. Columns for CSV: <code>Question, A, B, C, D, Answer, Rationalization</code>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;">
+          <label style="font-size:0.78rem;font-weight:700;color:#94a3b8;">Or External URL (https://...) — use if not uploading a file
+            <input id="admin-mb-url" type="url" placeholder="https://share.gemini.google/..." style="display:block;width:100%;padding:8px;margin-top:4px;box-sizing:border-box;border-radius:8px;" />
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button id="admin-mb-save-btn" type="button" style="padding:10px 16px;border-radius:8px;cursor:pointer;background:#059669;color:#fff;border:0;font-weight:700;">Save & Publish Mock Board</button>
+        <span id="admin-mb-msg" style="color:#a7f3d0;font-size:13px;"></span>
+      </div>
+
+      <hr style="border-color:#334155;margin:20px 0;">
+      <h4 style="margin:0 0 8px;">Published Mock Boards</h4>
+      <div id="admin-mb-list">Loading...</div>
     `;
     hmApp.appendChild(panel);
+
+    let parsedMockItems = [];
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          out.push(cur.trim()); cur = '';
+        } else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    document.getElementById('admin-mb-template').addEventListener('click', () => {
+      const csv = 'Question,A,B,C,D,Answer,Rationalization\n' +
+        '"Sample question here?","Choice A","Choice B","Choice C","Choice D","A","Explain why A is correct."';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '3Rs_MockBoard_Template.csv';
+      a.click();
+    });
+
+    document.getElementById('admin-mb-file').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      const prev = document.getElementById('admin-mb-preview');
+      parsedMockItems = [];
+      if (!file) { prev.textContent = 'No file loaded yet.'; return; }
+      const text = await file.text();
+      try {
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const data = JSON.parse(text);
+          parsedMockItems = Array.isArray(data) ? data : [];
+        } else {
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          parsedMockItems = lines.slice(1).map(l => {
+            const c = parseCsvLine(l);
+            return { question: c[0] || '', A: c[1] || '', B: c[2] || '', C: c[3] || '', D: c[4] || '', answer: c[5] || '', rationalization: c[6] || '' };
+          }).filter(x => x.question);
+        }
+        prev.innerHTML = `<span style="color:#86efac;font-weight:700;">Loaded ${parsedMockItems.length} items</span> from <b>${file.name}</b>`;
+      } catch (err) {
+        prev.innerHTML = `<span style="color:#fda4af;">Could not parse file: ${err.message}</span>`;
+      }
+    });
 
     newBtn.addEventListener('click', async e => {
       e.preventDefault();
       e.stopPropagation();
 
-      // Un-highlight other tab buttons & highlight Mock Boards
       tabBar.querySelectorAll('button').forEach(b => {
         const on = b.id === 'admin-mb-tab-btn';
         b.style.background = on ? '#f59e0b' : '#1e293b';
@@ -11047,7 +11123,6 @@ renderStudioHub('mocks');
         b.style.border = on ? '1px solid #fbbf24' : '1px solid #475569';
       });
 
-      // Hide all other <section> panes properly using hidden = true
       hmApp.querySelectorAll(':scope > section').forEach(sec => {
         sec.hidden = (sec.id !== 'admin-mb-panel');
       });
@@ -11056,7 +11131,6 @@ renderStudioHub('mocks');
       renderAdminMockList();
     });
 
-    // Hide Mock Boards panel when any other Admin Center tab is clicked
     tabBar.addEventListener('click', e => {
       const btn = e.target.closest('button');
       if (btn && btn.id !== 'admin-mb-tab-btn') {
@@ -11070,40 +11144,48 @@ renderStudioHub('mocks');
     document.getElementById('admin-mb-save-btn').addEventListener('click', async () => {
       const subject = document.getElementById('admin-mb-area').value;
       const title = document.getElementById('admin-mb-title').value.trim();
+      const durationMin = Number(document.getElementById('admin-mb-duration').value) || 60;
       const accessTier = document.getElementById('admin-mb-tier').value;
       const url = document.getElementById('admin-mb-url').value.trim();
       const description = document.getElementById('admin-mb-desc').value.trim();
+      const msgEl = document.getElementById('admin-mb-msg');
 
-      if (!title || !url) {
-        alert('Please enter both a Title and an External URL.');
+      if (!title) { alert('Please enter a Mock Board Title.'); return; }
+      if (!parsedMockItems.length && !url) {
+        alert('Please upload a CSV/JSON file OR paste an External URL.');
         return;
       }
 
       const btn = document.getElementById('admin-mb-save-btn');
       btn.disabled = true;
       btn.textContent = 'Publishing...';
+      msgEl.textContent = '';
       try {
         const res = await postAdmin({
           action: 'adminAddMockBoard',
           token: window.__ADMIN_TOKEN || '',
-          subject, title, accessTier, url, description
+          subject, title, durationMin, accessTier, url, description,
+          items: parsedMockItems
         });
         if (res && res.ok) {
           syncHubState(res.mockBoards || []);
           renderAdminMockList();
+          parsedMockItems = [];
           document.getElementById('admin-mb-title').value = '';
           document.getElementById('admin-mb-url').value = '';
           document.getElementById('admin-mb-desc').value = '';
+          document.getElementById('admin-mb-file').value = '';
+          document.getElementById('admin-mb-preview').textContent = 'Published! Ready for another upload.';
+          msgEl.textContent = 'Saved to Mock_Boards sheet!';
         } else {
           alert((res && res.error) || 'Could not publish mock board.');
         }
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Add & Publish Mock Board';
+        btn.textContent = 'Save & Publish Mock Board';
       }
     });
   }
-
   window.refreshMockBoardsHub = loadPublicMockBoards;
   loadPublicMockBoards();
 
