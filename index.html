@@ -9608,7 +9608,9 @@ if (lastEl) {
           padding: 0 !important;
           gap: 0 !important;
         }
-        .site-header .desktop-only-btn {
+        .site-header .desktop-only-btn,
+        .site-header .header-controls > :not(.search-wrap),
+        .site-header .mobile-quick-actions > .p3-mobile-dup {
           display: none !important;
         }
         .site-header .search-wrap {
@@ -9694,8 +9696,21 @@ if (lastEl) {
         if (p2b) p2b.classList.add('hidden');
         trashZone.classList.remove('visible', 'is-hot');
       }
-    }
 
+      const mqa = document.querySelector('.site-header .mobile-quick-actions');
+      if (mqa) {
+        let seenStreak = false;
+        Array.from(mqa.children).forEach(el => {
+          if (el.matches('.open-auth-btn, .open-notif-btn, .theme-toggle-btn, .p2-gear-btn')) return;
+          const isStreak = /streak/i.test((el.id || '') + ' ' + (el.className || '')) ||
+            (/🔥/.test(el.textContent || '') && (el.textContent || '').trim().length <= 16);
+          if (isStreak) {
+            if (seenStreak) el.classList.add('p3-mobile-dup');
+            else { seenStreak = true; el.classList.remove('p3-mobile-dup'); }
+          }
+        });
+      }
+    }
     function setBubbleEnabled(enabled, fromDrag) {
       localStorage.setItem(BUBBLE_PREF_KEY, enabled ? '1' : '0');
       const chk = document.getElementById('p2-pref-bubbles');
