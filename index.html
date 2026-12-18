@@ -6759,7 +6759,10 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           else if (tab === 'community') loadAdminChat();
           else if (tab === 'timedquizzes') loadTimedQuizzesAdmin();
           else if (tab === 'notifications') loadAdminAnnouncements();
-            // --- TAB: FEEDBACK ---
+          else if (tab === 'feedback') loadAdminFeedback();
+        }
+
+        // --- TAB: FEEDBACK ---
         async function loadAdminFeedback() {
           try {
             $('hm-fb-list').textContent = 'Loading...';
@@ -6785,6 +6788,25 @@ const matchCode = v => String(v || '').trim().toLowerCase();
             }).join('') || '<p style="color:#9ca3af">No feedback received yet.</p>';
           } catch (e) { $('hm-fb-list').innerHTML = '<p style="color:#fda4af">' + esc(e.message) + '</p>'; }
         }
+        $('hm-fb-refresh').onclick = loadAdminFeedback;
+        $('hm-fb-list').addEventListener('change', async e => {
+          const id = e.target.dataset.fbStatus;
+          if (!id) return;
+          try {
+            const r = await api({ action: 'adminUpdateFeedbackStatus', token, id, status: e.target.value });
+            if (!r.ok) throw new Error(r.error || 'Update failed.');
+          } catch (err) { alert(err.message); loadAdminFeedback(); }
+        });
+        $('hm-fb-list').addEventListener('click', async e => {
+          const id = e.target.dataset.fbDel;
+          if (!id) return;
+          if (!confirm('Delete this feedback entry?')) return;
+          try {
+            const r = await api({ action: 'adminDeleteFeedback', token, id });
+            if (!r.ok) throw new Error(r.error || 'Delete failed.');
+            loadAdminFeedback();
+          } catch (err) { alert(err.message); }
+        });
         $('hm-fb-refresh').onclick = loadAdminFeedback;
         $('hm-fb-list').addEventListener('change', async e => {
           const id = e.target.dataset.fbStatus;
