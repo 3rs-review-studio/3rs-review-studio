@@ -2678,7 +2678,7 @@ button:active .rody-btn-avatar,
           <button type="button" id="sb-close-btn" class="sb-close-btn" title="Collapse Panel">«</button>
         </div>
 
-        <div class="sb-body">
+       <div class="sb-body">
           <div>
             <div class="sb-group-title">Workspace</div>
             <button type="button" class="sb-nav-btn active" data-nav-view="home">
@@ -2687,22 +2687,44 @@ button:active .rody-btn-avatar,
             <button type="button" class="sb-nav-btn" data-nav-view="dashboard">
               <span class="sb-nav-left"><span>📊</span><span>Student Dashboard</span></span>
             </button>
-            <button type="button" class="sb-nav-btn" data-nav-view="timed-quizzes">
-              <span class="sb-nav-left"><span>⏱️</span><span>Timed Quizzes</span></span>
-              <span class="sb-count-pill" id="sb-pill-quizzes">4</span>
+
+            <!-- HANDOUTS (with 3-area collapsible submenu) -->
+            <div class="fc-nav-row">
+              <button type="button" class="sb-nav-btn" data-nav-view="handouts" style="flex:1; margin:0;">
+                <span class="sb-nav-left"><span>📄</span><span>Handouts</span></span>
+                <span class="sb-count-pill" id="sb-pill-handouts">•</span>
               </button>
-            <div class="fc-nav-row" style="display:flex;align-items:center;width:100%;">
+              <button type="button" id="hoNavChevron" class="fc-chevron-btn" title="Toggle Handout Subjects" onclick="event.stopPropagation(); toggleHubSubmenu('handouts');">⌄</button>
+            </div>
+            <div id="hoSidebarSubmenu" class="fc-submenu">
+              <button type="button" onclick="openHubDomain('handouts', 'ALL')">All Domains (45)</button>
+              <button type="button" onclick="openHubDomain('handouts', 'General Education')">Gen Ed (9)</button>
+              <button type="button" onclick="openHubDomain('handouts', 'Professional Education')">Prof Ed (10)</button>
+              <button type="button" onclick="openHubDomain('handouts', 'Major in English')">Major in English (26)</button>
+            </div>
+
+            <!-- TESTS (renamed from Timed Quizzes, with 3-area collapsible submenu) -->
+            <div class="fc-nav-row">
+              <button type="button" class="sb-nav-btn" data-nav-view="timed-quizzes" style="flex:1; margin:0;">
+                <span class="sb-nav-left"><span>⏱️</span><span>Tests</span></span>
+                <span class="sb-count-pill" id="sb-pill-quizzes">4</span>
+              </button>
+              <button type="button" id="tsNavChevron" class="fc-chevron-btn" title="Toggle Test Subjects" onclick="event.stopPropagation(); toggleHubSubmenu('tests');">⌄</button>
+            </div>
+            <div id="tsSidebarSubmenu" class="fc-submenu">
+              <button type="button" onclick="openHubDomain('tests', 'ALL')">All Domains (45)</button>
+              <button type="button" onclick="openHubDomain('tests', 'General Education')">Gen Ed (9)</button>
+              <button type="button" onclick="openHubDomain('tests', 'Professional Education')">Prof Ed (10)</button>
+              <button type="button" onclick="openHubDomain('tests', 'Major in English')">Major in English (26)</button>
+            </div>
+
+            <!-- FLASHCARDS (with 3-area collapsible submenu) -->
+            <div class="fc-nav-row">
               <button type="button" class="nav-item" data-studio-nav="flashcards" style="display:flex;align-items:center;justify-content:space-between;flex:1;">
                 <span>🃏 Flashcards</span>
                 <span id="p3-fc-nav-count" style="font-size:11px;opacity:.85">•</span>
               </button>
-              <button
-                type="button"
-                id="fcNavChevron"
-                class="fc-chevron-btn"
-                title="Toggle Flashcard Subjects"
-                onclick="event.stopPropagation(); toggleFlashcardSubmenu();"
-              >⌄</button>
+              <button type="button" id="fcNavChevron" class="fc-chevron-btn" title="Toggle Flashcard Subjects" onclick="event.stopPropagation(); toggleFlashcardSubmenu();">⌄</button>
             </div>
             <div id="fcSidebarSubmenu" class="fc-submenu">
               <button type="button" data-fc-focus="ALL" onclick="openFlashcardDomain('ALL')">All Domains (45)</button>
@@ -2710,31 +2732,28 @@ button:active .rody-btn-avatar,
               <button type="button" data-fc-focus="Professional Education" onclick="openFlashcardDomain('Professional Education')">Prof Ed (10)</button>
               <button type="button" data-fc-focus="Major in English" onclick="openFlashcardDomain('Major in English')">Major in English (26)</button>
             </div>
+
+            <!-- MOCK BOARDS (with 3-area collapsible submenu) -->
+            <div class="fc-nav-row">
+              <button type="button" class="sb-nav-btn" data-nav-view="mock-boards" style="flex:1; margin:0;">
+                <span class="sb-nav-left"><span>🎯</span><span>Mock Boards</span></span>
+                <span class="sb-count-pill" id="sb-pill-mocks">0/16</span>
+              </button>
+              <button type="button" id="mbNavChevron" class="fc-chevron-btn" title="Toggle Mock Board Subjects" onclick="event.stopPropagation(); toggleHubSubmenu('mocks');">⌄</button>
+            </div>
+            <div id="mbSidebarSubmenu" class="fc-submenu">
+              <button type="button" onclick="openHubDomain('mocks', 'ALL')">All Domains (45)</button>
+              <button type="button" onclick="openHubDomain('mocks', 'General Education')">Gen Ed (9)</button>
+              <button type="button" onclick="openHubDomain('mocks', 'Professional Education')">Prof Ed (10)</button>
+              <button type="button" onclick="openHubDomain('mocks', 'Major in English')">Major in English (26)</button>
+            </div>
+
             <button type="button" class="sb-nav-btn" data-nav-view="leaderboard">
               <span class="sb-nav-left"><span>🏆</span><span>Leaderboard</span></span>
             </button>
             <button type="button" id="sb-open-ai-btn" class="sb-nav-btn" style="border-color:var(--gold-border); margin-top:4px;">
               <span class="sb-nav-left"><span class="rody-avatar" style="width:24px; height:24px; background-color:transparent !important; border:none !important; box-shadow:none !important;"></span><span>Rody AI</span></span>
               <span class="sb-count-pill" style="background:#f59e0b; color:#0f172a; border-color:#d97706;">24/7</span>
-            </button>
-
-          <div>
-            <div class="sb-group-title">LEPT Domains</div>
-            <button type="button" class="sb-nav-btn" data-nav-view="prof-ed">
-              <span class="sb-nav-left"><span>📘</span><span>Prof Ed (40%)</span></span>
-              <span class="sb-count-pill" id="sb-pill-profed">0/10</span>
-            </button>
-            <button type="button" class="sb-nav-btn" data-nav-view="gen-ed">
-              <span class="sb-nav-left"><span>📗</span><span>Gen Ed (20%)</span></span>
-              <span class="sb-count-pill" id="sb-pill-gened">0/9</span>
-            </button>
-            <button type="button" class="sb-nav-btn" data-nav-view="majorship">
-              <span class="sb-nav-left"><span>📙</span><span>Majorship (40%)</span></span>
-              <span class="sb-count-pill" id="sb-pill-major">0/31</span>
-            </button>
-            <button type="button" class="sb-nav-btn" data-nav-view="mock-boards">
-              <span class="sb-nav-left"><span>🎯</span><span>Mock Boards</span></span>
-              <span class="sb-count-pill" id="sb-pill-mocks">0/16</span>
             </button>
           </div>
 
@@ -3850,10 +3869,10 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       // 2. COMPLETE LEPT CURRICULUM & BUILT-IN DIAGNOSTIC QUIZZES
       //    (ALIGNED 1:1 WITH 3Rs MASTER GOOGLE DOCUMENT)
       // ===================================================================
-      const PROF_ED_MODULES = [
+     const PROF_ED_MODULES = [
         {
-          id: 'pe-1', code: 'PROF ED 1', free: true,
-          title: 'PROF ED 1',
+          id: 'pe-1', code: 'PED 1', free: true,
+          title: 'The Teacher, School Culture and Organizational Leadership',
           subtitle: 'Interactive Test Sets A & B + Flashcard Decks',
           links: [
             { label: 'Test Set A (1)', type: 'recall', url: 'https://gemini.google.com/share/eb8252557005' },
@@ -3864,8 +3883,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         },
         {
-          id: 'pe-2', code: 'PROF ED 2', free: false,
-          title: 'PROF ED 2',
+          id: 'pe-2', code: 'PED 2', free: false,
+          title: 'The Professional Teacher',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://gemini.google.com/share/1ccfb6efb301' },
@@ -3873,8 +3892,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         },
         {
-          id: 'pe-3', code: 'PROF ED 3', free: false,
-          title: 'PROF ED 3',
+          id: 'pe-3', code: 'PED 3', free: false,
+          title: 'The Teacher and the School Curriculum, and OBE K12, New Curriculum',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/YM3Guher73gL' },
@@ -3882,8 +3901,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         },
         {
-          id: 'pe-4', code: 'PROF ED 4', free: false,
-          title: 'PROF ED 4',
+          id: 'pe-4', code: 'PED 4', free: false,
+          title: 'Methods and Strategies of Teaching',
           subtitle: 'Interactive Test Sets A & B + Flashcard Sets A & B',
           links: [
             { label: 'Test Set A', type: 'hots', url: 'https://share.gemini.google/xtfCdp5skFZe' },
@@ -3893,8 +3912,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         },
         {
-          id: 'pe-5', code: 'PROF ED 5', free: false,
-          title: 'PROF ED 5',
+          id: 'pe-5', code: 'PED 5', free: false,
+          title: 'Technology for Teaching and Learning',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/yQfvMxZ95Tl8' },
@@ -3902,8 +3921,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         },
         {
-          id: 'pe-6', code: 'PROF ED 6', free: false,
-          title: 'PROF ED 6',
+          id: 'pe-6', code: 'PED 6', free: false,
+          title: 'The Child and Adolescent Learner and Learning Principles',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/sji05BPKi4nW' },
@@ -3911,8 +3930,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         },
         {
-          id: 'pe-7', code: 'PROF ED 7', free: false,
-          title: 'PROF ED 7',
+          id: 'pe-7', code: 'PED 7', free: false,
+          title: 'Facilitating Learner Centered Teaching',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/LX7rRMduIhU5' },
@@ -3920,8 +3939,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         },
         {
-          id: 'pe-8', code: 'PROF ED 8', free: false,
-          title: 'PROF ED 8',
+          id: 'pe-8', code: 'PED 8', free: false,
+          title: 'Assessment of Learning',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://gemini.google.com/share/9c1796618d19' },
@@ -3929,8 +3948,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         },
         {
-          id: 'pe-9', code: 'PROF ED 9', free: false,
-          title: 'PROF ED 9',
+          id: 'pe-9', code: 'PED 9', free: false,
+          title: 'Field Study and Teaching Internship - Action Research',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/RyuDIdJufcIq' },
@@ -3938,8 +3957,8 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         },
         {
-          id: 'pe-10', code: 'PROF ED 10', free: false,
-          title: 'PROF ED 10',
+          id: 'pe-10', code: 'PED 10', free: false,
+          title: 'Foundations of Special and Inclusive Education',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/tdIkShMP1Hap' },
@@ -3947,11 +3966,10 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           ]
         }
       ];
-
-      const GEN_ED_MODULES = [
+const GEN_ED_MODULES = [
         {
           id: 'ge-1', code: 'GED 1', free: true,
-          title: 'GED 1',
+          title: 'Purposive Communication in English',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/ooFhymDkkZfj' },
@@ -3960,7 +3978,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         },
         {
           id: 'ge-2', code: 'GED 2', free: false,
-          title: 'GED 2',
+          title: 'Malayuning Komunikasyon sa Filipino',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/RWF6tySPiGDf' },
@@ -3969,7 +3987,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         },
         {
           id: 'ge-3', code: 'GED 3', free: false,
-          title: 'GED 3',
+          title: 'Art Appreciation',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/YkSQyamdp8B3' },
@@ -3978,7 +3996,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         },
         {
           id: 'ge-4', code: 'GED 4', free: false,
-          title: 'GED 4',
+          title: 'The Contemporary World',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/1QWHvuKi3sZE' },
@@ -3987,7 +4005,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         },
         {
           id: 'ge-5', code: 'GED 5', free: false,
-          title: 'GED 5',
+          title: 'Readings in Philippine History and Society',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/8ifelpauPavw' },
@@ -3996,7 +4014,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         },
         {
           id: 'ge-6', code: 'GED 6', free: false,
-          title: 'GED 6',
+          title: 'Life and Works of Rizal',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/eIRpapFWC01r' },
@@ -4005,7 +4023,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         },
         {
           id: 'ge-7', code: 'GED 7', free: false,
-          title: 'GED 7',
+          title: 'Science and Technology',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/a0hD3dmIclK7' },
@@ -4014,7 +4032,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         },
         {
           id: 'ge-8', code: 'GED 8', free: false,
-          title: 'GED 8',
+          title: 'Ethics; Understanding the Self',
           subtitle: 'Interactive Practice Test + Flashcards',
           links: [
             { label: 'Practice Test', type: 'hots', url: 'https://share.gemini.google/4uvhR7WnZaE6' },
@@ -4023,7 +4041,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
         },
         {
           id: 'ge-9', code: 'GED 9', free: false,
-          title: 'GED 9: Mathematics',
+          title: 'Mathematics',
           subtitle: 'Actual LEPT Problem Solving, Rule Mastery & Flashcards',
           links: [
             { label: 'Actual Problem Solving (LEPT)', type: 'hots', url: 'https://share.gemini.google/dK3yx5LTdOF3' },
@@ -10666,6 +10684,206 @@ function syncAdminFlashcardSubjectDropdown(areaSelectId, moduleSelectId) {
     }
   });
 })();
+  // =====================================================================
+// REUSABLE 3-PANEL HUBS: HANDOUTS, TESTS, MOCK BOARDS
+// (Uses window.GEN_ED_MODULES, PROF_ED_MODULES, MAJORSHIP_SUBJECTS)
+// =====================================================================
+window.STUDIO_HUB_STATE = {
+  handouts: { focus: 'ALL', filter: { 'General Education': 'ALL', 'Professional Education': 'ALL', 'Major in English': 'ALL' }, items: [] },
+  tests:    { focus: 'ALL', filter: { 'General Education': 'ALL', 'Professional Education': 'ALL', 'Major in English': 'ALL' }, items: [] },
+  mocks:    { focus: 'ALL', filter: { 'General Education': 'ALL', 'Professional Education': 'ALL', 'Major in English': 'ALL' }, items: [] }
+};
+
+const HUB_CONFIG = {
+  handouts: { title: 'Handouts Hub',    icon: '📄', chevronId: 'hoNavChevron', submenuId: 'hoSidebarSubmenu', pillId: 'sb-pill-handouts', navView: 'handouts' },
+  tests:    { title: 'Tests Hub',       icon: '⏱️', chevronId: 'tsNavChevron', submenuId: 'tsSidebarSubmenu', pillId: 'sb-pill-quizzes',  navView: 'timed-quizzes' },
+  mocks:    { title: 'Mock Boards Hub', icon: '🎯', chevronId: 'mbNavChevron', submenuId: 'mbSidebarSubmenu', pillId: 'sb-pill-mocks',    navView: 'mock-boards' }
+};
+
+function normHubCode_(v) {
+  const s = String(v || '').trim().toLowerCase();
+  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/[\s\-_]+/g, '');
+}
+function normHubTitle_(v) {
+  return String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+}
+
+function getHubContainer_(hubKey) {
+  const id = 'studio-hub-' + hubKey;
+  let el = document.getElementById(id);
+  if (el) return el;
+
+  const main = document.getElementById('app-main-col') || document.querySelector('main') || document.body;
+  el = document.createElement('section');
+  el.id = id;
+  el.className = 'studio-hub-section';
+  el.style.display = 'none';
+  el.style.padding = '16px 20px 32px';
+
+  const footer = main.querySelector('footer');
+  if (footer) main.insertBefore(el, footer);
+  else main.appendChild(el);
+  return el;
+}
+
+function renderStudioHub(hubKey) {
+  const cfg = HUB_CONFIG[hubKey];
+  const st = window.STUDIO_HUB_STATE[hubKey];
+  if (!cfg || !st || typeof getFlashcardCurriculum_ !== 'function') return;
+
+  const curriculum = getFlashcardCurriculum_();
+  const container = getHubContainer_(hubKey);
+  const domains = Object.keys(curriculum);
+  const visibleDomains = st.focus === 'ALL' ? domains : domains.filter(d => d === st.focus);
+
+  let totalReadyAll = 0;
+  let totalSubjectsAll = 0;
+
+  const panelsHtml = visibleDomains.map(domain => {
+    const subjects = curriculum[domain] || [];
+    const domainItems = (st.items || []).filter(item =>
+      String(item.subject || '').trim().toLowerCase() === domain.toLowerCase()
+    );
+
+    const matchedIds = new Set();
+    const rows = subjects.map(sub => {
+      const sc = normHubCode_(sub.code);
+      const stitle = normHubTitle_(sub.title);
+      const match = domainItems.find(d => {
+        if (matchedIds.has(d.id)) return false;
+        const mc = normHubCode_(d.moduleCode);
+        if (mc && sc && mc === sc) return true;
+        return !mc && normHubTitle_(d.title) === stitle;
+      });
+      if (match) matchedIds.add(match.id);
+      return { sub, item: match };
+    });
+
+    const readyCount = rows.filter(r => r.item).length;
+    totalReadyAll += readyCount;
+    totalSubjectsAll += subjects.length;
+
+    const filterMode = st.filter[domain] || 'ALL';
+    const filteredRows = filterMode === 'READY' ? rows.filter(r => r.item) : rows;
+
+    const cardsHtml = filteredRows.length
+      ? filteredRows.map(({ sub, item }) => {
+          const isReady = !!item;
+          const actionBtn = isReady && item.url
+            ? `<a href="${item.url}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open ${cfg.title.replace(' Hub', '')} ↗</a>`
+            : '';
+          return `
+            <div class="fc-subject-card ${isReady ? 'is-ready' : 'is-soon'}">
+              <div class="fc-subject-top">
+                <span style="font-weight:700;color:#fbbf24;">${sub.code}</span>
+                ${isReady
+                  ? '<span class="fc-ready-badge">Ready</span>'
+                  : '<span class="fc-soon-pill">Coming Soon</span>'}
+              </div>
+              <div class="fc-subject-name">${sub.title}</div>
+              ${actionBtn}
+            </div>`;
+        }).join('')
+      : `<div style="font-size:0.8rem;opacity:.7;padding:12px 4px;">No ready items yet in this domain.</div>`;
+
+    return `
+      <div class="fc-domain-panel">
+        <div class="fc-domain-header">
+          <div class="fc-domain-title">${domain}</div>
+          <div class="fc-domain-meta">
+            <span class="fc-ready-badge">${readyCount} / ${subjects.length}</span>
+            <div class="fc-toggle-btn">
+              <button type="button" class="${filterMode === 'ALL' ? 'active' : ''}" onclick="setHubFilter('${hubKey}','${domain}','ALL')">All</button>
+              <button type="button" class="${filterMode === 'READY' ? 'active' : ''}" onclick="setHubFilter('${hubKey}','${domain}','READY')">Ready</button>
+            </div>
+          </div>
+        </div>
+        <div class="fc-domain-scroll">${cardsHtml}</div>
+      </div>`;
+  }).join('');
+
+  const pillEl = document.getElementById(cfg.pillId);
+  if (pillEl) pillEl.textContent = `${totalReadyAll}/${totalSubjectsAll}`;
+
+  container.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0;font-size:1.35rem;">${cfg.icon} ${cfg.title}</h2>
+        <div style="font-size:0.82rem;opacity:.78;margin-top:2px;">Organized across Gen Ed (9), Prof Ed (10), and Major in English (26)</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${['ALL', ...domains].map(d => `
+          <button type="button" onclick="openHubDomain('${hubKey}','${d}')"
+            style="padding:5px 11px;border-radius:999px;border:1px solid rgba(148,163,184,0.3);font-size:0.75rem;font-weight:700;cursor:pointer;background:${st.focus === d ? '#f59e0b' : 'transparent'};color:${st.focus === d ? '#0f172a' : 'inherit'};">
+            ${d === 'ALL' ? 'All Domains' : d}
+          </button>`).join('')}
+      </div>
+    </div>
+    <div class="fc-hub-wrap">
+      <div class="fc-hub-grid ${st.focus !== 'ALL' ? 'focus-single' : ''}">${panelsHtml}</div>
+    </div>`;
+}
+
+window.toggleHubSubmenu = function(hubKey) {
+  const cfg = HUB_CONFIG[hubKey];
+  if (!cfg) return;
+  const sub = document.getElementById(cfg.submenuId);
+  const chev = document.getElementById(cfg.chevronId);
+  if (sub) sub.classList.toggle('open');
+  if (chev) chev.classList.toggle('open');
+};
+
+window.setHubFilter = function(hubKey, domain, mode) {
+  if (!window.STUDIO_HUB_STATE[hubKey]) return;
+  window.STUDIO_HUB_STATE[hubKey].filter[domain] = mode;
+  renderStudioHub(hubKey);
+};
+
+window.openHubDomain = function(hubKey, domain) {
+  const cfg = HUB_CONFIG[hubKey];
+  if (!cfg) return;
+  window.STUDIO_HUB_STATE[hubKey].focus = domain || 'ALL';
+
+  // Hide the other custom hub sections
+  Object.keys(HUB_CONFIG).forEach(k => {
+    const el = document.getElementById('studio-hub-' + k);
+    if (el) el.style.display = (k === hubKey) ? 'block' : 'none';
+  });
+
+  // Hide flashcard hub if open
+  const fcSec = document.getElementById('p3-flashcard-decks-section');
+  if (fcSec) fcSec.style.display = 'none';
+
+  // Update active button state in sidebar
+  document.querySelectorAll('.sb-nav-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-nav-view') === cfg.navView);
+  });
+
+  renderStudioHub(hubKey);
+  const target = getHubContainer_(hubKey);
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+// Connect sidebar button clicks for Handouts, Tests, and Mock Boards
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-nav-view]');
+  if (!btn) return;
+  const view = btn.getAttribute('data-nav-view');
+  const map = { 'handouts': 'handouts', 'timed-quizzes': 'tests', 'mock-boards': 'mocks' };
+  if (map[view]) {
+    openHubDomain(map[view], window.STUDIO_HUB_STATE[map[view]].focus || 'ALL');
+  } else {
+    Object.keys(HUB_CONFIG).forEach(k => {
+      const el = document.getElementById('studio-hub-' + k);
+      if (el) el.style.display = 'none';
+    });
+  }
+});
+
+// Initial render count pills on load
+renderStudioHub('handouts');
+renderStudioHub('tests');
+renderStudioHub('mocks');
 </script>
 </body>
 </html>
