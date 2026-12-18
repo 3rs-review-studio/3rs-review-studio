@@ -8416,23 +8416,50 @@ if (lastEl) {
         // Load published server timed quizzes on page load
         window.fetchServerTimedQuizzes();
       })();
-    // ===================================================================
-      // 3Rs PHASE 2 UPGRADES:
-      // 1. Steady Community Chat Dock + Toggleable New-Message Bubble
-      // 2. Profile Editor (Photo Upload / Icons, Major, School, Online Dot)
-      // 3. Built-In Interactive Flashcard Decks (Student + Admin)
-      // 4. Quiz Analytics (Subject Breakdown + Weakest Topics)
-      // 5. Cross-Device Streak & Personal Best Sync
-      // 6. Admin Edit / Re-upload for Timed Quizzes
+   // ===================================================================
+      // 3Rs PHASE 2 UPGRADES (v2 - FIXED):
+      // - Upper-right ⚙️ Settings (Profile, Preferences, Analytics, Guide)
+      // - Bottom-left Study Chat dock (never overlaps Rody AI)
+      // - Mute truly hides existing floating Chat bubble too
+      // - Safe auth detection for existing/older accounts
       // ===================================================================
       (function initPhase2Upgrades() {
         const esc = s => (typeof window.escapeHtml === 'function'
           ? window.escapeHtml(s)
           : String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])));
 
+        // Safe multi-source auth detector (compatible with existing/older accounts)
         const getAuth = () => {
-          if (typeof state !== 'undefined' && state && state.gmail && state.passcodeHash) return state;
-          if (typeof state !== 'undefined' && state && state.auth && state.auth.gmail) return state.auth;
+          const candidates = [];
+          if (typeof state !== 'undefined' && state) {
+            candidates.push(state, state.auth, state.user, state.profile);
+          }
+          if (window.state) {
+            candidates.push(window.state, window.state.auth, window.state.user);
+          }
+          for (const c of candidates) {
+            if (!c || typeof c !== 'object') continue;
+            const gmail = c.gmail || c.email || '';
+            const passcodeHash = c.passcodeHash || c.passHash || c.hash || '';
+            if (gmail && passcodeHash) return { gmail, passcodeHash, tier: c.tier || 'FREE' };
+          }
+          // Fallback: scan localStorage for saved 3Rs account/session JSON
+          try {
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (!k || !/3rs/i.test(k)) continue;
+              const raw = localStorage.getItem(k);
+              if (!raw || raw[0] !== '{') continue;
+              const obj = JSON.parse(raw);
+              if (obj && (obj.gmail || obj.email) && (obj.passcodeHash || obj.passHash || obj.hash)) {
+                return {
+                  gmail: obj.gmail || obj.email,
+                  passcodeHash: obj.passcodeHash || obj.passHash || obj.hash,
+                  tier: obj.tier || 'FREE'
+                };
+              }
+            }
+          } catch (e) {}
           return null;
         };
 
@@ -8446,6 +8473,10 @@ if (lastEl) {
         };
 
         const DEFAULT_ICONS = ['🎓','📚','✏️','🧠','🏆','🌟','🦉','🦋','🔥','💡','🇵🇭','👩‍🏫','👨‍🏫','📝'];
+        const BUBBLE_PREF_KEY = '3rs_chat_bubble_enabled';
+        let bubbleEnabled = localStorage.getItem(BUBBLE_PREF_KEY) !== '0';
+        let lastSeenChatId = localStorage.getItem('3rs_last_seen_chat_id') || '';
+
         let myProfile = {
           avatarType: 'icon', avatarValue: '🎓', major: '', school: '',
           currentStreak: 0, longestStreak: 0, lastStreakDate: '',
@@ -8454,7 +8485,7 @@ if (lastEl) {
         let myAnalytics = { totalAttempts: 0, subjects: {}, weakestTopics: [], recentAttempts: [] };
         let publicProfiles = {};
 
-        // Shared styles
+        // Shared CSS
         const css = document.createElement('style');
         css.textContent = `
           .p2-avatar {
@@ -8470,67 +8501,65 @@ if (lastEl) {
             background: #22c55e; border: 2px solid #0f172a;
             box-shadow: 0 0 6px rgba(34,197,94,0.8);
           }
-          .p2-profile-btn {
+          .p2-settings-btn {
             display: inline-flex; align-items: center; gap: 6px;
-            padding: 3px 10px 3px 4px; border-radius: 999px; cursor: pointer;
+            padding: 6px 11px; border-radius: 999px; cursor: pointer;
             background: #1e293b; border: 1px solid #475569; color: #e5e7eb;
             font-weight: 700; font-size: 0.8rem;
           }
+          .p2-settings-btn:hover { border-color: #fbbf24; }
+          /* Bottom-LEFT so it NEVER overlaps Rody AI on the bottom-right */
           .p2-chat-dock {
-            position: fixed; right: 18px; bottom: 18px; z-index: 9990;
-            display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+            position: fixed; left: 16px; bottom: 16px; z-index: 9985;
+            display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
           }
           .p2-chat-bubble {
-            max-width: 280px; background: #0f172a; color: #f8fafc;
-            border: 1px solid #fbbf24; border-radius: 14px; padding: 10px 12px;
+            max-width: 260px; background: #0f172a; color: #f8fafc;
+            border: 1px solid #fbbf24; border-radius: 14px; padding: 10px 26px 10px 12px;
             box-shadow: 0 10px 28px rgba(0,0,0,0.45); font-size: 0.82rem;
             position: relative; cursor: pointer;
           }
-          .p2-chat-bubble.hidden { display: none; }
+          .p2-chat-bubble.hidden { display: none !important; }
           .p2-chat-bubble-close {
             position: absolute; top: 4px; right: 6px; background: transparent;
             border: 0; color: #94a3b8; font-size: 1rem; cursor: pointer; line-height: 1;
           }
-          .p2-chat-dock-row {
-            display: flex; align-items: center; gap: 6px;
-          }
           .p2-chat-standby {
-            display: inline-flex; align-items: center; gap: 8px;
-            padding: 10px 16px; border-radius: 999px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 9px 14px; border-radius: 999px; cursor: pointer;
             background: #111c2e; color: #f8fafc; border: 1px solid #fbbf24;
-            font-weight: 800; font-size: 0.86rem; box-shadow: 0 8px 24px rgba(0,0,0,0.38);
-          }
-          .p2-chat-bell-toggle {
-            padding: 9px 10px; border-radius: 999px; cursor: pointer;
-            background: #1e293b; border: 1px solid #475569; color: #fde68a;
-            font-size: 0.85rem; box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+            font-weight: 800; font-size: 0.82rem; box-shadow: 0 8px 24px rgba(0,0,0,0.38);
           }
           .p2-chat-drawer {
-            position: fixed; right: 18px; bottom: 72px; z-index: 9991;
-            width: 340px; max-width: calc(100vw - 24px); height: 440px;
+            position: fixed; left: 16px; bottom: 68px; z-index: 9986;
+            width: 340px; max-width: calc(100vw - 32px); height: 420px;
             max-height: calc(100vh - 110px); background: #0f172a;
             border: 1px solid #334155; border-radius: 16px; display: flex;
             flex-direction: column; overflow: hidden; color: #e5e7eb;
             box-shadow: 0 20px 50px rgba(0,0,0,0.55);
           }
-          .p2-chat-drawer.hidden { display: none; }
+          .p2-chat-drawer.hidden { display: none !important; }
           .p2-modal {
             position: fixed; inset: 0; z-index: 99994;
             background: rgba(2,6,23,0.72); display: flex;
             align-items: center; justify-content: center; padding: 16px;
           }
-          .p2-modal.hidden { display: none; }
+          .p2-modal.hidden { display: none !important; }
           .p2-card {
-            width: 100%; max-width: 520px; max-height: 90vh; overflow: auto;
+            width: 100%; max-width: 540px; max-height: 90vh; overflow: auto;
             background: #0f172a; border: 1px solid #334155; border-radius: 16px;
             padding: 20px; color: #e5e7eb;
           }
-          .p2-flash-box {
-            min-height: 190px; border: 1px solid #475569; border-radius: 14px;
-            background: #1e293b; padding: 24px; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; text-align: center;
-            cursor: pointer; user-select: none; margin: 14px 0; font-size: 1.05rem;
+          .p2-tabs {
+            display: flex; gap: 6px; flex-wrap: wrap;
+            border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 14px;
           }
+          .p2-tab {
+            padding: 6px 11px; border-radius: 8px; border: 1px solid #475569;
+            background: #1e293b; color: #e5e7eb; cursor: pointer;
+            font-size: 0.78rem; font-weight: 700;
+          }
+          .p2-tab.active { background: #f59e0b; color: #0f172a; border-color: #fbbf24; }
           .p2-icon-grid {
             display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px;
           }
@@ -8539,8 +8568,47 @@ if (lastEl) {
             background: #1e293b; cursor: pointer; font-size: 1.2rem;
           }
           .p2-icon-opt.active { border-color: #fbbf24; background: #334155; }
+          .p2-flash-box {
+            min-height: 190px; border: 1px solid #475569; border-radius: 14px;
+            background: #1e293b; padding: 24px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center;
+            cursor: pointer; user-select: none; margin: 14px 0; font-size: 1.05rem;
+          }
+          @media (max-width: 640px) {
+            .p2-chat-dock { left: 10px; bottom: 12px; }
+            .p2-chat-drawer { left: 10px; bottom: 62px; width: calc(100vw - 20px); }
+            .p2-chat-standby { padding: 8px 12px; font-size: 0.78rem; }
+          }
+          body.p2-bubbles-muted .floating-chat-pill,
+          body.p2-bubbles-muted .chat-fab,
+          body.p2-bubbles-muted #community-chat-fab,
+          body.p2-bubbles-muted #chat-floating-btn,
+          body.p2-bubbles-muted #p2-chat-bubble {
+            display: none !important;
+          }
         `;
         document.head.appendChild(css);
+
+        // Apply mute preference to BOTH our new bubble AND any existing floating "Chat" bubble
+        function applyBubblePreference() {
+          document.body.classList.toggle('p2-bubbles-muted', !bubbleEnabled);
+          // Also find any existing floating button whose text starts with "Chat"
+          document.querySelectorAll('button, a, div').forEach(el => {
+            if (el.id === 'p2-chat-standby' || el.closest('#p2-chat-drawer')) return;
+            const style = window.getComputedStyle(el);
+            if (style.position !== 'fixed') return;
+            const txt = (el.textContent || '').trim();
+            if (/^Chat\b/i.test(txt) && txt.length <= 16) {
+              el.style.display = bubbleEnabled ? '' : 'none';
+            }
+          });
+          if (!bubbleEnabled) {
+            const b = document.getElementById('p2-chat-bubble');
+            if (b) b.classList.add('hidden');
+          }
+          const chk = document.getElementById('p2-pref-bubbles');
+          if (chk) chk.checked = bubbleEnabled;
+        }
 
         function renderAvatarHtml(prof, size = 34, isOnline = false) {
           const av = prof && prof.avatarType === 'image' && prof.avatarValue
@@ -8552,40 +8620,79 @@ if (lastEl) {
         }
 
         // -----------------------------------------------------------------
-        // 1. PROFILE BUTTON + MODAL (Photo Upload, Icons, Major, School)
+        // 1. UPPER-RIGHT ⚙️ SETTINGS MODAL (Profile, Prefs, Analytics, Guide)
         // -----------------------------------------------------------------
-        const profModal = document.createElement('div');
-        profModal.id = 'p2-profile-modal';
-        profModal.className = 'p2-modal hidden';
-        profModal.innerHTML =
+        const settingsModal = document.createElement('div');
+        settingsModal.id = 'p2-settings-modal';
+        settingsModal.className = 'p2-modal hidden';
+        settingsModal.innerHTML =
           '<div class="p2-card">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
-              '<h3 style="margin:0">My Reviewee Profile</h3>' +
-              '<button id="p2-prof-close" type="button" style="background:transparent;border:0;color:#94a3b8;font-size:1.3rem;cursor:pointer">×</button>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+              '<h3 style="margin:0">⚙️ Settings & Profile</h3>' +
+              '<button id="p2-set-close" type="button" style="background:transparent;border:0;color:#94a3b8;font-size:1.4rem;cursor:pointer">×</button>' +
             '</div>' +
-            '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">' +
-              '<div id="p2-prof-preview"></div>' +
-              '<div>' +
-                '<label style="display:inline-block;padding:7px 12px;border-radius:8px;background:#1e293b;border:1px solid #fbbf24;color:#fde68a;font-size:0.82rem;font-weight:700;cursor:pointer">' +
-                  '📷 Upload Photo<input id="p2-prof-photo" type="file" accept="image/*" hidden>' +
-                '</label>' +
-                '<div style="font-size:11px;color:#94a3b8;margin-top:4px">Or pick a default icon below (max 2 MB photo)</div>' +
+            '<div class="p2-tabs">' +
+              '<button type="button" class="p2-tab active" data-p2tab="profile">👤 Profile</button>' +
+              '<button type="button" class="p2-tab" data-p2tab="prefs">🔔 Preferences</button>' +
+              '<button type="button" class="p2-tab" data-p2tab="analytics">📊 Analytics</button>' +
+              '<button type="button" class="p2-tab" data-p2tab="guide">❓ How to Use</button>' +
+            '</div>' +
+
+            '<div id="p2-pane-profile">' +
+              '<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">' +
+                '<div id="p2-prof-preview"></div>' +
+                '<div>' +
+                  '<label style="display:inline-block;padding:7px 12px;border-radius:8px;background:#1e293b;border:1px solid #fbbf24;color:#fde68a;font-size:0.82rem;font-weight:700;cursor:pointer">' +
+                    '📷 Upload Photo<input id="p2-prof-photo" type="file" accept="image/*" hidden>' +
+                  '</label>' +
+                  '<div style="font-size:11px;color:#94a3b8;margin-top:4px">Or pick a default icon below (max 2 MB photo)</div>' +
+                '</div>' +
+              '</div>' +
+              '<div id="p2-prof-icons" class="p2-icon-grid"></div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">' +
+                '<label style="font-size:12px">Major / Field<input id="p2-prof-major" placeholder="e.g. English" style="display:block;width:100%;padding:8px;margin-top:4px;box-sizing:border-box;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f8fafc"></label>' +
+                '<label style="font-size:12px">School / University<input id="p2-prof-school" placeholder="e.g. Romblon State University" style="display:block;width:100%;padding:8px;margin-top:4px;box-sizing:border-box;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f8fafc"></label>' +
+              '</div>' +
+              '<div style="display:flex;gap:10px;align-items:center;margin-top:14px">' +
+                '<button id="p2-prof-save" type="button" style="padding:9px 16px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer">Save Profile</button>' +
+                '<span id="p2-prof-msg" style="font-size:12px;color:#86efac"></span>' +
               '</div>' +
             '</div>' +
-            '<div id="p2-prof-icons" class="p2-icon-grid"></div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">' +
-              '<label style="font-size:12px">Major / Field<input id="p2-prof-major" placeholder="e.g. English" style="display:block;width:100%;padding:8px;margin-top:4px;box-sizing:border-box;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f8fafc"></label>' +
-              '<label style="font-size:12px">School / University<input id="p2-prof-school" placeholder="e.g. Romblon State U" style="display:block;width:100%;padding:8px;margin-top:4px;box-sizing:border-box;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f8fafc"></label>' +
+
+            '<div id="p2-pane-prefs" hidden>' +
+              '<label style="display:flex;align-items:flex-start;gap:10px;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;cursor:pointer">' +
+                '<input id="p2-pref-bubbles" type="checkbox" style="margin-top:3px">' +
+                '<div><strong style="display:block;font-size:0.9rem">Show Floating Chat Bubbles</strong>' +
+                '<span style="font-size:0.8rem;color:#94a3b8">Turn off to hide the movable chat bubble and new-message popups. You can still open Community Chat anytime from the bottom-left button.</span></div>' +
+              '</label>' +
             '</div>' +
-            '<div style="display:flex;gap:10px;align-items:center;margin-top:14px">' +
-              '<button id="p2-prof-save" type="button" style="padding:9px 16px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer">Save Profile</button>' +
-              '<span id="p2-prof-msg" style="font-size:12px;color:#86efac"></span>' +
+
+            '<div id="p2-pane-analytics" hidden>' +
+              '<div id="p2-analytics-box" style="font-size:0.84rem;color:#cbd5e1">Take a timed quiz to see your subject breakdown and weakest topics.</div>' +
             '</div>' +
-            '<hr style="border-color:#334155;margin:18px 0">' +
-            '<h4 style="margin:0 0 8px">📊 My Quiz Analytics</h4>' +
-            '<div id="p2-analytics-box" style="font-size:0.84rem;color:#cbd5e1">Take a timed quiz to see your subject breakdown and weakest topics.</div>' +
+
+            '<div id="p2-pane-guide" hidden>' +
+              '<div style="display:flex;flex-direction:column;gap:10px;font-size:0.84rem;color:#cbd5e1">' +
+                '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px"><strong>📚 LEPT Domains (Left Menu)</strong><br>Open Prof Ed (40%), Gen Ed (20%), Majorship in English (40%), and Mock Boards anytime using the ☰ menu.</div>' +
+                '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px"><strong>⏱️ Timed Quizzes & Readiness</strong><br>All quizzes are graded securely on the server, auto-update your Weighted Readiness Rating, and light your 🔥 Day Streak.</div>' +
+                '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px"><strong>🤖 Rody AI (Bottom-Right)</strong><br>Ask for LEPT explanations, rationalizations, or study drills 24/7. It pulls from uploaded studio handouts automatically.</div>' +
+                '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px"><strong>💬 Community Chat (Bottom-Left)</strong><br>Connect with fellow Enrolled VIP reviewees. Toggle popup bubbles on or off inside Settings → Preferences.</div>' +
+              '</div>' +
+            '</div>' +
           '</div>';
-        document.body.appendChild(profModal);
+        document.body.appendChild(settingsModal);
+
+        // Tab switcher
+        settingsModal.querySelectorAll('.p2-tab').forEach(btn => {
+          btn.onclick = () => {
+            settingsModal.querySelectorAll('.p2-tab').forEach(b => b.classList.toggle('active', b === btn));
+            const t = btn.dataset.p2tab;
+            document.getElementById('p2-pane-profile').hidden = t !== 'profile';
+            document.getElementById('p2-pane-prefs').hidden = t !== 'prefs';
+            document.getElementById('p2-pane-analytics').hidden = t !== 'analytics';
+            document.getElementById('p2-pane-guide').hidden = t !== 'guide';
+          };
+        });
 
         let pendingPhotoBase64 = '';
         let pendingPhotoMime = '';
@@ -8603,9 +8710,8 @@ if (lastEl) {
           document.getElementById('p2-prof-preview').innerHTML = renderAvatarHtml(
             { avatarType: selectedAvatarType, avatarValue: selectedAvatarValue }, 58, !!getAuth()
           );
-          document.querySelectorAll('.p2-profile-btn').forEach(btn => {
-            btn.innerHTML = renderAvatarHtml(myProfile, 26, !!getAuth()) +
-              '<span>' + esc(myProfile.major ? myProfile.major : 'Profile') + '</span>';
+          document.querySelectorAll('.p2-settings-btn').forEach(btn => {
+            btn.innerHTML = '<span>⚙️</span><span>Settings</span>';
           });
         }
 
@@ -8631,8 +8737,13 @@ if (lastEl) {
             (weakRows ? '<div style="margin-top:10px"><strong>Focus Next (Weakest Topics):</strong><ul style="margin:4px 0 0;padding-left:18px">' + weakRows + '</ul></div>' : '');
         }
 
-        document.getElementById('p2-prof-close').onclick = () => profModal.classList.add('hidden');
-        profModal.addEventListener('click', e => { if (e.target === profModal) profModal.classList.add('hidden'); });
+        document.getElementById('p2-set-close').onclick = () => settingsModal.classList.add('hidden');
+        settingsModal.addEventListener('click', e => { if (e.target === settingsModal) settingsModal.classList.add('hidden'); });
+        document.getElementById('p2-pref-bubbles').onchange = e => {
+          bubbleEnabled = !!e.target.checked;
+          localStorage.setItem(BUBBLE_PREF_KEY, bubbleEnabled ? '1' : '0');
+          applyBubblePreference();
+        };
         document.getElementById('p2-prof-icons').addEventListener('click', e => {
           const btn = e.target.closest('button[data-ico]');
           if (!btn) return;
@@ -8659,7 +8770,9 @@ if (lastEl) {
         });
         document.getElementById('p2-prof-save').onclick = async () => {
           const auth = getAuth();
-          if (!auth) return alert('Please log in first to save your profile.');
+          if (!auth) {
+            return alert('Could not detect your active login session yet. Please sign out and sign back in once, then try saving your profile again.');
+          }
           const msg = document.getElementById('p2-prof-msg');
           msg.textContent = 'Saving...';
           try {
@@ -8682,26 +8795,27 @@ if (lastEl) {
           } catch (err) { msg.textContent = err.message; }
         };
 
-        // Insert Profile button right next to streak pill
+        // Insert ⚙️ Settings button right next to notification bell
         document.querySelectorAll('.open-notif-btn').forEach(notifBtn => {
-          if (notifBtn.parentNode.querySelector('.p2-profile-btn')) return;
-          const pBtn = document.createElement('button');
-          pBtn.type = 'button';
-          pBtn.className = 'p2-profile-btn';
-          pBtn.title = 'Edit profile picture, major, school & quiz analytics';
-          pBtn.addEventListener('click', () => {
+          if (notifBtn.parentNode.querySelector('.p2-settings-btn')) return;
+          const sBtn = document.createElement('button');
+          sBtn.type = 'button';
+          sBtn.className = 'p2-settings-btn';
+          sBtn.title = 'Settings, Profile, Preferences & How to Use';
+          sBtn.addEventListener('click', () => {
             selectedAvatarType = myProfile.avatarType || 'icon';
             selectedAvatarValue = myProfile.avatarValue || '🎓';
             document.getElementById('p2-prof-major').value = myProfile.major || '';
             document.getElementById('p2-prof-school').value = myProfile.school || '';
             document.getElementById('p2-prof-msg').textContent = '';
+            document.getElementById('p2-pref-bubbles').checked = bubbleEnabled;
             renderProfileIcons();
             refreshProfilePreview();
             renderAnalytics();
             loadProfileAndSyncStreak();
-            profModal.classList.remove('hidden');
+            settingsModal.classList.remove('hidden');
           });
-          notifBtn.parentNode.insertBefore(pBtn, notifBtn);
+          notifBtn.parentNode.insertBefore(sBtn, notifBtn);
         });
         refreshProfilePreview();
 
@@ -8727,7 +8841,6 @@ if (lastEl) {
             if (!d.ok) return;
             myProfile = Object.assign(myProfile, d.profile || {});
             myAnalytics = d.analytics || myAnalytics;
-            // Merge remote streak/PB into localStorage so header flame matches across devices
             const localS = JSON.parse(localStorage.getItem('3rs_streak_v1') || '{}') || {};
             const mergedS = {
               current: Math.max(Number(localS.current) || 0, Number(myProfile.currentStreak) || 0),
@@ -8747,7 +8860,6 @@ if (lastEl) {
           } catch (e) {}
         }
 
-        // Hook window.recordStudyActivity so every quiz pushes Streak/PB to Sheets
         const origRecord = window.recordStudyActivity;
         if (typeof origRecord === 'function') {
           window.recordStudyActivity = function (quizResult, stats) {
@@ -8770,12 +8882,8 @@ if (lastEl) {
         }
 
         // -----------------------------------------------------------------
-        // 3. STEADY COMMUNITY CHAT DOCK + OPTIONAL NEW-MESSAGE BUBBLE
+        // 3. BOTTOM-LEFT STEADY STUDY CHAT DOCK + OPTIONAL BUBBLE
         // -----------------------------------------------------------------
-        const BUBBLE_PREF_KEY = '3rs_chat_bubble_enabled';
-        let bubbleEnabled = localStorage.getItem(BUBBLE_PREF_KEY) !== '0';
-        let lastSeenChatId = localStorage.getItem('3rs_last_seen_chat_id') || '';
-
         const dock = document.createElement('div');
         dock.className = 'p2-chat-dock';
         dock.innerHTML =
@@ -8784,10 +8892,7 @@ if (lastEl) {
             '<div style="font-size:11px;color:#fde68a;font-weight:700;margin-bottom:2px">New chat message</div>' +
             '<div id="p2-chat-bubble-text"></div>' +
           '</div>' +
-          '<div class="p2-chat-dock-row">' +
-            '<button id="p2-chat-bell-toggle" class="p2-chat-bell-toggle" type="button" title="Toggle chat popup bubbles"></button>' +
-            '<button id="p2-chat-standby" class="p2-chat-standby" type="button">💬 Study Chat</button>' +
-          '</div>';
+          '<button id="p2-chat-standby" class="p2-chat-standby" type="button">💬 Study Chat</button>';
         document.body.appendChild(dock);
 
         const drawer = document.createElement('div');
@@ -8805,19 +8910,6 @@ if (lastEl) {
           '</div>';
         document.body.appendChild(drawer);
 
-        function updateBubbleToggleUI() {
-          const btn = document.getElementById('p2-chat-bell-toggle');
-          btn.textContent = bubbleEnabled ? '🔔' : '🔕';
-          btn.title = bubbleEnabled ? 'Chat pop-up bubble: ON (click to mute)' : 'Chat pop-up bubble: OFF (click to enable)';
-        }
-        updateBubbleToggleUI();
-
-        document.getElementById('p2-chat-bell-toggle').onclick = () => {
-          bubbleEnabled = !bubbleEnabled;
-          localStorage.setItem(BUBBLE_PREF_KEY, bubbleEnabled ? '1' : '0');
-          if (!bubbleEnabled) document.getElementById('p2-chat-bubble').classList.add('hidden');
-          updateBubbleToggleUI();
-        };
         document.getElementById('p2-chat-bubble-close').onclick = e => {
           e.stopPropagation();
           document.getElementById('p2-chat-bubble').classList.add('hidden');
@@ -8956,11 +9048,15 @@ if (lastEl) {
           } catch (e) { alert(e.message); }
         };
 
-        // Initial load + gentle chat polling every 20s
+        // Initial load
+        applyBubblePreference();
         loadPublicProfiles();
         loadProfileAndSyncStreak();
         pollCommunityChat(false);
-        setInterval(() => pollCommunityChat(false), 20000);
+        setInterval(() => {
+          pollCommunityChat(false);
+          applyBubblePreference();
+        }, 20000);
       })();
   </script>
 </body>
