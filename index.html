@@ -4770,7 +4770,9 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       let announcements = DEFAULT_ANNOUNCEMENTS.slice();
       let liveLeaderboardRows = [];
       let lbFilterMode = 'all';
-
+window.GEN_ED_MODULES = GEN_ED_MODULES;
+      window.PROF_ED_MODULES = PROF_ED_MODULES;
+      window.MAJORSHIP_SUBJECTS = MAJORSHIP_SUBJECTS;
       function getAllModulesList() {
         const extraMocks = ADDITIONAL_MOCK_GROUPS.reduce((acc, g) => acc.concat(g.items), []);
         return []
@@ -10473,10 +10475,10 @@ function getFlashcardCurriculum_() {
     title: String(m.title || '').trim()
   })).filter(m => m.title);
 
-  return {
-    'General Education': mapList(typeof GEN_ED_MODULES !== 'undefined' ? GEN_ED_MODULES : []),
-    'Professional Education': mapList(typeof PROF_ED_MODULES !== 'undefined' ? PROF_ED_MODULES : []),
-    'Major in English': mapList(typeof MAJORSHIP_SUBJECTS !== 'undefined' ? MAJORSHIP_SUBJECTS : [])
+return {
+    'General Education': mapList(window.GEN_ED_MODULES),
+    'Professional Education': mapList(window.PROF_ED_MODULES),
+    'Major in English': mapList(window.MAJORSHIP_SUBJECTS)
   };
 }
   
