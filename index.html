@@ -2499,6 +2499,10 @@ button:active .rody-btn-avatar,
             </button>
             <button type="button" class="sb-nav-btn" data-nav-view="timed-quizzes">
               <span class="sb-nav-left"><span>⏱️</span><span>Timed Quizzes</span></span>
+              <button type="button" class="nav-item" data-studio-nav="flashcards" style="display:flex;align-items:center;justify-content:space-between;width:100%">
+  <span>🃏 Flashcards</span>
+  <span id="p3-fc-nav-count" style="font-size:11px;opacity:.85">•</span>
+</button>
               <span class="sb-count-pill" id="sb-pill-quizzes">4</span>
             </button>
             <button type="button" class="sb-nav-btn" data-nav-view="leaderboard">
@@ -10061,19 +10065,20 @@ let lastLoadedProfileGmail = '';
       window.API_URL ||
       '';
 
-    let section = document.getElementById('p3-flashcard-decks-section');
-    if (!section) {
-      section = document.createElement('section');
-      section.id = 'p3-flashcard-decks-section';
-      section.style.cssText = 'display:block !important;visibility:visible !important;max-width:1100px;margin:24px auto;padding:18px;border:1px solid #334155;border-radius:16px;background:#0f172a;color:#f8fafc;';
-      section.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
-          '<h3 style="margin:0;font-size:1.1rem">Interactive Flashcard Decks</h3>' +
-          '<button id="p3-fc-refresh" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e5e7eb;cursor:pointer;font-size:12px">Refresh</button>' +
-        '</div>' +
-        '<div id="p3-fc-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;font-size:13px;color:#94a3b8">Loading decks...</div>';
-      (document.querySelector('main') || document.body).appendChild(section);
-    }
+   let section = document.getElementById('p3-flashcard-decks-section');
+if (!section) {
+  section = document.createElement('section');
+  section.id = 'p3-flashcard-decks-section';
+  section.hidden = true;
+  section.style.cssText = 'display:none;visibility:visible;max-width:1100px;margin:24px auto;padding:18px;border:1px solid #334155;border-radius:16px;background:#0f172a;color:#f8fafc;';
+  section.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
+      '<h3 style="margin:0;font-size:1.1rem">Interactive Flashcard Decks</h3>' +
+      '<button id="p3-fc-refresh" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e5e7eb;cursor:pointer;font-size:12px">Refresh</button>' +
+    '</div>' +
+    '<div id="p3-fc-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;font-size:13px;color:#94a3b8">Loading decks...</div>';
+  (document.querySelector('main') || document.body).appendChild(section);
+}
 
     async function loadDecks() {
       const grid = document.getElementById('p3-fc-grid');
@@ -10126,6 +10131,50 @@ let lastLoadedProfileGmail = '';
       loadDecks();
     }
   })();
+    (function wireFlashcardsSidebarNav() {
+  const deckSection = document.getElementById('p3-flashcard-decks-section');
+  const navBtn = document.querySelector('[data-studio-nav="flashcards"]');
+  if (!deckSection || !navBtn) return;
+
+  function showFlashcardsView() {
+    document.querySelectorAll('main > section, [data-view], .view-panel').forEach(el => {
+      if (el !== deckSection) {
+        el.dataset.prevDisplay = el.style.display || '';
+        el.style.display = 'none';
+      }
+    });
+    deckSection.hidden = false;
+    deckSection.style.display = 'block';
+    deckSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof window.fetchBuiltInFlashcardDecks === 'function') {
+      window.fetchBuiltInFlashcardDecks();
+    }
+  }
+
+  navBtn.addEventListener('click', showFlashcardsView);
+
+  document.addEventListener('click', e => {
+    const other = e.target.closest('aside button, aside a, nav button, nav a');
+    if (!other || other === navBtn) return;
+    deckSection.hidden = true;
+    deckSection.style.display = 'none';
+    document.querySelectorAll('main > section, [data-view], .view-panel').forEach(el => {
+      if (el !== deckSection && 'prevDisplay' in el.dataset) {
+        el.style.display = el.dataset.prevDisplay;
+      }
+    });
+  });
+
+  const origFetch = window.fetchBuiltInFlashcardDecks;
+  if (typeof origFetch === 'function') {
+    window.fetchBuiltInFlashcardDecks = async function () {
+      await origFetch();
+      const countEl = document.getElementById('p3-fc-nav-count');
+      const cards = document.querySelectorAll('#p3-fc-grid [data-open-deck], #p3-fc-grid [data-deck-id]').length;
+      if (countEl && cards) countEl.textContent = String(cards);
+    };
+  }
+})();
     
 </script>
 </body>
