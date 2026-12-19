@@ -6594,6 +6594,7 @@ window.updateReadinessUI = updateReadinessUI;
             const d = await api({ action: 'adminLogin', email: $('hm-email').value.trim(), password: $('hm-password').value });
             if (!d.ok) throw new Error(d.error || 'Sign-in failed');
             token = d.token;
+            window.__ADMIN_TOKEN = token;
             $('hm-login').hidden = true;
             $('hm-app').hidden = false;
             switchTab('handouts');
