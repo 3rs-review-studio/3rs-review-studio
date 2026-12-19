@@ -12780,39 +12780,49 @@ renderStudioHub('mocks');
 <script>
 (function fixCountdownCardSpacing() {
   function run() {
-    const headings = document.querySelectorAll('h2, h3, h4');
-    for (const el of headings) {
-      if (/^Target\s+LEPT\s+Countdown$/i.test((el.textContent || '').trim())) {
-        const card = el.closest('.section-card, .card, section, article') || el.parentElement;
-        if (!card) return;
+    // 1. Find the row holding the "Sept 2026" and "Mar 2027" buttons
+    const btns = Array.from(document.querySelectorAll('button, a, div, span')).filter(el =>
+      el.children.length === 0 && /^Sept\s*2026$/i.test((el.textContent || '').trim())
+    );
+    if (!btns.length) return;
 
-        // Pull everything inside the card up to the top instead of stretching apart
-        card.style.setProperty('display', 'flex', 'important');
-        card.style.setProperty('flex-direction', 'column', 'important');
-        card.style.setProperty('justify-content', 'flex-start', 'important');
-        card.style.setProperty('gap', '14px', 'important');
-        card.style.setProperty('align-self', 'start', 'important');
+    const btn = btns[0];
+    const card = btn.closest('.section-card, .card, section, article');
+    if (!card) return;
 
-        // Also clear any auto top-margin on the date picker / preset button wrapper
-        card.querySelectorAll('div').forEach(div => {
-          const txt = (div.textContent || '').trim();
-          if (/Sept\s*2026/i.test(txt) && /Mar\s*2027/i.test(txt) && div.children.length <= 5) {
-            div.style.setProperty('margin-top', '4px', 'important');
-          }
-          if (div.style.justifyContent === 'space-between' && card.contains(div)) {
-            div.style.setProperty('justify-content', 'flex-start', 'important');
-            div.style.setProperty('gap', '14px', 'important');
-          }
-        });
-        break;
-      }
+    // 2. Stop the card from stretching to match neighboring taller cards
+    card.style.setProperty('align-self', 'flex-start', 'important');
+    card.style.setProperty('height', 'auto', 'important');
+    card.style.setProperty('min-height', '0', 'important');
+    card.style.setProperty('display', 'flex', 'important');
+    card.style.setProperty('flex-direction', 'column', 'important');
+    card.style.setProperty('justify-content', 'flex-start', 'important');
+    card.style.setProperty('gap', '14px', 'important');
+
+    // 3. Walk up from the "Sept 2026" button to the card and kill any auto-margins / space-between
+    let el = btn;
+    while (el && el !== card) {
+      el.style.setProperty('margin-top', '0px', 'important');
+      el.style.setProperty('justify-content', 'flex-start', 'important');
+      el.style.setProperty('flex-grow', '0', 'important');
+      el = el.parentElement;
     }
+
+    // 4. Also remove flex-grow / space-between from any direct child wrapper inside the card
+    Array.from(card.children).forEach(child => {
+      child.style.setProperty('flex-grow', '0', 'important');
+      if (getComputedStyle(child).justifyContent === 'space-between') {
+        child.style.setProperty('justify-content', 'flex-start', 'important');
+        child.style.setProperty('gap', '14px', 'important');
+      }
+    });
   }
 
   run();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   setTimeout(run, 300);
-  setTimeout(run, 1000);
+  setTimeout(run, 1200);
+  window.addEventListener('3rs:progressUpdated', run);
 })();
 </script>
 </body>
