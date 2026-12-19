@@ -9778,93 +9778,290 @@ let lastLoadedProfileGmail = '';
          document.getElementById('p2-drawer-send').click();
        }
      });
-
-        // -----------------------------------------------------------------
+// -----------------------------------------------------------------
         // 4. BUILT-IN INTERACTIVE FLASHCARD DECKS (STUDENT RUNNER)
         // -----------------------------------------------------------------
+        const FC_STATE_KEY = '3rs_fc_state_v2';
+        function loadAllFcStates() {
+          try {
+            const raw = JSON.parse(localStorage.getItem(FC_STATE_KEY) || '{}');
+            return (raw && typeof raw === 'object') ? raw : {};
+          } catch (e) {
+            return {};
+          }
+        }
+        function saveDeckFcState(deckId, idx, masteredSet, total) {
+          if (!deckId) return;
+          const all = loadAllFcStates();
+          all[String(deckId)] = {
+            lastIndex: Math.max(0, Number(idx) || 0),
+            mastered: Array.from(masteredSet).sort((a, b) => a - b),
+            total: Math.max(0, Number(total) || 0),
+            updatedAt: Date.now()
+          };
+          try { localStorage.setItem(FC_STATE_KEY, JSON.stringify(all)); } catch (e) {}
+        }
+
         const fcModal = document.createElement('div');
         fcModal.id = 'p2-fc-modal';
         fcModal.className = 'p2-modal hidden';
         fcModal.innerHTML =
           '<div class="p2-card">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center">' +
-              '<h3 id="p2-fc-title" style="margin:0">Flashcards</h3>' +
-              '<button id="p2-fc-close" type="button" style="background:transparent;border:0;color:#94a3b8;font-size:1.3rem;cursor:pointer">×</button>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+              '<h3 id="p2-fc-title" style="margin:0;flex:1;min-width:0">Flashcards</h3>' +
+              '<button id="p2-fc-reset" type="button" title="Reset progress and go back to Card 1" style="padding:4px 9px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">↺ Start Over</button>' +
+              '<button id="p2-fc-close" type="button" style="background:transparent;border:0;color:#94a3b8;font-size:1.35rem;cursor:pointer;line-height:1">×</button>' +
             '</div>' +
-            '<div id="p2-fc-progress" style="font-size:12px;color:#94a3b8;margin-top:4px"></div>' +
+            '<div id="p2-fc-progress" style="font-size:12px;color:#94a3b8;margin-top:6px"></div>' +
+            '<div id="p2-fc-resume-note" style="font-size:11px;color:#fbbf24;margin-top:3px;min-height:15px"></div>' +
             '<div id="p2-fc-box" class="p2-flash-box"></div>' +
-            '<div style="display:flex;gap:8px;justify-content:center">' +
-              '<button id="p2-fc-again" type="button" style="padding:9px 14px;border-radius:8px;border:1px solid #be123c;background:#881337;color:#fecdd3;font-weight:700;cursor:pointer">Review Again</button>' +
-              '<button id="p2-fc-gotit" type="button" style="padding:9px 14px;border-radius:8px;border:0;background:#059669;color:#fff;font-weight:700;cursor:pointer">✓ Got It</button>' +
+            '<div id="p2-fc-actions" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
+              '<button id="p2-fc-prev" type="button" style="padding:9px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-weight:700;cursor:pointer">← Prev</button>' +
+              '<button id="p2-fc-again" type="button" style="padding:9px 13px;border-radius:8px;border:1px solid #be123c;background:#881337;color:#fecdd3;font-weight:700;cursor:pointer">Review Again</button>' +
+              '<button id="p2-fc-gotit" type="button" style="padding:9px 13px;border-radius:8px;border:0;background:#059669;color:#fff;font-weight:700;cursor:pointer">✓ Got It</button>' +
+              '<button id="p2-fc-next" type="button" style="padding:9px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-weight:700;cursor:pointer">Next →</button>' +
+            '</div>' +
+            '<div id="p2-fc-jump-row" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid #334155;font-size:12px;color:#94a3b8">' +
+              '<span>Jump to card #</span>' +
+              '<input id="p2-fc-jump-input" type="number" min="1" placeholder="1" style="width:68px;padding:5px 8px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#f8fafc;text-align:center;font-weight:700">' +
+              '<button id="p2-fc-jump-btn" type="button" style="padding:5px 11px;border-radius:7px;border:1px solid #fbbf24;background:#1e293b;color:#fde68a;font-weight:700;cursor:pointer">Go</button>' +
             '</div>' +
           '</div>';
         document.body.appendChild(fcModal);
 
-        let fcQueue = [], fcIdx = 0, fcFlipped = false, fcMastered = 0, fcTotal = 0;
+        let fcDeckId = '';
+        let fcCards = [];
+        let fcIdx = 0;
+        let fcFlipped = false;
+        let fcMasteredSet = new Set();
+        let fcShowComplete = false;
+        let fcResumeMsg = '';
+
+        function persistCurrentFcState() {
+          saveDeckFcState(fcDeckId, fcIdx, fcMasteredSet, fcCards.length);
+        }
+
+        function findNextUnmastered(fromIdx) {
+          const n = fcCards.length;
+          if (!n) return -1;
+          for (let step = 1; step <= n; step++) {
+            const candidate = (fromIdx + step) % n;
+            if (!fcMasteredSet.has(candidate)) return candidate;
+          }
+          return -1;
+        }
+
         function renderCurrentCard() {
-  const box = document.getElementById('p2-fc-box');
-  const prog = document.getElementById('p2-fc-progress');
+          const box = document.getElementById('p2-fc-box');
+          const prog = document.getElementById('p2-fc-progress');
+          const note = document.getElementById('p2-fc-resume-note');
+          const actions = document.getElementById('p2-fc-actions');
+          const jumpRow = document.getElementById('p2-fc-jump-row');
+          const jumpInput = document.getElementById('p2-fc-jump-input');
+          const fcTotal = fcCards.length;
 
-  if (!fcQueue.length) {
-    prog.textContent = 'Deck Complete!';
-    box.innerHTML = '<div>🎉 You mastered all <strong>' + fcTotal + '</strong> cards!</div>';
-    // Auto-mark deck completed ONLY when every card in the queue is mastered
-    if (window.saveFlashcardCardPosition && window.__ACTIVE_FC_DECK_ID && fcTotal > 0) {
-      window.saveFlashcardCardPosition(window.__ACTIVE_FC_DECK_ID, fcTotal - 1, fcTotal);
-    }
-    return;
-  }
+          if (!fcTotal) {
+            prog.textContent = 'No cards in this deck yet.';
+            note.textContent = '';
+            box.innerHTML = '<div>This deck currently has 0 cards.</div>';
+            actions.style.display = 'none';
+            jumpRow.style.display = 'none';
+            return;
+          }
 
-  const c = fcQueue[fcIdx % fcQueue.length];
-  prog.textContent = 'Mastered: ' + fcMastered + '/' + fcTotal + ' • Remaining: ' + fcQueue.length + ' (Tap card to flip)';
-  box.innerHTML = fcFlipped
-    ? '<div><div style="font-size:11px;color:#86efac;margin-bottom:6px">ANSWER</div><div>' + esc(c.back) + '</div></div>'
-    : '<div><div style="font-size:11px;color:#fde68a;margin-bottom:6px">QUESTION / TERM</div><div>' + esc(c.front) + '</div>' + (c.hint ? '<div style="font-size:12px;color:#94a3b8;margin-top:10px">Hint: ' + esc(c.hint) + '</div>' : '') + '</div>';
+          if (jumpInput) {
+            jumpInput.max = String(fcTotal);
+            jumpInput.placeholder = '1–' + fcTotal;
+          }
 
-  // Save current position (keep below fcTotal - 1 so it doesn't prematurely mark complete)
-  if (window.saveFlashcardCardPosition && window.__ACTIVE_FC_DECK_ID && fcTotal > 0) {
-    const safeSaveIdx = Math.min(fcMastered, Math.max(0, fcTotal - 2));
-    window.saveFlashcardCardPosition(window.__ACTIVE_FC_DECK_ID, safeSaveIdx, fcTotal);
-  }
-}
-        document.getElementById('p2-fc-close').onclick = () => fcModal.classList.add('hidden');
-        document.getElementById('p2-fc-box').onclick = () => { fcFlipped = !fcFlipped; renderCurrentCard(); };
+          if (fcShowComplete && fcMasteredSet.size >= fcTotal) {
+            prog.textContent = 'Deck Complete! • Mastered: ' + fcMasteredSet.size + '/' + fcTotal;
+            note.textContent = '';
+            box.innerHTML =
+              '<div>' +
+                '<div style="font-size:1.8rem;margin-bottom:8px">🎉</div>' +
+                '<div>You mastered all <strong>' + fcTotal + '</strong> cards!</div>' +
+                '<div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">' +
+                  '<button id="p2-fc-browse" type="button" style="padding:7px 13px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-weight:700;cursor:pointer">Browse Cards</button>' +
+                  '<button id="p2-fc-restart-done" type="button" style="padding:7px 13px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer">↺ Start Over</button>' +
+                '</div>' +
+              '</div>';
+            actions.style.display = 'none';
+            jumpRow.style.display = 'flex';
+            const browseBtn = document.getElementById('p2-fc-browse');
+            if (browseBtn) {
+              browseBtn.onclick = e => {
+                e.stopPropagation();
+                fcShowComplete = false;
+                fcFlipped = false;
+                renderCurrentCard();
+              };
+            }
+            const restartBtn = document.getElementById('p2-fc-restart-done');
+            if (restartBtn) {
+              restartBtn.onclick = e => {
+                e.stopPropagation();
+                resetCurrentDeck(true);
+              };
+            }
+            return;
+          }
+
+          actions.style.display = 'flex';
+          jumpRow.style.display = 'flex';
+          fcIdx = Math.min(Math.max(0, fcIdx), fcTotal - 1);
+          const c = fcCards[fcIdx];
+          const remaining = Math.max(0, fcTotal - fcMasteredSet.size);
+          const isMastered = fcMasteredSet.has(fcIdx);
+
+          prog.textContent =
+            'Card ' + (fcIdx + 1) + ' of ' + fcTotal +
+            ' • Mastered: ' + fcMasteredSet.size + '/' + fcTotal +
+            ' • Remaining: ' + remaining +
+            ' (Tap card to flip)';
+          note.textContent = fcResumeMsg;
+
+          const statusTag = isMastered
+            ? '<div style="display:inline-block;margin-bottom:8px;padding:2px 8px;border-radius:999px;background:#065f46;color:#a7f3d0;font-size:10px;font-weight:700">✓ MASTERED</div>'
+            : '';
+
+          box.innerHTML = fcFlipped
+            ? '<div>' + statusTag + '<div style="font-size:11px;color:#86efac;margin-bottom:6px">ANSWER</div><div>' + esc(c.back) + '</div></div>'
+            : '<div>' + statusTag + '<div style="font-size:11px;color:#fde68a;margin-bottom:6px">QUESTION / TERM</div><div>' + esc(c.front) + '</div>' + (c.hint ? '<div style="font-size:12px;color:#94a3b8;margin-top:10px">Hint: ' + esc(c.hint) + '</div>' : '') + '</div>';
+
+          if (jumpInput) jumpInput.value = String(fcIdx + 1);
+          persistCurrentFcState();
+        }
+
+        function resetCurrentDeck(skipConfirm) {
+          if (!fcCards.length) return;
+          if (!skipConfirm && !confirm('Reset progress for this deck and go back to Card 1?')) return;
+          fcMasteredSet = new Set();
+          fcIdx = 0;
+          fcFlipped = false;
+          fcShowComplete = false;
+          fcResumeMsg = '';
+          persistCurrentFcState();
+          renderCurrentCard();
+        }
+
+        function jumpToCardNumber() {
+          if (!fcCards.length) return;
+          const inp = document.getElementById('p2-fc-jump-input');
+          const num = parseInt(inp ? inp.value : '', 10);
+          if (isNaN(num) || num < 1 || num > fcCards.length) {
+            alert('Please enter a card number from 1 to ' + fcCards.length + '.');
+            return;
+          }
+          fcIdx = num - 1;
+          fcFlipped = false;
+          fcShowComplete = false;
+          fcResumeMsg = '';
+          renderCurrentCard();
+        }
+
+        document.getElementById('p2-fc-close').onclick = () => {
+          persistCurrentFcState();
+          fcModal.classList.add('hidden');
+        };
+        document.getElementById('p2-fc-reset').onclick = () => resetCurrentDeck(false);
+        document.getElementById('p2-fc-box').onclick = () => {
+          if (fcShowComplete || !fcCards.length) return;
+          fcFlipped = !fcFlipped;
+          renderCurrentCard();
+        };
+        document.getElementById('p2-fc-prev').onclick = () => {
+          if (!fcCards.length) return;
+          fcIdx = (fcIdx - 1 + fcCards.length) % fcCards.length;
+          fcFlipped = false;
+          fcShowComplete = false;
+          fcResumeMsg = '';
+          renderCurrentCard();
+        };
+        document.getElementById('p2-fc-next').onclick = () => {
+          if (!fcCards.length) return;
+          fcIdx = (fcIdx + 1) % fcCards.length;
+          fcFlipped = false;
+          fcShowComplete = false;
+          fcResumeMsg = '';
+          renderCurrentCard();
+        };
         document.getElementById('p2-fc-gotit').onclick = () => {
-          if (!fcQueue.length) return;
-          fcQueue.splice(fcIdx % fcQueue.length, 1);
-          fcMastered++; fcFlipped = false;
+          if (!fcCards.length) return;
+          fcMasteredSet.add(fcIdx);
+          fcFlipped = false;
+          fcResumeMsg = '';
+          if (fcMasteredSet.size >= fcCards.length) {
+            fcShowComplete = true;
+            persistCurrentFcState();
+            if (typeof window.saveFlashcardCardPosition === 'function' && fcDeckId) {
+              window.saveFlashcardCardPosition(fcDeckId, fcCards.length - 1, fcCards.length);
+            }
+          } else {
+            const nextUnmastered = findNextUnmastered(fcIdx);
+            if (nextUnmastered >= 0) fcIdx = nextUnmastered;
+            persistCurrentFcState();
+            if (typeof window.saveFlashcardCardPosition === 'function' && fcDeckId && fcCards.length > 1) {
+              const safeIdx = Math.min(fcMasteredSet.size, fcCards.length - 2);
+              window.saveFlashcardCardPosition(fcDeckId, safeIdx, fcCards.length);
+            }
+          }
           renderCurrentCard();
         };
         document.getElementById('p2-fc-again').onclick = () => {
-          if (!fcQueue.length) return;
-          fcIdx = (fcIdx + 1) % fcQueue.length;
+          if (!fcCards.length) return;
+          fcMasteredSet.delete(fcIdx);
+          fcIdx = (fcIdx + 1) % fcCards.length;
           fcFlipped = false;
+          fcShowComplete = false;
+          fcResumeMsg = '';
           renderCurrentCard();
         };
+        document.getElementById('p2-fc-jump-btn').onclick = jumpToCardNumber;
+        document.getElementById('p2-fc-jump-input').addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            jumpToCardNumber();
+          }
+        });
 
         window.openFlashcardDeck = async function (deckId) {
-  try {
-    const r = await fetch(STUDIO_API_URL + '?action=flashcardDeckItems&id=' + encodeURIComponent(deckId));
-    const d = await r.json();
-    if (!d.ok) throw new Error(d.error || 'Could not load deck.');
+          try {
+            const r = await fetch(STUDIO_API_URL + '?action=flashcardDeckItems&id=' + encodeURIComponent(deckId));
+            const d = await r.json();
+            if (!d.ok) throw new Error(d.error || 'Could not load deck.');
 
-    fcQueue = (d.cards || []).slice();
-    fcTotal = fcQueue.length;
-    fcMastered = 0;
+            fcCards = (d.cards || []).slice();
+            const fcTotal = fcCards.length;
+            fcDeckId = String((d.deck && d.deck.id) || deckId);
+            window.__ACTIVE_FC_DECK_ID = fcDeckId;
 
-    // Track the active deck ID & resume at the last card opened
-    const activeId = (d.deck && d.deck.id) || deckId;
-    window.__ACTIVE_FC_DECK_ID = activeId;
-    const savedIdx = window.getFlashcardResumeIndex ? window.getFlashcardResumeIndex(activeId) : 0;
-    fcIdx = fcTotal > 0 ? Math.min(Math.max(0, savedIdx), fcTotal - 1) : 0;
+            const savedAll = loadAllFcStates();
+            const saved = savedAll[fcDeckId];
+            if (saved && typeof saved === 'object') {
+              const validMastered = Array.isArray(saved.mastered)
+                ? saved.mastered.map(Number).filter(n => !isNaN(n) && n >= 0 && n < fcTotal)
+                : [];
+              fcMasteredSet = new Set(validMastered);
+              fcIdx = fcTotal > 0 ? Math.min(Math.max(0, Number(saved.lastIndex) || 0), fcTotal - 1) : 0;
+              fcShowComplete = fcTotal > 0 && fcMasteredSet.size >= fcTotal;
+              fcResumeMsg = (!fcShowComplete && (fcIdx > 0 || fcMasteredSet.size > 0))
+                ? 'Resumed where you left off (Card ' + (fcIdx + 1) + ')'
+                : '';
+            } else {
+              fcMasteredSet = new Set();
+              const oldSavedIdx = window.getFlashcardResumeIndex ? window.getFlashcardResumeIndex(fcDeckId) : 0;
+              fcIdx = fcTotal > 0 ? Math.min(Math.max(0, Number(oldSavedIdx) || 0), fcTotal - 1) : 0;
+              fcShowComplete = false;
+              fcResumeMsg = fcIdx > 0 ? 'Resumed where you left off (Card ' + (fcIdx + 1) + ')' : '';
+            }
 
-    fcFlipped = false;
-    document.getElementById('p2-fc-title').textContent = d.deck.title;
-    renderCurrentCard();
-    fcModal.classList.remove('hidden');
-  } catch (e) { alert(e.message); }
-};
-
+            fcFlipped = false;
+            document.getElementById('p2-fc-title').textContent = d.deck.title;
+            renderCurrentCard();
+            fcModal.classList.remove('hidden');
+          } catch (e) { alert(e.message); }
+        };
         // Initial load + gentle keep-in-sync loop
         applyBubblePreference();
         refreshHeaderAuthAvatars();
