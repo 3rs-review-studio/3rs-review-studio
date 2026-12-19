@@ -13386,11 +13386,9 @@ renderStudioHub('mocks');
 })();
 </script>
   <!-- ===================================================================== -->
-<!-- FLASHCARD MODAL UPGRADE: Bigger Desktop Size + 3D Flip + Modern UI    -->
-<!-- Supports both Dark & Light Mode (non-destructive)                     -->
+<!-- FLASHCARD MODAL UPGRADE v2: Smooth GPU 3D Flip + Zero Lag             -->
 <!-- ===================================================================== -->
 <style id="fc-modern-ui-styles">
-  /* 1. Larger, roomier modal container */
   .fc-mod-dialog {
     width: min(94vw, 760px) !important;
     max-width: 760px !important;
@@ -13398,15 +13396,13 @@ renderStudioHub('mocks');
     border-radius: 22px !important;
     background: linear-gradient(160deg, #0f172a 0%, #162038 100%) !important;
     border: 1px solid rgba(148, 163, 184, 0.22) !important;
-    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04) inset !important;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6) !important;
   }
   html:not(.dark) .fc-mod-dialog {
     background: #f8fafc !important;
     border: 1px solid #cbd5e1 !important;
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
   }
-
-  /* Title & subtitle polish */
   .fc-mod-dialog h2,
   .fc-mod-dialog h3 {
     font-size: 1.55rem !important;
@@ -13418,7 +13414,6 @@ renderStudioHub('mocks');
     color: #0f172a !important;
   }
 
-  /* Live mastery progress bar */
   .fc-mod-progress-track {
     width: 100%;
     height: 7px;
@@ -13431,16 +13426,13 @@ renderStudioHub('mocks');
     height: 100%;
     border-radius: 999px;
     background: linear-gradient(90deg, #f59e0b, #10b981);
-    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: width 0.3s ease;
   }
 
-  /* 2. 3D Perspective stage */
   .fc-mod-stage {
-    perspective: 1400px !important;
-    transform-style: preserve-3d !important;
+    perspective: 1200px !important;
   }
 
-  /* 3. Upgraded Flashcard Face (large, glowing, tactile) */
   .fc-mod-card {
     position: relative !important;
     min-height: 310px !important;
@@ -13453,35 +13445,26 @@ renderStudioHub('mocks');
     text-align: center !important;
     gap: 14px !important;
     cursor: pointer !important;
-    background: linear-gradient(145deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98)) !important;
-    border: 1.5px solid rgba(245, 158, 11, 0.35) !important;
-    box-shadow:
-      0 18px 40px rgba(0, 0, 0, 0.42),
-      0 0 0 1px rgba(255, 255, 255, 0.05) inset !important;
-    transform-style: preserve-3d !important;
-    backface-visibility: hidden !important;
-    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.25s ease !important;
+    background: linear-gradient(145deg, #1e293b, #0f172a) !important;
+    border: 1.5px solid rgba(245, 158, 11, 0.4) !important;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38) !important;
+    will-change: transform !important;
+    transform: translateZ(0) !important;
+    transition: border-color 0.2s ease !important; /* No transform transition fighting the flip */
   }
   .fc-mod-card:hover {
-    transform: translateY(-2px) !important;
-    border-color: rgba(245, 158, 11, 0.7) !important;
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.48), 0 0 24px rgba(245, 158, 11, 0.14) !important;
+    border-color: rgba(245, 158, 11, 0.8) !important;
   }
 
-  /* Answer-side subtle emerald theme */
   .fc-mod-card.fc-is-answer {
-    background: linear-gradient(145deg, rgba(6, 78, 59, 0.55), rgba(15, 23, 42, 0.98)) !important;
-    border-color: rgba(16, 185, 129, 0.55) !important;
-  }
-  .fc-mod-card.fc-is-answer:hover {
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.48), 0 0 24px rgba(16, 185, 129, 0.18) !important;
+    background: linear-gradient(145deg, #064e3b, #0f172a) !important;
+    border-color: rgba(16, 185, 129, 0.65) !important;
   }
 
-  /* Light Mode Flashcard Face */
   html:not(.dark) .fc-mod-card {
     background: linear-gradient(145deg, #ffffff, #fffbeb) !important;
     border: 1.5px solid #f59e0b !important;
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.1) !important;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1) !important;
     color: #0f172a !important;
   }
   html:not(.dark) .fc-mod-card.fc-is-answer {
@@ -13492,18 +13475,17 @@ renderStudioHub('mocks');
     color: #0f172a !important;
   }
 
-  /* Real 3D Flip Animation */
+  /* Pure GPU-composited flip (no blur/shadow thrashing) */
   @keyframes fcRealFlip3D {
-    0%   { transform: perspective(1400px) rotateY(0deg) scale(1); }
-    45%  { transform: perspective(1400px) rotateY(90deg) scale(0.95); opacity: 0.72; }
-    55%  { transform: perspective(1400px) rotateY(-90deg) scale(0.95); opacity: 0.72; }
-    100% { transform: perspective(1400px) rotateY(0deg) scale(1); opacity: 1; }
+    0%   { transform: rotateY(0deg); }
+    48%  { transform: rotateY(90deg); }
+    52%  { transform: rotateY(-90deg); }
+    100% { transform: rotateY(0deg); }
   }
   .fc-mod-card.fc-flip-anim {
-    animation: fcRealFlip3D 0.48s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    animation: fcRealFlip3D 0.34s cubic-bezier(0.25, 0.46, 0.45, 0.94) !important;
   }
 
-  /* Bigger, clearer typography inside the card */
   .fc-mod-card .fc-mod-label {
     font-size: 0.76rem !important;
     font-weight: 800 !important;
@@ -13533,21 +13515,15 @@ renderStudioHub('mocks');
     max-width: 92% !important;
   }
 
-  /* Modernized Action Buttons */
   .fc-mod-dialog button {
     border-radius: 12px !important;
     font-weight: 700 !important;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease !important;
+    transition: filter 0.12s ease !important;
   }
   .fc-mod-dialog button:hover {
-    transform: translateY(-1px) !important;
-    filter: brightness(1.06) !important;
-  }
-  .fc-mod-dialog button:active {
-    transform: translateY(0px) scale(0.98) !important;
+    filter: brightness(1.07) !important;
   }
 
-  /* Subtle "Tap card to flip" cue at bottom-right of card */
   .fc-mod-card::after {
     content: "↻ Tap to flip";
     position: absolute;
@@ -13555,116 +13531,133 @@ renderStudioHub('mocks');
     right: 18px;
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 0.03em;
     opacity: 0.55;
     pointer-events: none;
   }
 
   @media (max-width: 640px) {
-    .fc-mod-dialog {
-      padding: 18px 16px !important;
-      border-radius: 18px !important;
-    }
-    .fc-mod-card {
-      min-height: 240px !important;
-      padding: 24px 18px !important;
-    }
+    .fc-mod-dialog { padding: 18px 16px !important; border-radius: 18px !important; }
+    .fc-mod-card { min-height: 240px !important; padding: 24px 18px !important; }
   }
 </style>
 
 <script>
 (function upgradeFlashcardModalUI() {
+  let activeDialog = null;
+  let activeCard = null;
+  let isFlipping = false;
+
   function findFlashcardModal() {
-    // Locate the modal containing "Review Again" + "Got It" + "Start Over"
     const gotItBtn = Array.from(document.querySelectorAll('button')).find(b =>
       /Got\s*It/i.test((b.textContent || '').trim())
     );
     if (!gotItBtn) return null;
-
     let el = gotItBtn;
     for (let i = 0; i < 6 && el; i++, el = el.parentElement) {
       const txt = el.textContent || '';
-      if (/Review\s*Again/i.test(txt) && /Start\s*Over/i.test(txt)) {
-        return el;
-      }
+      if (/Review\s*Again/i.test(txt) && /Start\s*Over/i.test(txt)) return el;
     }
     return null;
   }
 
-  function enhanceModal() {
-    const dialog = findFlashcardModal();
-    if (!dialog) return;
-
-    dialog.classList.add('fc-mod-dialog');
-
-    // Find the main card face inside the modal
-    const card = Array.from(dialog.querySelectorAll('div')).find(d => {
+  function findCardFace(dialog) {
+    return Array.from(dialog.querySelectorAll('div')).find(d => {
       const t = (d.textContent || '').trim();
-      const hasPrompt = /QUESTION\s*\/\s*TERM|ANSWER|DEFINITION/i.test(t);
-      const isCardSized = d.offsetHeight >= 100 && d.offsetWidth >= 220;
-      const notDialog = d !== dialog && !/Review\s*Again/i.test(t);
-      return hasPrompt && isCardSized && notDialog;
-    });
+      return (
+        /QUESTION\s*\/\s*TERM|ANSWER|DEFINITION/i.test(t) &&
+        d.offsetHeight >= 100 &&
+        d.offsetWidth >= 220 &&
+        d !== dialog &&
+        !/Review\s*Again/i.test(t)
+      );
+    }) || null;
+  }
 
-    if (card) {
-      card.classList.add('fc-mod-card');
-      if (card.parentElement) card.parentElement.classList.add('fc-mod-stage');
+  function updateCardTheme(card) {
+    if (!card) return;
+    const firstTxt = ((card.children[0] && card.children[0].textContent) || '').trim();
+    const isAns = /^(ANSWER|DEFINITION|RATIONALE|EXPLANATION)/i.test(firstTxt) ||
+      /^(ANSWER|DEFINITION|RATIONALE|EXPLANATION)/i.test((card.textContent || '').trim());
+    card.classList.toggle('fc-is-answer', isAns);
 
-      // Detect Question vs Answer side for color theme
-      const cardTxt = (card.textContent || '').trim();
-      const isAnswer = /^(ANSWER|DEFINITION|RATIONALE|EXPLANATION)/i.test(cardTxt) ||
-        /\bANSWER\b/i.test((card.children[0]?.textContent || '').trim());
-      card.classList.toggle('fc-is-answer', isAnswer);
-
-      // Style label + main term text without changing the text itself
-      const parts = Array.from(card.querySelectorAll('div, p, span')).filter(el => el.children.length === 0 && (el.textContent || '').trim().length > 0);
-      if (parts[0] && /QUESTION|TERM|ANSWER|DEFINITION/i.test(parts[0].textContent || '')) {
-        parts[0].classList.add('fc-mod-label');
-      }
-      if (parts[1] && !/Hint:/i.test(parts[1].textContent || '')) {
-        parts[1].classList.add('fc-mod-main-text');
-      }
-
-      // Attach smooth 3D flip animation once per card element
-      if (!card.dataset.fcFlipBound) {
-        card.dataset.fcFlipBound = '1';
-        card.addEventListener('click', () => {
-          card.classList.remove('fc-flip-anim');
-          void card.offsetWidth; // force reflow so animation replays cleanly
-          card.classList.add('fc-flip-anim');
-          setTimeout(() => {
-            const nowTxt = (card.textContent || '').trim();
-            const nowAns = /^(ANSWER|DEFINITION|RATIONALE|EXPLANATION)/i.test(nowTxt) ||
-              /\bANSWER\b/i.test((card.children[0]?.textContent || '').trim());
-            card.classList.toggle('fc-is-answer', nowAns);
-          }, 190);
-        });
-      }
+    const parts = Array.from(card.querySelectorAll('div, p, span')).filter(
+      el => el.children.length === 0 && (el.textContent || '').trim().length > 0
+    );
+    if (parts[0] && /QUESTION|TERM|ANSWER|DEFINITION/i.test(parts[0].textContent || '')) {
+      parts[0].classList.add('fc-mod-label');
     }
-
-    // Add / update the visual Mastery progress bar right under the subtitle
-    const match = (dialog.textContent || '').match(/Mastered:\s*(\d+)\s*\/\s*(\d+)/i);
-    if (match) {
-      const mastered = Number(match[1]);
-      const total = Number(match[2]) || 1;
-      const pct = Math.min(100, Math.round((mastered / total) * 100));
-
-      let track = dialog.querySelector('.fc-mod-progress-track');
-      if (!track && card && card.parentElement) {
-        track = document.createElement('div');
-        track.className = 'fc-mod-progress-track';
-        track.innerHTML = `<div class="fc-mod-progress-fill" style="width:${pct}%"></div>`;
-        card.parentElement.insertBefore(track, card);
-      } else if (track) {
-        const fill = track.querySelector('.fc-mod-progress-fill');
-        if (fill) fill.style.width = pct + '%';
-      }
+    if (parts[1] && !/Hint:/i.test(parts[1].textContent || '')) {
+      parts[1].classList.add('fc-mod-main-text');
     }
   }
 
-  // Watch for the modal opening and card changes smoothly
-  setInterval(enhanceModal, 350);
-  document.addEventListener('click', () => setTimeout(enhanceModal, 80));
+  function updateProgressBar(dialog, card) {
+    const match = (dialog.textContent || '').match(/Mastered:\s*(\d+)\s*\/\s*(\d+)/i);
+    if (!match) return;
+    const pct = Math.min(100, Math.round((Number(match[1]) / (Number(match[2]) || 1)) * 100));
+    let track = dialog.querySelector('.fc-mod-progress-track');
+    if (!track && card && card.parentElement) {
+      track = document.createElement('div');
+      track.className = 'fc-mod-progress-track';
+      track.innerHTML = `<div class="fc-mod-progress-fill" style="width:${pct}%"></div>`;
+      card.parentElement.insertBefore(track, card);
+    } else if (track) {
+      const fill = track.querySelector('.fc-mod-progress-fill');
+      if (fill) fill.style.width = pct + '%';
+    }
+  }
+
+  function enhanceModal() {
+    const dialog = findFlashcardModal();
+    if (!dialog) {
+      activeDialog = null;
+      activeCard = null;
+      return;
+    }
+
+    activeDialog = dialog;
+    dialog.classList.add('fc-mod-dialog');
+
+    const card = findCardFace(dialog);
+    if (card) {
+      activeCard = card;
+      card.classList.add('fc-mod-card');
+      if (card.parentElement) card.parentElement.classList.add('fc-mod-stage');
+      if (!isFlipping) updateCardTheme(card);
+      updateProgressBar(dialog, card);
+    }
+  }
+
+  // Capture-phase click triggers the flip immediately before the text jumps
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest && e.target.closest('.fc-mod-card');
+    if (card) {
+      isFlipping = true;
+      card.classList.remove('fc-flip-anim');
+      requestAnimationFrame(() => {
+        card.classList.add('fc-flip-anim');
+        // Swap Question/Answer color theme right at the halfway edge (90deg)
+        setTimeout(() => {
+          updateCardTheme(activeCard || card);
+        }, 165);
+        // Clean up after animation finishes
+        setTimeout(() => {
+          card.classList.remove('fc-flip-anim');
+          isFlipping = false;
+        }, 360);
+      });
+    } else {
+      setTimeout(enhanceModal, 40);
+    }
+  }, true);
+
+  // Lightweight observer instead of aggressive 350ms polling
+  const observer = new MutationObserver(() => {
+    if (!isFlipping) enhanceModal();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  enhanceModal();
 })();
 </script>
 </body>
