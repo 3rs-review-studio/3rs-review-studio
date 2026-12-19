@@ -8949,6 +8949,27 @@ let lastLoadedProfileGmail = '';
           const fab = document.getElementById('studio-community-fab');
           if (fab) {
             fab.click();
+
+            // Anchor the panel right above the bottom-right "Study Chat" button
+            const snapToDock = () => {
+              const panel = document.getElementById('studio-community-panel');
+              const btn = document.getElementById('p2-chat-standby');
+              if (!panel || !btn || getComputedStyle(panel).display === 'none') return;
+
+              const rect = btn.getBoundingClientRect();
+              const bottomOffset = Math.max(16, Math.round(window.innerHeight - rect.top + 10));
+              const rightOffset = Math.max(12, Math.round(window.innerWidth - rect.right));
+
+              panel.style.setProperty('position', 'fixed', 'important');
+              panel.style.setProperty('top', 'auto', 'important');
+              panel.style.setProperty('left', 'auto', 'important');
+              panel.style.setProperty('right', rightOffset + 'px', 'important');
+              panel.style.setProperty('bottom', bottomOffset + 'px', 'important');
+              panel.style.setProperty('max-height', Math.max(260, window.innerHeight - bottomOffset - 20) + 'px', 'important');
+            };
+
+            requestAnimationFrame(snapToDock);
+            setTimeout(snapToDock, 50);
           } else {
             drawer.classList.toggle('hidden');
             if (!drawer.classList.contains('hidden')) pollCommunityChat(true);
