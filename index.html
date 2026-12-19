@@ -11757,9 +11757,80 @@ renderStudioHub('mocks');
 
     if (typeof window.updateReadinessUI === 'function') window.updateReadinessUI();
   }
+// Remove the old "0 / 66 Modules Done | 0 Quizzes Finished | 0 / 66 Modules Completed" block
+  function hideLegacyModulesBlock_(vault) {
+    if (!vault) return;
+    [...vault.querySelectorAll('div, p')].forEach(el => {
+      const txt = (el.textContent || '').trim();
+      if (
+        el.id === 'dash-4hub-progress-grid' ||
+        el.closest('#dash-4hub-progress-grid')
+      ) return;
 
-  function refreshDashboard() {
+      // Match the pills row ("0 / 66 Modules Done" + "0 Quizzes Finished")
+      // and the overall bar ("0 / 66 Modules Completed (0%)")
+      if (
+        (el.children.length <= 4 && /0\s*\/\s*\d+\s*Modules\s*Done/i.test(txt)) ||
+        (el.children.length <= 3 && /\d+\s*\/\s*\d+\s*Modules\s*Completed/i.test(txt)) ||
+        (el.children.length === 0 && /0\s*Quizzes\s*Finished|0\s*Tests\s*Finished/i.test(txt))
+      ) {
+        // Hide the direct wrapper row so no empty gap or progress bar is left behind
+        const target = el.parentElement && el.parentElement !== vault && el.parentElement.querySelectorAll('button').length === 0
+          ? el.parentElement
+          : el;
+        target.style.display = 'none';
+      }
+    });
+  }
+  // Move the Enrollee Name + VIP badge box to the TOP above the 3 dashboard cards
+  function moveEnrolleeBannerToTop_(vaultCard, countdownCard) {
+    if (!vaultCard || !countdownCard) return;
+
+    // Avoid moving twice
+    if (document.getElementById('dash-top-enrollee-banner')) return;
+
+    // Find the enrollee box inside Progress & Enrollee Vault
+    const enrolleeBox = [...vaultCard.querySelectorAll('div')].find(el => {
+      const txt = (el.textContent || '').trim();
+      return (
+        el.children.length > 0 &&
+        el.children.length <= 5 &&
+        (/ENROLLED\s*VIP|VIP\s*Enrollee\s*Unlocked|modules\s*done/i.test(txt)) &&
+        !/Progress\s*&\s*Enrollee\s*Vault/i.test(txt) &&
+        el.offsetHeight < 180
+      );
+    });
+    if (!enrolleeBox) return;
+
+    // Find the 3-card grid row so we can insert right ABOVE it
+    const threeCardRow = countdownCard.parentElement;
+    if (!threeCardRow || !threeCardRow.parentElement) return;
+
+    // Wrap & style as a sleek horizontal top banner
+    enrolleeBox.id = 'dash-top-enrollee-banner';
+    enrolleeBox.style.cssText =
+      'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;' +
+      'width:100%;box-sizing:border-box;margin:0 0 16px 0;padding:12px 18px;' +
+      'border-radius:14px;border:1px solid rgba(245,158,11,0.35);' +
+      'background:linear-gradient(90deg, rgba(15,23,42,0.92), rgba(30,41,59,0.85));';
+
+    // Insert right above Target LEPT Countdown / Readiness / Vault row
+    threeCardRow.parentElement.insertBefore(enrolleeBox, threeCardRow);
+  }
+ function refreshDashboard() {
     const vault = findVaultCard_();
+    const countdownCard = [...document.querySelectorAll('h2, h3, h4, div, span')]
+      .find(el => el.children.length === 0 && /^Target LEPT Countdown$/i.test((el.textContent || '').trim()))
+      ?.closest('section, article, .card, .panel') || null;
+
+    moveEnrolleeBannerToTop_(vault, countdownCard);
+    hideLegacyModulesBlock_(vault);
+
+    const counts = getCounts_();
+    const totals = getTotals_();
+    renderFourHubGrid_(vault, counts, totals);
+    syncReadinessFromScores_();
+  }
     const counts = getCounts_();
     const totals = getTotals_();
     renderFourHubGrid_(vault, counts, totals);
