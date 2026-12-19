@@ -3053,6 +3053,26 @@ button:active .rody-btn-avatar,
         <!-- ===================================================================== -->
         <!-- VIEW 3: TIMED QUIZZES HUB                                             -->
         <!-- ===================================================================== -->
+        <!-- ===================================================================== -->
+        <!-- VIEW 3: TIMED QUIZZES HUB                                             -->
+        <!-- ===================================================================== -->
+        <div id="view-timed-quizzes" class="view-panel">
+          <div class="container main-wrap">
+            <div class="view-subbar">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+                <strong style="font-size:1rem;">⏱️ Built-In Timed Quizzes & Diagnostics</strong>
+              </div>
+              <div class="btn-group">
+                <button type="button" id="open-history-btn" class="nav-pill">📜 View My Response Copies</button>
+              </div>
+            </div>
+
+            <section id="timed-quizzes" class="section-card searchable-section">
+              <div class="section-body">
+                <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:16px;">
+                  Completed Attempts: <strong id="quiz-attempts-count" style="color:var(--text);">0</strong> • Total Study Time Logged: <strong id="total-study-time-text" style="color:var(--gold);">00h 00m 00s</strong>
+                </div>
                 <div class="pretest-banner">
                   <div style="max-width:740px;">
                     <strong style="display:block; font-size:0.94rem;">📄 Simulate Scantron Shading with the 3Rs Sample Answer Sheet</strong>
@@ -3294,7 +3314,17 @@ button:active .rody-btn-avatar,
         <!-- ===================================================================== -->
         <!-- VIEW 9: MOCK BOARDS & REVIEW BOOKS                                    -->
         <!-- ===================================================================== -->
+        <div id="view-mock-boards" class="view-panel">
+          <div class="container main-wrap">
+            <div class="view-subbar">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
+                <strong style="font-size:1rem;">🎯 Mock Boards, Preboards & Review Compilations</strong>
               </div>
+              <button type="button" class="nav-pill" data-nav-view="dashboard">View Readiness Meter →</button>
+            </div>
+
+            <section id="mock-boards" class="section-card searchable-section">
               <div class="section-body">
                 <div class="pretest-banner">
                   <div style="max-width:740px;">
@@ -5989,7 +6019,6 @@ window.updateReadinessUI = updateReadinessUI;
                 '<button type="button" data-tab="handouts" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Handouts</button>' +
                 '<button type="button" data-tab="modules" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Subjects (Lock/Unlock)</button>' +
                 '<button type="button" data-tab="flashcards" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Flashcards</button>' +
-                '<button type="button" data-tab="quizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Quizzes</button>' +
                 '<button type="button" data-tab="enrollees" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Enrollees</button>' +
           '<button type="button" data-tab="community" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Community</button>' +
           '<button type="button" data-tab="timedquizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Tests</button>' +
@@ -13959,5 +13988,230 @@ renderStudioHub('mocks');
   };
 })();
 </script>
+  <!-- ===================================================================== -->
+<!-- MODERN 3Rs ADMIN CONTROL PANEL THEME                                  -->
+<!-- ===================================================================== -->
+<style>
+  #three-rs-handout-admin {
+    background: radial-gradient(circle at top right, #172554 0%, #0b1220 55%, #060a14 100%) !important;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+    padding: 28px 16px !important;
+    color: #e2e8f0 !important;
+  }
+
+  #three-rs-handout-admin > div {
+    max-width: 1120px !important;
+    background: rgba(15, 23, 42, 0.94) !important;
+    border: 1px solid rgba(148, 163, 184, 0.2) !important;
+    border-radius: 20px !important;
+    padding: 26px 28px !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+    backdrop-filter: blur(12px);
+  }
+
+  #three-rs-handout-admin h2 {
+    font-size: 1.4rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em;
+    color: #f8fafc !important;
+  }
+
+  #three-rs-handout-admin h3 {
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+    color: #f8fafc !important;
+    margin-bottom: 4px !important;
+  }
+
+  #three-rs-handout-admin h4 {
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8 !important;
+  }
+
+  /* Header Close Button */
+  #hm-close {
+    background: rgba(30, 41, 59, 0.9) !important;
+    color: #e2e8f0 !important;
+    border: 1px solid rgba(148, 163, 184, 0.3) !important;
+    border-radius: 10px !important;
+    padding: 8px 16px !important;
+    font-weight: 600 !important;
+    transition: all 0.15s ease;
+  }
+  #hm-close:hover {
+    background: #334155 !important;
+    border-color: #94a3b8 !important;
+  }
+
+  /* Clean Segmented Tab Bar */
+  #hm-tabs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    background: rgba(2, 6, 23, 0.55) !important;
+    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    border-radius: 14px !important;
+    padding: 6px !important;
+    margin-bottom: 22px !important;
+  }
+
+  #hm-tabs button {
+    border-radius: 10px !important;
+    padding: 8px 14px !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    border: 1px solid transparent !important;
+    transition: all 0.15s ease !important;
+    box-shadow: none !important;
+  }
+
+  #hm-tabs button:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+  }
+
+  /* Uniform Modern Inputs, Selects & Textareas */
+  #three-rs-handout-admin input:not([type="checkbox"]):not([type="file"]):not([type="radio"]),
+  #three-rs-handout-admin select,
+  #three-rs-handout-admin textarea {
+    background: #0b1220 !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(148, 163, 184, 0.28) !important;
+    border-radius: 10px !important;
+    padding: 10px 12px !important;
+    font-size: 0.86rem !important;
+    outline: none !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  #three-rs-handout-admin input::placeholder,
+  #three-rs-handout-admin textarea::placeholder {
+    color: #64748b !important;
+  }
+
+  #three-rs-handout-admin input:focus,
+  #three-rs-handout-admin select:focus,
+  #three-rs-handout-admin textarea:focus {
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18) !important;
+  }
+
+  /* Field Labels */
+  #three-rs-handout-admin section label {
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    color: #cbd5e1 !important;
+  }
+
+  /* Styled File Input Button */
+  #three-rs-handout-admin input[type="file"]::file-selector-button {
+    background: #1e293b;
+    color: #fde68a;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 8px;
+    padding: 6px 12px;
+    margin-right: 10px;
+    font-weight: 600;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  #three-rs-handout-admin input[type="file"]::file-selector-button:hover {
+    background: #334155;
+  }
+
+  /* Primary Action Buttons */
+  #hm-login-btn,
+  #hm-upload-btn,
+  #hm-cat-save-btn {
+    background: #f59e0b !important;
+    color: #0f172a !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    padding: 10px 18px !important;
+    transition: filter 0.15s ease, transform 0.1s ease;
+  }
+  #hm-login-btn:hover,
+  #hm-upload-btn:hover,
+  #hm-cat-save-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  #hm-tq-save-btn,
+  #admin-mb-save-btn {
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+    border-radius: 10px !important;
+    padding: 11px 20px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+  }
+
+  /* Secondary Refresh / Template Buttons */
+  #hm-tq-template,
+  #admin-mb-template,
+  #hm-mod-refresh,
+  #hm-enr-refresh,
+  #hm-comm-refresh,
+  #hm-ann-refresh,
+  #hm-fb-refresh {
+    background: #1e293b !important;
+    color: #fde68a !important;
+    border: 1px solid rgba(251, 191, 36, 0.4) !important;
+    border-radius: 10px !important;
+    padding: 8px 14px !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+  }
+
+  /* Clean Dividers & List Cards */
+  #three-rs-handout-admin hr {
+    border: 0 !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
+    margin: 22px 0 !important;
+  }
+
+  #three-rs-handout-admin section > div[id$="-list"] > div,
+  #hm-list > div,
+  #hm-mod-list > div,
+  #hm-cat-list > div,
+  #hm-tq-list > div,
+  #hm-ann-list > div,
+  #admin-mb-list > div {
+    background: rgba(15, 23, 42, 0.7) !important;
+    border: 1px solid rgba(148, 163, 184, 0.18) !important;
+    border-radius: 12px !important;
+    transition: border-color 0.15s ease;
+  }
+
+  #hm-list > div:hover,
+  #hm-mod-list > div:hover,
+  #hm-cat-list > div:hover,
+  #hm-tq-list > div:hover,
+  #hm-ann-list > div:hover,
+  #admin-mb-list > div:hover {
+    border-color: rgba(245, 158, 11, 0.45) !important;
+  }
+
+  /* Enrollee Table Polish */
+  #hm-pane-enrollees table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+  }
+  #hm-pane-enrollees thead th {
+    background: rgba(2, 6, 23, 0.5);
+    padding: 10px 8px !important;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  #hm-pane-enrollees tbody tr:hover {
+    background: rgba(30, 41, 59, 0.45);
+  }
+</style>
 </body>
 </html>
