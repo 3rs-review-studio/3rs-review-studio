@@ -3025,14 +3025,14 @@ button:active .rody-btn-avatar,
                       <strong id="vault-user-display" style="font-size:0.86rem;">Guest Session</strong>
                       <span id="vault-tier-badge" class="access-badge tier-free">Free Access</span>
                     </div>
-                    <div id="vault-stats-display" style="font-size:0.76rem; color:var(--text-muted); margin-bottom:4px;">0 modules done • 0 timed quizzes finished</div>
+                    <div id="vault-stats-display" style="font-size:0.76rem; color:var(--text-muted); margin-bottom:4px;">0 modules done • 0 tests finished</div>
                     <div id="cloud-status-line" style="font-size:0.74rem; font-weight:800; color:var(--gold);">● Free Drills Active — Enter Enrollee Code for Full Access</div>
                   </div>
 
                   <div style="padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border);">
                     <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
                       <span id="nav-done-pill" class="nav-pill progress-pill">0 / 0 Modules Done</span>
-                      <span id="dash-quizzes-pill" class="nav-pill">0 Quizzes Finished</span>
+                      <span id="dash-quizzes-pill" class="nav-pill">0 Tests Finished</span>
                     </div>
                     <div id="hero-progress-text" style="font-size:0.78rem; font-weight:800; margin-bottom:6px;">0 / 0 Modules Completed (0%)</div>
                     <div class="readiness-bar-track">
@@ -5066,12 +5066,12 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         const modBar = document.getElementById('dash-mod-bar-fill');
         if (modBar) modBar.style.width = pct + '%';
 
-        const quizPill = document.getElementById('dash-quizzes-pill');
-        if (quizPill) quizPill.textContent = `${(state.attempts || []).length} Quizzes Finished`;
+       const quizPill = document.getElementById('dash-quizzes-pill');
+        if (quizPill) quizPill.textContent = `${(state.attempts || []).length} Tests Finished`;
 
         const vaultStats = document.getElementById('vault-stats-display');
         if (vaultStats) {
-          vaultStats.textContent = `${doneCount} modules done • ${(state.attempts || []).length} timed quizzes finished`;
+          vaultStats.textContent = `${doneCount} modules done • ${(state.attempts || []).length} tests finished`;
         }
 
         const countDone = arr => arr.filter(m => state.done && state.done[m.id]).length;
@@ -5085,10 +5085,10 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         const sbMj = document.getElementById('sb-pill-major');
         if (sbMj) sbMj.textContent = `${countDone(allMajor)}/${allMajor.length}`;
 
-        const allMocks = PRIORITY_MOCKS.concat(ADDITIONAL_MOCK_GROUPS.reduce((a, g) => a.concat(g.items), []));
         const sbMk = document.getElementById('sb-pill-mocks');
-        if (sbMk) sbMk.textContent = `${countDone(allMocks)}/${allMocks.length}`;
-      }
+        if (sbMk && window.STUDIO_HUB_STATE && window.STUDIO_HUB_STATE.mocks && Array.isArray(window.STUDIO_HUB_STATE.mocks.items)) {
+          sbMk.textContent = String(window.STUDIO_HUB_STATE.mocks.items.length);
+        }
 
       function renderDynamicHandoutShelf(subject) {
         const handouts = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject);
@@ -5978,7 +5978,19 @@ const matchCode = v => String(v || '').trim().toLowerCase();
           aiCtx.textContent = `Readiness: Gen Ed ${g}% • Prof Ed ${p}% • Major ${m}% (Goal: ${goal.toFixed(2)}%)`;
         }
       }
-
+window.updateReadinessUI = updateReadinessUI;
+      window.applySyncedReadinessScores = function (scores) {
+        if (!scores || !state || !state.scores) return;
+        const nextG = parseFloat(scores.gened);
+        const nextP = parseFloat(scores.profed);
+        const nextM = parseFloat(scores.major);
+        if (!isNaN(nextG) && nextG > 0) state.scores.gened = Math.min(100, nextG);
+        if (!isNaN(nextP) && nextP > 0) state.scores.profed = Math.min(100, nextP);
+        if (!isNaN(nextM) && nextM > 0) state.scores.major = Math.min(100, nextM);
+        saveState();
+        updateReadinessUI();
+        if (typeof renderLeaderboard === 'function') renderLeaderboard();
+      };
       ['gened', 'profed', 'major'].forEach(domain => {
         onEl('range-' + domain, 'input', function () {
           state.scores[domain] = parseFloat(this.value) || 0;
@@ -11834,26 +11846,39 @@ renderStudioHub('mocks');
   }
 
   function syncReadinessFromScores_() {
-    let scores = null;
+    const localScores = {};
     try {
       const local = JSON.parse(localStorage.getItem('3rs_auto_progress_v1') || '{}');
-      if (local && local.scores) scores = local.scores;
+      if (local && local.scores) Object.assign(localScores, local.scores);
     } catch (e) {}
-    if (window.state && window.state.scores) scores = window.state.scores;
-    if (!scores) return;
+    const stateScores = (window.state && window.state.scores) || {};
 
-    const g = Number(scores.gened) || 0;
-    const p = Number(scores.profed) || 0;
-    const m = Number(scores.major) || 0;
+    const pick = (k, altKey) => {
+      const vLocal = Number(localScores[k]) || 0;
+      const vState = Number(stateScores[k]) || 0;
+      const vAlt = (window.state && Number(window.state[altKey])) || 0;
+      return vLocal || vState || vAlt || 0;
+    };
+
+    const g = pick('gened', 'genedScore');
+    const p = pick('profed', 'profedScore');
+    const m = pick('major', 'majorScore');
     if (g === 0 && p === 0 && m === 0) return;
 
-    const genEl = document.getElementById('score-gened') || document.getElementById('gened-score');
-    const profEl = document.getElementById('score-profed') || document.getElementById('profed-score');
-    const majEl = document.getElementById('score-major') || document.getElementById('major-score');
+    if (typeof window.applySyncedReadinessScores === 'function') {
+      window.applySyncedReadinessScores({ gened: g, profed: p, major: m });
+      return;
+    }
 
-    if (genEl) genEl.value = g;
-    if (profEl) profEl.value = p;
-    if (majEl) majEl.value = m;
+    const setPair = (domain, val) => {
+      const rEl = document.getElementById('range-' + domain);
+      const nEl = document.getElementById('num-' + domain);
+      if (rEl) rEl.value = val;
+      if (nEl) nEl.value = val;
+    };
+    setPair('gened', g);
+    setPair('profed', p);
+    setPair('major', m);
     if (typeof window.updateReadinessUI === 'function') window.updateReadinessUI();
   }
 
