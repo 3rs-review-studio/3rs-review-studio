@@ -13439,5 +13439,154 @@ renderStudioHub('mocks');
   });
 })();
 </script>
+  <!-- ===================================================================== -->
+<!-- REMOVE LEGACY 4 TIMED QUIZZES (Q1–Q4) & CLEAN OUTLIER PERSONAL BEST   -->
+<!-- ===================================================================== -->
+<script>
+(function removeLegacyTimedQuizzes() {
+  const LEGACY_TITLES = [
+    /Prof Ed Classroom Application\s*&\s*Assessment\s*\(HOTS\)/i,
+    /Gen Ed\s*&\s*Mathematics Mastery Diagnostic/i,
+    /English Majorship:\s*Linguistics\s*&\s*SLA Foundations/i,
+    /English Majorship:\s*Literature\s*&\s*Literary Criticism/i
+  ];
+  const LEGACY_ID_RE = /^(q[1-4]|quiz[_-]?[1-4]|free[_-]?quiz[_-]?[1-4])$/i;
+
+  function isLegacyMatch(text) {
+    const s = String(text || '');
+    return LEGACY_TITLES.some(re => re.test(s));
+  }
+
+  function hideLegacyQuizCards() {
+    const matchedCards = [];
+    document.querySelectorAll('div, section, article').forEach(el => {
+      if (el.children.length === 0) return;
+      const txt = (el.textContent || '').trim();
+      if (!isLegacyMatch(txt)) return;
+      // Keep only individual quiz cards (not the whole page/section)
+      if (el.querySelectorAll('button').length >= 1 && /Start Timed Quiz/i.test(txt) && txt.length < 280) {
+        matchedCards.push(el);
+      }
+    });
+
+    matchedCards.forEach(card => {
+      card.style.display = 'none';
+      const parent = card.parentElement;
+      if (parent && parent.id !== 'app-main-col' && !parent.classList.contains('view-panel')) {
+        const visibleKids = Array.from(parent.children).filter(c => c.style.display !== 'none');
+        if (visibleKids.length === 0) {
+          parent.style.display = 'none';
+        }
+      }
+    });
+  }
+
+  function loadJson(key) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || '{}');
+      return (v && typeof v === 'object') ? v : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveJson(key, obj) {
+    try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {}
+  }
+
+  function purgeLegacyAttemptsAndOutlierPB() {
+    const gmail = String(
+      localStorage.getItem('3rs_active_gmail_v4') ||
+      localStorage.getItem('3rs_active_gmail') ||
+      ''
+    ).trim().toLowerCase();
+
+    const profileKeys = [
+      '3rs_guest_profile_v4',
+      '3rs_guest_profile_v3',
+      '3rs_auto_progress_v1'
+    ];
+    if (gmail) {
+      profileKeys.push('3rs_profile_' + gmail);
+      profileKeys.push('3rs_gmail_profile_' + gmail);
+    }
+
+    let remainingBest = 0;
+    let purgedAny = false;
+
+    profileKeys.forEach(key => {
+      const obj = loadJson(key);
+      let changed = false;
+
+      if (Array.isArray(obj.attempts)) {
+        const kept = obj.attempts.filter(att => {
+          if (!att || typeof att !== 'object') return false;
+          const id = String(att.quizId || att.id || '');
+          const label = String(att.title || att.quizTitle || att.subject || '');
+          const isLegacy = LEGACY_ID_RE.test(id) || isLegacyMatch(label);
+          if (isLegacy) {
+            changed = true;
+            purgedAny = true;
+            return false;
+          }
+          const raw = att.pct ?? att.percentage ?? att.accuracy ?? att.scorePct;
+          const pct = (raw !== undefined && !isNaN(Number(raw)))
+            ? Number(raw)
+            : (Number(att.total) > 0 ? (Number(att.score) / Number(att.total)) * 100 : 0);
+          if (pct > remainingBest) remainingBest = pct;
+          return true;
+        });
+        obj.attempts = kept;
+      }
+
+      if (obj.done && typeof obj.done === 'object') {
+        Object.keys(obj.done).forEach(k => {
+          if (LEGACY_ID_RE.test(k)) {
+            delete obj.done[k];
+            changed = true;
+            purgedAny = true;
+          }
+        });
+      }
+
+      if (changed) saveJson(key, obj);
+    });
+
+    // Clean outlier entries from 3rs_personal_best_v1
+    const pb = loadJson('3rs_personal_best_v1');
+    let pbChanged = false;
+    if (pb.quizBests && typeof pb.quizBests === 'object') {
+      Object.keys(pb.quizBests).forEach(id => {
+        if (LEGACY_ID_RE.test(id) || isLegacyMatch(id)) {
+          delete pb.quizBests[id];
+          pbChanged = true;
+        }
+      });
+      Object.values(pb.quizBests).forEach(entry => {
+        const pct = Number(entry && entry.pct) || 0;
+        if (pct > remainingBest) remainingBest = pct;
+      });
+    }
+
+    if (purgedAny || pbChanged || (remainingBest === 0 && (Number(pb.bestQuizPct) || 0) === 100)) {
+      pb.bestQuizPct = Math.round(remainingBest * 10) / 10;
+      saveJson('3rs_personal_best_v1', pb);
+      window.dispatchEvent(new CustomEvent('3rs:progressUpdated'));
+    }
+  }
+
+  hideLegacyQuizCards();
+  purgeLegacyAttemptsAndOutlierPB();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      hideLegacyQuizCards();
+      purgeLegacyAttemptsAndOutlierPB();
+    });
+  }
+  setTimeout(hideLegacyQuizCards, 300);
+  setTimeout(hideLegacyQuizCards, 1200);
+  window.addEventListener('3rs:progressUpdated', hideLegacyQuizCards);
+})();
+</script>
 </body>
 </html>
