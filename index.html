@@ -2913,83 +2913,149 @@ button:active .rody-btn-avatar,
         </div>
 
         <!-- ===================================================================== -->
-        <!-- VIEW 2: STUDENT DASHBOARD (COUNTDOWN, READINESS & PROGRESS VAULT)     -->
+        <!-- VIEW 2: MODERN ANALYTICS STUDENT DASHBOARD                            -->
         <!-- ===================================================================== -->
         <div id="view-dashboard" class="view-panel">
           <div class="container main-wrap">
             <div class="view-subbar">
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <button type="button" class="btn-back-home" data-nav-view="home">← Back to Home</button>
-                <strong style="font-size:1rem;">📊 Student Dashboard: Exam Countdown, Readiness & Progress</strong>
+                <strong style="font-size:1rem;">📊 Student Dashboard</strong>
               </div>
               <div class="btn-group">
-                <button type="button" class="nav-pill open-target-btn">🎯 Desired Rating: <span class="target-rating-label">80.00%</span></button>
-                <button type="button" class="nav-pill" data-nav-view="timed-quizzes">⏱️ Take Timed Quiz →</button>
+                <button type="button" class="nav-pill open-target-btn">🎯 Goal: <span class="target-rating-label">80.00%</span></button>
+                <button type="button" class="nav-pill" data-nav-view="timed-quizzes">⏱️ Take Timed Test →</button>
               </div>
             </div>
 
-            <div class="dashboard-grid">
-              <!-- Card 1: Target LEPT Exam Countdown -->
-              <div class="dash-card">
-                <div>
-                  <div class="dash-title-group" style="margin-bottom:12px;">
-                    <div class="dash-icon">📅</div>
-                    <div>
-                      <h2>Target LEPT Countdown</h2>
-                      <p id="countdown-status-label" class="dash-sub">Counting down to your licensure exam</p>
+            <div class="md-wrap">
+              <!-- ROW 1: 2x2 KPI GRID (Left) + LIVE DONUT ANALYTICS (Right) -->
+              <div class="md-top-grid">
+                <!-- Left: 2x2 KPI Cards with Sparklines -->
+                <div class="md-kpi-grid">
+                  <div class="md-card md-kpi">
+                    <div class="md-kpi-top">
+                      <span class="md-kpi-icon">📈</span>
+                      <span id="readiness-tier-badge" class="tier-badge">Foundation Stage</span>
+                    </div>
+                    <div class="md-kpi-label">Projected GWA</div>
+                    <div class="md-kpi-val-row">
+                      <div id="readiness-score-text" class="md-kpi-val">0.00%</div>
+                      <svg class="md-spark" viewBox="0 0 80 28" aria-hidden="true">
+                        <path d="M2 22 L16 18 L30 20 L44 12 L58 14 L78 5" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                    <div id="target-gap-text" class="md-kpi-sub">80.00% needed to hit goal</div>
+                  </div>
+
+                  <div class="md-card md-kpi">
+                    <div class="md-kpi-top">
+                      <span class="md-kpi-icon">⏳</span>
+                      <span class="md-pill-soft">LEPT</span>
+                    </div>
+                    <div class="md-kpi-label">Countdown</div>
+                    <div class="md-kpi-val-row">
+                      <div class="md-kpi-val"><span id="cd-days">00</span>d</div>
+                      <svg class="md-spark" viewBox="0 0 80 28" aria-hidden="true">
+                        <path d="M2 6 L18 10 L34 12 L50 16 L66 20 L78 22" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                    <div class="md-kpi-sub">
+                      <span id="cd-hours">00</span>h : <span id="cd-mins">00</span>m : <span id="cd-secs">00</span>s left
                     </div>
                   </div>
 
-                  <div class="countdown-boxes">
-                    <div class="cd-box"><strong id="cd-days">00</strong><span>Days</span></div>
-                    <div class="cd-box"><strong id="cd-hours">00</strong><span>Hours</span></div>
-                    <div class="cd-box"><strong id="cd-mins">00</strong><span>Mins</span></div>
-                    <div class="cd-box"><strong id="cd-secs">00</strong><span>Secs</span></div>
+                  <div class="md-card md-kpi">
+                    <div class="md-kpi-top">
+                      <span class="md-kpi-icon">🎯</span>
+                      <button type="button" class="md-link-btn open-target-btn">Edit</button>
+                    </div>
+                    <div class="md-kpi-label">Target Rating</div>
+                    <div class="md-kpi-val-row">
+                      <div class="md-kpi-val target-rating-label">80.00%</div>
+                      <svg class="md-spark" viewBox="0 0 80 28" aria-hidden="true">
+                        <path d="M2 18 L18 16 L34 16 L50 10 L66 10 L78 8" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                    <div id="countdown-status-label" class="md-kpi-sub">Counting down to your licensure exam</div>
+                  </div>
+
+                  <div class="md-card md-kpi">
+                    <div class="md-kpi-top">
+                      <span class="md-kpi-icon">✅</span>
+                      <span id="vault-tier-badge" class="access-badge tier-free">Free Access</span>
+                    </div>
+                    <div class="md-kpi-label">Modules &amp; Tests</div>
+                    <div class="md-kpi-val-row">
+                      <span id="nav-done-pill" class="md-kpi-val" style="font-size:1.15rem;">0 / 0</span>
+                      <svg class="md-spark" viewBox="0 0 80 28" aria-hidden="true">
+                        <path d="M2 24 L18 20 L34 21 L50 14 L66 11 L78 4" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                    <div class="md-kpi-sub"><span id="dash-quizzes-pill">0 Tests Finished</span></div>
                   </div>
                 </div>
 
-                <div>
-                  <div class="btn-group" style="margin-bottom:10px;">
-                    <button type="button" class="nav-pill preset-date" data-date="2026-09-27">Sept 2026</button>
-                    <button type="button" class="nav-pill preset-date" data-date="2027-03-21">Mar 2027</button>
-                    <button type="button" class="nav-pill preset-date" data-date="2027-09-26">Sept 2027</button>
+                <!-- Right: Weighted Readiness Donut + Smooth Progress Curve -->
+                <div class="md-card md-analytics-card">
+                  <div class="md-card-head">
+                    <div>
+                      <h2 class="md-card-title">Weighted Score Breakdown</h2>
+                      <p class="md-card-sub">Gen Ed (20%) • Prof Ed (40%) • Major (40%)</p>
+                    </div>
                   </div>
-                  <div class="date-row">
-                    <label for="exam-date-input" style="font-size:0.76rem; font-weight:800;">Custom Exam Date:</label>
-                    <input type="date" id="exam-date-input" class="date-input" value="2027-03-21" />
+
+                  <div class="md-donut-layout">
+                    <div class="md-donut-wrap">
+                      <svg id="md-donut-svg" viewBox="0 0 120 120" width="160" height="160">
+                        <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="14"/>
+                        <circle id="md-ring-gened" cx="60" cy="60" r="46" fill="none" stroke="#3b82f6" stroke-width="14" stroke-dasharray="0 289.03" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+                        <circle id="md-ring-profed" cx="60" cy="60" r="46" fill="none" stroke="#10b981" stroke-width="14" stroke-dasharray="0 289.03" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+                        <circle id="md-ring-major" cx="60" cy="60" r="46" fill="none" stroke="#f59e0b" stroke-width="14" stroke-dasharray="0 289.03" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+                      </svg>
+                      <div class="md-donut-center">
+                        <strong id="md-donut-total">0.0%</strong>
+                        <span>Weighted</span>
+                      </div>
+                    </div>
+
+                    <div class="md-legend">
+                      <div class="md-legend-row">
+                        <span class="md-dot" style="background:#3b82f6;"></span>
+                        <span>General Education (20%)</span>
+                        <strong id="md-val-gened">0.0</strong>
+                      </div>
+                      <div class="md-legend-row">
+                        <span class="md-dot" style="background:#10b981;"></span>
+                        <span>Professional Education (40%)</span>
+                        <strong id="md-val-profed">0.0</strong>
+                      </div>
+                      <div class="md-legend-row">
+                        <span class="md-dot" style="background:#f59e0b;"></span>
+                        <span>Major in English (40%)</span>
+                        <strong id="md-val-major">0.0</strong>
+                      </div>
+                      <div style="margin-top:8px;">
+                        <div class="readiness-bar-track">
+                          <div id="readiness-bar-fill" class="readiness-bar-fill"></div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Card 2: Weighted LEPT Readiness Meter -->
-              <div class="dash-card">
-                <div>
-                  <div class="dash-title-group" style="margin-bottom:12px;">
-                    <div class="dash-icon">📈</div>
+              <!-- ROW 2: READINESS SIMULATOR (Left) + EXAM DATE & VAULT (Right) -->
+              <div class="md-bottom-grid">
+                <!-- Interactive Score Sliders -->
+                <div class="md-card">
+                  <div class="md-card-head">
                     <div>
-                      <h2>Weighted LEPT Readiness</h2>
-                      <p class="dash-sub">Gen Ed (20%) + Prof Ed (40%) + Major (40%)</p>
+                      <h2 class="md-card-title">Readiness Simulator</h2>
+                      <p class="md-card-sub">Slide to project your final LEPT rating in real time</p>
                     </div>
                   </div>
-
-                  <div class="readiness-summary" style="margin-bottom:10px;">
-                    <div>
-                      <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:var(--text-muted);">Projected GWA</div>
-                      <div id="readiness-score-text" class="readiness-score-big">0.00%</div>
-                    </div>
-                    <span id="readiness-tier-badge" class="tier-badge">Foundation Stage</span>
-                  </div>
-
-                  <div class="target-banner" style="margin-bottom:10px;">
-                    <span>Goal: <strong class="target-rating-label">80.00%</strong> • <span id="target-gap-text">80.00% needed to hit goal</span></span>
-                    <button type="button" class="nav-pill open-target-btn" style="height:26px; font-size:0.7rem;">Edit</button>
-                  </div>
-
-                  <div class="readiness-bar-track" style="margin-bottom:12px;">
-                    <div id="readiness-bar-fill" class="readiness-bar-fill"></div>
-                  </div>
-
-                  <div class="slider-group">
+                  <div class="slider-group" style="margin-top:8px;">
                     <div class="slider-row">
                       <span>Gen Ed (20%)</span>
                       <input type="range" id="range-gened" min="0" max="100" step="0.5" value="0" />
@@ -3007,43 +3073,49 @@ button:active .rody-btn-avatar,
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <!-- Card 3: Study Progress & Enrollee Vault -->
-              <div class="dash-card">
-                <div>
-                  <div class="dash-title-group" style="margin-bottom:12px;">
-                    <div class="dash-icon">🔐</div>
+                <!-- Target Exam Date Picker -->
+                <div class="md-card">
+                  <div class="md-card-head">
                     <div>
-                      <h2>Progress & Enrollee Vault</h2>
-                      <p class="dash-sub">Gmail cloud sync & module tracker</p>
+                      <h2 class="md-card-title">Target Exam Date</h2>
+                      <p class="md-card-sub">Pick a preset schedule or custom date</p>
                     </div>
                   </div>
-
-                  <div style="padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border); margin-bottom:10px;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-                      <strong id="vault-user-display" style="font-size:0.86rem;">Guest Session</strong>
-                      <span id="vault-tier-badge" class="access-badge tier-free">Free Access</span>
-                    </div>
-                    <div id="vault-stats-display" style="font-size:0.76rem; color:var(--text-muted); margin-bottom:4px;">0 modules done • 0 tests finished</div>
-                    <div id="cloud-status-line" style="font-size:0.74rem; font-weight:800; color:var(--gold);">● Free Drills Active — Enter Enrollee Code for Full Access</div>
+                  <div class="btn-group" style="margin-bottom:12px;">
+                    <button type="button" class="nav-pill preset-date" data-date="2026-09-27">Sept 2026</button>
+                    <button type="button" class="nav-pill preset-date" data-date="2027-03-21">Mar 2027</button>
+                    <button type="button" class="nav-pill preset-date" data-date="2027-09-26">Sept 2027</button>
                   </div>
+                  <div class="date-row">
+                    <label for="exam-date-input" style="font-size:0.78rem; font-weight:700;">Custom Date:</label>
+                    <input type="date" id="exam-date-input" class="date-input" value="2027-03-21" />
+                  </div>
+                </div>
 
-                  <div style="padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border);">
-                    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                      <span id="nav-done-pill" class="nav-pill progress-pill">0 / 0 Modules Done</span>
-                      <span id="dash-quizzes-pill" class="nav-pill">0 Tests Finished</span>
+                <!-- Progress & Enrollee Vault -->
+                <div class="md-card">
+                  <div class="md-card-head">
+                    <div>
+                      <h2 class="md-card-title">Progress &amp; Vault</h2>
+                      <p class="md-card-sub">Cloud sync &amp; account status</p>
                     </div>
-                    <div id="hero-progress-text" style="font-size:0.78rem; font-weight:800; margin-bottom:6px;">0 / 0 Modules Completed (0%)</div>
+                  </div>
+                  <div class="md-vault-box">
+                    <strong id="vault-user-display" style="font-size:0.9rem;">Guest Session</strong>
+                    <div id="vault-stats-display" style="font-size:0.76rem; opacity:.78; margin:3px 0;">0 modules done • 0 tests finished</div>
+                    <div id="cloud-status-line" style="font-size:0.74rem; font-weight:700; color:var(--gold);">● Free Drills Active — Enter Enrollee Code for Full Access</div>
+                  </div>
+                  <div style="margin:10px 0;">
+                    <div id="hero-progress-text" style="font-size:0.76rem; font-weight:700; margin-bottom:6px;">0 / 0 Modules Completed (0%)</div>
                     <div class="readiness-bar-track">
                       <div id="dash-mod-bar-fill" class="readiness-bar-fill"></div>
                     </div>
                   </div>
-                </div>
-
-                <div class="btn-group">
-                  <button type="button" id="open-unlock-btn" class="res-btn res-hots" style="flex:1; justify-content:center;">🔑 Gmail Log In / Enrollee Code</button>
-                  <button type="button" class="res-btn res-test" data-nav-view="leaderboard">🏆 Ranking</button>
+                  <div class="btn-group">
+                    <button type="button" id="open-unlock-btn" class="res-btn res-hots" style="flex:1; justify-content:center;">🔑 Gmail / Code</button>
+                    <button type="button" class="res-btn res-test" data-nav-view="leaderboard">🏆 Ranking</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -14213,5 +14285,117 @@ renderStudioHub('mocks');
     background: rgba(30, 41, 59, 0.45);
   }
 </style>
+  <!-- ===================================================================== -->
+<!-- MODERN ANALYTICS DASHBOARD STYLES & LIVE DONUT CHART                  -->
+<!-- ===================================================================== -->
+<style>
+  .md-wrap { display:flex; flex-direction:column; gap:16px; }
+  .md-top-grid { display:grid; grid-template-columns:1.05fr 1fr; gap:16px; }
+  .md-bottom-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .md-kpi-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px; }
+
+  .md-card {
+    background: var(--surface, #111c2e);
+    border: 1px solid var(--border, rgba(148,163,184,0.2));
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.14);
+    transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+  .md-card:hover { border-color: rgba(245, 158, 11, 0.35); }
+
+  .md-kpi { display:flex; flex-direction:column; justify-content:space-between; gap:6px; min-height:132px; }
+  .md-kpi-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .md-kpi-icon {
+    width:34px; height:34px; border-radius:10px;
+    display:inline-flex; align-items:center; justify-content:center;
+    background: rgba(148, 163, 184, 0.14); font-size:1rem;
+  }
+  .md-kpi-label { font-size:0.74rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em; margin-top:4px; }
+  .md-kpi-val-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .md-kpi-val { font-size:1.55rem; font-weight:800; line-height:1.1; color:var(--text); font-variant-numeric:tabular-nums; }
+  .md-kpi-sub { font-size:0.73rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+  .md-spark { width:72px; height:26px; flex-shrink:0; opacity:0.95; }
+  .md-pill-soft { font-size:0.68rem; font-weight:800; padding:3px 8px; border-radius:999px; background:rgba(245,158,11,0.16); color:#f59e0b; }
+  .md-link-btn { border:0; background:rgba(59,130,246,0.15); color:#60a5fa; font-size:0.7rem; font-weight:700; padding:4px 10px; border-radius:999px; cursor:pointer; }
+
+  .md-card-head { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px; }
+  .md-card-title { margin:0; font-size:1rem; font-weight:800; color:var(--text); }
+  .md-card-sub { margin:2px 0 0; font-size:0.76rem; color:var(--text-muted); }
+
+  .md-donut-layout { display:flex; align-items:center; gap:20px; flex-wrap:wrap; margin-top:10px; }
+  .md-donut-wrap { position:relative; width:160px; height:160px; flex-shrink:0; margin:0 auto; }
+  .md-donut-center {
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; pointer-events:none;
+  }
+  .md-donut-center strong { font-size:1.35rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; }
+  .md-donut-center span { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; }
+
+  .md-legend { flex:1; min-width:170px; display:flex; flex-direction:column; gap:10px; }
+  .md-legend-row { display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--text); }
+  .md-legend-row strong { margin-left:auto; font-variant-numeric:tabular-nums; }
+  .md-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+  .md-vault-box { padding:12px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border); }
+
+  @media (max-width: 1024px) {
+    .md-top-grid, .md-bottom-grid { grid-template-columns:1fr; }
+  }
+  @media (max-width: 560px) {
+    .md-kpi-grid { grid-template-columns:1fr; }
+  }
+</style>
+
+<script>
+(function initModernDashboardDonut() {
+  const C = 2 * Math.PI * 46; // 289.03
+  function updateDonut() {
+    const g = Math.max(0, Math.min(100, parseFloat(document.getElementById('range-gened')?.value || 0)));
+    const p = Math.max(0, Math.min(100, parseFloat(document.getElementById('range-profed')?.value || 0)));
+    const m = Math.max(0, Math.min(100, parseFloat(document.getElementById('range-major')?.value || 0)));
+
+    const wg = g * 0.20;
+    const wp = p * 0.40;
+    const wm = m * 0.40;
+    const total = wg + wp + wm;
+
+    const lenG = (wg / 100) * C;
+    const lenP = (wp / 100) * C;
+    const lenM = (wm / 100) * C;
+
+    const rg = document.getElementById('md-ring-gened');
+    const rp = document.getElementById('md-ring-profed');
+    const rm = document.getElementById('md-ring-major');
+    if (rg && rp && rm) {
+      rg.setAttribute('stroke-dasharray', `${lenG} ${C}`);
+      rg.setAttribute('stroke-dashoffset', '0');
+
+      rp.setAttribute('stroke-dasharray', `${lenP} ${C}`);
+      rp.setAttribute('stroke-dashoffset', String(-lenG));
+
+      rm.setAttribute('stroke-dasharray', `${lenM} ${C}`);
+      rm.setAttribute('stroke-dashoffset', String(-(lenG + lenP)));
+    }
+
+    const totEl = document.getElementById('md-donut-total');
+    if (totEl) totEl.textContent = total.toFixed(1) + '%';
+    const vg = document.getElementById('md-val-gened'); if (vg) vg.textContent = wg.toFixed(1) + '%';
+    const vp = document.getElementById('md-val-profed'); if (vp) vp.textContent = wp.toFixed(1) + '%';
+    const vm = document.getElementById('md-val-major');  if (vm) vm.textContent = wm.toFixed(1) + '%';
+  }
+
+  ['range-gened','num-gened','range-profed','num-profed','range-major','num-major'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateDonut);
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    updateDonut();
+    setTimeout(updateDonut, 600);
+  });
+  updateDonut();
+})();
+</script>
 </body>
 </html>
