@@ -12774,5 +12774,46 @@ renderStudioHub('mocks');
   window.addEventListener('3rs:progressUpdated', hideLegacyQuizCards);
 })();
 </script>
+  <!-- ===================================================================== -->
+<!-- FIX: Keep Target LEPT Countdown date controls snug below the timer    -->
+<!-- ===================================================================== -->
+<script>
+(function fixCountdownCardSpacing() {
+  function run() {
+    const headings = document.querySelectorAll('h2, h3, h4');
+    for (const el of headings) {
+      if (/^Target\s+LEPT\s+Countdown$/i.test((el.textContent || '').trim())) {
+        const card = el.closest('.section-card, .card, section, article') || el.parentElement;
+        if (!card) return;
+
+        // Pull everything inside the card up to the top instead of stretching apart
+        card.style.setProperty('display', 'flex', 'important');
+        card.style.setProperty('flex-direction', 'column', 'important');
+        card.style.setProperty('justify-content', 'flex-start', 'important');
+        card.style.setProperty('gap', '14px', 'important');
+        card.style.setProperty('align-self', 'start', 'important');
+
+        // Also clear any auto top-margin on the date picker / preset button wrapper
+        card.querySelectorAll('div').forEach(div => {
+          const txt = (div.textContent || '').trim();
+          if (/Sept\s*2026/i.test(txt) && /Mar\s*2027/i.test(txt) && div.children.length <= 5) {
+            div.style.setProperty('margin-top', '4px', 'important');
+          }
+          if (div.style.justifyContent === 'space-between' && card.contains(div)) {
+            div.style.setProperty('justify-content', 'flex-start', 'important');
+            div.style.setProperty('gap', '14px', 'important');
+          }
+        });
+        break;
+      }
+    }
+  }
+
+  run();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  setTimeout(run, 300);
+  setTimeout(run, 1000);
+})();
+</script>
 </body>
 </html>
