@@ -11831,11 +11831,6 @@ renderStudioHub('mocks');
     renderFourHubGrid_(vault, counts, totals);
     syncReadinessFromScores_();
   }
-    const counts = getCounts_();
-    const totals = getTotals_();
-    renderFourHubGrid_(vault, counts, totals);
-    syncReadinessFromScores_();
-  }
 
   // Re-render automatically whenever Handouts, Flashcards, Tests, or Mock Boards update
   window.addEventListener('3rs:progressUpdated', refreshDashboard);
