@@ -12362,7 +12362,7 @@ renderStudioHub('mocks');
 })();
 </script>
  <!-- ===================================================================== -->
-<!-- STREAK & PERSONAL BEST AUTO-SYNC (Reads Real LocalStorage Profiles)   -->
+<!-- STREAK, CURRENT READINESS & AREA BREAKDOWN (Mock Boards + Tests)      -->
 <!-- ===================================================================== -->
 <script>
 (function initStreakAutoSync() {
@@ -12370,6 +12370,18 @@ renderStudioHub('mocks');
   const PB_KEY = '3rs_personal_best_v1';
   const AUTO_KEY = '3rs_auto_progress_v1';
   const FC_KEY = '3rs_fc_state_v2';
+
+  const AREAS = [
+    { key: 'gened',  label: 'Gen Ed' },
+    { key: 'profed', label: 'Prof Ed' },
+    { key: 'major',  label: 'Major in English' }
+  ];
+
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
 
   function pstDateKey(dateInput) {
     const d = dateInput ? new Date(dateInput) : new Date();
@@ -12390,7 +12402,63 @@ renderStudioHub('mocks');
     try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {}
   }
 
-  // Gather the active user's saved profile objects directly from localStorage
+  function injectBreakdownStyles() {
+    if (document.getElementById('sp-breakdown-styles')) return;
+    const st = document.createElement('style');
+    st.id = 'sp-breakdown-styles';
+    st.textContent = `
+      #streak-popover-modal .streak-card {
+        max-width: 440px !important;
+        max-height: 88vh;
+        overflow-y: auto;
+      }
+      #sp-area-breakdown {
+        margin: 10px 0 14px;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .sp-bd-group {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+      .sp-bd-heading {
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #fbbf24;
+        margin-bottom: 7px;
+      }
+      .sp-bd-row {
+        padding: 6px 0;
+        border-top: 1px solid rgba(51, 65, 85, 0.7);
+      }
+      .sp-bd-row:first-of-type { border-top: 0; padding-top: 2px; }
+      .sp-bd-area {
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: #e2e8f0;
+        margin-bottom: 3px;
+      }
+      .sp-bd-scores {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 0.73rem;
+        line-height: 1.35;
+      }
+      .sp-bd-best { color: #86efac; }
+      .sp-bd-low  { color: #fca5a5; }
+      .sp-bd-subj { color: #cbd5e1; font-weight: 600; }
+      .sp-bd-empty { color: #64748b; font-size: 0.73rem; font-style: italic; }
+    `;
+    document.head.appendChild(st);
+  }
+
   function getActiveProfiles() {
     const gmail = String(
       localStorage.getItem('3rs_active_gmail_v4') ||
@@ -12410,18 +12478,37 @@ renderStudioHub('mocks');
     return profiles;
   }
 
-  function getBestWeightedReadiness(profiles) {
-    let best = 0;
-    profiles.forEach(p => {
+  // Always read the live Current Readiness directly from the dashboard chart first
+  function getCurrentReadiness(profiles) {
+    const scoreEl = document.getElementById('readiness-score-text');
+    if (scoreEl) {
+      const parsed = parseFloat(String(scoreEl.textContent || '').replace(/[^\d.]/g, ''));
+      if (!isNaN(parsed) && parsed > 0) return Math.round(parsed * 100) / 100;
+    }
+
+    const rG = document.getElementById('range-gened');
+    const rP = document.getElementById('range-profed');
+    const rM = document.getElementById('range-major');
+    if (rG && rP && rM) {
+      const g = parseFloat(rG.value) || 0;
+      const p = parseFloat(rP.value) || 0;
+      const m = parseFloat(rM.value) || 0;
+      if (g > 0 || p > 0 || m > 0) {
+        return Math.round(((g * 0.20) + (p * 0.40) + (m * 0.40)) * 100) / 100;
+      }
+    }
+
+    for (const p of profiles) {
       const sc = p && p.scores;
-      if (!sc || typeof sc !== 'object') return;
+      if (!sc || typeof sc !== 'object') continue;
       const g = Number(sc.gened) || 0;
       const pr = Number(sc.profed) || 0;
       const m = Number(sc.major) || 0;
-      const w = Math.round(((g * 0.20) + (pr * 0.40) + (m * 0.40)) * 100) / 100;
-      if (w > best) best = w;
-    });
-    return best;
+      if (g > 0 || pr > 0 || m > 0) {
+        return Math.round(((g * 0.20) + (pr * 0.40) + (m * 0.40)) * 100) / 100;
+      }
+    }
+    return 0;
   }
 
   function getAllDoneCount(profiles) {
@@ -12484,6 +12571,91 @@ renderStudioHub('mocks');
     return 0;
   }
 
+  function classifyCategory(att) {
+    const blob = [att.type, att.category, att.kind, att.mode, att.quizId, att.title, att.quizTitle, att.subject]
+      .filter(Boolean).join(' ').toLowerCase();
+    return /mock|preboard|pre-board|formative|board\s*sim/.test(blob) ? 'mocks' : 'tests';
+  }
+
+  function classifyArea(att) {
+    const blob = [att.area, att.domain, att.subject, att.moduleCode, att.quizId, att.title, att.quizTitle]
+      .filter(Boolean).join(' ').toLowerCase();
+    if (/gen\s*ed|general\s*ed|\bgened\b|\bged\b|math|filipino|purposive|art\s*app|contemporary|rizal|ethics|\bsts\b|science/.test(blob)) {
+      return 'gened';
+    }
+    if (/prof\s*ed|professional\s*ed|\bprofed\b|\bped\b|assessment|curriculum|facilitating|teacher|child|adolescent|classroom/.test(blob)) {
+      return 'profed';
+    }
+    return 'major';
+  }
+
+  function getAttemptSubjectLabel(att) {
+    return String(att.subject || att.quizTitle || att.title || att.name || att.quizId || 'General Test').trim();
+  }
+
+  function buildAreaBreakdown(attempts) {
+    const stats = {
+      mocks: { gened: null, profed: null, major: null },
+      tests: { gened: null, profed: null, major: null }
+    };
+
+    attempts.forEach(att => {
+      const cat = classifyCategory(att);
+      const area = classifyArea(att);
+      const pct = extractAttemptPct(att);
+      const label = getAttemptSubjectLabel(att);
+      const cur = stats[cat][area];
+      if (!cur) {
+        stats[cat][area] = { best: { pct, label }, low: { pct, label } };
+      } else {
+        if (pct > cur.best.pct) cur.best = { pct, label };
+        if (pct < cur.low.pct) cur.low = { pct, label };
+      }
+    });
+    return stats;
+  }
+
+  function renderBreakdownHTML(attempts) {
+    const bd = buildAreaBreakdown(attempts);
+
+    const renderGroup = (title, groupData, showSubject) => {
+      const rows = AREAS.map(a => {
+        const item = groupData[a.key];
+        if (!item) {
+          return (
+            '<div class="sp-bd-row">' +
+              '<div class="sp-bd-area">' + a.label + '</div>' +
+              '<div class="sp-bd-empty">No attempts yet</div>' +
+            '</div>'
+          );
+        }
+        const bestText = item.best.pct.toFixed(1) + '%' + (showSubject ? ' <span class="sp-bd-subj">(' + escHtml(item.best.label) + ')</span>' : '');
+        const lowText = item.low.pct.toFixed(1) + '%' + (showSubject ? ' <span class="sp-bd-subj">(' + escHtml(item.low.label) + ')</span>' : '');
+        return (
+          '<div class="sp-bd-row">' +
+            '<div class="sp-bd-area">' + a.label + '</div>' +
+            '<div class="sp-bd-scores">' +
+              '<span class="sp-bd-best">▲ Best: ' + bestText + '</span>' +
+              '<span class="sp-bd-low">▼ Lowest: ' + lowText + '</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      return (
+        '<div class="sp-bd-group">' +
+          '<div class="sp-bd-heading">' + title + '</div>' +
+          rows +
+        '</div>'
+      );
+    };
+
+    return (
+      renderGroup('🎯 Mock Boards — Best & Lowest', bd.mocks, false) +
+      renderGroup('⏱️ Tests — Best & Lowest (by Subject)', bd.tests, true)
+    );
+  }
+
   function computeStreakFromDates(dateKeys) {
     const uniq = Array.from(new Set(dateKeys.filter(Boolean))).sort();
     if (!uniq.length) return null;
@@ -12523,9 +12695,13 @@ renderStudioHub('mocks');
   let lastFcMastered = -1;
 
   function updateStreakLabels() {
+    const bestRLabel = document.getElementById('sp-best-r');
+    if (bestRLabel && bestRLabel.previousElementSibling) {
+      bestRLabel.previousElementSibling.textContent = 'Current Readiness';
+    }
     const bestQLabel = document.getElementById('sp-best-q');
     if (bestQLabel && bestQLabel.previousElementSibling) {
-      bestQLabel.previousElementSibling.textContent = 'Best Test Score';
+      bestQLabel.previousElementSibling.textContent = 'Overall Best Score';
     }
     const sub = document.getElementById('sp-sub');
     if (sub && /Finish a timed quiz today/i.test(sub.textContent || '')) {
@@ -12533,7 +12709,8 @@ renderStudioHub('mocks');
     }
   }
 
-  function refreshStreakPillsUI() {
+  function refreshStreakPillsUI(profiles, attempts) {
+    injectBreakdownStyles();
     const s = loadJson(STREAK_KEY);
     const today = pstDateKey();
     const yesterday = pstDateKey(Date.now() - 86400000);
@@ -12553,6 +12730,7 @@ renderStudioHub('mocks');
     const modal = document.getElementById('streak-popover-modal');
     if (modal && !modal.classList.contains('hidden')) {
       const pb = loadJson(PB_KEY);
+      const currentReadiness = getCurrentReadiness(profiles);
       const flameBig = document.getElementById('sp-flame-big');
       const title = document.getElementById('sp-title');
       const longestEl = document.getElementById('sp-longest');
@@ -12564,9 +12742,21 @@ renderStudioHub('mocks');
       if (title) title.textContent = current + '-Day Streak';
       if (longestEl) longestEl.textContent = longest + (longest === 1 ? ' day' : ' days');
       if (lastEl) lastEl.textContent = s.lastDate || 'None yet';
-      if (bestREl) bestREl.textContent = (Number(pb.bestReadiness) || 0).toFixed(1) + '%';
+      if (bestREl) bestREl.textContent = currentReadiness.toFixed(2) + '%';
       if (bestQEl) bestQEl.textContent = (Number(pb.bestQuizPct) || 0).toFixed(1) + '%';
       updateStreakLabels();
+
+      // Inject or update Mock Boards & Tests area breakdown right above "Keep Going"
+      const closeBtn = document.getElementById('sp-close-btn');
+      if (closeBtn && closeBtn.parentElement) {
+        let bdWrap = document.getElementById('sp-area-breakdown');
+        if (!bdWrap) {
+          bdWrap = document.createElement('div');
+          bdWrap.id = 'sp-area-breakdown';
+          closeBtn.parentElement.insertBefore(bdWrap, closeBtn);
+        }
+        bdWrap.innerHTML = renderBreakdownHTML(attempts);
+      }
     }
   }
 
@@ -12577,14 +12767,12 @@ renderStudioHub('mocks');
     let streakChanged = false;
     let pbChanged = false;
 
-    // 1. Best Readiness
-    const weighted = getBestWeightedReadiness(profiles);
-    if (weighted > (Number(pb.bestReadiness) || 0)) {
-      pb.bestReadiness = weighted;
+    const currentReadiness = getCurrentReadiness(profiles);
+    if (currentReadiness > (Number(pb.bestReadiness) || 0)) {
+      pb.bestReadiness = currentReadiness;
       pbChanged = true;
     }
 
-    // 2. Best Test Score & past activity dates from attempts + flashcards
     const attempts = getAllAttempts(profiles);
     const fcInfo = getFcMasteredAndDates();
     const activityDates = fcInfo.dates.slice();
@@ -12619,7 +12807,6 @@ renderStudioHub('mocks');
       }
     }
 
-    // 3. Detect newly finished Handout, Flashcard, Test, or Mock Board
     const doneCount = getAllDoneCount(profiles);
     const attemptCount = attempts.length;
     const progressedNow = isLiveEvent && (
@@ -12646,10 +12833,9 @@ renderStudioHub('mocks');
 
     if (pbChanged) saveJson(PB_KEY, pb);
     if (streakChanged) saveJson(STREAK_KEY, streak);
-    refreshStreakPillsUI();
+    refreshStreakPillsUI(profiles, attempts);
   }
 
-  // Trigger sync on progress events, flame click, and gently every few seconds
   window.addEventListener('3rs:progressUpdated', () => syncFromAllProgress(true));
   document.addEventListener('click', e => {
     if (e.target && e.target.closest && e.target.closest('.streak-pill-btn')) {
