@@ -2826,7 +2826,7 @@ button:active .rody-btn-avatar,
                     <span class="status-dot"></span>
                     <span id="hero-user-text" style="color:#fcd34d;">Guest Session (Free Tier)</span>
                     <span>•</span>
-                    <span>Use the <strong>☰</strong> menu on the top-left anytime to open subjects & quizzes</span>
+                    <span>Use the <strong>☰</strong> menu on the top-left anytime to open handouts, tests, flashcards, and mock boards</span>
                     <button type="button" id="open-reset-btn" class="hero-reset-link">Reset</button>
                   </div>
                 </div>
@@ -8941,7 +8941,26 @@ if (lastEl) {
           });
           const elapsedSec = Math.round((Date.now() - activeServerStartMs) / 1000);
           const auth = window.get3RsAuth ? window.get3RsAuth() : null;
+// --- ANTI-CHEAT: Block submit if any item is unanswered ---
+          const totalItems = (activeServerQuiz && Array.isArray(activeServerQuiz.items))
+            ? activeServerQuiz.items.length
+            : (Array.isArray(answers) ? answers.length : Object.keys(answers || {}).length);
 
+          if (typeof window.validateNoMissedItems === 'function' && totalItems > 0) {
+            const check = window.validateNoMissedItems(totalItems, answers, firstMissedIdx => {
+              // Scroll straight to the first blank question
+              const qEl = form && (
+                form.querySelector(`[data-q-index="${firstMissedIdx}"]`) ||
+                form.querySelector(`[name="srv_q_${firstMissedIdx + 1}"]`) ||
+                form.querySelectorAll('.srv-q-card, fieldset, .q-item')[firstMissedIdx]
+              );
+              if (qEl) qEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+            if (!check.ok) {
+              if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Submit & Grade'; }
+              return;
+            }
+          }
           try {
             const r = await fetch(STUDIO_API_URL, {
               method: 'POST',
@@ -8964,6 +8983,16 @@ if (lastEl) {
               state.profedScore = d.stats.profed;
               state.majorScore = d.stats.major;
               if (typeof updateReadinessUI === 'function') updateReadinessUI();
+            }
+            // Sync completion badge, Progress Chart, Readiness, Streak & Personal Best
+            if (typeof window.recordAssessmentResult === 'function') {
+              window.recordAssessmentResult({
+                kind: 'test', // automatically marks tq_{id} as ✓ Done in Tests Hub
+                id: activeServerQuiz.quiz.id,
+                area: activeServerQuiz.quiz.subject,
+                score: d.result.score,
+                total: d.result.total
+              });
             }
 
             if (form) form.hidden = true;
@@ -9751,19 +9780,31 @@ let lastLoadedProfileGmail = '';
 
         let fcQueue = [], fcIdx = 0, fcFlipped = false, fcMastered = 0, fcTotal = 0;
         function renderCurrentCard() {
-          const box = document.getElementById('p2-fc-box');
-          const prog = document.getElementById('p2-fc-progress');
-          if (!fcQueue.length) {
-            prog.textContent = 'Deck Complete!';
-            box.innerHTML = '<div>🎉 You mastered all <strong>' + fcTotal + '</strong> cards!</div>';
-            return;
-          }
-          const c = fcQueue[fcIdx % fcQueue.length];
-          prog.textContent = 'Mastered: ' + fcMastered + '/' + fcTotal + ' • Remaining: ' + fcQueue.length + ' (Tap card to flip)';
-          box.innerHTML = fcFlipped
-            ? '<div><div style="font-size:11px;color:#86efac;margin-bottom:6px">ANSWER</div><div>' + esc(c.back) + '</div></div>'
-            : '<div><div style="font-size:11px;color:#fde68a;margin-bottom:6px">QUESTION / TERM</div><div>' + esc(c.front) + '</div>' + (c.hint ? '<div style="font-size:12px;color:#94a3b8;margin-top:10px">Hint: ' + esc(c.hint) + '</div>' : '') + '</div>';
-        }
+  const box = document.getElementById('p2-fc-box');
+  const prog = document.getElementById('p2-fc-progress');
+
+  if (!fcQueue.length) {
+    prog.textContent = 'Deck Complete!';
+    box.innerHTML = '<div>🎉 You mastered all <strong>' + fcTotal + '</strong> cards!</div>';
+    // Auto-mark deck completed ONLY when every card in the queue is mastered
+    if (window.saveFlashcardCardPosition && window.__ACTIVE_FC_DECK_ID && fcTotal > 0) {
+      window.saveFlashcardCardPosition(window.__ACTIVE_FC_DECK_ID, fcTotal - 1, fcTotal);
+    }
+    return;
+  }
+
+  const c = fcQueue[fcIdx % fcQueue.length];
+  prog.textContent = 'Mastered: ' + fcMastered + '/' + fcTotal + ' • Remaining: ' + fcQueue.length + ' (Tap card to flip)';
+  box.innerHTML = fcFlipped
+    ? '<div><div style="font-size:11px;color:#86efac;margin-bottom:6px">ANSWER</div><div>' + esc(c.back) + '</div></div>'
+    : '<div><div style="font-size:11px;color:#fde68a;margin-bottom:6px">QUESTION / TERM</div><div>' + esc(c.front) + '</div>' + (c.hint ? '<div style="font-size:12px;color:#94a3b8;margin-top:10px">Hint: ' + esc(c.hint) + '</div>' : '') + '</div>';
+
+  // Save current position (keep below fcTotal - 1 so it doesn't prematurely mark complete)
+  if (window.saveFlashcardCardPosition && window.__ACTIVE_FC_DECK_ID && fcTotal > 0) {
+    const safeSaveIdx = Math.min(fcMastered, Math.max(0, fcTotal - 2));
+    window.saveFlashcardCardPosition(window.__ACTIVE_FC_DECK_ID, safeSaveIdx, fcTotal);
+  }
+}
         document.getElementById('p2-fc-close').onclick = () => fcModal.classList.add('hidden');
         document.getElementById('p2-fc-box').onclick = () => { fcFlipped = !fcFlipped; renderCurrentCard(); };
         document.getElementById('p2-fc-gotit').onclick = () => {
@@ -9780,17 +9821,27 @@ let lastLoadedProfileGmail = '';
         };
 
         window.openFlashcardDeck = async function (deckId) {
-          try {
-            const r = await fetch(STUDIO_API_URL + '?action=flashcardDeckItems&id=' + encodeURIComponent(deckId));
-            const d = await r.json();
-            if (!d.ok) throw new Error(d.error || 'Could not load deck.');
-            fcQueue = (d.cards || []).slice();
-            fcTotal = fcQueue.length; fcMastered = 0; fcIdx = 0; fcFlipped = false;
-            document.getElementById('p2-fc-title').textContent = d.deck.title;
-            renderCurrentCard();
-            fcModal.classList.remove('hidden');
-          } catch (e) { alert(e.message); }
-        };
+  try {
+    const r = await fetch(STUDIO_API_URL + '?action=flashcardDeckItems&id=' + encodeURIComponent(deckId));
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Could not load deck.');
+
+    fcQueue = (d.cards || []).slice();
+    fcTotal = fcQueue.length;
+    fcMastered = 0;
+
+    // Track the active deck ID & resume at the last card opened
+    const activeId = (d.deck && d.deck.id) || deckId;
+    window.__ACTIVE_FC_DECK_ID = activeId;
+    const savedIdx = window.getFlashcardResumeIndex ? window.getFlashcardResumeIndex(activeId) : 0;
+    fcIdx = fcTotal > 0 ? Math.min(Math.max(0, savedIdx), fcTotal - 1) : 0;
+
+    fcFlipped = false;
+    document.getElementById('p2-fc-title').textContent = d.deck.title;
+    renderCurrentCard();
+    fcModal.classList.remove('hidden');
+  } catch (e) { alert(e.message); }
+};
 
         // Initial load + gentle keep-in-sync loop
         applyBubblePreference();
@@ -10751,19 +10802,22 @@ function renderStudioHub(hubKey) {
     if (isAreaOnly) {
       totalReadyAll += domainItems.length;
       const cardsHtml = domainItems.length
-        ? domainItems.map(item => `
-            <div class="fc-subject-card is-ready">
-              <div class="fc-subject-top">
-                <span style="font-weight:700;color:#fbbf24;">${item.accessTier === 'ENROLLED' ? '★ ENROLLED' : 'FREE'}</span>
-                <span class="fc-ready-badge">Ready</span>
-              </div>
-              <div class="fc-subject-name">${item.title}</div>
-              ${item.description ? `<div style="font-size:0.75rem;opacity:.75;margin-top:4px;">${item.description}</div>` : ''}
-              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
-                ${item.url ? `<a href="${item.url}" target="_blank" rel="noopener" style="font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open Mock Board ↗</a>` : ''}
-              </div>
-            </div>`).join('')
-        : `<div style="font-size:0.8rem;opacity:.68;padding:12px 4px;">No mock boards uploaded for ${domain} yet.</div>`;
+     ? domainItems.map(item => {
+         const isDone = (typeof isStudioItemDone === 'function') && isStudioItemDone('mb_', item.id);
+         return `
+         <div class="fc-subject-card is-ready">
+           <div class="fc-subject-top">
+             <span style="font-weight:700;color:#fbbf24;">${item.accessTier === 'ENROLLED' ? '★ ENROLLED' : 'FREE'}</span>
+             <span class="fc-ready-badge" style="${isDone ? 'background:#059669;color:#fff;' : ''}">${isDone ? '✓ Done' : 'Ready'}</span>
+           </div>
+           <div class="fc-subject-name">${item.title}</div>
+           ${item.description ? `<div style="font-size:0.75rem;opacity:.75;margin-top:4px;">${item.description}</div>` : ''}
+           <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+             ${item.url ? `<a href="${item.url}" target="_blank" rel="noopener" style="font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open Mock Board ↗</a>` : ''}
+           </div>
+         </div>`;
+       }).join('')
+     : `<div style="font-size:0.8rem;opacity:.68;padding:12px 4px;">No mock boards uploaded for ${domain} yet.</div>`;
 
       return `
         <div class="fc-domain-panel">
@@ -10803,20 +10857,28 @@ function renderStudioHub(hubKey) {
     const cardsHtml = filteredRows.length
       ? filteredRows.map(({ sub, item }) => {
           const isReady = !!item;
-          const actionBtn = isReady && item.url
-            ? `<a href="${item.url}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open ${cfg.title.replace(' Hub', '')} ↗</a>`
-            : '';
-          return `
-            <div class="fc-subject-card ${isReady ? 'is-ready' : 'is-soon'}">
-              <div class="fc-subject-top">
-                <span style="font-weight:700;color:#fbbf24;">${sub.code}</span>
-                ${isReady
-                  ? '<span class="fc-ready-badge">Ready</span>'
-                  : '<span class="fc-soon-pill">Coming Soon</span>'}
-              </div>
-              <div class="fc-subject-name">${sub.title}</div>
-              ${actionBtn}
-            </div>`;
+          const donePrefix = hubKey === 'handouts' ? 'ho_' : 'tq_';
+       const isDone = isReady && (typeof isStudioItemDone === 'function') && isStudioItemDone(donePrefix, item.id);
+       const clickAttr = (isReady && hubKey === 'handouts')
+         ? ` onclick="markHandoutAutoDone('${item.id}')"`
+         : '';
+       const actionBtn = isReady && item.url
+         ? `<a href="${item.url}" target="_blank" rel="noopener"${clickAttr} style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open ${cfg.title.replace(' Hub', '')} ↗</a>`
+         : '';
+       const badgeHtml = !isReady
+         ? '<span class="fc-soon-pill">Coming Soon</span>'
+         : (isDone
+             ? `<span class="fc-ready-badge" style="background:#059669;color:#fff;">${hubKey === 'handouts' ? '✓ Opened' : '✓ Done'}</span>`
+             : '<span class="fc-ready-badge">Ready</span>');
+       return `
+         <div class="fc-subject-card ${isReady ? 'is-ready' : 'is-soon'}">
+           <div class="fc-subject-top">
+             <span style="font-weight:700;color:#fbbf24;">${sub.code}</span>
+             ${badgeHtml}
+           </div>
+           <div class="fc-subject-name">${sub.title}</div>
+           ${actionBtn}
+         </div>`;
         }).join('')
       : `<div style="font-size:0.8rem;opacity:.7;padding:12px 4px;">No ready items yet in this domain.</div>`;
 
@@ -11291,6 +11353,415 @@ renderStudioHub('mocks');
   window.refreshStudioHubs = loadLiveHubData;
   syncAllDropdowns();
   loadLiveHubData();
+})();
+  // =====================================================================
+// UNIFIED AUTO-PROGRESS ENGINE:
+// - Syncs Handouts, Flashcards (+ last card resume), Tests, Mock Boards
+// - Updates Weighted Readiness vs Target Board Rating
+// - Updates Daily Streak & Personal Best
+// - Blocks Test/Mock Board submit when items are missed
+// =====================================================================
+(function initAutoProgressEngine() {
+  const STORAGE_KEY = '3rs_auto_progress_v1';
+
+  function todayKey_() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function yesterdayKey_() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getProgressStore_() {
+    // Merge with existing student state if present so it syncs via Progress_JSON
+    const base = (window.state && typeof window.state === 'object') ? window.state : null;
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) {}
+
+    const target = base || local;
+    if (!target.done || typeof target.done !== 'object') target.done = {};
+    if (!target.fcProgress || typeof target.fcProgress !== 'object') target.fcProgress = {};
+    if (!target.scores || typeof target.scores !== 'object') target.scores = { gened: 0, profed: 0, major: 0 };
+    if (!target.areaHistory || typeof target.areaHistory !== 'object') target.areaHistory = { gened: [], profed: [], major: [] };
+    if (typeof target.streakDays !== 'number') target.streakDays = 0;
+    if (!target.lastStudyDate) target.lastStudyDate = '';
+    if (typeof target.personalBest !== 'number') target.personalBest = 0;
+    if (!target.targetRating) target.targetRating = 80;
+    return target;
+  }
+
+  function persistProgress_() {
+    const p = getProgressStore_();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        done: p.done,
+        fcProgress: p.fcProgress,
+        scores: p.scores,
+        areaHistory: p.areaHistory,
+        streakDays: p.streakDays,
+        lastStudyDate: p.lastStudyDate,
+        personalBest: p.personalBest,
+        targetRating: p.targetRating
+      }));
+    } catch (e) {}
+
+    // Push to Google Sheets using your existing syncProfile helper if available
+    if (typeof window.saveState === 'function') window.saveState();
+    if (typeof window.syncProfileToServer === 'function') window.syncProfileToServer();
+    updateAllProgressUI_();
+  }
+
+  // ---- 1. STREAK UPDATE (only on genuine completed actions) ----
+  function bumpStreak_() {
+    const p = getProgressStore_();
+    const today = todayKey_();
+    if (p.lastStudyDate === today) return;
+    if (p.lastStudyDate === yesterdayKey_()) {
+      p.streakDays = (p.streakDays || 0) + 1;
+    } else {
+      p.streakDays = 1;
+    }
+    p.lastStudyDate = today;
+  }
+
+  // ---- 2. WEIGHTED READINESS (Gen Ed 20%, Prof Ed 40%, Major 40%) ----
+  function areaToKey_(areaName) {
+    const s = String(areaName || '').toLowerCase();
+    if (s.includes('general') || s.includes('gen ed') || s === 'gened') return 'gened';
+    if (s.includes('professional') || s.includes('prof ed') || s === 'profed') return 'profed';
+    if (s.includes('major') || s.includes('english')) return 'major';
+    return '';
+  }
+
+  function computeWeightedReadiness_() {
+    const p = getProgressStore_();
+    const g = Number(p.scores.gened) || 0;
+    const pr = Number(p.scores.profed) || 0;
+    const m = Number(p.scores.major) || 0;
+    return Number(((g * 0.20) + (pr * 0.40) + (m * 0.40)).toFixed(2));
+  }
+
+  // ---- 3. AUTO-CHECK: HANDOUT OPENED ----
+  window.markHandoutAutoDone = function(handoutId) {
+    if (!handoutId) return;
+    const p = getProgressStore_();
+    p.done['ho_' + handoutId] = true;
+    bumpStreak_();
+    persistProgress_();
+    // Re-render Handouts hub so the checkmark badge shows immediately
+    if (typeof renderStudioHub === 'function') renderStudioHub('handouts');
+  };
+
+  // ---- 4. AUTO-CHECK & RESUME: FLASHCARDS ----
+  window.saveFlashcardCardPosition = function(deckId, cardIndex, totalCards) {
+    if (!deckId) return;
+    const p = getProgressStore_();
+    const idx = Math.max(0, Number(cardIndex) || 0);
+    const total = Math.max(1, Number(totalCards) || 1);
+
+    p.fcProgress[deckId] = {
+      lastIndex: idx,
+      total: total,
+      updatedAt: Date.now()
+    };
+
+    // Auto-complete ONLY when they reach the final card
+    if (idx >= total - 1) {
+      p.done['fc_' + deckId] = true;
+      bumpStreak_();
+    }
+    persistProgress_();
+  };
+
+  window.getFlashcardResumeIndex = function(deckId) {
+    const p = getProgressStore_();
+    const rec = p.fcProgress && p.fcProgress[deckId];
+    return rec && typeof rec.lastIndex === 'number' ? rec.lastIndex : 0;
+  };
+
+  // ---- 5. AUTO-CHECK + READINESS + PERSONAL BEST: TESTS & MOCK BOARDS ----
+  window.recordAssessmentResult = function({ kind, id, area, score, total }) {
+    // kind: 'test' or 'mock'
+    if (!id || !total) return;
+    const p = getProgressStore_();
+    const pct = Number(((Number(score) / Number(total)) * 100).toFixed(2));
+    const areaKey = areaToKey_(area);
+
+    // Mark completed automatically (no manual checkbox)
+    const prefix = kind === 'mock' ? 'mb_' : 'tq_';
+    p.done[prefix + id] = true;
+
+    // Update area score history & rolling area average for Readiness
+    if (areaKey) {
+      if (!Array.isArray(p.areaHistory[areaKey])) p.areaHistory[areaKey] = [];
+      p.areaHistory[areaKey].push(pct);
+      const recent = p.areaHistory[areaKey].slice(-10);
+      const avg = recent.reduce((a, b) => a + b, 0) / recent.length;
+      p.scores[areaKey] = Number(avg.toFixed(2));
+    }
+
+    // Update Personal Best icon value
+    if (pct > (Number(p.personalBest) || 0)) {
+      p.personalBest = pct;
+    }
+
+    // Update Daily Streak
+    bumpStreak_();
+    persistProgress_();
+
+    if (typeof renderStudioHub === 'function') {
+      renderStudioHub(kind === 'mock' ? 'mocks' : 'tests');
+    }
+
+    return {
+      pct,
+      weighted: computeWeightedReadiness_(),
+      target: Number(p.targetRating) || 80,
+      gap: Number((computeWeightedReadiness_() - (Number(p.targetRating) || 80)).toFixed(2)),
+      personalBest: p.personalBest
+    };
+  };
+
+  // ---- 6. MISSED-ITEM DOUBLE CHECKER BEFORE SUBMIT ----
+  // Pass totalItems and answersMap ({ 0: 'A', 1: 'C', ... } or array)
+  window.validateNoMissedItems = function(totalItems, answers, onJumpToItem) {
+    const missed = [];
+    for (let i = 0; i < totalItems; i++) {
+      const val = Array.isArray(answers) ? answers[i] : answers[i];
+      if (val === undefined || val === null || String(val).trim() === '') {
+        missed.push(i + 1); // 1-based item numbers for display
+      }
+    }
+    if (!missed.length) return { ok: true, missed: [] };
+
+    const preview = missed.slice(0, 12).join(', ') + (missed.length > 12 ? ` ... (+${missed.length - 12} more)` : '');
+    alert(
+      `You still have ${missed.length} unanswered item(s)!\n\n` +
+      `Missed item #: ${preview}\n\n` +
+      `Please answer all items before submitting.`
+    );
+    if (typeof onJumpToItem === 'function') onJumpToItem(missed[0] - 1);
+    return { ok: false, missed };
+  };
+
+  // ---- 7. UPDATE STREAK, PERSONAL BEST, READINESS & PROGRESS CHART UI ----
+  function updateAllProgressUI_() {
+    const p = getProgressStore_();
+    const weighted = computeWeightedReadiness_();
+    const target = Number(p.targetRating) || 80;
+    const diff = Number((weighted - target).toFixed(2));
+
+    // Update Streak icon counter (matches common IDs)
+    ['streak-count', 'dash-streak', 'sb-streak-count'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(p.streakDays || 0);
+    });
+
+    // Update Personal Best icon counter
+    ['personal-best', 'dash-best', 'sb-best-score'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = `${Number(p.personalBest || 0).toFixed(1)}%`;
+    });
+
+    // Update Readiness vs Target Board Rating
+    const readyEl = document.getElementById('dash-readiness-score');
+    if (readyEl) readyEl.textContent = `${weighted.toFixed(1)}%`;
+
+    const gapEl = document.getElementById('dash-readiness-gap');
+    if (gapEl) {
+      gapEl.textContent = diff >= 0
+        ? `+${diff.toFixed(1)}% above target (${target}%)`
+        : `${diff.toFixed(1)}% to reach target (${target}%)`;
+      gapEl.style.color = diff >= 0 ? '#4ade80' : '#fbbf24';
+    }
+
+    // Emit a global event so your Progress Chart can re-draw automatically
+    const doneKeys = Object.keys(p.done).filter(k => p.done[k]);
+    window.dispatchEvent(new CustomEvent('3rs:progressUpdated', {
+      detail: {
+        weighted,
+        target,
+        streakDays: p.streakDays || 0,
+        personalBest: p.personalBest || 0,
+        counts: {
+          handouts: doneKeys.filter(k => k.startsWith('ho_')).length,
+          flashcards: doneKeys.filter(k => k.startsWith('fc_')).length,
+          tests: doneKeys.filter(k => k.startsWith('tq_')).length,
+          mocks: doneKeys.filter(k => k.startsWith('mb_')).length
+        }
+      }
+    }));
+  }
+
+  // Expose helper to read done state inside hub renderers
+  window.isStudioItemDone = function(prefix, id) {
+    const p = getProgressStore_();
+    return !!p.done[prefix + id];
+  };
+
+  window.refreshAutoProgressUI = updateAllProgressUI_;
+  updateAllProgressUI_();
+})();
+  // =====================================================================
+// STUDENT DASHBOARD UPGRADE:
+// - Renames "Quizzes" -> "Tests"
+// - Live 2x2 Auto-Progress Grid (Handouts, Flashcards, Tests, Mock Boards)
+// - Syncs Weighted LEPT Readiness directly to Tests & Mock Boards scores
+// =====================================================================
+(function initDashboardUpgrade() {
+  function getTotals_() {
+    const hoTotal = 45; // 9 Gen Ed + 10 Prof Ed + 26 Major
+    const tsTotal = 45;
+    const fcTotal = (document.querySelectorAll('#p3-flashcard-decks-section .fc-subject-card.is-ready').length) ||
+                    (parseInt((document.getElementById('p3-fc-nav-count') || {}).textContent, 10) || 1);
+    const mbTotal = (window.STUDIO_HUB_STATE && window.STUDIO_HUB_STATE.mocks && Array.isArray(window.STUDIO_HUB_STATE.mocks.items))
+      ? window.STUDIO_HUB_STATE.mocks.items.length
+      : 0;
+    return { hoTotal, fcTotal, tsTotal, mbTotal };
+  }
+
+  function getCounts_() {
+    let done = {};
+    try {
+      const local = JSON.parse(localStorage.getItem('3rs_auto_progress_v1') || '{}');
+      if (local && local.done) done = Object.assign({}, local.done);
+    } catch (e) {}
+    if (window.state && window.state.done && typeof window.state.done === 'object') {
+      done = Object.assign(done, window.state.done);
+    }
+    const keys = Object.keys(done).filter(k => done[k]);
+    return {
+      handouts: keys.filter(k => k.startsWith('ho_')).length,
+      flashcards: keys.filter(k => k.startsWith('fc_')).length,
+      tests: keys.filter(k => k.startsWith('tq_')).length,
+      mocks: keys.filter(k => k.startsWith('mb_')).length
+    };
+  }
+
+  function findVaultCard_() {
+    const headings = [...document.querySelectorAll('h2, h3, h4, div')];
+    const h = headings.find(el =>
+      el.children.length === 0 && /Progress\s*&\s*Enrollee\s*Vault/i.test(el.textContent || '')
+    );
+    if (!h) return null;
+    return h.closest('section, article, .card, .panel') || h.parentElement.parentElement;
+  }
+
+  function renameQuizzesText_(vault) {
+    if (!vault) return;
+    const walker = document.createTreeWalker(vault, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const t = node.nodeValue || '';
+      if (/timed quizzes finished/i.test(t)) {
+        node.nodeValue = t.replace(/timed quizzes finished/gi, 'tests finished');
+      } else if (/Quizzes Finished/i.test(t)) {
+        node.nodeValue = t.replace(/Quizzes Finished/gi, 'Tests Finished');
+      } else if (/Quizzes/i.test(t)) {
+        node.nodeValue = t.replace(/Quizzes/g, 'Tests').replace(/quizzes/g, 'tests');
+      }
+    }
+  }
+
+  function renderFourHubGrid_(vault, counts, totals) {
+    if (!vault) return;
+    renameQuizzesText_(vault);
+
+    // Fix sidebar Mock Boards pill (remove "/16")
+    const mbPill = document.getElementById('sb-pill-mocks');
+    if (mbPill && mbPill.textContent.includes('/')) {
+      mbPill.textContent = String(totals.mbTotal);
+    }
+
+    let grid = document.getElementById('dash-4hub-progress-grid');
+    if (!grid) {
+      grid = document.createElement('div');
+      grid.id = 'dash-4hub-progress-grid';
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 10px;';
+
+      // Insert right above the action buttons ("Gmail Log In / Ranking") if present
+      const anchor = [...vault.querySelectorAll('button, a')].find(el => /Ranking|Gmail Log In/i.test(el.textContent || ''));
+      const anchorRow = anchor ? anchor.parentElement : null;
+      if (anchorRow && anchorRow.parentElement === vault) {
+        vault.insertBefore(grid, anchorRow);
+      } else {
+        vault.appendChild(grid);
+      }
+    }
+
+    const items = [
+      { label: '📄 Handouts', done: counts.handouts, total: totals.hoTotal, color: '#38bdf8' },
+      { label: '🃏 Flashcards', done: counts.flashcards, total: totals.fcTotal, color: '#c084fc' },
+      { label: '⏱️ Tests', done: counts.tests, total: totals.tsTotal, color: '#f59e0b' },
+      { label: '🎯 Mock Boards', done: counts.mocks, total: totals.mbTotal, color: '#34d399' }
+    ];
+
+    grid.innerHTML = items.map(it => {
+      const pct = it.total > 0 ? Math.min(100, Math.round((it.done / it.total) * 100)) : 0;
+      const denomText = it.total > 0 ? `${it.done} / ${it.total}` : `${it.done} Done`;
+      return `
+        <div style="border:1px solid rgba(148,163,184,0.22);border-radius:10px;padding:8px 10px;background:rgba(15,23,42,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
+            <span>${it.label}</span>
+            <span style="color:${it.color};">${denomText}</span>
+          </div>
+          <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.18);margin-top:6px;overflow:hidden;">
+            <div style="height:100%;width:${pct}%;background:${it.color};border-radius:999px;transition:width .35s ease;"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function syncReadinessFromScores_() {
+    let scores = null;
+    try {
+      const local = JSON.parse(localStorage.getItem('3rs_auto_progress_v1') || '{}');
+      if (local && local.scores) scores = local.scores;
+    } catch (e) {}
+    if (window.state && window.state.scores) scores = window.state.scores;
+    if (!scores) return;
+
+    const g = Number(scores.gened) || 0;
+    const p = Number(scores.profed) || 0;
+    const m = Number(scores.major) || 0;
+    // Only overwrite sliders once the student has real recorded assessment scores
+    if (g === 0 && p === 0 && m === 0) return;
+
+    const genEl = document.getElementById('score-gened') || document.getElementById('gened-score');
+    const profEl = document.getElementById('score-profed') || document.getElementById('profed-score');
+    const majEl = document.getElementById('score-major') || document.getElementById('major-score');
+
+    if (genEl) { genEl.value = g; genEl.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (profEl) { profEl.value = p; profEl.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (majEl) { majEl.value = m; majEl.dispatchEvent(new Event('input', { bubbles: true })); }
+
+    if (typeof window.updateReadinessUI === 'function') window.updateReadinessUI();
+  }
+
+  function refreshDashboard() {
+    const vault = findVaultCard_();
+    const counts = getCounts_();
+    const totals = getTotals_();
+    renderFourHubGrid_(vault, counts, totals);
+    syncReadinessFromScores_();
+  }
+
+  // Re-render automatically whenever Handouts, Flashcards, Tests, or Mock Boards update
+  window.addEventListener('3rs:progressUpdated', refreshDashboard);
+  window.refreshStudentDashboardCards = refreshDashboard;
+
+  setTimeout(refreshDashboard, 300);
+  setTimeout(refreshDashboard, 1200);
 })();
 </script>
 </body>
