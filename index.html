@@ -12794,8 +12794,21 @@ renderStudioHub('mocks');
 <!-- ===================================================================== -->
 <!-- LIGHT MODE POLISH v2 (Only affects html:not(.dark) — dark untouched)  -->
 <!-- ===================================================================== -->
+<!-- ===================================================================== -->
+<!-- LIGHT MODE POLISH v3 + VAULT CLEANUP (Dark mode 100% untouched)       -->
+<!-- ===================================================================== -->
 <style id="light-mode-polish">
-  /* 1. Sidebar Hub Buttons — normal AND active states stay crisp */
+  /* 1. Soften sidebar logo header */
+  html:not(.dark) aside > div:first-child {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+  html:not(.dark) aside > div:first-child * {
+    color: #0f172a !important;
+  }
+
+  /* 2. Sidebar Hub Buttons — keep ALL labels crisp in light mode */
   html:not(.dark) .sb-nav-btn[data-nav-view="handouts"],
   html:not(.dark) .sb-nav-btn[data-nav-view="handouts"] *,
   html:not(.dark) .sb-nav-btn[data-hub-glow="handouts"],
@@ -12807,16 +12820,6 @@ renderStudioHub('mocks');
   html:not(.dark) .sb-nav-btn[data-hub-glow="tests"],
   html:not(.dark) .sb-nav-btn[data-hub-glow="tests"] * {
     color: #92400e !important;
-  }
-  html:not(.dark) .sb-nav-btn[data-nav-view="flashcards"],
-  html:not(.dark) .sb-nav-btn[data-hub-glow="flashcards"] {
-    color: #5b21b6 !important;
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(243, 232, 255, 0.85)) !important;
-    border-color: rgba(147, 51, 234, 0.45) !important;
-  }
-  html:not(.dark) .sb-nav-btn[data-nav-view="flashcards"] *,
-  html:not(.dark) .sb-nav-btn[data-hub-glow="flashcards"] * {
-    color: #5b21b6 !important;
   }
   html:not(.dark) .sb-nav-btn[data-nav-view="mocks"],
   html:not(.dark) .sb-nav-btn[data-hub-glow="mocks"],
@@ -12833,17 +12836,35 @@ renderStudioHub('mocks');
     color: #047857 !important;
   }
 
-  /* 2. Soften sidebar logo header */
-  html:not(.dark) aside > div:first-child {
-    background: #f1f5f9 !important;
-    color: #0f172a !important;
-    border-bottom: 1px solid #e2e8f0 !important;
+  /* Force readable dark purple on the Flashcards sidebar button (any selector) */
+  html:not(.dark) .sb-nav-btn.lm-flashcards-fix,
+  html:not(.dark) aside .lm-flashcards-fix {
+    color: #5b21b6 !important;
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(243, 232, 255, 0.9)) !important;
+    border-color: rgba(147, 51, 234, 0.48) !important;
   }
-  html:not(.dark) aside > div:first-child * {
-    color: #0f172a !important;
+  html:not(.dark) .sb-nav-btn.lm-flashcards-fix *,
+  html:not(.dark) aside .lm-flashcards-fix * {
+    color: #5b21b6 !important;
   }
 
-  /* 3. Lighten Streak breakdown boxes */
+  /* 3. Clean white Mock Boards Hub cards in light mode */
+  html:not(.dark) .lm-mock-card-fix {
+    background: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  }
+  html:not(.dark) .lm-mock-card-fix h2,
+  html:not(.dark) .lm-mock-card-fix h3,
+  html:not(.dark) .lm-mock-card-fix h4 {
+    color: #0f172a !important;
+  }
+  html:not(.dark) .lm-mock-card-fix p {
+    color: #475569 !important;
+  }
+
+  /* 4. Lighten Streak breakdown boxes */
   html:not(.dark) .sp-bd-group {
     background: #f8fafc !important;
     border-color: #cbd5e1 !important;
@@ -12854,56 +12875,57 @@ renderStudioHub('mocks');
   html:not(.dark) .sp-bd-low { color: #b91c1c !important; }
   html:not(.dark) .sp-bd-subj { color: #334155 !important; }
   html:not(.dark) .sp-bd-row { border-top-color: #e2e8f0 !important; }
-
-  /* 4. Light mode for Mock Boards Hub empty area cards */
-  html:not(.dark) #view-mocks .mb-card,
-  html:not(.dark) #view-mocks [class*="mock-card"],
-  html:not(.dark) #view-mocks [class*="area-card"],
-  html:not(.dark) .mock-area-card {
-    background: #f8fafc !important;
-    border-color: #cbd5e1 !important;
-    color: #0f172a !important;
-  }
-  html:not(.dark) #view-mocks .mb-card *,
-  html:not(.dark) #view-mocks [class*="mock-card"] *,
-  html:not(.dark) #view-mocks [class*="area-card"] *,
-  html:not(.dark) .mock-area-card * {
-    color: #334155 !important;
-  }
-
-  /* 5. Light mode for Interactive Flashcard Decks panel */
-  html:not(.dark) #view-flashcards .fc-hub-wrap,
-  html:not(.dark) #view-flashcards .section-card,
-  html:not(.dark) #view-flashcards [class*="fc-col"],
-  html:not(.dark) #view-flashcards [class*="fc-deck"],
-  html:not(.dark) #fc-hub-container,
-  html:not(.dark) .fc-hub-panel {
-    background: #f8fafc !important;
-    border-color: #cbd5e1 !important;
-    color: #0f172a !important;
-  }
-  html:not(.dark) #view-flashcards h2,
-  html:not(.dark) #view-flashcards h3,
-  html:not(.dark) #view-flashcards h4,
-  html:not(.dark) #fc-hub-container h2,
-  html:not(.dark) #fc-hub-container h3,
-  html:not(.dark) #fc-hub-container h4 {
-    color: #0f172a !important;
-  }
-  html:not(.dark) #view-flashcards .fc-deck-card,
-  html:not(.dark) #fc-hub-container .fc-deck-card {
-    background: #ffffff !important;
-    border-color: #e2e8f0 !important;
-    color: #0f172a !important;
-  }
 </style>
 
 <script>
-(function fixLightModeLeftovers() {
-  function apply() {
-    if (document.documentElement.classList.contains('dark')) return;
+(function fixLightModeAndVaultCleanup() {
+  function isDark() {
+    return document.documentElement.classList.contains('dark');
+  }
 
-    // Force crisp green text on the "Auto-synced from Tests..." badge
+  function applyFixes() {
+    // A. Tag the sidebar "Flashcards" button regardless of its data attribute
+    document.querySelectorAll('aside button, aside a, .sb-nav-btn').forEach(el => {
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/^[^\w]*Flashcards\b/i.test(txt) && txt.length < 30) {
+        el.classList.add('lm-flashcards-fix');
+      }
+    });
+
+    // B. Hide the duplicate 2x2 hub grid inside Progress & Enrollee Vault
+    //    (keeps only our clean 1-column #vault-4hub-stack)
+    const stack = document.getElementById('vault-4hub-stack');
+    if (stack && stack.parentElement) {
+      const vaultCard = stack.parentElement;
+      Array.from(vaultCard.querySelectorAll('div')).forEach(div => {
+        if (div === stack || stack.contains(div) || div.contains(stack)) return;
+        const txt = (div.textContent || '').replace(/\s+/g, ' ').trim();
+        if (
+          /Handouts/i.test(txt) &&
+          /Flashcards/i.test(txt) &&
+          /Tests/i.test(txt) &&
+          /Mock\s*Boards/i.test(txt) &&
+          txt.length < 180
+        ) {
+          div.style.setProperty('display', 'none', 'important');
+        }
+      });
+
+      // Keep the "Rodnick N. Rotoni • ENROLLED VIP" banner at the top of the dashboard
+      const vaultUser = document.getElementById('vault-user-display');
+      if (vaultUser && vaultCard.contains(vaultUser)) {
+        const banner = vaultUser.closest('div[style*="padding"]') || vaultUser.parentElement.parentElement;
+        const dashGrid = document.querySelector('.dashboard-grid');
+        if (banner && dashGrid && dashGrid.parentElement) {
+          banner.style.marginBottom = '14px';
+          dashGrid.parentElement.insertBefore(banner, dashGrid);
+        }
+      }
+    }
+
+    if (isDark()) return;
+
+    // C. Keep "Auto-synced from Tests..." pill crisp green in light mode
     document.querySelectorAll('.dash-card div, .dash-card span, .dash-card p').forEach(el => {
       if (el.children.length > 2) return;
       if (/Auto-synced from Tests/i.test((el.textContent || '').trim())) {
@@ -12913,32 +12935,25 @@ renderStudioHub('mocks');
       }
     });
 
-    // Lighten any remaining dark slate boxes inside Mock Boards Hub & Flashcards Hub
-    document.querySelectorAll('#view-mocks div, #view-flashcards div, #view-flashcards section').forEach(el => {
-      const bg = getComputedStyle(el).backgroundColor;
-      const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      if (!m) return;
-      const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
-      // Only target dark navy/slate surfaces (low brightness) and skip buttons/badges
-      if (r < 45 && g < 55 && b < 75 && el.tagName !== 'BUTTON') {
-        el.style.setProperty('background', '#f8fafc', 'important');
-        el.style.setProperty('border-color', '#cbd5e1', 'important');
-        el.style.setProperty('color', '#0f172a', 'important');
-        el.querySelectorAll('h2, h3, h4, p, span, strong, div').forEach(child => {
-          const cc = getComputedStyle(child).color;
-          const cm = cc.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-          if (cm && Number(cm[1]) > 180 && Number(cm[2]) > 180 && Number(cm[3]) > 180) {
-            child.style.setProperty('color', '#0f172a', 'important');
-          }
-        });
+    // D. Tag the 3 Mock Boards Hub area cards so they render crisp white in light mode
+    document.querySelectorAll('#view-mocks div, #view-mocks section, #view-mocks article').forEach(el => {
+      const txt = (el.textContent || '').trim();
+      if (
+        /0 Uploaded|No mock boards uploaded for/i.test(txt) &&
+        /General Education|Professional Education|Major in English/i.test(txt) &&
+        txt.length < 180
+      ) {
+        el.classList.add('lm-mock-card-fix');
       }
     });
   }
 
-  apply();
-  setTimeout(apply, 300);
-  setTimeout(apply, 1000);
-  document.addEventListener('click', () => setTimeout(apply, 60));
+  applyFixes();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyFixes);
+  setTimeout(applyFixes, 250);
+  setTimeout(applyFixes, 900);
+  setInterval(applyFixes, 2000);
+  document.addEventListener('click', () => setTimeout(applyFixes, 60));
 })();
 </script>
 </body>
