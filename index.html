@@ -12912,5 +12912,201 @@ renderStudioHub('mocks');
   window.addEventListener('3rs:progressUpdated', applyDashboardGuard);
 })();
 </script>
+  <!-- ===================================================================== -->
+<!-- UNIFIED PROGRESS SYNC BRIDGE (Flashcards, Handouts, Tests, Mocks)     -->
+<!-- ===================================================================== -->
+<script>
+(function initUnifiedProgressBridge() {
+  const AUTO_KEY = '3rs_auto_progress_v1';
+  const FC_KEY = '3rs_fc_state_v2';
+
+  function loadJson(key) {
+    try {
+      const val = JSON.parse(localStorage.getItem(key) || '{}');
+      return (val && typeof val === 'object') ? val : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveJson(key, obj) {
+    try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {}
+  }
+
+  function getActiveProfiles() {
+    const gmail = String(
+      localStorage.getItem('3rs_active_gmail_v4') ||
+      localStorage.getItem('3rs_active_gmail') ||
+      ''
+    ).trim().toLowerCase();
+
+    const profiles = [];
+    if (gmail) {
+      profiles.push(loadJson('3rs_profile_' + gmail));
+      profiles.push(loadJson('3rs_gmail_profile_' + gmail));
+    }
+    profiles.push(loadJson('3rs_guest_profile_v4'));
+    profiles.push(loadJson('3rs_guest_profile_v3'));
+    if (window.state && typeof window.state === 'object') profiles.push(window.state);
+    return profiles;
+  }
+
+  function ensureAutoShape(auto) {
+    if (!auto.done || typeof auto.done !== 'object') auto.done = {};
+    if (!auto.fcProgress || typeof auto.fcProgress !== 'object') auto.fcProgress = {};
+    if (!auto.scores || typeof auto.scores !== 'object') {
+      auto.scores = { gened: 0, profed: 0, major: 0 };
+    }
+    if (!auto.areaHistory || typeof auto.areaHistory !== 'object') {
+      auto.areaHistory = { gened: [], profed: [], major: [] };
+    }
+    return auto;
+  }
+
+  function classifyArea(text) {
+    const blob = String(text || '').toLowerCase();
+    if (/gen\s*ed|general\s*ed|\bgened\b|\bged\b|math|filipino|purposive|art\s*app|contemporary|rizal|ethics|\bsts\b|science/.test(blob)) {
+      return 'gened';
+    }
+    if (/prof\s*ed|professional\s*ed|\bprofed\b|\bped\b|assessment|curriculum|facilitating|teacher|child|adolescent|classroom/.test(blob)) {
+      return 'profed';
+    }
+    return 'major';
+  }
+
+  function extractPct(att) {
+    const raw = att.pct ?? att.percentage ?? att.accuracy ?? att.scorePct;
+    if (raw !== undefined && raw !== null && !isNaN(Number(raw))) {
+      return Math.min(100, Math.max(0, Number(raw)));
+    }
+    const score = Number(att.score ?? att.correct);
+    const total = Number(att.total ?? att.totalItems ?? att.items);
+    if (!isNaN(score) && !isNaN(total) && total > 0) {
+      return Math.min(100, Math.max(0, (score / total) * 100));
+    }
+    return null;
+  }
+
+  function syncAllHubsIntoAuto() {
+    const auto = ensureAutoShape(loadJson(AUTO_KEY));
+    const fc = loadJson(FC_KEY);
+    const profiles = getActiveProfiles();
+    let changed = false;
+
+    // 1. Sync finished Flashcard decks from 3rs_fc_state_v2
+    let fcDoneCount = 0;
+    Object.keys(fc).forEach(deckId => {
+      const entry = fc[deckId];
+      if (!entry || typeof entry !== 'object') return;
+      const total = Number(entry.total) || 0;
+      const mastered = Array.isArray(entry.mastered) ? entry.mastered.length : 0;
+      if (total > 0) {
+        auto.fcProgress[deckId] = { mastered, total, updatedAt: entry.updatedAt || Date.now() };
+      }
+      if (total > 0 && mastered >= total) {
+        fcDoneCount++;
+        if (!auto.done[deckId]) {
+          auto.done[deckId] = true;
+          changed = true;
+        }
+        if (!auto.done['fc_' + deckId]) {
+          auto.done['fc_' + deckId] = true;
+          changed = true;
+        }
+      }
+    });
+
+    // 2. Sync completed items & quiz/mock scores from active profile(s)
+    const areaBuckets = { gened: [], profed: [], major: [] };
+    profiles.forEach(p => {
+      if (p && p.done && typeof p.done === 'object') {
+        Object.keys(p.done).forEach(id => {
+          if (p.done[id] && !auto.done[id]) {
+            auto.done[id] = true;
+            changed = true;
+          }
+        });
+      }
+      if (p && Array.isArray(p.attempts)) {
+        p.attempts.forEach(att => {
+          if (!att || typeof att !== 'object') return;
+          const id = String(att.quizId || att.id || att.moduleId || '').trim();
+          if (id && !auto.done[id]) {
+            auto.done[id] = true;
+            changed = true;
+          }
+          const pct = extractPct(att);
+          if (pct !== null) {
+            const area = classifyArea([att.area, att.domain, att.subject, att.quizId, att.title].join(' '));
+            areaBuckets[area].push(pct);
+          }
+        });
+      }
+    });
+
+    // 3. Recompute domain averages if attempts exist & push to readiness meter
+    let hasScores = false;
+    ['gened', 'profed', 'major'].forEach(area => {
+      if (areaBuckets[area].length) {
+        const avg = areaBuckets[area].reduce((a, b) => a + b, 0) / areaBuckets[area].length;
+        const rounded = Math.round(avg * 10) / 10;
+        if (auto.scores[area] !== rounded) {
+          auto.scores[area] = rounded;
+          changed = true;
+        }
+        auto.areaHistory[area] = areaBuckets[area].slice(-30);
+        hasScores = true;
+      }
+    });
+
+    if (changed) {
+      saveJson(AUTO_KEY, auto);
+    }
+
+    // 4. Directly update the Dashboard "Flashcards X/Y" badge if it's still showing 0
+    if (fcDoneCount > 0) {
+      document.querySelectorAll('div, span, a, button').forEach(el => {
+        if (el.children.length === 0 && /^Flashcards$/i.test((el.textContent || '').trim())) {
+          const row = el.parentElement;
+          if (!row) return;
+          const badge = Array.from(row.children).find(c => c !== el && /^\d+\s*\/\s*\d+$/.test((c.textContent || '').trim()));
+          if (badge) {
+            const totalMatch = badge.textContent.match(/\/\s*(\d+)/);
+            const totalNum = totalMatch ? Math.max(Number(totalMatch[1]), fcDoneCount) : fcDoneCount;
+            badge.textContent = fcDoneCount + '/' + totalNum;
+          }
+        }
+      });
+    }
+
+    if (changed) {
+      if (hasScores && typeof window.applySyncedReadinessScores === 'function') {
+        window.applySyncedReadinessScores(auto.scores);
+      }
+      window.dispatchEvent(new CustomEvent('3rs:progressUpdated'));
+    }
+  }
+
+  // 5. Auto-mark Handouts when clicked
+  document.addEventListener('click', e => {
+    const link = e.target && e.target.closest ? e.target.closest('a.res-handout, a[data-handout-id], a[href*="drive.google.com"], a[href*=".pdf"]') : null;
+    if (!link) return;
+    const rawId = link.getAttribute('data-handout-id') || link.getAttribute('data-mod-id') || link.getAttribute('href') || '';
+    if (!rawId) return;
+    const key = 'ho_' + rawId.slice(-48).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const auto = ensureAutoShape(loadJson(AUTO_KEY));
+    if (!auto.done[key]) {
+      auto.done[key] = true;
+      saveJson(AUTO_KEY, auto);
+      window.dispatchEvent(new CustomEvent('3rs:progressUpdated'));
+    }
+  }, true);
+
+  setTimeout(syncAllHubsIntoAuto, 500);
+  setTimeout(syncAllHubsIntoAuto, 1800);
+  setInterval(syncAllHubsIntoAuto, 4000);
+  window.addEventListener('3rs:progressUpdated', syncAllHubsIntoAuto);
+})();
+</script>
 </body>
 </html>
