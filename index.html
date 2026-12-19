@@ -12800,6 +12800,9 @@ renderStudioHub('mocks');
 <!-- ===================================================================== -->
 <!-- LIGHT MODE POLISH v4 + VAULT CLEANUP (Dark mode 100% untouched)       -->
 <!-- ===================================================================== -->
+<!-- ===================================================================== -->
+<!-- LIGHT MODE POLISH v5 (Fixes Readiness Dark Mode + Chat + Home Bar)    -->
+<!-- ===================================================================== -->
 <style id="light-mode-polish">
   /* 1. Soften sidebar logo header */
   html:not(.dark) aside > div:first-child {
@@ -12849,7 +12852,17 @@ renderStudioHub('mocks');
     color: #5b21b6 !important;
   }
 
-  /* 3. Clean light surfaces for Handouts, Tests, Flashcards & Mock Boards hubs */
+  /* 3. Auto-synced green pill — light mode ONLY (never touches dark mode) */
+  html:not(.dark) .lm-autosync-pill {
+    background: #ecfdf5 !important;
+    border: 1px solid #10b981 !important;
+    color: #065f46 !important;
+  }
+  html:not(.dark) .lm-autosync-pill * {
+    color: #065f46 !important;
+  }
+
+  /* 4. Clean light surfaces for Handouts, Tests, Flashcards, Mock Boards & Community Chat */
   html:not(.dark) .lm-col-surface {
     background: #f1f5f9 !important;
     border: 1px solid #cbd5e1 !important;
@@ -12877,11 +12890,13 @@ renderStudioHub('mocks');
   html:not(.dark) .lm-text-dark {
     color: #0f172a !important;
   }
-  html:not(.dark) .lm-text-muted {
-    color: #475569 !important;
+  html:not(.dark) .lm-chat-input {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
   }
 
-  /* 4. Lighten Streak breakdown boxes */
+  /* 5. Lighten Streak breakdown boxes */
   html:not(.dark) .sp-bd-group {
     background: #f8fafc !important;
     border-color: #cbd5e1 !important;
@@ -12893,7 +12908,7 @@ renderStudioHub('mocks');
   html:not(.dark) .sp-bd-subj { color: #334155 !important; }
   html:not(.dark) .sp-bd-row { border-top-color: #e2e8f0 !important; }
 
-  /* 5. Hide duplicate 2x2 Vault grid */
+  /* 6. Hide duplicate 2x2 Vault grid */
   .lm-dup-vault-grid {
     display: none !important;
   }
@@ -12912,24 +12927,21 @@ renderStudioHub('mocks');
     const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
     const a = m[4] !== undefined ? Number(m[4]) : 1;
     if (a < 0.35) return false;
-    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-    return brightness < 105;
+    return ((r * 299 + g * 587 + b * 114) / 1000) < 105;
   }
 
   function isVeryLightText(rgbStr) {
     if (!rgbStr) return false;
     const m = rgbStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
     if (!m) return false;
-    const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
-    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-    return brightness > 185;
+    return ((Number(m[1]) * 299 + Number(m[2]) * 587 + Number(m[3]) * 114) / 1000) > 185;
   }
 
   function shouldSkip(el) {
     if (!el || el.nodeType !== 1) return true;
     const tag = el.tagName;
     if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'FOOTER') return true;
-    if (el.closest('footer, #vault-4hub-stack, .dash-card, .rody-fab, #rody-fab, [id*="chat" i], [id*="rody" i]')) return true;
+    if (el.closest('footer, #vault-4hub-stack, .dash-card, .rody-fab, #rody-fab, [id*="rody" i]')) return true;
     const txt = (el.textContent || '').trim();
     if (/Coach Rodnick N\. Rotoni/i.test(txt) && txt.length < 300) return true;
     if (el.classList.contains('nav-pill') || el.classList.contains('badge')) return true;
@@ -12939,25 +12951,29 @@ renderStudioHub('mocks');
   function hideDuplicateVaultGrid() {
     const stack = document.getElementById('vault-4hub-stack');
     if (!stack) return;
-
-    // Look for any 4-child grid/flex container holding Handouts + Flashcards + Tests + Mock Boards
     document.querySelectorAll('#view-dashboard div').forEach(div => {
       if (div === stack || stack.contains(div) || div.contains(stack)) return;
       if (div.children.length !== 4) return;
       const txt = (div.textContent || '').replace(/\s+/g, ' ').trim();
-      if (
-        /Handouts/i.test(txt) &&
-        /Flashcards/i.test(txt) &&
-        /Tests/i.test(txt) &&
-        /Mock\s*Boards/i.test(txt)
-      ) {
+      if (/Handouts/i.test(txt) && /Flashcards/i.test(txt) && /Tests/i.test(txt) && /Mock\s*Boards/i.test(txt)) {
         div.classList.add('lm-dup-vault-grid');
       }
     });
   }
 
+  function cleanHomeHeroLegacyLine() {
+    const home = document.getElementById('view-home') || document;
+    home.querySelectorAll('p, div, span').forEach(el => {
+      if (el.children.length > 0) return;
+      const txt = (el.textContent || '').trim();
+      if (/You left off at:\s*(Prof Ed Classroom Application|Gen Ed & Mathematics Mastery|English Majorship:)/i.test(txt)) {
+        el.style.display = 'none';
+      }
+    });
+  }
+
   function applyHubLightMode() {
-    // Always tag sidebar Flashcards button
+    // Tag sidebar Flashcards button
     document.querySelectorAll('aside button, aside a, .sb-nav-btn').forEach(el => {
       const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
       if (/^[^\w]*Flashcards\b/i.test(txt) && txt.length < 30) {
@@ -12965,27 +12981,50 @@ renderStudioHub('mocks');
       }
     });
 
+    // Tag ONLY the small Auto-synced pill (never the card header wrapper)
+    document.querySelectorAll('.dash-card span, .dash-card div').forEach(el => {
+      const txt = (el.textContent || '').trim();
+      if (/Auto-synced from Tests/i.test(txt) && txt.length < 90 && el.children.length <= 1) {
+        el.classList.add('lm-autosync-pill');
+        // Clear any leftover inline colors from v4 so dark mode stays native
+        el.style.removeProperty('background');
+        el.style.removeProperty('border-color');
+        el.style.removeProperty('color');
+      }
+    });
+
     hideDuplicateVaultGrid();
+    cleanHomeHeroLegacyLine();
 
     if (isDark()) {
-      // Remove light-mode helper classes immediately when switching back to dark mode
-      document.querySelectorAll('.lm-col-surface, .lm-item-card, .lm-text-dark, .lm-text-muted').forEach(el => {
-        el.classList.remove('lm-col-surface', 'lm-item-card', 'lm-text-dark', 'lm-text-muted');
+      document.querySelectorAll('.lm-col-surface, .lm-item-card, .lm-text-dark, .lm-chat-input').forEach(el => {
+        el.classList.remove('lm-col-surface', 'lm-item-card', 'lm-text-dark', 'lm-chat-input');
       });
       return;
     }
 
-    // Keep "Auto-synced from Tests..." pill crisp green in light mode
-    document.querySelectorAll('.dash-card div, .dash-card span, .dash-card p').forEach(el => {
-      if (el.children.length > 2) return;
-      if (/Auto-synced from Tests/i.test((el.textContent || '').trim())) {
-        el.style.setProperty('background', '#ecfdf5', 'important');
-        el.style.setProperty('border-color', '#10b981', 'important');
-        el.style.setProperty('color', '#065f46', 'important');
+    // Lighten Community Study Chat popup if open
+    document.querySelectorAll('div, section').forEach(el => {
+      if (el.offsetHeight < 120 || el.offsetWidth < 200) return;
+      const txt = (el.textContent || '').trim();
+      if (/^Community Study Chat/i.test(txt) && el.offsetHeight < 650) {
+        el.classList.add('lm-col-surface');
+        el.querySelectorAll('div').forEach(inner => {
+          if (isDarkColor(getComputedStyle(inner).backgroundColor)) {
+            inner.classList.add('lm-item-card');
+          }
+        });
+        el.querySelectorAll('h2,h3,h4,strong,span,p,div').forEach(ch => {
+          if (ch.tagName === 'BUTTON' || ch.closest('button')) return;
+          if (ch.children.length === 0 && isVeryLightText(getComputedStyle(ch).color)) {
+            ch.classList.add('lm-text-dark');
+          }
+        });
+        el.querySelectorAll('input, textarea').forEach(inp => inp.classList.add('lm-chat-input'));
       }
     });
 
-    // Scan main content panels (Handouts, Tests, Flashcards, Mock Boards) for dark backgrounds
+    // Scan main content panels for dark backgrounds
     const main = document.getElementById('app-main-col') || document.body;
     main.querySelectorAll('div, section, article').forEach(el => {
       if (shouldSkip(el)) return;
@@ -12996,7 +13035,6 @@ renderStudioHub('mocks');
       const hasDarkGrad = /gradient/i.test(cs.backgroundImage) && /#(0[0-9a-f]|1[0-9a-f]|2[0-9a-f])|rgba?\(\s*[0-4]\d,/i.test(cs.backgroundImage);
 
       if (hasDarkBg || hasDarkGrad) {
-        // Big multi-child containers get soft slate (#f1f5f9), individual cards get crisp white (#ffffff)
         if (el.offsetHeight > 220 && el.children.length >= 2) {
           el.classList.add('lm-col-surface');
           el.classList.remove('lm-item-card');
@@ -13005,12 +13043,10 @@ renderStudioHub('mocks');
           el.classList.remove('lm-col-surface');
         }
 
-        // Fix washed-out white text sitting inside the newly lightened card
         el.querySelectorAll('h2, h3, h4, strong, span, div, p').forEach(child => {
           if (child.tagName === 'BUTTON' || child.closest('button')) return;
           if (child.children.length > 0) return;
-          const ccs = getComputedStyle(child);
-          if (isVeryLightText(ccs.color)) {
+          if (isVeryLightText(getComputedStyle(child).color)) {
             child.classList.add('lm-text-dark');
           }
         });
