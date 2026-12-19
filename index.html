@@ -13108,5 +13108,336 @@ renderStudioHub('mocks');
   window.addEventListener('3rs:progressUpdated', syncAllHubsIntoAuto);
 })();
 </script>
+  <!-- ===================================================================== -->
+<!-- VAULT 4-HUB SINGLE-COLUMN STACK + GOLD ACTIVE SUBMENU HIGHLIGHTS      -->
+<!-- ===================================================================== -->
+<style id="vault-stack-and-subactive-styles">
+  /* 1. Hide old "0 modules done • 1 tests finished" text inside top VIP banner */
+  #vault-stats-display {
+    display: none !important;
+  }
+
+  /* 2. Single-column 4-hub stack inside Progress & Enrollee Vault */
+  #vault-4hub-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    margin: 16px 0 18px;
+    text-align: left;
+  }
+  .v4h-row {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1.5px solid transparent;
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .v4h-row:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+  }
+  .v4h-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .v4h-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #f1f5f9;
+  }
+  html:not(.dark) .v4h-label {
+    color: #0f172a;
+  }
+  .v4h-count {
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.55);
+    white-space: nowrap;
+  }
+  html:not(.dark) .v4h-count {
+    background: rgba(255, 255, 255, 0.85);
+  }
+  .v4h-bar-bg {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.2);
+    overflow: hidden;
+  }
+  .v4h-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+
+  /* Synced hub colors matching sidebar glow */
+  .v4h-handouts {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(15, 23, 42, 0.82));
+    border-color: rgba(56, 189, 248, 0.55);
+  }
+  .v4h-handouts .v4h-count { color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+  .v4h-handouts .v4h-bar-fill { background: #38bdf8; }
+
+  .v4h-tests {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.20), rgba(15, 23, 42, 0.82));
+    border-color: rgba(251, 191, 36, 0.62);
+  }
+  .v4h-tests .v4h-count { color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.50); }
+  .v4h-tests .v4h-bar-fill { background: #fbbf24; }
+
+  .v4h-flashcards {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.18), rgba(15, 23, 42, 0.82));
+    border-color: rgba(192, 132, 252, 0.55);
+  }
+  .v4h-flashcards .v4h-count { color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.45); }
+  .v4h-flashcards .v4h-bar-fill { background: #c084fc; }
+
+  .v4h-mocks {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(15, 23, 42, 0.82));
+    border-color: rgba(52, 211, 153, 0.55);
+  }
+  .v4h-mocks .v4h-count { color: #a7f3d0; border: 1px solid rgba(52, 211, 153, 0.45); }
+  .v4h-mocks .v4h-bar-fill { background: #34d399; }
+
+  /* Light mode adjustments */
+  html:not(.dark) .v4h-handouts   { background: linear-gradient(135deg, rgba(14,165,233,0.12), #f0f9ff); border-color: rgba(2,132,199,0.45); }
+  html:not(.dark) .v4h-handouts .v4h-count { color: #0369a1; }
+  html:not(.dark) .v4h-tests      { background: linear-gradient(135deg, rgba(245,158,11,0.14), #fffbeb); border-color: rgba(217,119,6,0.48); }
+  html:not(.dark) .v4h-tests .v4h-count { color: #b45309; }
+  html:not(.dark) .v4h-flashcards { background: linear-gradient(135deg, rgba(168,85,247,0.12), #faf5ff); border-color: rgba(126,34,206,0.42); }
+  html:not(.dark) .v4h-flashcards .v4h-count { color: #6b21a8; }
+  html:not(.dark) .v4h-mocks      { background: linear-gradient(135deg, rgba(16,185,129,0.12), #ecfdf5); border-color: rgba(5,150,105,0.45); }
+  html:not(.dark) .v4h-mocks .v4h-count { color: #047857; }
+
+  /* 3. Gold-orange active highlight for ALL sidebar submenu options */
+  [id*="submenu" i] button.sb-sub-active,
+  [id*="submenu" i] a.sb-sub-active,
+  [class*="submenu" i] button.sb-sub-active,
+  [class*="submenu" i] a.sb-sub-active {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(251, 191, 36, 0.12)) !important;
+    border-left: 3px solid #f59e0b !important;
+    border-radius: 8px !important;
+    color: #fde68a !important;
+    font-weight: 800 !important;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.18) !important;
+  }
+  html:not(.dark) [id*="submenu" i] button.sb-sub-active,
+  html:not(.dark) [id*="submenu" i] a.sb-sub-active,
+  html:not(.dark) [class*="submenu" i] button.sb-sub-active,
+  html:not(.dark) [class*="submenu" i] a.sb-sub-active {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(254, 243, 199, 0.8)) !important;
+    color: #92400e !important;
+  }
+</style>
+
+<script>
+(function initVaultStackAndSubHighlights() {
+  const AUTO_KEY = '3rs_auto_progress_v1';
+  const FC_KEY = '3rs_fc_state_v2';
+
+  function loadJson(key) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || '{}');
+      return (v && typeof v === 'object') ? v : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function findVaultCard() {
+    const headings = document.querySelectorAll('h2, h3, h4, div');
+    for (const el of headings) {
+      if (el.children.length === 0 && /^Progress\s*&\s*Enrollee\s*Vault$/i.test((el.textContent || '').trim())) {
+        return el.closest('.section-card, .card, section, article') || el.parentElement;
+      }
+    }
+    return null;
+  }
+
+  function readSidebarPillPair(labelText) {
+    const hubs = document.querySelectorAll('[data-hub-glow], .sb-nav-btn, aside button, aside a');
+    for (const el of hubs) {
+      const raw = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!new RegExp('^[^a-zA-Z]*' + labelText + '\\b', 'i').test(raw)) continue;
+      const frac = raw.match(/(\d+)\s*\/\s*(\d+)/);
+      if (frac) return { done: Number(frac[1]) || 0, total: Number(frac[2]) || 0 };
+      const single = raw.match(/(\d+)\s*$/);
+      if (single) return { done: null, total: Number(single[1]) || 0 };
+    }
+    return { done: 0, total: 0 };
+  }
+
+  function getHubProgress() {
+    const auto = loadJson(AUTO_KEY);
+    const doneMap = (auto.done && typeof auto.done === 'object') ? auto.done : {};
+    const doneKeys = Object.keys(doneMap).filter(k => doneMap[k]);
+
+    // Flashcards mastered count from 3rs_fc_state_v2
+    const fc = loadJson(FC_KEY);
+    let fcDone = 0;
+    Object.keys(fc).forEach(id => {
+      const e = fc[id];
+      if (e && Number(e.total) > 0 && Array.isArray(e.mastered) && e.mastered.length >= Number(e.total)) {
+        fcDone++;
+      }
+    });
+
+    const hoPill = readSidebarPillPair('Handouts');
+    const tePill = readSidebarPillPair('Tests');
+    const fcPill = readSidebarPillPair('Flashcards');
+    const mkPill = readSidebarPillPair('Mock Boards');
+
+    const hoDoneLocal = doneKeys.filter(k => /^ho_/i.test(k)).length;
+    const mkDoneLocal = doneKeys.filter(k => /mock|preboard/i.test(k)).length;
+
+    return [
+      {
+        cls: 'v4h-handouts', icon: '📄', name: 'Handouts',
+        done: Math.max(hoPill.done || 0, hoDoneLocal),
+        total: hoPill.total || 0
+      },
+      {
+        cls: 'v4h-tests', icon: '⏱️', name: 'Tests',
+        done: tePill.done || 0,
+        total: tePill.total || 0
+      },
+      {
+        cls: 'v4h-flashcards', icon: '🃏', name: 'Flashcards',
+        done: Math.max(fcPill.done || 0, fcDone),
+        total: Math.max(fcPill.total || 0, fcDone)
+      },
+      {
+        cls: 'v4h-mocks', icon: '🎯', name: 'Mock Boards',
+        done: Math.max(mkPill.done || 0, mkDoneLocal),
+        total: mkPill.total || 0
+      }
+    ];
+  }
+
+  function renderVault4HubStack() {
+    const vaultCard = findVaultCard();
+    if (!vaultCard) return;
+
+    // Remove older 2x2 grid inside Vault if it exists so we only show the clean 1-column stack
+    vaultCard.querySelectorAll('.vault-hub-grid, #vault-hub-grid').forEach(el => el.remove());
+
+    let stack = document.getElementById('vault-4hub-stack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'vault-4hub-stack';
+      const anchor = vaultCard.querySelector('#open-unlock-btn, .open-auth-btn, button');
+      const anchorRow = anchor ? anchor.parentElement : null;
+      if (anchorRow && anchorRow.parentElement === vaultCard) {
+        vaultCard.insertBefore(stack, anchorRow);
+      } else {
+        vaultCard.appendChild(stack);
+      }
+    }
+
+    const rows = getHubProgress();
+    stack.innerHTML = rows.map(r => {
+      const pct = r.total > 0 ? Math.min(100, Math.round((r.done / r.total) * 100)) : 0;
+      return (
+        '<div class="v4h-row ' + r.cls + '">' +
+          '<div class="v4h-top">' +
+            '<span class="v4h-label">' + r.icon + ' ' + r.name + '</span>' +
+            '<span class="v4h-count">' + r.done + ' / ' + r.total + ' (' + pct + '%)</span>' +
+          '</div>' +
+          '<div class="v4h-bar-bg"><div class="v4h-bar-fill" style="width:' + pct + '%"></div></div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  // Gold-orange active highlight on ANY clicked submenu sibling
+  document.addEventListener('click', e => {
+    const btn = e.target && e.target.closest ? e.target.closest('[id*="submenu" i] button, [id*="submenu" i] a, [class*="submenu" i] button, [class*="submenu" i] a') : null;
+    if (!btn) return;
+    const menu = btn.closest('[id*="submenu" i], [class*="submenu" i]');
+    if (!menu) return;
+    menu.querySelectorAll('.sb-sub-active').forEach(el => el.classList.remove('sb-sub-active'));
+    btn.classList.add('sb-sub-active');
+  });
+
+  renderVault4HubStack();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderVault4HubStack);
+  }
+  setTimeout(renderVault4HubStack, 400);
+  setTimeout(renderVault4HubStack, 1400);
+  setInterval(renderVault4HubStack, 3500);
+  window.addEventListener('3rs:progressUpdated', renderVault4HubStack);
+})();
+</script>
+  <!-- ===================================================================== -->
+<!-- NAVIGATION BUG FIX: Clears stuck hidden panels when switching tabs    -->
+<!-- ===================================================================== -->
+<script>
+(function initViewSwitchFix() {
+  function ensureViewVisible(viewName) {
+    if (!viewName) return;
+    const allPanels = document.querySelectorAll('.view-panel');
+
+    if (viewName === 'all') {
+      allPanels.forEach(p => {
+        if (p.id !== 'view-home') {
+          p.classList.add('active');
+          p.classList.remove('hidden');
+          p.style.removeProperty('display');
+          p.style.removeProperty('visibility');
+          p.style.removeProperty('opacity');
+        } else {
+          p.classList.remove('active');
+        }
+      });
+    } else {
+      const target = document.getElementById('view-' + viewName);
+      if (target) {
+        allPanels.forEach(p => {
+          const isTarget = p.id === 'view-' + viewName;
+          p.classList.toggle('active', isTarget);
+          if (isTarget) {
+            p.classList.remove('hidden');
+            p.style.removeProperty('display');
+            p.style.removeProperty('visibility');
+            p.style.removeProperty('opacity');
+            // Also clear any inner child accidentally hidden inline
+            if (p.offsetHeight === 0) p.style.display = 'block';
+          } else {
+            p.style.removeProperty('display');
+          }
+        });
+      }
+    }
+
+    // Make sure the main content wrapper itself isn't stuck hidden
+    const mainCol = document.getElementById('app-main-col');
+    if (mainCol) {
+      mainCol.style.removeProperty('display');
+      mainCol.style.removeProperty('visibility');
+      mainCol.scrollTop = 0;
+    }
+  }
+
+  document.addEventListener('click', e => {
+    const btn = e.target && e.target.closest ? e.target.closest('.sb-nav-btn[data-nav-view]') : null;
+    if (!btn) return;
+    const viewName = btn.getAttribute('data-nav-view');
+    // Run right after the original click handler so we clean up anything it left hidden
+    setTimeout(() => ensureViewVisible(viewName), 20);
+    setTimeout(() => ensureViewVisible(viewName), 120);
+  });
+})();
+</script>
 </body>
 </html>
