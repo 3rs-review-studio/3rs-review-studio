@@ -13088,5 +13088,376 @@ renderStudioHub('mocks');
   document.addEventListener('click', () => setTimeout(applyHubLightMode, 80));
 })();
 </script>
+  <!-- ===================================================================== -->
+<!-- HOME HERO LAUNCHPAD: Countdown + Quick Actions + Ask Rody AI          -->
+<!-- Supports Light & Dark mode automatically (non-destructive)            -->
+<!-- ===================================================================== -->
+<style id="hero-launchpad-styles">
+  .hlp-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  /* 1. Countdown / Readiness / Streak Strip */
+  .hlp-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .hlp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.2;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: default;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .hlp-pill.clickable { cursor: pointer; }
+  .hlp-pill.clickable:hover { transform: translateY(-1px); }
+
+  .hlp-pill-days {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #d97706;
+    color: #ffffff;
+  }
+  .hlp-pill-readiness {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #065f46;
+  }
+  .hlp-pill-streak {
+    background: #fff7ed;
+    border-color: #fdba74;
+    color: #c2410c;
+  }
+
+  /* 2. Quick Action Buttons */
+  .hlp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .hlp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .hlp-btn:hover {
+    transform: translateY(-1px);
+    border-color: #94a3b8;
+    background: #f8fafc;
+  }
+  .hlp-btn-primary {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    border-color: #ea580c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+  }
+  .hlp-btn-primary:hover {
+    background: linear-gradient(135deg, #d97706, #c2410c);
+    border-color: #c2410c;
+    color: #ffffff;
+  }
+
+  /* 3. Inline Ask Rody AI Bar */
+  .hlp-ai-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .hlp-ai-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .hlp-ai-input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 0.85rem;
+    outline: none;
+  }
+  .hlp-ai-input:focus {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+  }
+  .hlp-ai-send {
+    padding: 9px 14px;
+    border-radius: 9px;
+    border: none;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .hlp-ai-send:hover { background: #1e293b; }
+
+  .hlp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .hlp-chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .hlp-chip:hover {
+    border-color: #f59e0b;
+    color: #b45309;
+    background: #fffbeb;
+  }
+
+  /* Dark Mode Overrides */
+  html.dark .hlp-pill {
+    background: rgba(30, 41, 59, 0.85);
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #f1f5f9;
+  }
+  html.dark .hlp-pill-days {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #f59e0b;
+    color: #0f172a;
+  }
+  html.dark .hlp-pill-readiness {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: rgba(52, 211, 153, 0.4);
+    color: #6ee7b7;
+  }
+  html.dark .hlp-pill-streak {
+    background: rgba(249, 115, 22, 0.15);
+    border-color: rgba(251, 146, 60, 0.4);
+    color: #fdba74;
+  }
+  html.dark .hlp-btn {
+    background: rgba(30, 41, 59, 0.9);
+    border-color: rgba(148, 163, 184, 0.28);
+    color: #e2e8f0;
+  }
+  html.dark .hlp-btn:hover {
+    background: rgba(51, 65, 85, 0.95);
+    border-color: rgba(245, 158, 11, 0.5);
+  }
+  html.dark .hlp-btn-primary {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    border-color: #f59e0b;
+    color: #0f172a;
+  }
+  html.dark .hlp-btn-primary:hover {
+    color: #0f172a;
+  }
+  html.dark .hlp-ai-box {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: rgba(148, 163, 184, 0.2);
+  }
+  html.dark .hlp-ai-input {
+    background: rgba(30, 41, 59, 0.9);
+    border-color: rgba(148, 163, 184, 0.3);
+    color: #f8fafc;
+  }
+  html.dark .hlp-ai-send {
+    background: #f59e0b;
+    color: #0f172a;
+  }
+  html.dark .hlp-ai-send:hover { background: #fbbf24; }
+  html.dark .hlp-chip {
+    background: rgba(30, 41, 59, 0.8);
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #cbd5e1;
+  }
+  html.dark .hlp-chip:hover {
+    border-color: #f59e0b;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.14);
+  }
+
+  @media (max-width: 520px) {
+    .hlp-ai-row { flex-direction: column; align-items: stretch; }
+  }
+</style>
+
+<script>
+(function initHeroLaunchpad() {
+  function navigateToHub(labelRegex) {
+    const btn = Array.from(document.querySelectorAll('aside button, aside a, .sb-nav-btn')).find(el =>
+      labelRegex.test((el.textContent || '').replace(/\s+/g, ' ').trim())
+    );
+    if (btn) btn.click();
+  }
+
+  function getExamDaysText() {
+    const home = document.getElementById('view-home') || document;
+    const match = (home.textContent || '').match(/(\d+)\s+days\s+left\s+before\s+your\s+LET\s+examination\s*\(([\d-]+)\)/i);
+    if (match) return { days: match[1], date: match[2] };
+    return { days: '—', date: '2027-03-21' };
+  }
+
+  function getReadinessText() {
+    try {
+      const auto = JSON.parse(localStorage.getItem('3rs_auto_progress_v1') || 'null');
+      if (auto && typeof auto.readiness === 'number') return auto.readiness.toFixed(1) + '%';
+    } catch (e) {}
+    const gwa = document.body.textContent.match(/(\d{1,3}\.\d{2})%/);
+    return gwa ? gwa[1] + '%' : '—';
+  }
+
+  function getHeaderStreakButton() {
+    return Array.from(document.querySelectorAll('header button, nav button, button')).find(btn => {
+      if (btn.closest('#hero-launchpad')) return false;
+      const t = (btn.textContent || '').trim();
+      return /🔥/.test(t) && /\d+/.test(t) && t.length < 15;
+    });
+  }
+
+  function openRodyWithPrompt(promptText) {
+    // Try clicking Rody AI nav button first
+    navigateToHub(/Rody AI/i);
+    if (!promptText) return;
+
+    // Wait briefly for the Rody view/chat input to appear, then fill it
+    setTimeout(() => {
+      const inputs = Array.from(document.querySelectorAll('textarea, input[type="text"]')).filter(el =>
+        !el.closest('#hero-launchpad') &&
+        el.offsetParent !== null &&
+        !/search module/i.test(el.placeholder || '')
+      );
+      const target = inputs[inputs.length - 1];
+      if (target) {
+        target.value = promptText;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+        target.focus();
+      }
+    }, 250);
+  }
+
+  function mountLaunchpad() {
+    const home = document.getElementById('view-home');
+    if (!home || document.getElementById('hero-launchpad')) return;
+
+    // Anchor right below the "Good morning/afternoon/evening..." greeting
+    const greeting = Array.from(home.querySelectorAll('h1, h2')).find(el =>
+      /Good\s+(morning|afternoon|evening)/i.test(el.textContent || '')
+    );
+    if (!greeting || !greeting.parentElement) return;
+
+    const { days, date } = getExamDaysText();
+    const readiness = getReadinessText();
+    const streakBtn = getHeaderStreakButton();
+    const streakNum = streakBtn ? ((streakBtn.textContent || '').match(/\d+/) || ['0'])[0] : '0';
+
+    const wrap = document.createElement('div');
+    wrap.id = 'hero-launchpad';
+    wrap.className = 'hlp-wrap';
+    wrap.innerHTML = `
+      <div class="hlp-stats">
+        <span class="hlp-pill hlp-pill-days" id="hlp-days-pill">📅 ${days} DAYS LEFT • ${date}</span>
+        <span class="hlp-pill hlp-pill-readiness clickable" id="hlp-readiness-pill" title="Open Student Dashboard">📊 Readiness: ${readiness}</span>
+        <span class="hlp-pill hlp-pill-streak clickable" id="hlp-streak-pill" title="View Streak Breakdown">🔥 ${streakNum}-Day Streak</span>
+      </div>
+
+      <div class="hlp-actions">
+        <button type="button" class="hlp-btn hlp-btn-primary" id="hlp-go-continue">▶ Continue Studying</button>
+        <button type="button" class="hlp-btn" id="hlp-go-handouts">📚 Handouts</button>
+        <button type="button" class="hlp-btn" id="hlp-go-tests">⏱ Practice Tests</button>
+        <button type="button" class="hlp-btn" id="hlp-go-mocks">🎯 Mock Boards</button>
+      </div>
+
+      <div class="hlp-ai-box">
+        <div class="hlp-ai-row">
+          <input type="text" class="hlp-ai-input" id="hlp-ai-input" placeholder="Ask Rody AI anything (e.g., Quiz me on Vygotsky, explain Dead Stars)..." />
+          <button type="button" class="hlp-ai-send" id="hlp-ai-send">Ask Rody →</button>
+        </div>
+        <div class="hlp-chips">
+          <button type="button" class="hlp-chip" data-prompt="Give me 1 Prof Ed HOTS multiple-choice question with rationale.">1 Prof Ed HOTS item</button>
+          <button type="button" class="hlp-chip" data-prompt="Summarize Republic Act No. 1425 (Rizal Law) for LEPT Gen Ed.">Summarize RA 1425</button>
+          <button type="button" class="hlp-chip" data-prompt="Create a quick LEPT study plan for my remaining ${days} days.">Study plan for ${days} days</button>
+        </div>
+      </div>
+    `;
+
+    greeting.insertAdjacentElement('afterend', wrap);
+
+    // Wire actions safely to existing buttons
+    document.getElementById('hlp-readiness-pill').onclick = () => navigateToHub(/Student Dashboard/i);
+    document.getElementById('hlp-streak-pill').onclick = () => {
+      const sb = getHeaderStreakButton();
+      if (sb) sb.click();
+    };
+    document.getElementById('hlp-go-continue').onclick = () => navigateToHub(/Flashcards/i);
+    document.getElementById('hlp-go-handouts').onclick = () => navigateToHub(/Handouts/i);
+    document.getElementById('hlp-go-tests').onclick = () => navigateToHub(/Tests/i);
+    document.getElementById('hlp-go-mocks').onclick = () => navigateToHub(/Mock Boards/i);
+
+    const aiInput = document.getElementById('hlp-ai-input');
+    const sendPrompt = () => openRodyWithPrompt((aiInput.value || '').trim());
+    document.getElementById('hlp-ai-send').onclick = sendPrompt;
+    aiInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendPrompt();
+    });
+
+    wrap.querySelectorAll('.hlp-chip').forEach(chip => {
+      chip.onclick = () => openRodyWithPrompt(chip.getAttribute('data-prompt') || '');
+    });
+  }
+
+  function refreshStats() {
+    const daysEl = document.getElementById('hlp-days-pill');
+    const readyEl = document.getElementById('hlp-readiness-pill');
+    const streakEl = document.getElementById('hlp-streak-pill');
+    if (daysEl) {
+      const { days, date } = getExamDaysText();
+      daysEl.textContent = `📅 ${days} DAYS LEFT • ${date}`;
+    }
+    if (readyEl) readyEl.textContent = `📊 Readiness: ${getReadinessText()}`;
+    if (streakEl) {
+      const sb = getHeaderStreakButton();
+      const streakNum = sb ? ((sb.textContent || '').match(/\d+/) || ['0'])[0] : '0';
+      streakEl.textContent = `🔥 ${streakNum}-Day Streak`;
+    }
+  }
+
+  mountLaunchpad();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountLaunchpad);
+  setTimeout(() => { mountLaunchpad(); refreshStats(); }, 350);
+  setTimeout(() => { mountLaunchpad(); refreshStats(); }, 1000);
+  window.addEventListener('3rs:progressUpdated', refreshStats);
+})();
+</script>
 </body>
 </html>
