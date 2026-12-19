@@ -5089,7 +5089,7 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         if (sbMk && window.STUDIO_HUB_STATE && window.STUDIO_HUB_STATE.mocks && Array.isArray(window.STUDIO_HUB_STATE.mocks.items)) {
           sbMk.textContent = String(window.STUDIO_HUB_STATE.mocks.items.length);
         }
-
+}
       function renderDynamicHandoutShelf(subject) {
         const handouts = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject);
         const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => f.subject === subject && !String(f.moduleCode || '').trim());
