@@ -12912,6 +12912,21 @@ renderStudioHub('mocks');
   .lm-dup-vault-grid {
     display: none !important;
   }
+  /* Make the Home hero VIP + "Use the ☰ menu..." bar fully readable in light mode */
+  html:not(.dark) .lm-home-vip-bar,
+  html:not(.dark) .lm-home-vip-bar * {
+    color: #334155 !important;
+  }
+  html:not(.dark) .lm-home-vip-bar strong,
+  html:not(.dark) .lm-home-vip-bar b {
+    color: #0f172a !important;
+  }
+  html:not(.dark) .lm-home-vip-bar button,
+  html:not(.dark) .lm-home-vip-bar a {
+    color: #b91c1c !important;
+    background: #fef2f2 !important;
+    border: 1px solid #fca5a5 !important;
+  }
 </style>
 
 <script>
@@ -12995,6 +13010,17 @@ renderStudioHub('mocks');
 
     hideDuplicateVaultGrid();
     cleanHomeHeroLegacyLine();
+    // Tag the "Rodnick N. Rotoni (★ Enrolled VIP) • Use the ☰ menu..." bar
+    const homeEl = document.getElementById('view-home') || document;
+    homeEl.querySelectorAll('div, p').forEach(el => {
+      const txt = (el.textContent || '').trim();
+      if (/Use the.*menu on the top-left/i.test(txt) && txt.length < 220) {
+        el.classList.add('lm-home-vip-bar');
+        if (el.parentElement && /Enrolled VIP/i.test(el.parentElement.textContent || '') && el.parentElement.textContent.length < 260) {
+          el.parentElement.classList.add('lm-home-vip-bar');
+        }
+      }
+    });
 
     if (isDark()) {
       document.querySelectorAll('.lm-col-surface, .lm-item-card, .lm-text-dark, .lm-chat-input').forEach(el => {
