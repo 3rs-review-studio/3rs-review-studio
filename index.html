@@ -12791,11 +12791,23 @@ renderStudioHub('mocks');
   <!-- ===================================================================== -->
 <!-- LIGHT MODE POLISH (Only affects html:not(.dark) — dark mode untouched)-->
 <!-- ===================================================================== -->
+<!-- ===================================================================== -->
+<!-- LIGHT MODE POLISH v2 (Only affects html:not(.dark) — dark untouched)  -->
+<!-- ===================================================================== -->
 <style id="light-mode-polish">
-  /* 1. Fix invisible "Flashcards" button & badge on the left sidebar */
-  html:not(.dark) aside [data-hub-glow="flashcards"],
-  html:not(.dark) aside button[data-nav-view="flashcards"],
-  html:not(.dark) aside a[data-nav-view="flashcards"],
+  /* 1. Sidebar Hub Buttons — normal AND active states stay crisp */
+  html:not(.dark) .sb-nav-btn[data-nav-view="handouts"],
+  html:not(.dark) .sb-nav-btn[data-nav-view="handouts"] *,
+  html:not(.dark) .sb-nav-btn[data-hub-glow="handouts"],
+  html:not(.dark) .sb-nav-btn[data-hub-glow="handouts"] * {
+    color: #0369a1 !important;
+  }
+  html:not(.dark) .sb-nav-btn[data-nav-view="tests"],
+  html:not(.dark) .sb-nav-btn[data-nav-view="tests"] *,
+  html:not(.dark) .sb-nav-btn[data-hub-glow="tests"],
+  html:not(.dark) .sb-nav-btn[data-hub-glow="tests"] * {
+    color: #92400e !important;
+  }
   html:not(.dark) .sb-nav-btn[data-nav-view="flashcards"],
   html:not(.dark) .sb-nav-btn[data-hub-glow="flashcards"] {
     color: #5b21b6 !important;
@@ -12806,63 +12818,22 @@ renderStudioHub('mocks');
   html:not(.dark) .sb-nav-btn[data-hub-glow="flashcards"] * {
     color: #5b21b6 !important;
   }
-
-  /* 2. Make all sidebar hub buttons & counters crisp and readable in light mode */
-  html:not(.dark) .sb-nav-btn[data-nav-view="handouts"],
-  html:not(.dark) .sb-nav-btn[data-nav-view="handouts"] * {
-    color: #0369a1 !important;
-  }
-  html:not(.dark) .sb-nav-btn[data-nav-view="tests"],
-  html:not(.dark) .sb-nav-btn[data-nav-view="tests"] * {
-    color: #92400e !important;
-  }
   html:not(.dark) .sb-nav-btn[data-nav-view="mocks"],
-  html:not(.dark) .sb-nav-btn[data-nav-view="mocks"] * {
+  html:not(.dark) .sb-nav-btn[data-hub-glow="mocks"],
+  html:not(.dark) .sb-nav-btn[data-nav-view="mocks"].active,
+  html:not(.dark) .sb-nav-btn[data-hub-glow="mocks"].active {
+    color: #047857 !important;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(236, 253, 245, 0.9)) !important;
+    border-color: rgba(5, 150, 105, 0.5) !important;
+  }
+  html:not(.dark) .sb-nav-btn[data-nav-view="mocks"] *,
+  html:not(.dark) .sb-nav-btn[data-hub-glow="mocks"] *,
+  html:not(.dark) .sb-nav-btn[data-nav-view="mocks"].active *,
+  html:not(.dark) .sb-nav-btn[data-hub-glow="mocks"].active * {
     color: #047857 !important;
   }
 
-  /* 3. Fix faint green "Auto-synced from Tests, Mock Boards..." badge in Readiness card */
-  html:not(.dark) .dash-card div[style*="rgba(16,185,129"],
-  html:not(.dark) .dash-card div[style*="rgba(16, 185, 129"],
-  html:not(.dark) .dash-card span[style*="rgba(16,185,129"],
-  html:not(.dark) .dash-card span[style*="rgba(16, 185, 129"],
-  html:not(.dark) #auto-sync-badge,
-  html:not(.dark) .auto-sync-badge {
-    background: #ecfdf5 !important;
-    border-color: #10b981 !important;
-    color: #065f46 !important;
-  }
-  html:not(.dark) .dash-card div[style*="rgba(16,185,129"] *,
-  html:not(.dark) .dash-card div[style*="rgba(16, 185, 129"] *,
-  html:not(.dark) #auto-sync-badge * {
-    color: #065f46 !important;
-  }
-
-  /* 4. Lighten Streak breakdown boxes when opened in light mode */
-  html:not(.dark) .sp-bd-group {
-    background: #f8fafc !important;
-    border-color: #cbd5e1 !important;
-  }
-  html:not(.dark) .sp-bd-area {
-    color: #0f172a !important;
-  }
-  html:not(.dark) .sp-bd-heading {
-    color: #b45309 !important;
-  }
-  html:not(.dark) .sp-bd-best {
-    color: #047857 !important;
-  }
-  html:not(.dark) .sp-bd-low {
-    color: #b91c1c !important;
-  }
-  html:not(.dark) .sp-bd-subj {
-    color: #334155 !important;
-  }
-  html:not(.dark) .sp-bd-row {
-    border-top-color: #e2e8f0 !important;
-  }
-
-  /* 5. Soften the sidebar logo header background to match light mode */
+  /* 2. Soften sidebar logo header */
   html:not(.dark) aside > div:first-child {
     background: #f1f5f9 !important;
     color: #0f172a !important;
@@ -12871,6 +12842,104 @@ renderStudioHub('mocks');
   html:not(.dark) aside > div:first-child * {
     color: #0f172a !important;
   }
+
+  /* 3. Lighten Streak breakdown boxes */
+  html:not(.dark) .sp-bd-group {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+  }
+  html:not(.dark) .sp-bd-area { color: #0f172a !important; }
+  html:not(.dark) .sp-bd-heading { color: #b45309 !important; }
+  html:not(.dark) .sp-bd-best { color: #047857 !important; }
+  html:not(.dark) .sp-bd-low { color: #b91c1c !important; }
+  html:not(.dark) .sp-bd-subj { color: #334155 !important; }
+  html:not(.dark) .sp-bd-row { border-top-color: #e2e8f0 !important; }
+
+  /* 4. Light mode for Mock Boards Hub empty area cards */
+  html:not(.dark) #view-mocks .mb-card,
+  html:not(.dark) #view-mocks [class*="mock-card"],
+  html:not(.dark) #view-mocks [class*="area-card"],
+  html:not(.dark) .mock-area-card {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  html:not(.dark) #view-mocks .mb-card *,
+  html:not(.dark) #view-mocks [class*="mock-card"] *,
+  html:not(.dark) #view-mocks [class*="area-card"] *,
+  html:not(.dark) .mock-area-card * {
+    color: #334155 !important;
+  }
+
+  /* 5. Light mode for Interactive Flashcard Decks panel */
+  html:not(.dark) #view-flashcards .fc-hub-wrap,
+  html:not(.dark) #view-flashcards .section-card,
+  html:not(.dark) #view-flashcards [class*="fc-col"],
+  html:not(.dark) #view-flashcards [class*="fc-deck"],
+  html:not(.dark) #fc-hub-container,
+  html:not(.dark) .fc-hub-panel {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  html:not(.dark) #view-flashcards h2,
+  html:not(.dark) #view-flashcards h3,
+  html:not(.dark) #view-flashcards h4,
+  html:not(.dark) #fc-hub-container h2,
+  html:not(.dark) #fc-hub-container h3,
+  html:not(.dark) #fc-hub-container h4 {
+    color: #0f172a !important;
+  }
+  html:not(.dark) #view-flashcards .fc-deck-card,
+  html:not(.dark) #fc-hub-container .fc-deck-card {
+    background: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
 </style>
+
+<script>
+(function fixLightModeLeftovers() {
+  function apply() {
+    if (document.documentElement.classList.contains('dark')) return;
+
+    // Force crisp green text on the "Auto-synced from Tests..." badge
+    document.querySelectorAll('.dash-card div, .dash-card span, .dash-card p').forEach(el => {
+      if (el.children.length > 2) return;
+      if (/Auto-synced from Tests/i.test((el.textContent || '').trim())) {
+        el.style.setProperty('background', '#ecfdf5', 'important');
+        el.style.setProperty('border-color', '#10b981', 'important');
+        el.style.setProperty('color', '#065f46', 'important');
+      }
+    });
+
+    // Lighten any remaining dark slate boxes inside Mock Boards Hub & Flashcards Hub
+    document.querySelectorAll('#view-mocks div, #view-flashcards div, #view-flashcards section').forEach(el => {
+      const bg = getComputedStyle(el).backgroundColor;
+      const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (!m) return;
+      const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
+      // Only target dark navy/slate surfaces (low brightness) and skip buttons/badges
+      if (r < 45 && g < 55 && b < 75 && el.tagName !== 'BUTTON') {
+        el.style.setProperty('background', '#f8fafc', 'important');
+        el.style.setProperty('border-color', '#cbd5e1', 'important');
+        el.style.setProperty('color', '#0f172a', 'important');
+        el.querySelectorAll('h2, h3, h4, p, span, strong, div').forEach(child => {
+          const cc = getComputedStyle(child).color;
+          const cm = cc.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+          if (cm && Number(cm[1]) > 180 && Number(cm[2]) > 180 && Number(cm[3]) > 180) {
+            child.style.setProperty('color', '#0f172a', 'important');
+          }
+        });
+      }
+    });
+  }
+
+  apply();
+  setTimeout(apply, 300);
+  setTimeout(apply, 1000);
+  document.addEventListener('click', () => setTimeout(apply, 60));
+})();
+</script>
 </body>
 </html>
