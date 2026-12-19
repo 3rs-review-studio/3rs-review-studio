@@ -12361,5 +12361,241 @@ renderStudioHub('mocks');
   window.addEventListener('3rs:progressUpdated', applyHighlights);
 })();
 </script>
+  <!-- ===================================================================== -->
+<!-- STREAK & PERSONAL BEST AUTO-SYNC (Tests, Mock Boards, Flashcards, HO) -->
+<!-- ===================================================================== -->
+<script>
+(function initStreakAutoSync() {
+  const STREAK_KEY = '3rs_streak_v1';
+  const PB_KEY = '3rs_personal_best_v1';
+  const AUTO_KEY = '3rs_auto_progress_v1';
+
+  function pstDateKey(dateInput) {
+    const d = dateInput ? new Date(dateInput) : new Date();
+    if (isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(d);
+  }
+
+  function loadJson(key) {
+    try {
+      const val = JSON.parse(localStorage.getItem(key) || '{}');
+      return (val && typeof val === 'object') ? val : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveJson(key, obj) {
+    try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {}
+  }
+
+  function getDoneCount() {
+    const done = {};
+    const local = loadJson(AUTO_KEY);
+    if (local.done && typeof local.done === 'object') Object.assign(done, local.done);
+    if (window.state && window.state.done && typeof window.state.done === 'object') {
+      Object.assign(done, window.state.done);
+    }
+    return Object.keys(done).filter(k => done[k]).length;
+  }
+
+  function getWeightedReadiness() {
+    const localScores = (loadJson(AUTO_KEY).scores) || {};
+    const stateScores = (window.state && window.state.scores) || {};
+    const g = Number(stateScores.gened || localScores.gened || 0) || 0;
+    const p = Number(stateScores.profed || localScores.profed || 0) || 0;
+    const m = Number(stateScores.major || localScores.major || 0) || 0;
+    const w = (g * 0.20) + (p * 0.40) + (m * 0.40);
+    return Math.round(w * 100) / 100;
+  }
+
+  function extractAttemptPct(att) {
+    if (!att || typeof att !== 'object') return 0;
+    const raw = att.pct ?? att.percentage ?? att.accuracy ?? att.scorePct;
+    if (raw !== undefined && raw !== null && !isNaN(Number(raw))) {
+      return Math.min(100, Math.max(0, Number(raw)));
+    }
+    const score = Number(att.score ?? att.correct);
+    const total = Number(att.total ?? att.totalItems ?? att.items);
+    if (!isNaN(score) && !isNaN(total) && total > 0) {
+      return Math.min(100, Math.max(0, (score / total) * 100));
+    }
+    return 0;
+  }
+
+  function computeStreakFromDates(dateKeys) {
+    const uniq = Array.from(new Set(dateKeys.filter(Boolean))).sort();
+    if (!uniq.length) return null;
+
+    let longest = 1;
+    let run = 1;
+    for (let i = 1; i < uniq.length; i++) {
+      const prev = new Date(uniq[i - 1] + 'T00:00:00Z').getTime();
+      const curr = new Date(uniq[i] + 'T00:00:00Z').getTime();
+      const diffDays = Math.round((curr - prev) / 86400000);
+      if (diffDays === 1) {
+        run++;
+        if (run > longest) longest = run;
+      } else if (diffDays > 1) {
+        run = 1;
+      }
+    }
+
+    const lastDate = uniq[uniq.length - 1];
+    const today = pstDateKey();
+    const yesterday = pstDateKey(Date.now() - 86400000);
+    let current = 0;
+    if (lastDate === today || lastDate === yesterday) {
+      current = 1;
+      for (let i = uniq.length - 1; i > 0; i--) {
+        const curr = new Date(uniq[i] + 'T00:00:00Z').getTime();
+        const prev = new Date(uniq[i - 1] + 'T00:00:00Z').getTime();
+        if (Math.round((curr - prev) / 86400000) === 1) current++;
+        else break;
+      }
+    }
+    return { current, longest, lastDate };
+  }
+
+  let lastKnownDone = -1;
+  let lastKnownAttempts = -1;
+
+  function updateStreakLabels() {
+    const bestQLabel = document.getElementById('sp-best-q');
+    if (bestQLabel && bestQLabel.previousElementSibling) {
+      bestQLabel.previousElementSibling.textContent = 'Best Test Score';
+    }
+    const sub = document.getElementById('sp-sub');
+    if (sub && /Finish a timed quiz today/i.test(sub.textContent || '')) {
+      sub.textContent = 'Finish a test, flashcard deck, or handout today to light your streak fire!';
+    }
+  }
+
+  function refreshStreakPillsUI() {
+    const s = loadJson(STREAK_KEY);
+    const today = pstDateKey();
+    const yesterday = pstDateKey(Date.now() - 86400000);
+    const isLit = s.lastDate === today;
+    const alive = isLit || s.lastDate === yesterday;
+    const current = alive ? (Number(s.current) || 0) : 0;
+    const longest = Number(s.longest) || 0;
+
+    document.querySelectorAll('.streak-pill-btn').forEach(btn => {
+      btn.classList.toggle('is-lit', isLit);
+      btn.title = isLit
+        ? 'Active streak! Longest: ' + longest + ' days'
+        : 'Complete a test, flashcard deck, or handout today to light your streak! Longest: ' + longest + ' days';
+      btn.innerHTML = '<span class="flame-ico">🔥</span><span>' + current + '</span>';
+    });
+
+    const modal = document.getElementById('streak-popover-modal');
+    if (modal && !modal.classList.contains('hidden')) {
+      const pb = loadJson(PB_KEY);
+      const flameBig = document.getElementById('sp-flame-big');
+      const title = document.getElementById('sp-title');
+      const longestEl = document.getElementById('sp-longest');
+      const lastEl = document.getElementById('sp-last');
+      const bestREl = document.getElementById('sp-best-r');
+      const bestQEl = document.getElementById('sp-best-q');
+
+      if (flameBig) flameBig.style.filter = isLit ? 'none' : 'grayscale(1) opacity(0.45)';
+      if (title) title.textContent = current + '-Day Streak';
+      if (longestEl) longestEl.textContent = longest + (longest === 1 ? ' day' : ' days');
+      if (lastEl) lastEl.textContent = s.lastDate || 'None yet';
+      if (bestREl) bestREl.textContent = (Number(pb.bestReadiness) || 0).toFixed(1) + '%';
+      if (bestQEl) bestQEl.textContent = (Number(pb.bestQuizPct) || 0).toFixed(1) + '%';
+      updateStreakLabels();
+    }
+  }
+
+  function syncFromAllProgress(isLiveEvent) {
+    const streak = loadJson(STREAK_KEY);
+    const pb = loadJson(PB_KEY);
+    let streakChanged = false;
+    let pbChanged = false;
+
+    // 1. Sync Best Readiness from current weighted score
+    const weighted = getWeightedReadiness();
+    if (weighted > (Number(pb.bestReadiness) || 0)) {
+      pb.bestReadiness = weighted;
+      pbChanged = true;
+    }
+
+    // 2. Sync Best Test Score + past streak dates from saved attempts
+    const attempts = (window.state && Array.isArray(window.state.attempts)) ? window.state.attempts : [];
+    const attemptDates = [];
+    attempts.forEach(att => {
+      const pct = extractAttemptPct(att);
+      if (pct > (Number(pb.bestQuizPct) || 0)) {
+        pb.bestQuizPct = pct;
+        pbChanged = true;
+      }
+      const rawDate = att && (att.date || att.timestamp || att.completedAt || att.createdAt || att.at);
+      const key = pstDateKey(rawDate);
+      if (key) attemptDates.push(key);
+    });
+
+    if (attemptDates.length) {
+      if (streak.lastDate) attemptDates.push(streak.lastDate);
+      const computed = computeStreakFromDates(attemptDates);
+      if (computed) {
+        if ((Number(computed.longest) || 0) > (Number(streak.longest) || 0)) {
+          streak.longest = computed.longest;
+          streakChanged = true;
+        }
+        if (!streak.lastDate || computed.lastDate > streak.lastDate) {
+          streak.lastDate = computed.lastDate;
+          streak.current = computed.current;
+          streakChanged = true;
+        } else if (computed.current > (Number(streak.current) || 0) && computed.lastDate === streak.lastDate) {
+          streak.current = computed.current;
+          streakChanged = true;
+        }
+      }
+    }
+
+    // 3. Detect newly finished Handout, Flashcard, Test, or Mock Board
+    const doneCount = getDoneCount();
+    const attemptCount = attempts.length;
+    const progressedNow = isLiveEvent && (
+      (lastKnownDone >= 0 && doneCount > lastKnownDone) ||
+      (lastKnownAttempts >= 0 && attemptCount > lastKnownAttempts)
+    );
+    lastKnownDone = doneCount;
+    lastKnownAttempts = attemptCount;
+
+    if (progressedNow) {
+      const today = pstDateKey();
+      const yesterday = pstDateKey(Date.now() - 86400000);
+      if (streak.lastDate !== today) {
+        streak.current = (streak.lastDate === yesterday) ? ((Number(streak.current) || 0) + 1) : 1;
+        streak.lastDate = today;
+        if (streak.current > (Number(streak.longest) || 0)) {
+          streak.longest = streak.current;
+        }
+        streakChanged = true;
+      }
+    }
+
+    if (pbChanged) saveJson(PB_KEY, pb);
+    if (streakChanged) saveJson(STREAK_KEY, streak);
+    refreshStreakPillsUI();
+  }
+
+  // Listen to live progress updates from Handouts, Tests, Flashcards & Mock Boards
+  window.addEventListener('3rs:progressUpdated', () => syncFromAllProgress(true));
+
+  // Refresh whenever the user clicks the flame icon
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest && e.target.closest('.streak-pill-btn')) {
+      setTimeout(() => syncFromAllProgress(false), 20);
+    }
+  });
+
+  // Initial sync after page & saved state load
+  setTimeout(() => syncFromAllProgress(false), 400);
+  setTimeout(() => syncFromAllProgress(false), 1500);
+})();
+</script>
 </body>
 </html>
