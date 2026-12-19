@@ -11621,21 +11621,29 @@ renderStudioHub('mocks');
   window.refreshAutoProgressUI = updateAllProgressUI_;
   updateAllProgressUI_();
 })();
-  // =====================================================================
-// STUDENT DASHBOARD UPGRADE:
-// - Renames "Quizzes" -> "Tests"
-// - Live 2x2 Auto-Progress Grid (Handouts, Flashcards, Tests, Mock Boards)
-// - Syncs Weighted LEPT Readiness directly to Tests & Mock Boards scores
+// =====================================================================
+// STUDENT DASHBOARD UPGRADE (ALL-IN-ONE V3):
+// 1. Moves Enrollee Name + VIP badge to a top banner above the 3 cards
+// 2. Hides old "0 / 66 Modules Done | 0 Quizzes Finished" block
+// 3. Places clean full-width 2x2 Auto-Progress Grid inside Vault body
+// 4. Locks Readiness sliders (auto-synced)
+// 5. Renames "Quizzes" -> "Tests" & fixes Mock Boards sidebar pill
 // =====================================================================
 (function initDashboardUpgrade() {
+  let applying = false;
+
   function getTotals_() {
-    const hoTotal = 45; // 9 Gen Ed + 10 Prof Ed + 26 Major
+    const hoTotal = 45;
     const tsTotal = 45;
-    const fcTotal = (document.querySelectorAll('#p3-flashcard-decks-section .fc-subject-card.is-ready').length) ||
-                    (parseInt((document.getElementById('p3-fc-nav-count') || {}).textContent, 10) || 1);
-    const mbTotal = (window.STUDIO_HUB_STATE && window.STUDIO_HUB_STATE.mocks && Array.isArray(window.STUDIO_HUB_STATE.mocks.items))
-      ? window.STUDIO_HUB_STATE.mocks.items.length
-      : 0;
+    const fcTotal =
+      document.querySelectorAll('#p3-flashcard-decks-section .fc-subject-card.is-ready').length ||
+      (parseInt((document.getElementById('p3-fc-nav-count') || {}).textContent, 10) || 1);
+    const mbTotal =
+      (window.STUDIO_HUB_STATE &&
+        window.STUDIO_HUB_STATE.mocks &&
+        Array.isArray(window.STUDIO_HUB_STATE.mocks.items))
+        ? window.STUDIO_HUB_STATE.mocks.items.length
+        : 0;
     return { hoTotal, fcTotal, tsTotal, mbTotal };
   }
 
@@ -11657,34 +11665,115 @@ renderStudioHub('mocks');
     };
   }
 
-  function findVaultCard_() {
-    const headings = [...document.querySelectorAll('h2, h3, h4, div')];
-    const h = headings.find(el =>
-      el.children.length === 0 && /Progress\s*&\s*Enrollee\s*Vault/i.test(el.textContent || '')
+  function findCardByHeading_(regex) {
+    const hit = [...document.querySelectorAll('h1,h2,h3,h4,h5,div,span')].find(
+      el => el.children.length === 0 && regex.test((el.textContent || '').trim())
     );
-    if (!h) return null;
-    return h.closest('section, article, .card, .panel') || h.parentElement.parentElement;
+    if (!hit) return null;
+    // Walk up until we find the tall card container that shares a row with the other cards
+    let cur = hit;
+    for (let i = 0; i < 8 && cur && cur.parentElement; i++) {
+      const parent = cur.parentElement;
+      if (parent.children.length >= 2 && cur.offsetHeight > 180) {
+        const siblingsMatch = [...parent.children].some(sib =>
+          sib !== cur && sib.offsetHeight > 180
+        );
+        if (siblingsMatch) return cur;
+      }
+      cur = parent;
+    }
+    return hit.closest('section, article, .card, .panel') || hit.parentElement.parentElement;
   }
 
-  function renameQuizzesText_(vault) {
-    if (!vault) return;
-    const walker = document.createTreeWalker(vault, NodeFilter.SHOW_TEXT, null);
+  function renameQuizzesEverywhere_() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
     let node;
     while ((node = walker.nextNode())) {
       const t = node.nodeValue || '';
-      if (/timed quizzes finished/i.test(t)) {
-        node.nodeValue = t.replace(/timed quizzes finished/gi, 'tests finished');
-      } else if (/Quizzes Finished/i.test(t)) {
-        node.nodeValue = t.replace(/Quizzes Finished/gi, 'Tests Finished');
-      } else if (/Quizzes/i.test(t)) {
-        node.nodeValue = t.replace(/Quizzes/g, 'Tests').replace(/quizzes/g, 'tests');
-      }
+      if (!/quiz/i.test(t)) continue;
+      if (node.parentElement && node.parentElement.closest('script, style')) continue;
+      node.nodeValue = t
+        .replace(/Take Timed Quiz/gi, 'Take Test')
+        .replace(/timed quizzes finished/gi, 'tests finished')
+        .replace(/Quizzes Finished/gi, 'Tests Finished')
+        .replace(/Quizzes/g, 'Tests')
+        .replace(/quizzes/g, 'tests');
     }
   }
 
-  function renderFourHubGrid_(vault, counts, totals) {
-    if (!vault) return;
-    renameQuizzesText_(vault);
+  function lockReadinessCard_(readyCard) {
+    if (!readyCard) return;
+    readyCard.querySelectorAll('input[type="range"], input[type="number"]').forEach(inp => {
+      inp.disabled = true;
+      inp.readOnly = true;
+      inp.style.pointerEvents = 'none';
+      inp.style.opacity = '0.9';
+      inp.style.cursor = 'not-allowed';
+    });
+    if (!readyCard.querySelector('#readiness-autosync-badge')) {
+      const badge = document.createElement('div');
+      badge.id = 'readiness-autosync-badge';
+      badge.style.cssText =
+        'font-size:11px;font-weight:700;color:#86efac;background:rgba(5,150,105,0.18);' +
+        'border:1px solid rgba(52,211,153,0.4);border-radius:999px;padding:3px 10px;' +
+        'display:inline-flex;align-items:center;gap:5px;margin-top:8px;';
+      badge.textContent = '🔒 Auto-synced from Tests, Mock Boards, Flashcards & Handouts';
+      const titleEl = readyCard.querySelector('h2,h3,h4');
+      if (titleEl && titleEl.parentElement) titleEl.parentElement.appendChild(badge);
+    }
+  }
+
+  function moveEnrolleeBannerToTop_(vaultCard, countdownCard) {
+    if (!vaultCard || !countdownCard) return;
+    if (document.getElementById('dash-top-enrollee-banner')) return;
+
+    const vipMarker = [...vaultCard.querySelectorAll('*')].find(
+      el => el.children.length === 0 && /ENROLLED\s*VIP|VIP\s*Enrollee\s*Unlocked/i.test((el.textContent || '').trim())
+    );
+    if (!vipMarker) return;
+
+    // Walk up to the smallest wrapper box that holds the Name + VIP badge + "modules done"
+    let box = vipMarker;
+    for (let i = 0; i < 6 && box && box.parentElement && box.parentElement !== vaultCard; i++) {
+      const txt = (box.textContent || '').trim();
+      if (/modules\s*done/i.test(txt) && !/Progress\s*&\s*Enrollee\s*Vault/i.test(txt)) break;
+      box = box.parentElement;
+    }
+    if (!box || box === vaultCard) return;
+
+    const threeCardRow = countdownCard.parentElement;
+    if (!threeCardRow || !threeCardRow.parentElement) return;
+
+    box.id = 'dash-top-enrollee-banner';
+    box.style.cssText =
+      'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;' +
+      'width:100%;box-sizing:border-box;margin:0 0 14px 0;padding:12px 18px;' +
+      'border-radius:14px;border:1px solid rgba(245,158,11,0.35);' +
+      'background:linear-gradient(90deg, rgba(15,23,42,0.92), rgba(30,41,59,0.85));';
+
+    threeCardRow.parentElement.insertBefore(box, threeCardRow);
+  }
+
+  function hideLegacyModulesBlock_(vaultCard) {
+    if (!vaultCard) return;
+    [...vaultCard.querySelectorAll('div, p, span')].forEach(el => {
+      if (el.id === 'dash-4hub-progress-grid' || el.closest('#dash-4hub-progress-grid')) return;
+      if (el.querySelector('button, a')) return; // never hide the Login / Ranking button row
+      const txt = (el.textContent || '').trim();
+      if (
+        (/\d+\s*\/\s*\d+\s*Modules\s*Done/i.test(txt) && txt.length < 60) ||
+        (/\d+\s*\/\s*\d+\s*Modules\s*Completed/i.test(txt) && txt.length < 60)
+      ) {
+        const row = el.parentElement && el.parentElement !== vaultCard && !el.parentElement.querySelector('button, a')
+          ? el.parentElement
+          : el;
+        row.style.display = 'none';
+      }
+    });
+  }
+
+  function renderFourHubGrid_(vaultCard, counts, totals) {
+    if (!vaultCard) return;
 
     // Fix sidebar Mock Boards pill (remove "/16")
     const mbPill = document.getElementById('sb-pill-mocks');
@@ -11692,21 +11781,15 @@ renderStudioHub('mocks');
       mbPill.textContent = String(totals.mbTotal);
     }
 
-    let grid = document.getElementById('dash-4hub-progress-grid');
-    if (!grid) {
-      grid = document.createElement('div');
-      grid.id = 'dash-4hub-progress-grid';
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 10px;';
+    // Remove any misplaced old grid
+    const oldGrid = document.getElementById('dash-4hub-progress-grid');
+    if (oldGrid) oldGrid.remove();
 
-      // Insert right above the action buttons ("Gmail Log In / Ranking") if present
-      const anchor = [...vault.querySelectorAll('button, a')].find(el => /Ranking|Gmail Log In/i.test(el.textContent || ''));
-      const anchorRow = anchor ? anchor.parentElement : null;
-      if (anchorRow && anchorRow.parentElement === vault) {
-        vault.insertBefore(grid, anchorRow);
-      } else {
-        vault.appendChild(grid);
-      }
-    }
+    const grid = document.createElement('div');
+    grid.id = 'dash-4hub-progress-grid';
+    grid.style.cssText =
+      'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;' +
+      'width:100%;box-sizing:border-box;margin:14px 0;';
 
     const items = [
       { label: '📄 Handouts', done: counts.handouts, total: totals.hoTotal, color: '#38bdf8' },
@@ -11717,19 +11800,37 @@ renderStudioHub('mocks');
 
     grid.innerHTML = items.map(it => {
       const pct = it.total > 0 ? Math.min(100, Math.round((it.done / it.total) * 100)) : 0;
-      const denomText = it.total > 0 ? `${it.done} / ${it.total}` : `${it.done} Done`;
+      const denomText = it.total > 0 ? `${it.done}/${it.total}` : `${it.done}`;
       return `
-        <div style="border:1px solid rgba(148,163,184,0.22);border-radius:10px;padding:8px 10px;background:rgba(15,23,42,0.45);">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
-            <span>${it.label}</span>
-            <span style="color:${it.color};">${denomText}</span>
+        <div style="border:1px solid rgba(148,163,184,0.22);border-radius:10px;padding:10px 12px;background:rgba(15,23,42,0.55);min-width:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap;">
+            <span style="overflow:hidden;text-overflow:ellipsis;">${it.label}</span>
+            <span style="color:${it.color};flex-shrink:0;">${denomText}</span>
           </div>
-          <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.18);margin-top:6px;overflow:hidden;">
+          <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.18);margin-top:7px;overflow:hidden;">
             <div style="height:100%;width:${pct}%;background:${it.color};border-radius:999px;transition:width .35s ease;"></div>
           </div>
         </div>
       `;
     }).join('');
+
+    // Force Vault card to stack vertically so grid NEVER gets squished into the header row
+    vaultCard.style.display = 'flex';
+    vaultCard.style.flexDirection = 'column';
+
+    // Insert cleanly right above the action buttons ("Gmail Log In / Ranking")
+    const btnEl = [...vaultCard.querySelectorAll('button, a')].find(el =>
+      /Ranking|Gmail Log In/i.test((el.textContent || '').trim())
+    );
+    let btnRow = btnEl ? btnEl.parentElement : null;
+    while (btnRow && btnRow.parentElement && btnRow.parentElement !== vaultCard) {
+      btnRow = btnRow.parentElement;
+    }
+    if (btnRow && btnRow.parentElement === vaultCard) {
+      vaultCard.insertBefore(grid, btnRow);
+    } else {
+      vaultCard.appendChild(grid);
+    }
   }
 
   function syncReadinessFromScores_() {
@@ -11744,100 +11845,45 @@ renderStudioHub('mocks');
     const g = Number(scores.gened) || 0;
     const p = Number(scores.profed) || 0;
     const m = Number(scores.major) || 0;
-    // Only overwrite sliders once the student has real recorded assessment scores
     if (g === 0 && p === 0 && m === 0) return;
 
     const genEl = document.getElementById('score-gened') || document.getElementById('gened-score');
     const profEl = document.getElementById('score-profed') || document.getElementById('profed-score');
     const majEl = document.getElementById('score-major') || document.getElementById('major-score');
 
-    if (genEl) { genEl.value = g; genEl.dispatchEvent(new Event('input', { bubbles: true })); }
-    if (profEl) { profEl.value = p; profEl.dispatchEvent(new Event('input', { bubbles: true })); }
-    if (majEl) { majEl.value = m; majEl.dispatchEvent(new Event('input', { bubbles: true })); }
-
+    if (genEl) genEl.value = g;
+    if (profEl) profEl.value = p;
+    if (majEl) majEl.value = m;
     if (typeof window.updateReadinessUI === 'function') window.updateReadinessUI();
   }
-// Remove the old "0 / 66 Modules Done | 0 Quizzes Finished | 0 / 66 Modules Completed" block
-  function hideLegacyModulesBlock_(vault) {
-    if (!vault) return;
-    [...vault.querySelectorAll('div, p')].forEach(el => {
-      const txt = (el.textContent || '').trim();
-      if (
-        el.id === 'dash-4hub-progress-grid' ||
-        el.closest('#dash-4hub-progress-grid')
-      ) return;
 
-      // Match the pills row ("0 / 66 Modules Done" + "0 Quizzes Finished")
-      // and the overall bar ("0 / 66 Modules Completed (0%)")
-      if (
-        (el.children.length <= 4 && /0\s*\/\s*\d+\s*Modules\s*Done/i.test(txt)) ||
-        (el.children.length <= 3 && /\d+\s*\/\s*\d+\s*Modules\s*Completed/i.test(txt)) ||
-        (el.children.length === 0 && /0\s*Quizzes\s*Finished|0\s*Tests\s*Finished/i.test(txt))
-      ) {
-        // Hide the direct wrapper row so no empty gap or progress bar is left behind
-        const target = el.parentElement && el.parentElement !== vault && el.parentElement.querySelectorAll('button').length === 0
-          ? el.parentElement
-          : el;
-        target.style.display = 'none';
-      }
-    });
-  }
-  // Move the Enrollee Name + VIP badge box to the TOP above the 3 dashboard cards
-  function moveEnrolleeBannerToTop_(vaultCard, countdownCard) {
-    if (!vaultCard || !countdownCard) return;
+  function refreshDashboard() {
+    if (applying) return;
+    applying = true;
+    try {
+      const countdownCard = findCardByHeading_(/^Target LEPT Countdown$/i);
+      const readyCard = findCardByHeading_(/^Weighted LEPT Readiness$/i);
+      const vaultCard = findCardByHeading_(/^Progress\s*&\s*Enrollee\s*Vault$/i);
 
-    // Avoid moving twice
-    if (document.getElementById('dash-top-enrollee-banner')) return;
+      lockReadinessCard_(readyCard);
+      moveEnrolleeBannerToTop_(vaultCard, countdownCard);
+      hideLegacyModulesBlock_(vaultCard);
+      renameQuizzesEverywhere_();
 
-    // Find the enrollee box inside Progress & Enrollee Vault
-    const enrolleeBox = [...vaultCard.querySelectorAll('div')].find(el => {
-      const txt = (el.textContent || '').trim();
-      return (
-        el.children.length > 0 &&
-        el.children.length <= 5 &&
-        (/ENROLLED\s*VIP|VIP\s*Enrollee\s*Unlocked|modules\s*done/i.test(txt)) &&
-        !/Progress\s*&\s*Enrollee\s*Vault/i.test(txt) &&
-        el.offsetHeight < 180
-      );
-    });
-    if (!enrolleeBox) return;
-
-    // Find the 3-card grid row so we can insert right ABOVE it
-    const threeCardRow = countdownCard.parentElement;
-    if (!threeCardRow || !threeCardRow.parentElement) return;
-
-    // Wrap & style as a sleek horizontal top banner
-    enrolleeBox.id = 'dash-top-enrollee-banner';
-    enrolleeBox.style.cssText =
-      'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;' +
-      'width:100%;box-sizing:border-box;margin:0 0 16px 0;padding:12px 18px;' +
-      'border-radius:14px;border:1px solid rgba(245,158,11,0.35);' +
-      'background:linear-gradient(90deg, rgba(15,23,42,0.92), rgba(30,41,59,0.85));';
-
-    // Insert right above Target LEPT Countdown / Readiness / Vault row
-    threeCardRow.parentElement.insertBefore(enrolleeBox, threeCardRow);
-  }
- function refreshDashboard() {
-    const vault = findVaultCard_();
-    const countdownCard = [...document.querySelectorAll('h2, h3, h4, div, span')]
-      .find(el => el.children.length === 0 && /^Target LEPT Countdown$/i.test((el.textContent || '').trim()))
-      ?.closest('section, article, .card, .panel') || null;
-
-    moveEnrolleeBannerToTop_(vault, countdownCard);
-    hideLegacyModulesBlock_(vault);
-
-    const counts = getCounts_();
-    const totals = getTotals_();
-    renderFourHubGrid_(vault, counts, totals);
-    syncReadinessFromScores_();
+      const counts = getCounts_();
+      const totals = getTotals_();
+      renderFourHubGrid_(vaultCard, counts, totals);
+      syncReadinessFromScores_();
+    } finally {
+      applying = false;
+    }
   }
 
-  // Re-render automatically whenever Handouts, Flashcards, Tests, or Mock Boards update
   window.addEventListener('3rs:progressUpdated', refreshDashboard);
   window.refreshStudentDashboardCards = refreshDashboard;
 
-  setTimeout(refreshDashboard, 300);
-  setTimeout(refreshDashboard, 1200);
+  setTimeout(refreshDashboard, 250);
+  setTimeout(refreshDashboard, 1000);
 })();
   // =====================================================================
 // STUDENT DASHBOARD COLLAPSIBLE SUBMENU & SECTION FOCUS
