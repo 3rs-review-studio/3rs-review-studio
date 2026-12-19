@@ -2684,9 +2684,19 @@ button:active .rody-btn-avatar,
             <button type="button" class="sb-nav-btn active" data-nav-view="home">
               <span class="sb-nav-left"><span>🏠</span><span>Home</span></span>
             </button>
-            <button type="button" class="sb-nav-btn" data-nav-view="dashboard">
-              <span class="sb-nav-left"><span>📊</span><span>Student Dashboard</span></span>
-            </button>
+            <!-- STUDENT DASHBOARD (with collapsible submenu matching other hubs) -->
+            <div class="fc-nav-row">
+              <button type="button" class="sb-nav-btn" data-nav-view="dashboard" style="flex:1; margin:0;">
+                <span class="sb-nav-left"><span>📊</span><span>Student Dashboard</span></span>
+              </button>
+              <button type="button" id="dbNavChevron" class="fc-chevron-btn" title="Toggle Dashboard Sections" onclick="event.stopPropagation(); toggleDashboardSubmenu();">⌄</button>
+            </div>
+            <div id="dbSidebarSubmenu" class="fc-submenu">
+              <button type="button" onclick="openDashboardSection('ALL')">All Dashboard Cards</button>
+              <button type="button" onclick="openDashboardSection('countdown')">Target LEPT Countdown</button>
+              <button type="button" onclick="openDashboardSection('readiness')">Weighted LEPT Readiness</button>
+              <button type="button" onclick="openDashboardSection('vault')">Progress &amp; Enrollee Vault</button>
+            </div>
 
             <!-- HANDOUTS (with 3-area collapsible submenu) -->
             <div class="fc-nav-row">
@@ -11762,6 +11772,87 @@ renderStudioHub('mocks');
 
   setTimeout(refreshDashboard, 300);
   setTimeout(refreshDashboard, 1200);
+})();
+  // =====================================================================
+// STUDENT DASHBOARD COLLAPSIBLE SUBMENU & SECTION FOCUS
+// (Matches Handouts, Tests, Flashcards, and Mock Boards UX)
+// =====================================================================
+(function initDashboardSubmenu() {
+  window.toggleDashboardSubmenu = function() {
+    const sub = document.getElementById('dbSidebarSubmenu');
+    const chev = document.getElementById('dbNavChevron');
+    if (sub) sub.classList.toggle('open');
+    if (chev) chev.classList.toggle('open');
+  };
+
+  function findDashCard_(regex) {
+    const nodes = [...document.querySelectorAll('h2, h3, h4, div, span')];
+    const hit = nodes.find(el => el.children.length === 0 && regex.test((el.textContent || '').trim()));
+    if (!hit) return null;
+    let cur = hit;
+    for (let i = 0; i < 6 && cur && cur.parentElement; i++) {
+      if (cur.matches('section, article, .card, .panel, [class*="card"]')) return cur;
+      const st = window.getComputedStyle(cur);
+      if (st.borderRadius && parseFloat(st.borderRadius) >= 10 && cur.offsetHeight > 140) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return hit.parentElement ? hit.parentElement.parentElement : null;
+  }
+
+  window.openDashboardSection = function(sectionKey) {
+    // 1. Trigger normal navigation back to Student Dashboard
+    const dbBtn = document.querySelector('[data-nav-view="dashboard"]');
+    if (dbBtn) dbBtn.click();
+
+    // 2. Highlight the active sidebar button & close any custom hub overlays
+    document.querySelectorAll('.sb-nav-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-nav-view') === 'dashboard');
+    });
+    ['studio-hub-handouts', 'studio-hub-tests', 'studio-hub-mocks', 'p3-flashcard-decks-section'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+
+    // 3. Highlight the selected sub-option in the submenu
+    document.querySelectorAll('#dbSidebarSubmenu button').forEach(b => {
+      const isActive = (b.getAttribute('onclick') || '').includes("'" + sectionKey + "'");
+      b.style.color = isActive ? '#fbbf24' : '';
+      b.style.fontWeight = isActive ? '800' : '';
+    });
+
+    // 4. Show all 3 cards OR focus cleanly on the chosen card
+    const cards = {
+      countdown: findDashCard_(/^Target LEPT Countdown$/i),
+      readiness: findDashCard_(/^Weighted LEPT Readiness$/i),
+      vault:     findDashCard_(/^Progress\s*&\s*Enrollee\s*Vault$/i)
+    };
+
+    const targetCard = cards[sectionKey];
+    Object.keys(cards).forEach(k => {
+      const c = cards[k];
+      if (!c) return;
+      if (sectionKey === 'ALL') {
+        c.style.display = '';
+        c.style.gridColumn = '';
+        c.style.maxWidth = '';
+      } else if (k === sectionKey) {
+        c.style.display = '';
+        c.style.gridColumn = '1 / -1'; // expand focused card to full width cleanly
+        c.style.maxWidth = '820px';
+      } else {
+        c.style.display = 'none';
+      }
+    });
+
+    if (typeof window.refreshStudentDashboardCards === 'function') {
+      window.refreshStudentDashboardCards();
+    }
+
+    const scrollTarget = targetCard || cards.countdown || cards.readiness;
+    if (scrollTarget) scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 })();
 </script>
 </body>
