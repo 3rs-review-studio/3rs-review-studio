@@ -14613,12 +14613,19 @@ renderStudioHub('mocks');
 
   // Re-run whenever dynamic hubs (Handouts, Tests, Flashcards, Mock Boards) re-render
   setTimeout(run, 800);
-  // Re-run cleanly when modals/menus are clicked open
-  document.addEventListener('click', () => {
-    setTimeout(run, 50);
-    setTimeout(run, 500);
-    setTimeout(run, 1200);
+  // Automatically re-swap whenever Google Sheets fetches overwrite the HTML
+  let swapPending = false;
+  const observer = new MutationObserver(() => {
+    if (swapPending) return;
+    swapPending = true;
+    requestAnimationFrame(() => {
+      observer.disconnect();
+      run();
+      observer.observe(document.body, { childList: true, subtree: true });
+      swapPending = false;
+    });
   });
+  observer.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
