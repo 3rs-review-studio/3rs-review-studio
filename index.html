@@ -13752,9 +13752,16 @@ renderStudioHub('mocks');
       `;
 
       document.getElementById('mb-exam-close').onclick = () => {
-        clearExamTimer();
-        overlay.remove();
-      };
+     if (!submitted) {
+       const answered = overlay.querySelectorAll('input[type="radio"]:checked').length;
+       const leave = confirm(
+         `Exit Mock Board?\n\nYou have answered ${answered} of ${items.length} items. Your timer and progress will be lost if you exit now.`
+       );
+       if (!leave) return;
+     }
+     clearExamTimer();
+     overlay.remove();
+   };
 
       function gradeExam(autoSubmitted) {
         if (submitted) return;
