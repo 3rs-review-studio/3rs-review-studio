@@ -14394,7 +14394,136 @@ renderStudioHub('mocks');
     updateDonut();
     setTimeout(updateDonut, 600);
   });
+  const scoreEl = document.getElementById('readiness-score-text');
+  if (scoreEl) new MutationObserver(updateDonut).observe(scoreEl, { childList: true, characterData: true, subtree: true });
   updateDonut();
+})();
+</script>
+  <!-- ===================================================================== -->
+<!-- MODERN LINE-ART ICON UPGRADER (Lucide-style SVGs, zero dependencies)  -->
+<!-- ===================================================================== -->
+<style>
+  .ui-ico {
+    width: 17px;
+    height: 17px;
+    display: inline-block;
+    vertical-align: -3px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Soft rounded tint badge option for dashboard/card icons */
+  .dash-icon .ui-ico,
+  .md-kpi-icon .ui-ico {
+    width: 18px;
+    height: 18px;
+    color: #f59e0b;
+    vertical-align: middle;
+  }
+
+  /* Smooth rotating chevron for collapsible sidebar groups */
+  .ui-chevron {
+    width: 14px;
+    height: 14px;
+    display: inline-block;
+    transition: transform 0.2s ease;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.75;
+  }
+  .open > .ui-chevron,
+  .chevron.open .ui-chevron,
+  [id$="-chevron"].open .ui-chevron {
+    transform: rotate(180deg);
+  }
+</style>
+
+<script>
+(function upgradeToModernIcons() {
+  const ICONS = {
+    '🏠': '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',
+    '📊': '<path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/>',
+    '📄': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+    '📘': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    '⏱️': '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/><path d="M12 2v3"/>',
+    '⏱':  '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/><path d="M12 2v3"/>',
+    '🗂️': '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 20h10"/><path d="M7 9h10"/><path d="M7 13h6"/>',
+    '🗂':  '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 20h10"/><path d="M7 9h10"/><path d="M7 13h6"/>',
+    '🎯': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+    '🏆': '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>',
+    '🔔': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    '📈': '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+    '⏳': '<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>',
+    '✅': '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>',
+    '📜': '<path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>',
+    '📋': '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>'
+  };
+
+  function makeSvg(pathMarkup, cls) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', cls || 'ui-ico');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = pathMarkup;
+    return svg;
+  }
+
+  // Build regex from icon keys (longest first so variation selectors match cleanly)
+  const keys = Object.keys(ICONS).sort((a, b) => b.length - a.length);
+  const emojiRegex = new RegExp('(' + keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
+
+  function swapEmojis(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const p = node.parentElement;
+        if (!p || ['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT'].includes(p.tagName)) return NodeFilter.FILTER_REJECT;
+        if (p.closest('.ui-ico')) return NodeFilter.FILTER_REJECT;
+        return emojiRegex.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+
+    nodes.forEach(node => {
+      const parts = node.nodeValue.split(emojiRegex);
+      const frag = document.createDocumentFragment();
+      parts.forEach(part => {
+        if (ICONS[part]) frag.appendChild(makeSvg(ICONS[part], 'ui-ico'));
+        else if (part) frag.appendChild(document.createTextNode(part));
+      });
+      node.replaceWith(frag);
+    });
+  }
+
+  function swapChevrons() {
+    document.querySelectorAll('[id$="-chevron"], .chevron, .nav-chevron').forEach(el => {
+      if (el.querySelector('.ui-chevron')) return;
+      const txt = el.textContent.trim();
+      if (['v', '▾', '⌄', '▸', '>', '▼'].includes(txt)) {
+        el.innerHTML = '';
+        el.appendChild(makeSvg('<path d="m6 9 6 6 6-6"/>', 'ui-chevron'));
+      }
+    });
+  }
+
+  function run() {
+    swapEmojis(document.body);
+    swapChevrons();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+
+  // Re-run whenever dynamic hubs (Handouts, Tests, Flashcards, Mock Boards) re-render
+  setTimeout(run, 800);
 })();
 </script>
 </body>
