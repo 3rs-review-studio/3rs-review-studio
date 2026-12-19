@@ -8945,19 +8945,11 @@ let lastLoadedProfileGmail = '';
           document.getElementById('p2-chat-bubble').classList.add('hidden');
         };
         function openUpgradedCommunityChat() {
-          document.getElementById('p2-chat-bubble').classList.add('hidden');
-          // Find the floating "Chat" pill button for the upgraded Study Community widget
-          const buttons = Array.from(document.querySelectorAll('button'));
-          const upgradedBtn = buttons.find(b =>
-            b.id !== 'p2-chat-standby' &&
-            b.id !== 'p2-drawer-send' &&
-            /\bChat\b/i.test(b.textContent) &&
-            !b.closest('#p2-chat-drawer')
-          );
-          if (upgradedBtn) {
-            upgradedBtn.click();
+          document.getElementById('p2-chat-bubble')?.classList.add('hidden');
+          const fab = document.getElementById('studio-community-fab');
+          if (fab) {
+            fab.click();
           } else {
-            // Fallback to old drawer if the upgraded widget isn't present
             drawer.classList.toggle('hidden');
             if (!drawer.classList.contains('hidden')) pollCommunityChat(true);
           }
