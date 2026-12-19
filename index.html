@@ -12777,53 +12777,100 @@ renderStudioHub('mocks');
   <!-- ===================================================================== -->
 <!-- FIX: Keep Target LEPT Countdown date controls snug below the timer    -->
 <!-- ===================================================================== -->
-<script>
-(function fixCountdownCardSpacing() {
-  function run() {
-    // 1. Find the row holding the "Sept 2026" and "Mar 2027" buttons
-    const btns = Array.from(document.querySelectorAll('button, a, div, span')).filter(el =>
-      el.children.length === 0 && /^Sept\s*2026$/i.test((el.textContent || '').trim())
-    );
-    if (!btns.length) return;
-
-    const btn = btns[0];
-    const card = btn.closest('.section-card, .card, section, article');
-    if (!card) return;
-
-    // 2. Stop the card from stretching to match neighboring taller cards
-    card.style.setProperty('align-self', 'flex-start', 'important');
-    card.style.setProperty('height', 'auto', 'important');
-    card.style.setProperty('min-height', '0', 'important');
-    card.style.setProperty('display', 'flex', 'important');
-    card.style.setProperty('flex-direction', 'column', 'important');
-    card.style.setProperty('justify-content', 'flex-start', 'important');
-    card.style.setProperty('gap', '14px', 'important');
-
-    // 3. Walk up from the "Sept 2026" button to the card and kill any auto-margins / space-between
-    let el = btn;
-    while (el && el !== card) {
-      el.style.setProperty('margin-top', '0px', 'important');
-      el.style.setProperty('justify-content', 'flex-start', 'important');
-      el.style.setProperty('flex-grow', '0', 'important');
-      el = el.parentElement;
-    }
-
-    // 4. Also remove flex-grow / space-between from any direct child wrapper inside the card
-    Array.from(card.children).forEach(child => {
-      child.style.setProperty('flex-grow', '0', 'important');
-      if (getComputedStyle(child).justifyContent === 'space-between') {
-        child.style.setProperty('justify-content', 'flex-start', 'important');
-        child.style.setProperty('gap', '14px', 'important');
-      }
-    });
+<!-- Fix Target LEPT Countdown card height & gap -->
+<style>
+  .dashboard-grid {
+    align-items: start !important;
+  }
+  .dash-card {
+    height: auto !important;
+    justify-content: flex-start !important;
+    gap: 14px !important;
+  }
+</style>
+  <!-- ===================================================================== -->
+<!-- LIGHT MODE POLISH (Only affects html:not(.dark) — dark mode untouched)-->
+<!-- ===================================================================== -->
+<style id="light-mode-polish">
+  /* 1. Fix invisible "Flashcards" button & badge on the left sidebar */
+  html:not(.dark) aside [data-hub-glow="flashcards"],
+  html:not(.dark) aside button[data-nav-view="flashcards"],
+  html:not(.dark) aside a[data-nav-view="flashcards"],
+  html:not(.dark) .sb-nav-btn[data-nav-view="flashcards"],
+  html:not(.dark) .sb-nav-btn[data-hub-glow="flashcards"] {
+    color: #5b21b6 !important;
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(243, 232, 255, 0.85)) !important;
+    border-color: rgba(147, 51, 234, 0.45) !important;
+  }
+  html:not(.dark) .sb-nav-btn[data-nav-view="flashcards"] *,
+  html:not(.dark) .sb-nav-btn[data-hub-glow="flashcards"] * {
+    color: #5b21b6 !important;
   }
 
-  run();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
-  setTimeout(run, 300);
-  setTimeout(run, 1200);
-  window.addEventListener('3rs:progressUpdated', run);
-})();
-</script>
+  /* 2. Make all sidebar hub buttons & counters crisp and readable in light mode */
+  html:not(.dark) .sb-nav-btn[data-nav-view="handouts"],
+  html:not(.dark) .sb-nav-btn[data-nav-view="handouts"] * {
+    color: #0369a1 !important;
+  }
+  html:not(.dark) .sb-nav-btn[data-nav-view="tests"],
+  html:not(.dark) .sb-nav-btn[data-nav-view="tests"] * {
+    color: #92400e !important;
+  }
+  html:not(.dark) .sb-nav-btn[data-nav-view="mocks"],
+  html:not(.dark) .sb-nav-btn[data-nav-view="mocks"] * {
+    color: #047857 !important;
+  }
+
+  /* 3. Fix faint green "Auto-synced from Tests, Mock Boards..." badge in Readiness card */
+  html:not(.dark) .dash-card div[style*="rgba(16,185,129"],
+  html:not(.dark) .dash-card div[style*="rgba(16, 185, 129"],
+  html:not(.dark) .dash-card span[style*="rgba(16,185,129"],
+  html:not(.dark) .dash-card span[style*="rgba(16, 185, 129"],
+  html:not(.dark) #auto-sync-badge,
+  html:not(.dark) .auto-sync-badge {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+    color: #065f46 !important;
+  }
+  html:not(.dark) .dash-card div[style*="rgba(16,185,129"] *,
+  html:not(.dark) .dash-card div[style*="rgba(16, 185, 129"] *,
+  html:not(.dark) #auto-sync-badge * {
+    color: #065f46 !important;
+  }
+
+  /* 4. Lighten Streak breakdown boxes when opened in light mode */
+  html:not(.dark) .sp-bd-group {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+  }
+  html:not(.dark) .sp-bd-area {
+    color: #0f172a !important;
+  }
+  html:not(.dark) .sp-bd-heading {
+    color: #b45309 !important;
+  }
+  html:not(.dark) .sp-bd-best {
+    color: #047857 !important;
+  }
+  html:not(.dark) .sp-bd-low {
+    color: #b91c1c !important;
+  }
+  html:not(.dark) .sp-bd-subj {
+    color: #334155 !important;
+  }
+  html:not(.dark) .sp-bd-row {
+    border-top-color: #e2e8f0 !important;
+  }
+
+  /* 5. Soften the sidebar logo header background to match light mode */
+  html:not(.dark) aside > div:first-child {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+  html:not(.dark) aside > div:first-child * {
+    color: #0f172a !important;
+  }
+</style>
 </body>
 </html>
