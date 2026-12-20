@@ -14755,7 +14755,8 @@ renderStudioHub('mocks');
   .cube-face {
     position: absolute;
     inset: 0;
-    backface-visibility: visible;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
     border-radius: 18px;
     box-sizing: border-box;
     border: 1px solid rgba(245, 158, 11, 0.35);
@@ -14905,6 +14906,12 @@ renderStudioHub('mocks');
   .dice-opt:disabled {
     cursor: default;
     opacity: 0.92;
+  }
+  .dice-opts,
+  .dice-opt {
+    position: relative;
+    z-index: 5;
+    pointer-events: auto;
   }
   .dice-feedback {
     margin-top: 6px;
