@@ -16850,35 +16850,30 @@ renderStudioHub('mocks');
     }
   }
 
-  // === 3D DAILY CHALLENGE DICE (2D-LOCK, SCROLL-SAFE, 12-HR ROLLOVER) ===
+ // === 3D DAILY CHALLENGE DICE (2 GEN ED + 2 PROF ED, UPLOAD-BACKED, 12-HR ROLLOVER) ===
   const POOLS = {
     profed: [
-      { q: 'Which theorist proposed the Zone of Proximal Development (ZPD)?', opts: ['A. Jean Piaget', 'B. Lev Vygotsky', 'C. B.F. Skinner', 'D. Erik Erikson'], ans: 1, note: 'Vygotsky defined ZPD as the gap between independent and guided performance.' },
-      { q: 'A teacher uses a rubric before grading an essay. What assessment type is this?', opts: ['A. Norm-referenced', 'B. Placement', 'C. Criterion-referenced', 'D. Diagnostic'], ans: 2, note: 'Rubrics measure performance against preset criteria rather than other students.' },
-      { q: 'Which Philippine law professionalized teaching and created the LET?', opts: ['A. RA 7836', 'B. RA 9155', 'C. RA 10533', 'D. RA 4670'], ans: 0, note: 'RA 7836 is the Philippine Teachers Professionalization Act of 1994.' }
-    ],
-    major: [
-      { q: 'Which sentence observes correct subject-verb agreement?', opts: ['A. Each of the books are new.', 'B. Neither the boy nor the girls is here.', 'C. The committee have voted.', 'D. Neither the girls nor the boy is here.'], ans: 3, note: 'With "neither/nor," the verb agrees with the nearer subject ("boy" → is).' },
-      { q: 'Identify the figure of speech: "The wind whispered through the pines."', opts: ['A. Simile', 'B. Personification', 'C. Hyperbole', 'D. Metonymy'], ans: 1, note: 'Giving the human action "whispered" to the wind is personification.' },
-      { q: 'Which linguistic branch studies the internal structure of words?', opts: ['A. Phonology', 'B. Syntax', 'C. Morphology', 'D. Pragmatics'], ans: 2, note: 'Morphology analyzes morphemes (roots, prefixes, suffixes).' }
+      { q: 'Which theorist proposed the Zone of Proximal Development (ZPD)?', opts: ['Jean Piaget', 'Lev Vygotsky', 'B.F. Skinner', 'Erik Erikson'], ans: 1, note: 'Vygotsky defined ZPD as the gap between independent and guided performance.' },
+      { q: 'A teacher uses a rubric before grading an essay. What assessment type is this?', opts: ['Norm-referenced', 'Placement', 'Criterion-referenced', 'Diagnostic'], ans: 2, note: 'Rubrics measure performance against preset criteria rather than other students.' },
+      { q: 'Which Philippine law professionalized teaching and created the LET?', opts: ['RA 7836', 'RA 9155', 'RA 10533', 'RA 4670'], ans: 0, note: 'RA 7836 is the Philippine Teachers Professionalization Act of 1994.' },
+      { q: 'What does Bloom’s highest revised cognitive level represent?', opts: ['Evaluating', 'Creating', 'Analyzing', 'Applying'], ans: 1, note: 'Revised Bloom’s Taxonomy places "Creating" at the top.' }
     ],
     gened: [
-      { q: 'Which novel by José Rizal was published first in 1887 in Berlin?', opts: ['A. El Filibusterismo', 'B. Noli Me Tángere', 'C. Mi Último Adiós', 'D. La Solidaridad'], ans: 1, note: 'Noli Me Tángere was printed in Berlin in 1887; El Fili followed in Ghent (1891).' },
-      { q: 'What is the chemical symbol for the element Potassium?', opts: ['A. P', 'B. Po', 'C. Pt', 'D. K'], ans: 3, note: 'K comes from the Neo-Latin word "kalium."' },
-      { q: 'If 3x + 5 = 20, what is the value of x?', opts: ['A. 3', 'B. 5', 'C. 6', 'D. 15'], ans: 1, note: '3x = 15, so x = 5.' }
-    ],
-    bonus: [
-      { q: 'Bonus: A student gets 80% on a Mock Board. Best next study strategy?', opts: ['A. Skip reviewing entirely', 'B. Memorize only answer keys', 'C. Review weak rationales', 'D. Retake blindly right away'], ans: 2, note: 'Analyzing missed rationales turns errors into permanent recall.' },
-      { q: 'Bonus: What does Bloom’s highest revised cognitive level represent?', opts: ['A. Evaluating', 'B. Creating', 'C. Analyzing', 'D. Applying'], ans: 1, note: 'Revised Bloom’s Taxonomy places "Creating" at the top.' },
-      { q: 'Bonus: Which study habit yields the strongest long-term retention?', opts: ['A. All-night cramming', 'B. Passive re-reading', 'C. Highlighting everything', 'D. Spaced active recall'], ans: 3, note: 'Spaced repetition with active recall strengthens memory consolidation.' }
+      { q: 'Which novel by José Rizal was published first in 1887 in Berlin?', opts: ['El Filibusterismo', 'Noli Me Tángere', 'Mi Último Adiós', 'La Solidaridad'], ans: 1, note: 'Noli Me Tángere was printed in Berlin in 1887; El Fili followed in Ghent (1891).' },
+      { q: 'What is the chemical symbol for the element Potassium?', opts: ['P', 'Po', 'Pt', 'K'], ans: 3, note: 'K comes from the Neo-Latin word "kalium."' },
+      { q: 'If 3x + 5 = 20, what is the value of x?', opts: ['3', '5', '6', '15'], ans: 1, note: '3x = 15, so x = 5.' },
+      { q: 'Which study habit yields the strongest long-term retention?', opts: ['All-night cramming', 'Passive re-reading', 'Highlighting everything', 'Spaced active recall'], ans: 3, note: 'Spaced repetition with active recall strengthens memory consolidation.' }
     ]
   };
   const FACE_META = {
-    profed: { title: 'Prof Ed 40%',   icon: SVG.book },
-    major:  { title: 'Majorship 40%', icon: SVG.award },
-    gened:  { title: 'Gen Ed 20%',    icon: SVG.layers },
-    bonus:  { title: 'Bonus Drill',   icon: SVG.sparkles }
+    gened1:  { title: 'Gen Ed • Q1',  icon: SVG.layers, area: 'gened',  offset: 0 },
+    gened2:  { title: 'Gen Ed • Q2',  icon: SVG.layers, area: 'gened',  offset: 1 },
+    profed1: { title: 'Prof Ed • Q1', icon: SVG.book,   area: 'profed', offset: 0 },
+    profed2: { title: 'Prof Ed • Q2', icon: SVG.book,   area: 'profed', offset: 1 }
   };
+  const diceEsc = s => (typeof window.escapeHtml === 'function'
+    ? window.escapeHtml(s)
+    : String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])));
 
   function getResetBlock() {
     const phtOffset = 8 * 60 * 60 * 1000;
@@ -16909,6 +16904,29 @@ renderStudioHub('mocks');
     let diceState = (savedRaw && savedRaw.blockId === activeBlockId)
       ? savedRaw
       : { blockId: activeBlockId, solved: {} };
+    let serverFaces = {};
+    let checkingFace = null;
+
+    function getFaceItem(key) {
+      const srv = serverFaces[key];
+      if (srv && srv.q && Array.isArray(srv.opts) && srv.opts.length === 4) {
+        return { isServer: true, q: srv.q, opts: srv.opts, sourceTitle: srv.sourceTitle || '' };
+      }
+      const meta = FACE_META[key];
+      const pool = POOLS[meta.area];
+      const fallback = pool[(activeBlockId + meta.offset) % pool.length];
+      return { isServer: false, q: fallback.q, opts: fallback.opts, ans: fallback.ans, note: fallback.note };
+    }
+
+    function getSolvedEntry(key, item) {
+      const raw = diceState.solved[key];
+      if (raw === undefined || raw === null) return null;
+      if (typeof raw === 'number') {
+        const ansIdx = typeof item.ans === 'number' ? item.ans : -1;
+        return { chosen: raw, correct: raw === ansIdx, ansIdx, note: item.note || '' };
+      }
+      return raw;
+    }
 
     const w = Math.max(290, Math.round(rect.width));
     const h = Math.max(255, Math.round(rect.height));
@@ -16937,11 +16955,12 @@ renderStudioHub('mocks');
 
     function faceInnerHTML(key) {
       const meta = FACE_META[key];
-      const pool = POOLS[key];
-      const item = pool[activeBlockId % pool.length];
-      const chosen = diceState.solved[key];
-      const isSolved = chosen !== undefined;
-      const isOk = chosen === item.ans;
+      const item = getFaceItem(key);
+      const solved = getSolvedEntry(key, item);
+      const isSolved = Boolean(solved);
+      const isOk = isSolved && Boolean(solved.correct);
+      const isBusy = checkingFace === key;
+      const letters = ['A', 'B', 'C', 'D'];
 
       return (
         `<div>` +
@@ -16949,28 +16968,28 @@ renderStudioHub('mocks');
             `<span class="dice-badge">${meta.icon}${meta.title}</span>` +
             `<span class="dice-xp-tag">${isSolved ? (isOk ? '+25 XP' : '+5 XP') : '+25 XP'}</span>` +
           `</div>` +
-          `<div class="dice-q">${item.q}</div>` +
+          `<div class="dice-q">${diceEsc(item.q)}</div>` +
           `<div class="dice-opts">` +
             item.opts.map((opt, idx) => {
               let cls = 'dice-opt';
               if (isSolved) {
-                if (idx === item.ans) cls += ' is-correct';
-                else if (idx === chosen) cls += ' is-wrong';
+                if (idx === solved.ansIdx) cls += ' is-correct';
+                else if (idx === solved.chosen) cls += ' is-wrong';
               }
-              return `<button type="button" class="${cls}" data-idx="${idx}" ${isSolved ? 'disabled' : ''}>${opt}</button>`;
+              return `<button type="button" class="${cls}" data-idx="${idx}" ${(isSolved || isBusy) ? 'disabled' : ''}>${letters[idx]}. ${diceEsc(opt)}</button>`;
             }).join('') +
           `</div>` +
         `</div>` +
         (isSolved
-          ? `<div class="dice-feedback ${isOk ? 'ok' : 'err'}">${isOk ? SVG.check : SVG.x}<span>${isOk ? '+25 XP! ' : '+5 XP try. '}${item.note}</span></div>`
-          : `<div class="dice-feedback"><span>Tap an answer above to earn XP.</span></div>`)
+          ? `<div class="dice-feedback ${isOk ? 'ok' : 'err'}">${isOk ? SVG.check : SVG.x}<span>${isOk ? '+25 XP! ' : '+5 XP try. '}${diceEsc(solved.note || (item.sourceTitle ? 'From: ' + item.sourceTitle : ''))}</span></div>`
+          : `<div class="dice-feedback"><span>${isBusy ? 'Checking answer...' : 'Tap an answer above to earn XP.'}</span></div>`)
       );
     }
 
-    const fRight = document.createElement('div'); fRight.className = 'cube-face cube-face--right'; fRight.innerHTML = faceInnerHTML('profed');
-    const fLeft  = document.createElement('div'); fLeft.className  = 'cube-face cube-face--left';  fLeft.innerHTML  = faceInnerHTML('major');
-    const fTop   = document.createElement('div'); fTop.className   = 'cube-face cube-face--top';   fTop.innerHTML   = faceInnerHTML('gened');
-    const fBack  = document.createElement('div'); fBack.className  = 'cube-face cube-face--back';  fBack.innerHTML  = faceInnerHTML('bonus');
+    const fRight = document.createElement('div'); fRight.className = 'cube-face cube-face--right'; fRight.innerHTML = faceInnerHTML('profed1');
+    const fLeft  = document.createElement('div'); fLeft.className  = 'cube-face cube-face--left';  fLeft.innerHTML  = faceInnerHTML('profed2');
+    const fTop   = document.createElement('div'); fTop.className   = 'cube-face cube-face--top';   fTop.innerHTML   = faceInnerHTML('gened1');
+    const fBack  = document.createElement('div'); fBack.className  = 'cube-face cube-face--back';  fBack.innerHTML  = faceInnerHTML('gened2');
     const fBottom = document.createElement('div');
     fBottom.className = 'cube-face cube-face--bottom';
     fBottom.innerHTML =
@@ -16978,7 +16997,7 @@ renderStudioHub('mocks');
       `<div id="dice-bottom-prog" style="font-size:1.5rem;font-weight:900;color:#fff">0 / 4 Solved</div>` +
       `<div style="font-size:0.78rem;color:#cbd5e1;display:inline-flex;align-items:center;gap:5px">${SVG.clock}<span>Resets in <strong id="dice-bottom-timer">--:--:--</strong></span></div>`;
 
-    const FACE_EL = { profed: fRight, major: fLeft, gened: fTop, bonus: fBack };
+    const FACE_EL = { profed1: fRight, profed2: fLeft, gened1: fTop, gened2: fBack };
     cube.append(fFront, fBack, fRight, fLeft, fTop, fBottom);
     scene.appendChild(cube);
 
@@ -16999,6 +17018,27 @@ renderStudioHub('mocks');
     let surfaceTimer = null;
     let activeSurfaceKey = null;
 
+    function refreshAllFaces() {
+      Object.keys(FACE_EL).forEach(k => { FACE_EL[k].innerHTML = faceInnerHTML(k); });
+      if (surface.classList.contains('is-open') && activeSurfaceKey) {
+        showSurface(activeSurfaceKey);
+      }
+    }
+
+    async function loadDailyDiceFromServer() {
+      if (typeof STUDIO_API_URL === 'undefined') return;
+      try {
+        const res = await fetch(STUDIO_API_URL + '?action=dailyDice&t=' + Date.now());
+        const d = await res.json();
+        if (!d || !d.ok || !d.faces) return;
+        if (d.blockId !== activeBlockId) return;
+        serverFaces = d.faces;
+        refreshAllFaces();
+      } catch (err) {
+        console.warn('Daily Dice fallback active:', err);
+      }
+    }
+
     function hideSurface() {
       clearTimeout(surfaceTimer);
       activeSurfaceKey = null;
@@ -17016,13 +17056,54 @@ renderStudioHub('mocks');
       surface.querySelectorAll('.dice-opt').forEach(btn => {
         btn.addEventListener('click', async e => {
           e.stopPropagation();
-          if (diceState.solved[key] !== undefined) return;
+          if (diceState.solved[key] !== undefined || checkingFace === key) return;
           const idx = Number(btn.dataset.idx);
-          diceState.solved[key] = idx;
+          const item = getFaceItem(key);
+
+          let isOk = false;
+          let ansIdx = -1;
+          let note = '';
+
+          if (item.isServer && typeof STUDIO_API_URL !== 'undefined') {
+            checkingFace = key;
+            showSurface(key);
+            try {
+              const r = await fetch(
+                STUDIO_API_URL +
+                '?action=dailyDiceCheck&face=' + encodeURIComponent(key) +
+                '&choice=' + idx +
+                '&t=' + Date.now()
+              );
+              const res = await r.json();
+              checkingFace = null;
+              if (!res || !res.ok) {
+                showSurface(key);
+                if (res && res.blockId && res.blockId !== activeBlockId) {
+                  updateProgressUI();
+                } else {
+                  showXPToast((res && res.error) || 'Could not check answer. Please try again.');
+                }
+                return;
+              }
+              isOk = Boolean(res.isCorrect);
+              ansIdx = Number(res.correctIndex);
+              note = res.rationale || (res.sourceTitle ? 'From: ' + res.sourceTitle : '');
+            } catch (err) {
+              checkingFace = null;
+              showSurface(key);
+              showXPToast('Network error — tap your answer again.');
+              return;
+            }
+          } else {
+            ansIdx = item.ans;
+            isOk = idx === ansIdx;
+            note = item.note || '';
+          }
+
+          diceState.solved[key] = { chosen: idx, correct: isOk, ansIdx, note };
           localStorage.setItem(DICE_KEY, JSON.stringify(diceState));
 
-          const item = POOLS[key][activeBlockId % POOLS[key].length];
-          const earned = idx === item.ans ? 25 : 5;
+          const earned = isOk ? 25 : 5;
           const prevXP = loadXP();
           addLocalXP(earned);
           if (FACE_EL[key]) FACE_EL[key].innerHTML = faceInnerHTML(key);
@@ -17030,7 +17111,7 @@ renderStudioHub('mocks');
           updateProgressUI();
 
           if (window.StudioXP) {
-            const res = await window.StudioXP.award('dice', `${key}_${activeBlockId}`, earned, idx === item.ans ? 'Correct' : 'Attempt');
+            const res = await window.StudioXP.award('dice', `${key}_${activeBlockId}`, earned, isOk ? 'Correct' : 'Attempt');
             if (res && res.ok && (Number(res.awarded) === 0 || res.duplicate)) {
               if (typeof res.total !== 'number') saveXP(prevXP.total, prevXP.weekly);
               showXPToast('Already claimed for this 12-hr cycle.');
@@ -17050,11 +17131,10 @@ renderStudioHub('mocks');
         activeBlockId = nowBlk.blockId;
         activeNextResetMs = nowBlk.nextResetMs;
         diceState = { blockId: activeBlockId, solved: {} };
+        serverFaces = {};
         localStorage.setItem(DICE_KEY, JSON.stringify(diceState));
-        Object.keys(FACE_EL).forEach(k => { FACE_EL[k].innerHTML = faceInnerHTML(k); });
-        if (surface.classList.contains('is-open') && activeSurfaceKey) {
-          showSurface(activeSurfaceKey);
-        }
+        refreshAllFaces();
+        loadDailyDiceFromServer();
       }
       const done = Object.keys(diceState.solved).length;
       const left = formatCountdown(activeNextResetMs - Date.now());
@@ -17062,20 +17142,22 @@ renderStudioHub('mocks');
       const bt = document.getElementById('dice-bottom-timer'); if (bt) bt.textContent = left;
       const st = document.getElementById('dice-status-text'); if (st) st.textContent = `${done}/4 solved • Drag 360° • Resets in ${left}`;
     }
+
     updateProgressUI();
+    loadDailyDiceFromServer();
     if (diceTimerId) clearInterval(diceTimerId);
     diceTimerId = setInterval(updateProgressUI, 1000);
 
     let isDragging = false, startX = 0, startY = 0, rotX = 0, rotY = 0, curX = 0, curY = 0;
     function getFacePullZ(face) {
-      if (face === 'profed' || face === 'major') return halfW;
-      if (face === 'gened' || face === 'bottom') return halfH;
+      if (face === 'profed1' || face === 'profed2') return halfW;
+      if (face === 'gened1' || face === 'bottom') return halfH;
       return depth;
     }
 
     function applySurfaceSize(key) {
-      const isSide = (key === 'profed' || key === 'major');
-      const isVert = (key === 'gened' || key === 'bottom');
+      const isSide = (key === 'profed1' || key === 'profed2');
+      const isVert = (key === 'gened1' || key === 'bottom');
       surface.style.setProperty('--surf-w', (isSide ? depth * 2 : cubeW) + 'px');
       surface.style.setProperty('--surf-h', (isVert ? depth * 2 : cubeH) + 'px');
     }
@@ -17086,24 +17168,23 @@ renderStudioHub('mocks');
     };
 
     const TARGETS = [
-      { key: 'profed', rx: 0,   ry: -90 },
-      { key: 'major',  rx: 0,   ry: 90  },
-      { key: 'gened',  rx: -90, ry: 0   },
-      { key: 'bonus',  rx: 0,   ry: 180 }
+      { key: 'profed1', rx: 0,   ry: -90 },
+      { key: 'profed2', rx: 0,   ry: 90  },
+      { key: 'gened1',  rx: -90, ry: 0   },
+      { key: 'gened2',  rx: 0,   ry: 180 }
     ];
 
     function detectFace() {
       const nx = ((rotX % 360) + 360) % 360;
       const ny = ((rotY % 360) + 360) % 360;
       if (nx > 45 && nx < 135) return 'bottom';
-      if (nx > 225 && nx < 315) return 'gened';
-      if (ny >= 45 && ny < 135) return 'major';
-      if (ny >= 135 && ny < 225) return 'bonus';
-      if (ny >= 225 && ny < 315) return 'profed';
+      if (nx > 225 && nx < 315) return 'gened1';
+      if (ny >= 45 && ny < 135) return 'profed2';
+      if (ny >= 135 && ny < 225) return 'gened2';
+      if (ny >= 225 && ny < 315) return 'profed1';
       return 'front';
     }
 
-    // Start flush at z = 0 so the default front face renders at exact 1:1 scale
     applyRot('front');
 
     document.getElementById('dice-roll-btn')?.addEventListener('click', e => {
@@ -17128,7 +17209,6 @@ renderStudioHub('mocks');
       fFront.classList.add('is-front-live');
     });
 
-    // Inside flat 2D surface: keep clicks & vertical scrolling intact; spin only on deliberate horizontal swipe
     let surfStart = null;
     surface.addEventListener('pointerdown', e => {
       if (e.target.closest('button')) return;
