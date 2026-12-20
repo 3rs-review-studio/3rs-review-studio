@@ -17884,18 +17884,14 @@ renderStudioHub('mocks');
       );
     }
 
-    // Timed Tests & Mock Boards active header badge (matches full & short names)
+    // 5. Open Timed Tests & Mock Boards headers
     document.querySelectorAll('div, p, span').forEach(el => {
       if (el.children.length > 2 || el.offsetParent === null) return;
       if (el.querySelector('.xp-subject-badge')) return;
       if (el.closest('button, .quiz-card, .xp-hub-banner, #three-rs-handout-admin, .hero-cube-scene')) return;
       const t = el.textContent || '';
-      const areaMatch = /Gen\s*Ed|General\s+Ed|Prof\s*Ed|Professional\s+Ed|Major|Mock|\bGED\b|\bPED\b/i;
-      if (t.length < 120 && /\d+\s+items\b/i.test(t) && areaMatch.test(t)) {
-        // Only tag the innermost subtitle line (prevents duplicate tags on parent wrappers)
-        if (Array.from(el.children).some(c => /\d+\s+items\b/i.test(c.textContent || ''))) return;
-        const headerText = el.parentElement ? (el.parentElement.textContent || t) : t;
-        const isMock = /mock/i.test(headerText);
+      if (t.length < 100 && /\d+\s+items\b/i.test(t) && /Gen Ed|Prof Ed|Major|Mock/i.test(t)) {
+        const isMock = /mock/i.test(t);
         const pill = document.createElement('span');
         pill.className = 'xp-subject-badge';
         pill.innerHTML = isMock
@@ -17905,6 +17901,7 @@ renderStudioHub('mocks');
         el.appendChild(pill);
       }
     });
+  }
   // Expose quick manual refresh & migration retry helpers
   if (window.StudioXP) {
     window.StudioXP.refresh = async function () {
