@@ -17902,6 +17902,120 @@ renderStudioHub('mocks');
       }
     });
   }
+  // === AUTO-SYNC BRIDGE: HANDOUTS, FLASHCARDS, TESTS, MOCK BOARDS & STREAK ===
+  (function installXPBCompletionBridge() {
+    if (window.__3rsXPBridgeInstalled) return;
+    window.__3rsXPBridgeInstalled = true;
+
+    function phtDateKey(offsetDays = 0) {
+      const d = new Date(Date.now() + (8 * 60 * 60 * 1000) + offsetDays * 86400000);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function syncStreakAndAward() {
+      const today = phtDateKey(0);
+      const yesterday = phtDateKey(-1);
+      let s = {};
+      try { s = JSON.parse(localStorage.getItem('3rs_streak_v1') || '{}') || {}; } catch (_) {}
+      if (s.lastDate !== today) {
+        s.current = (s.lastDate === yesterday) ? ((Number(s.current) || 0) + 1) : 1;
+        s.lastDate = today;
+        if (s.current > (Number(s.longest) || 0)) s.longest = s.current;
+        try { localStorage.setItem('3rs_streak_v1', JSON.stringify(s)); } catch (_) {}
+        if (window.StudioXP && typeof window.StudioXP.award === 'function') {
+          window.StudioXP.award('streak', today, 10, `${s.current}-day streak`);
+        }
+      }
+    }
+
+    function calcBestXPDelta(storeKey, refId, newXP) {
+      let bestMap = {};
+      try { bestMap = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch (_) {}
+      const prev = Number(bestMap[refId] || 0);
+      const delta = Math.max(0, Math.round(newXP) - prev);
+      if (newXP > prev) {
+        bestMap[refId] = Math.round(newXP);
+        try { localStorage.setItem(storeKey, JSON.stringify(bestMap)); } catch (_) {}
+      }
+      return delta;
+    }
+
+    function attachWrappers() {
+      if (typeof window.markHandoutAutoDone === 'function' && !window.markHandoutAutoDone.__xpWrapped) {
+        const orig = window.markHandoutAutoDone;
+        const wrapped = function(handoutId) {
+          const out = orig.apply(this, arguments);
+          try {
+            if (handoutId) {
+              syncStreakAndAward();
+              if (window.StudioXP) {
+                window.StudioXP.award('handout', `ho_${handoutId}`, 15, 'Completed handout');
+              }
+            }
+          } catch (e) { console.warn('[XP Bridge Handout]', e); }
+          return out;
+        };
+        wrapped.__xpWrapped = true;
+        window.markHandoutAutoDone = wrapped;
+      }
+
+      if (typeof window.saveFlashcardCardPosition === 'function' && !window.saveFlashcardCardPosition.__xpWrapped) {
+        const orig = window.saveFlashcardCardPosition;
+        const wrapped = function(deckId, cardIndex, totalCards) {
+          const out = orig.apply(this, arguments);
+          try {
+            const idx = Math.max(0, Number(cardIndex) || 0);
+            const total = Math.max(1, Number(totalCards) || 1);
+            if (deckId && idx >= total - 1) {
+              syncStreakAndAward();
+              if (window.StudioXP) {
+                window.StudioXP.award('flashcard', `fc_${deckId}`, 20, 'Completed deck');
+              }
+            }
+          } catch (e) { console.warn('[XP Bridge Flashcard]', e); }
+          return out;
+        };
+        wrapped.__xpWrapped = true;
+        window.saveFlashcardCardPosition = wrapped;
+      }
+
+      if (typeof window.recordAssessmentResult === 'function' && !window.recordAssessmentResult.__xpWrapped) {
+        const orig = window.recordAssessmentResult;
+        const wrapped = function(payload) {
+          const out = orig.apply(this, arguments);
+          try {
+            if (payload && payload.id && Number(payload.total) > 0) {
+              const isMock = payload.kind === 'mock';
+              const score = Math.max(0, Number(payload.score) || 0);
+              const total = Math.max(1, Number(payload.total) || 1);
+              const pct = (score / total) * 100;
+              const earnedTotal = isMock
+                ? (score * 10) + (pct >= 75 ? 150 : 0)
+                : (score * 5) + (pct >= 80 ? 30 : 0);
+              const refId = `${isMock ? 'mb' : 'tq'}_${payload.id}`;
+              const delta = calcBestXPDelta('3rs_xp_pb_v1', refId, earnedTotal);
+
+              syncStreakAndAward();
+              if (window.StudioXP && delta > 0) {
+                window.StudioXP.award(
+                  isMock ? 'mock' : 'test',
+                  `${refId}_${Math.round(earnedTotal)}`,
+                  delta,
+                  `${score}/${total} (${Math.round(pct)}%)`
+                );
+              }
+            }
+          } catch (e) { console.warn('[XP Bridge Assessment]', e); }
+          return out;
+        };
+        wrapped.__xpWrapped = true;
+        window.recordAssessmentResult = wrapped;
+      }
+    }
+
+    attachWrappers();
+    setTimeout(attachWrappers, 1000);
+  })();
   // Expose quick manual refresh & migration retry helpers
   if (window.StudioXP) {
     window.StudioXP.refresh = async function () {
