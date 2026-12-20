@@ -16114,11 +16114,11 @@ renderStudioHub('mocks');
   function getRankInfo(totalXp) {
     const xp = Number(totalXp) || 0;
     const tiers = [
-      { title: 'Rookie Reviewee',    min: 0,    next: 500 },
-      { title: 'Focused Scholar',    min: 500,  next: 1200 },
-      { title: 'Board Ready',        min: 1200, next: 2500 },
-      { title: 'Topnotcher Caliber', min: 2500, next: 5000 },
-      { title: '3Rs Legend',         min: 5000, next: null }
+      { title: 'Rookie Reviewee',    min: 0,      next: 5000 },
+    { title: 'Focused Scholar',    min: 5000,   next: 15000 },
+    { title: 'Board Ready',        min: 15000,  next: 35000 },
+    { title: 'Topnotcher Caliber', min: 35000,  next: 100000 },
+    { title: '3Rs Legend',         min: 100000, next: null }
     ];
     let cur = tiers[0];
     for (const t of tiers) { if (xp >= t.min) cur = t; }
@@ -16356,7 +16356,7 @@ renderStudioHub('mocks');
         `<li><strong>No Dice Farming:</strong> Each of the 4 dice faces locks server-side once answered until the next 12-hour PHT reset (clearing browser cache or using Incognito will not reset claimed XP).</li>` +
         `<li><strong>No Duplicate Claims:</strong> Handouts, flashcard decks, and migrated items are deduplicated by unique <code>refId</code> on the server.</li>` +
         `<li><strong>Personal Best Only on Retakes:</strong> Re-taking a Test or Mock Board only awards the <em>difference</em> if you beat your previous Personal Best.</li>` +
-        `<li><strong>Rank Ladder:</strong> Rookie Reviewee (0+) • Focused Scholar (500+) • Board Ready (1,200+) • Topnotcher Caliber (2,500+) • 3Rs Legend (5,000+).</li>` +
+        `<li><strong>Rank Ladder:</strong> Rookie Reviewee (0+) • Focused Scholar (5,000+) • Board Ready (15,000+) • Topnotcher Caliber (35,000+) • 3Rs Legend (100,000+).</li>` +
       `</ul>` +
       `<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid #334155;">` +
         `<span style="font-size:0.72rem;color:#cbd5e1;">Leaderboard Photo Visibility</span>` +
