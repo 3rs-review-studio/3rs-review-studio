@@ -17721,81 +17721,187 @@ renderStudioHub('mocks');
       box.innerHTML = nextHtml;
     }
   }
+// === SUBJECT & ACTIVITY XP BADGES (ALL HUBS, FILTER-SAFE) ===
+  function findHubHeading(regex) {
+    return Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el => {
+      if (el.children.length > 2 || el.offsetParent === null) return false;
+      if (el.closest('nav, aside, button, a, #three-rs-handout-admin, .hero-cube-scene')) return false;
+      return regex.test((el.textContent || '').trim());
+    });
+  }
 
-  // === SUBJECT & ACTIVITY XP BADGES (FILTER-SAFE) ===
-  function tagActivityXPBadges() {
-    // 1. Handouts Hub banner + handout card status badges (skips All | Ready filter toggles)
-    const handoutsHeading = Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el =>
-      el.children.length <= 2 &&
-      el.offsetParent !== null &&
-      /^Handouts Hub$/i.test(el.textContent.trim())
-    );
-    if (handoutsHeading) {
-      if (!document.getElementById('xp-handouts-banner')) {
-        const banner = document.createElement('div');
-        banner.id = 'xp-handouts-banner';
-        banner.className = 'xp-hub-banner';
-        banner.innerHTML =
-          `${SVG.zap}<span>Complete any handout to earn <strong>+15 XP</strong> (one-time per handout).</span>`;
-        const p = handoutsHeading.parentNode;
-        const insertAfter = (p && p.children.length <= 4 && p.tagName !== 'MAIN' && p.tagName !== 'SECTION')
-          ? p
-          : handoutsHeading;
-        insertAfter.insertAdjacentElement('afterend', banner);
+  function getHubContainer(heading) {
+    const anyHubRe = /^(Handouts|Tests|Flashcards|Mock Boards?)(\s+Hub)?$/i;
+    let cur = heading.parentElement;
+    while (cur && cur !== document.body) {
+      if (cur.tagName === 'SECTION') return cur;
+      const parent = cur.parentElement;
+      if (!parent || parent === document.body) break;
+      const otherHubs = Array.from(parent.querySelectorAll('h1, h2, h3')).filter(h =>
+        h !== heading &&
+        !h.closest('nav, aside, #three-rs-handout-admin') &&
+        anyHubRe.test((h.textContent || '').trim())
+      );
+      if (otherHubs.length > 0) return cur;
+      cur = parent;
+    }
+    return heading.closest('section, main') || document.body;
+  }
+
+  function ensureHubBanner(id, heading, html) {
+    if (!heading || document.getElementById(id)) return;
+    const banner = document.createElement('div');
+    banner.id = id;
+    banner.className = 'xp-hub-banner';
+    banner.innerHTML = html;
+    const p = heading.parentNode;
+    const insertAfter = (p && p.children.length <= 4 && p.tagName !== 'MAIN' && p.tagName !== 'SECTION')
+      ? p
+      : heading;
+    insertAfter.insertAdjacentElement('afterend', banner);
+  }
+
+  function tagReadyBadgesInHub(hubRoot, badgeText, badgeTitle, dataFlag) {
+    if (!hubRoot) return;
+    hubRoot.querySelectorAll('span, div').forEach(el => {
+      if (el.children.length > 0 || el.dataset[dataFlag] === '1') return;
+      if (el.offsetParent === null) return;
+      if (!/^Ready$/i.test((el.textContent || '').trim())) return;
+      if (el.closest('button, a, nav, aside, [role="tablist"], [class*="filter" i], [class*="toggle" i], [class*="tab" i], .xp-hub-banner, #three-rs-handout-admin')) return;
+      const parent = el.parentElement;
+      if (!parent || parent.classList.contains('xp-ready-group')) return;
+      if (Array.from(parent.children).some(sib => sib !== el && /^all$/i.test((sib.textContent || '').trim()))) return;
+
+      el.dataset[dataFlag] = '1';
+      if (el.nextElementSibling && el.nextElementSibling.classList.contains('xp-subject-badge')) return;
+
+      const pill = document.createElement('span');
+      pill.className = 'xp-subject-badge';
+      pill.textContent = badgeText;
+      pill.title = badgeTitle;
+
+      const cs = getComputedStyle(parent);
+      if (cs.display.includes('flex') && cs.justifyContent === 'space-between' && parent.children.length === 2) {
+        const group = document.createElement('span');
+        group.className = 'xp-ready-group';
+        group.style.cssText = 'display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;';
+        el.parentNode.insertBefore(group, el);
+        group.appendChild(el);
+        group.appendChild(pill);
+      } else {
+        el.insertAdjacentElement('afterend', pill);
       }
+    });
+  }
 
-      const hubRoot = handoutsHeading.closest('section, main, div[class*="view" i]') || document;
-      hubRoot.querySelectorAll('span, div').forEach(el => {
-        if (el.children.length > 0 || el.dataset.xpHoTagged === '1') return;
-        if (el.offsetParent === null) return;
-        if (!/^Ready$/i.test(el.textContent.trim())) return;
-        if (el.closest('button, a, nav, [role="tablist"], [class*="filter" i], [class*="toggle" i], [class*="tab" i]')) return;
-        const parent = el.parentElement;
-        if (parent && Array.from(parent.children).some(sib => sib !== el && /^all$/i.test(sib.textContent.trim()))) {
-          return;
-        }
-        el.dataset.xpHoTagged = '1';
-        if (!el.nextElementSibling?.classList?.contains('xp-subject-badge')) {
-          const pill = document.createElement('span');
-          pill.className = 'xp-subject-badge';
-          pill.textContent = '+15 XP';
-          el.insertAdjacentElement('afterend', pill);
-        }
+  function tagActivityXPBadges() {
+    // 1. Handouts Hub
+    const handoutsHeading = findHubHeading(/^Handouts Hub$/i);
+    if (handoutsHeading) {
+      ensureHubBanner(
+        'xp-handouts-banner',
+        handoutsHeading,
+        `${SVG.zap}<span>Complete any handout to earn <strong>+15 XP</strong> (one-time per handout).</span>`
+      );
+      tagReadyBadgesInHub(
+        getHubContainer(handoutsHeading),
+        '+15 XP',
+        'Complete this handout to earn +15 XP (one-time).',
+        'xpHoTagged'
+      );
+    }
+
+    // 2. Tests Hub (+ attached server quiz cards)
+    const testsHeading = findHubHeading(/^Tests Hub$/i);
+    if (testsHeading) {
+      ensureHubBanner(
+        'xp-tests-banner',
+        testsHeading,
+        `${SVG.zap}<span>Take any test to earn <strong>5 XP/pt</strong> (+30 XP bonus at ≥80%, Personal Best only).</span>`
+      );
+      const testsRoot = getHubContainer(testsHeading);
+      tagReadyBadgesInHub(
+        testsRoot,
+        '5 XP/pt',
+        '5 XP per correct item + 30 XP bonus at ≥80% (Personal Best only).',
+        'xpTestTagged'
+      );
+      testsRoot.querySelectorAll('.quiz-card').forEach(card => {
+        if (card.dataset.xpCardTagged === '1' || card.querySelector('.xp-subject-badge')) return;
+        const btn = card.querySelector('button[data-start-server-quiz]');
+        if (!btn) return;
+        card.dataset.xpCardTagged = '1';
+        const pill = document.createElement('div');
+        pill.className = 'xp-subject-badge';
+        pill.style.cssText = 'margin-top:8px;display:inline-flex;';
+        pill.innerHTML = `${SVG.zap}5 XP/pt (+30 bonus ≥80%)`;
+        btn.insertAdjacentElement('beforebegin', pill);
       });
     }
 
-    // 2. Flashcard Viewer modal header badge
-    const fcMeta = Array.from(document.querySelectorAll('div, p, span')).find(el => {
-      if (el.children.length > 2 || el.offsetParent === null) return false;
-      const t = el.textContent || '';
-      return t.length < 120 && /Card\s+\d+\s+of\s+\d+/i.test(t) && /Mastered:/i.test(t);
-    });
-    if (fcMeta && !fcMeta.querySelector('.xp-subject-badge')) {
-      const pill = document.createElement('span');
-      pill.className = 'xp-subject-badge';
-      pill.innerHTML = `${SVG.zap}+20 XP deck / +2 XP card`;
-      pill.title = 'Complete a deck for +20 XP (legacy mastered cards earn +2 XP each, capped at 100/deck).';
-      fcMeta.appendChild(pill);
+    // 3. Flashcards Hub + open Flashcard Viewer header
+    const fcHeading = findHubHeading(/^Flashcards?( Hub)?$/i);
+    if (fcHeading) {
+      ensureHubBanner(
+        'xp-flashcards-banner',
+        fcHeading,
+        `${SVG.zap}<span>Complete any deck to earn <strong>+20 XP</strong> (one-time per deck; legacy cards earn +2 XP each).</span>`
+      );
+      tagReadyBadgesInHub(
+        getHubContainer(fcHeading),
+        '+20 XP',
+        'Complete this flashcard deck to earn +20 XP (one-time).',
+        'xpFcTagged'
+      );
     }
 
-    // 3. Timed Tests & Mock Boards active header badge
-    const testMeta = Array.from(document.querySelectorAll('div, p, span')).find(el => {
-      if (el.children.length > 2 || el.offsetParent === null) return false;
+    document.querySelectorAll('div, p, span').forEach(el => {
+      if (el.children.length > 2 || el.offsetParent === null) return;
+      if (el.querySelector('.xp-subject-badge') || el.closest('#three-rs-handout-admin')) return;
       const t = el.textContent || '';
-      return t.length < 100 && /\d+\s+items\b/i.test(t) && /Gen Ed|Prof Ed|Major|Mock/i.test(t);
+      if (t.length < 120 && /Card\s+\d+\s+of\s+\d+/i.test(t) && /Mastered:/i.test(t)) {
+        const pill = document.createElement('span');
+        pill.className = 'xp-subject-badge';
+        pill.innerHTML = `${SVG.zap}+20 XP deck / +2 XP card`;
+        pill.title = 'Complete a deck for +20 XP (legacy mastered cards earn +2 XP each, capped at 100/deck).';
+        el.appendChild(pill);
+      }
     });
-    if (testMeta && !testMeta.querySelector('.xp-subject-badge')) {
-      const isMock = /mock/i.test(testMeta.textContent);
-      const pill = document.createElement('span');
-      pill.className = 'xp-subject-badge';
-      pill.innerHTML = isMock
-        ? `${SVG.zap}10 XP/pt (+150 bonus ≥75%)`
-        : `${SVG.zap}5 XP/pt (+30 bonus ≥80%)`;
-      pill.title = 'Personal Best only: retakes award the XP difference when you beat your previous high score.';
-      testMeta.appendChild(pill);
+
+    // 4. Mock Boards Hub
+    const mockHeading = findHubHeading(/^Mock Boards?( Hub)?$/i);
+    if (mockHeading) {
+      ensureHubBanner(
+        'xp-mocks-banner',
+        mockHeading,
+        `${SVG.zap}<span>Take any mock board to earn <strong>10 XP/pt</strong> (+150 XP bonus at ≥75%, Personal Best only).</span>`
+      );
+      tagReadyBadgesInHub(
+        getHubContainer(mockHeading),
+        '10 XP/pt',
+        '10 XP per correct item + 150 XP bonus at ≥75% (Personal Best only).',
+        'xpMockTagged'
+      );
     }
+
+    // 5. Open Timed Tests & Mock Boards headers
+    document.querySelectorAll('div, p, span').forEach(el => {
+      if (el.children.length > 2 || el.offsetParent === null) return;
+      if (el.querySelector('.xp-subject-badge')) return;
+      if (el.closest('button, .quiz-card, .xp-hub-banner, #three-rs-handout-admin, .hero-cube-scene')) return;
+      const t = el.textContent || '';
+      if (t.length < 100 && /\d+\s+items\b/i.test(t) && /Gen Ed|Prof Ed|Major|Mock/i.test(t)) {
+        const isMock = /mock/i.test(t);
+        const pill = document.createElement('span');
+        pill.className = 'xp-subject-badge';
+        pill.innerHTML = isMock
+          ? `${SVG.zap}10 XP/pt (+150 bonus ≥75%)`
+          : `${SVG.zap}5 XP/pt (+30 bonus ≥80%)`;
+        pill.title = 'Personal Best only: retakes award the XP difference when you beat your previous high score.';
+        el.appendChild(pill);
+      }
+    });
   }
-
   // Expose quick manual refresh & migration retry helpers
   if (window.StudioXP) {
     window.StudioXP.refresh = async function () {
