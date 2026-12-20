@@ -20171,5 +20171,734 @@ renderStudioHub('mocks');
   window.addEventListener('focus', () => { refreshLeaders(); refreshMyAttempts(); });
 })();
 </script>
+  <!-- === 3RS PHASE 3: GAME-STYLE RODY AI POST-EXAM DIALOGUE SCENE === -->
+<style>
+  .r3-vn-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100050;
+    background: rgba(4, 9, 20, 0.78);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 20px 20px 26px;
+    font: 14px/1.55 Arial, sans-serif;
+    animation: r3VnFadeIn 0.22s ease-out both;
+  }
+  .r3-vn-stage {
+    position: relative;
+    width: 100%;
+    max-width: 980px;
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    align-items: end;
+    gap: 14px;
+  }
+  .r3-vn-portrait-wrap {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    min-height: 290px;
+    pointer-events: none;
+    animation: r3RodyPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .r3-vn-glow {
+    position: absolute;
+    bottom: 14px;
+    width: 220px;
+    height: 220px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(59,130,246,0.42) 0%, rgba(245,158,11,0.18) 48%, rgba(4,9,20,0) 74%);
+    filter: blur(8px);
+    z-index: 0;
+  }
+  .r3-vn-portrait {
+    position: relative;
+    z-index: 1;
+    width: 255px;
+    max-height: 360px;
+    object-fit: contain;
+    object-position: bottom center;
+    border-radius: 18px;
+    filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65));
+    animation: r3RodyFloat 3.6s ease-in-out infinite;
+    background: transparent;
+  }
+  .r3-vn-portrait.is-talking {
+    animation: r3RodyTalk 0.46s ease-in-out infinite alternate;
+  }
+  .r3-vn-box {
+    position: relative;
+    background: linear-gradient(180deg, rgba(17, 28, 46, 0.97) 0%, rgba(10, 17, 30, 0.98) 100%);
+    border: 1.5px solid rgba(245, 158, 11, 0.55);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    padding: 18px 20px 16px;
+    color: #e5e7eb;
+    max-height: 76vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: r3BoxSlide 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .r3-vn-nameplate {
+    position: absolute;
+    top: -16px;
+    left: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+    color: #0f172a;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+  }
+  .r3-vn-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    padding-bottom: 10px;
+  }
+  .r3-vn-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    color: #cbd5e1;
+  }
+  .r3-vn-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(96, 165, 250, 0.42);
+    background: rgba(30, 58, 138, 0.35);
+    color: #bfdbfe;
+  }
+  .r3-vn-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #60a5fa;
+  }
+  .r3-vn-dot.is-pulse {
+    animation: r3DotPulse 0.9s ease-in-out infinite;
+  }
+  .r3-vn-dot.is-ready { background: #34d399; }
+  .r3-vn-body {
+    overflow-y: auto;
+    max-height: 40vh;
+    padding-right: 6px;
+    font-size: 0.92rem;
+    line-height: 1.62;
+    color: #f1f5f9;
+  }
+  .r3-vn-body p { margin: 0 0 9px; }
+  .r3-vn-body p:last-child { margin-bottom: 0; }
+  .r3-vn-body ul {
+    margin: 4px 0 10px;
+    padding-left: 18px;
+  }
+  .r3-vn-body li { margin: 4px 0; }
+  .r3-vn-body strong { color: #fde68a; }
+  .r3-vn-turn-tag {
+    display: inline-block;
+    margin: 10px 0 6px;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: rgba(59, 130, 246, 0.16);
+    border: 1px solid rgba(96, 165, 250, 0.3);
+    color: #bfdbfe;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .r3-vn-followup {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .r3-vn-input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #0b1220;
+    color: #f8fafc;
+    font-size: 0.84rem;
+    outline: none;
+  }
+  .r3-vn-input:focus { border-color: #f59e0b; }
+  .r3-vn-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  .r3-vn-actions-group {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .r3-vn-close-x {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid #334155;
+    background: #0f172a;
+    color: #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .r3-vn-close-x:hover { background: #1e293b; color: #ffffff; }
+
+  @keyframes r3VnFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes r3RodyPop {
+    from { opacity: 0; transform: translateY(34px) scale(0.92); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes r3RodyFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes r3RodyTalk {
+    from { transform: translateY(0) scale(1); }
+    to { transform: translateY(-5px) scale(1.025); }
+  }
+  @keyframes r3BoxSlide {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes r3DotPulse {
+    0%, 100% { opacity: 0.4; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+
+  @media (max-width: 720px) {
+    .r3-vn-backdrop { padding: 12px 12px 14px; align-items: flex-end; }
+    .r3-vn-stage {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .r3-vn-portrait-wrap {
+      min-height: 150px;
+      margin-bottom: -14px;
+      z-index: 2;
+    }
+    .r3-vn-portrait {
+      width: 155px;
+      max-height: 185px;
+    }
+    .r3-vn-glow { width: 150px; height: 150px; bottom: 0; }
+    .r3-vn-box {
+      z-index: 3;
+      padding: 20px 14px 14px;
+      max-height: 68vh;
+    }
+    .r3-vn-body { max-height: 30vh; font-size: 0.87rem; }
+  }
+</style>
+<script>
+(function init3RsPhase3RodyDialogue() {
+  if (window.__3rsPhase3Installed) return;
+  window.__3rsPhase3Installed = true;
+
+  const RODY_PRIMARY_URL = 'https://lh3.googleusercontent.com/d/10AsWxT3KX_X3VKfOsunf1ibEEmDd975o';
+  const RODY_FALLBACK_URL = 'https://drive.google.com/thumbnail?id=10AsWxT3KX_X3VKfOsunf1ibEEmDd975o&sz=w600';
+
+  const SVGS = {
+    send: '<svg viewBox="0 0 24 24" class="r3-ico" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" class="r3-ico" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    fast: '<svg viewBox="0 0 24 24" class="r3-ico" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>',
+    close: '<svg viewBox="0 0 24 24" class="r3-ico" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+    review: '<svg viewBox="0 0 24 24" class="r3-ico" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+    shuffle: '<svg viewBox="0 0 24 24" class="r3-ico" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>'
+  };
+
+  let activeTypingTimer = null;
+  let activeAutoTimer = null;
+  let pendingPostExam = null;
+
+  function apiUrl() {
+    return (typeof STUDIO_API_URL !== 'undefined' && STUDIO_API_URL) || window.STUDIO_API_URL || '';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function fmtSec(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return h > 0
+      ? `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+      : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function getStudentContext() {
+    let studentName = 'Future LPT';
+    let tier = 'FREE';
+    let scores = { gened: 0, profed: 0, major: 0 };
+    let targetRating = 80;
+
+    try {
+      const gmail = (localStorage.getItem('3rs_active_gmail_v4') || localStorage.getItem('3rs_active_gmail') || '').trim().toLowerCase();
+      const rawProf = gmail
+        ? JSON.parse(localStorage.getItem(`3rs_profile_${gmail}`) || localStorage.getItem(`3rs_gmail_profile_${gmail}`) || 'null')
+        : JSON.parse(localStorage.getItem('3rs_guest_profile_v4') || 'null');
+      if (rawProf) {
+        if (rawProf.displayName || rawProf.fullName || rawProf.name) {
+          studentName = String(rawProf.displayName || rawProf.fullName || rawProf.name).split(/\s+/)[0] || studentName;
+        }
+        if (rawProf.tier) tier = String(rawProf.tier).toUpperCase() === 'ENROLLED' ? 'ENROLLED' : 'FREE';
+      }
+    } catch (_) {}
+
+    try {
+      const ap = JSON.parse(localStorage.getItem('3rs_auto_progress_v1') || 'null');
+      if (ap) {
+        if (ap.scores) {
+          scores = {
+            gened: Number(ap.scores.gened) || 0,
+            profed: Number(ap.scores.profed) || 0,
+            major: Number(ap.scores.major) || 0
+          };
+        }
+        if (ap.targetRating) targetRating = Number(ap.targetRating) || 80;
+      }
+    } catch (_) {}
+
+    return { studentName, tier, scores, targetRating };
+  }
+
+  function formatRodyText(raw) {
+    const safeLines = esc(String(raw || '').replace(/\r/g, '')).split('\n');
+    let html = '';
+    let inList = false;
+
+    const boldify = s => s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+    safeLines.forEach(line => {
+      const trimmed = line.trim();
+      const bulletMatch = trimmed.match(/^[-*]\s+(.*)$/);
+      if (bulletMatch) {
+        if (!inList) { html += '<ul>'; inList = true; }
+        html += `<li>${boldify(bulletMatch[1])}</li>`;
+      } else {
+        if (inList) { html += '</ul>'; inList = false; }
+        if (trimmed) html += `<p>${boldify(trimmed)}</p>`;
+      }
+    });
+    if (inList) html += '</ul>';
+    return html || '<p></p>';
+  }
+
+  function buildEvaluationPrompt(meta, studentName) {
+    const R = window.StudioReview;
+    const items = Array.isArray(meta.items) ? meta.items : [];
+    const breakdown = (R && R.computeTopicBreakdown)
+      ? R.computeTopicBreakdown(items, meta.subject)
+      : { strengths: [], weaknesses: [] };
+    const missed = items.filter(it => !it.isCorrect).slice(0, 8);
+
+    const lines = [
+      `Speak directly to ${studentName} as Rody AI in a short, encouraging post-exam character dialogue.`,
+      `Do NOT use any emojis. Keep the total reply concise (about 130-190 words).`,
+      `Use ONLY these three **bold** labels with brief '- ' bullets under Focus Areas and Action Plan:`,
+      `**Score Verdict**`,
+      `**Strengths & Focus Areas**`,
+      `**Action Plan**`,
+      ``,
+      `Exam Type: ${meta.kind === 'mock' ? 'Mock Board' : 'Test'}`,
+      `Title: ${meta.title || 'Assessment'} (${meta.subject || 'General'})`,
+      `Score: ${meta.score}/${meta.total} (${meta.pct}%) | Time: ${meta.durationStr || fmtSec(meta.elapsedSec)} | Attempt: ${meta.isRetest ? 'Retest (Reshuffled)' : 'First Attempt'}`
+    ];
+
+    if (breakdown.strengths && breakdown.strengths.length) {
+      lines.push(`Strengths (75%+): ${breakdown.strengths.map(s => `${s.topic} (${s.pct}%)`).join(', ')}`);
+    }
+    if (breakdown.weaknesses && breakdown.weaknesses.length) {
+      lines.push(`Needs Focus (<75%): ${breakdown.weaknesses.map(w => `${w.topic} (${w.pct}%)`).join(', ')}`);
+    }
+    if (missed.length) {
+      lines.push('Sample missed items:');
+      missed.forEach(m => {
+        lines.push(`- Item ${m.num} (${m.topic || meta.subject || 'General'}): ${String(m.question || '').slice(0, 120)} | Picked: ${m.userAnswer || 'Blank'} | Correct: ${m.correctAnswer}`);
+      });
+    }
+    return lines.join('\n');
+  }
+
+  function buildLocalFallback(meta, studentName) {
+    const R = window.StudioReview;
+    const items = Array.isArray(meta.items) ? meta.items : [];
+    const pct = Number(meta.pct) || 0;
+    const breakdown = (R && R.computeTopicBreakdown)
+      ? R.computeTopicBreakdown(items, meta.subject)
+      : { strengths: [], weaknesses: [] };
+
+    const verdict = pct >= 85
+      ? `Strong finish, ${studentName}. You cleared ${meta.score}/${meta.total} (${pct}%)—that puts you right in board-ready territory.`
+      : (pct >= 75
+        ? `Solid passing run, ${studentName}. You scored ${meta.score}/${meta.total} (${pct}%). A bit more sharpening will turn this into a high-buffer score.`
+        : `Good diagnostic baseline, ${studentName}. You hit ${meta.score}/${meta.total} (${pct}%)—now we know exactly where to target your next review session.`);
+
+    const bullets = [];
+    if (breakdown.strengths && breakdown.strengths.length) {
+      bullets.push(`- Strongest: ${breakdown.strengths.slice(0, 3).map(s => `${s.topic} (${s.pct}%)`).join(', ')}`);
+    }
+    if (breakdown.weaknesses && breakdown.weaknesses.length) {
+      bullets.push(`- Needs focus: ${breakdown.weaknesses.slice(0, 3).map(w => `${w.topic} (${w.pct}%)`).join(', ')}`);
+    } else if (!bullets.length) {
+      bullets.push(`- Overall subject: ${meta.subject || 'General'} (${pct}%)`);
+    }
+
+    const missedCount = items.filter(it => !it.isCorrect).length || Math.max(0, (Number(meta.total) || 0) - (Number(meta.score) || 0));
+    const plan = [
+      `- Review all ${missedCount} missed items and read each rationalization carefully before retaking.`,
+      `- Open your matching ${meta.subject || 'subject'} Handouts or Flashcard decks to lock in core concepts.`,
+      `- Hit Retest (Reshuffle) once you finish reviewing to prove mastery without memorizing choice letters.`
+    ];
+
+    return `**Score Verdict**\n${verdict}\n\n**Strengths & Focus Areas**\n${bullets.join('\n')}\n\n**Action Plan**\n${plan.join('\n')}`;
+  }
+
+  function clearTyping() {
+    if (activeTypingTimer) { clearInterval(activeTypingTimer); activeTypingTimer = null; }
+  }
+
+  function closeDialogue() {
+    clearTyping();
+    const el = document.getElementById('r3-rody-dialogue');
+    if (el) el.remove();
+  }
+
+  function isExamOverlayVisible() {
+    return ['mb-exam-overlay', 'tq-exam-overlay', 'srv-quiz-overlay'].some(id => {
+      const el = document.getElementById(id);
+      return el && el.offsetParent !== null;
+    });
+  }
+
+  function openRodyDialogue(meta, opts) {
+    if (!meta) return;
+    opts = opts || {};
+    closeDialogue();
+
+    const R = window.StudioReview;
+    const ctx = getStudentContext();
+    const portraitUrl = (R && R.RODY_PORTRAIT_URL) || RODY_PRIMARY_URL;
+    const pct = Number(meta.pct) || 0;
+    const scorePillCls = pct >= 75 ? 'r3-pill-ok' : 'r3-pill-bad';
+    const examLabel = meta.kind === 'mock' ? 'Mock Board' : 'Test';
+    const canRetest = (meta.kind === 'mock' || meta.kind === 'test') && meta.examId && !String(meta.examId).startsWith('legacy_');
+    const chatHistory = [];
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'r3-rody-dialogue';
+    backdrop.className = 'r3-vn-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Rody AI Post-Exam Evaluation');
+
+    backdrop.innerHTML = `
+      <div class="r3-vn-stage">
+        <div class="r3-vn-portrait-wrap">
+          <div class="r3-vn-glow"></div>
+          <img src="${portraitUrl}" alt="Rody AI" class="r3-vn-portrait is-talking" id="r3-vn-img" />
+        </div>
+        <div class="r3-vn-box">
+          <div class="r3-vn-nameplate">Rody AI &bull; Review Mentor</div>
+          <div class="r3-vn-head">
+            <div class="r3-vn-meta">
+              <strong style="color:#f8fafc;font-size:0.9rem;">${esc(meta.title || examLabel)}</strong>
+              <span class="r3-pill ${scorePillCls}">${meta.score}/${meta.total} (${pct}%)</span>
+              <span class="r3-pill r3-pill-muted">${examLabel}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="r3-vn-status" id="r3-vn-status"><span class="r3-vn-dot is-pulse" id="r3-vn-dot"></span><span id="r3-vn-status-txt">Evaluating...</span></span>
+              <button type="button" class="r3-vn-close-x" id="r3-vn-x" aria-label="Close dialogue">${SVGS.close}</button>
+            </div>
+          </div>
+
+          <div class="r3-vn-body" id="r3-vn-body">
+            <p>Hold on, <strong>${esc(ctx.studentName)}</strong>. I just received your ${esc(examLabel)} score (<strong>${meta.score}/${meta.total}</strong>). Let me examine your right and wrong items so I can map out your next moves...</p>
+          </div>
+
+          <form class="r3-vn-followup" id="r3-vn-form">
+            <input type="text" class="r3-vn-input" id="r3-vn-input" placeholder="Ask Rody AI a follow-up (e.g., drill me on my weakest area)..." maxlength="500" />
+            <button type="submit" class="r3-btn r3-btn-primary" id="r3-vn-send">${SVGS.send} <span>Send</span></button>
+          </form>
+
+          <div class="r3-vn-actions">
+            <div class="r3-vn-actions-group">
+              <button type="button" class="r3-btn" id="r3-vn-skip" hidden>${SVGS.fast} <span>Show Full</span></button>
+              <button type="button" class="r3-btn" id="r3-vn-review">${SVGS.review} <span>Review Answers</span></button>
+              ${canRetest ? `<button type="button" class="r3-btn r3-btn-primary" id="r3-vn-retest">${SVGS.shuffle} <span>Retest</span></button>` : ''}
+            </div>
+            <div class="r3-vn-actions-group">
+              <button type="button" class="r3-btn" id="r3-vn-fullchat">${SVGS.chat} <span>Full Chat</span></button>
+              <button type="button" class="r3-btn" id="r3-vn-close">${SVGS.close} <span>Close</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    const imgEl = backdrop.querySelector('#r3-vn-img');
+    const bodyEl = backdrop.querySelector('#r3-vn-body');
+    const statusTxt = backdrop.querySelector('#r3-vn-status-txt');
+    const dotEl = backdrop.querySelector('#r3-vn-dot');
+    const skipBtn = backdrop.querySelector('#r3-vn-skip');
+    const inputEl = backdrop.querySelector('#r3-vn-input');
+    const sendBtn = backdrop.querySelector('#r3-vn-send');
+
+    imgEl.onerror = () => {
+      if (imgEl.src !== RODY_FALLBACK_URL) imgEl.src = RODY_FALLBACK_URL;
+    };
+
+    function setStateUI(mode) {
+      if (mode === 'thinking') {
+        statusTxt.textContent = 'Evaluating...';
+        dotEl.className = 'r3-vn-dot is-pulse';
+        imgEl.classList.add('is-talking');
+        skipBtn.hidden = true;
+      } else if (mode === 'typing') {
+        statusTxt.textContent = 'Speaking...';
+        dotEl.className = 'r3-vn-dot is-pulse';
+        imgEl.classList.add('is-talking');
+        skipBtn.hidden = false;
+      } else {
+        statusTxt.textContent = 'Ready';
+        dotEl.className = 'r3-vn-dot is-ready';
+        imgEl.classList.remove('is-talking');
+        skipBtn.hidden = true;
+      }
+    }
+
+    function typeInto(targetEl, fullText, onDone) {
+      clearTyping();
+      setStateUI('typing');
+      let pos = 0;
+      const chunk = Math.max(3, Math.ceil(fullText.length / 85));
+
+      const finish = () => {
+        clearTyping();
+        targetEl.innerHTML = formatRodyText(fullText);
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+        setStateUI('ready');
+        if (onDone) onDone();
+      };
+
+      skipBtn.onclick = finish;
+      activeTypingTimer = setInterval(() => {
+        pos += chunk;
+        if (pos >= fullText.length) {
+          finish();
+        } else {
+          targetEl.innerHTML = formatRodyText(fullText.slice(0, pos));
+          bodyEl.scrollTop = bodyEl.scrollHeight;
+        }
+      }, 22);
+    }
+
+    async function fetchRody(promptText, isFollowUp) {
+      const url = apiUrl();
+      if (!url) return '';
+      const payload = {
+        action: 'askAI',
+        prompt: promptText,
+        tier: ctx.tier,
+        context: {
+          studentName: ctx.studentName,
+          scores: ctx.scores,
+          targetRating: ctx.targetRating,
+          history: isFollowUp ? chatHistory.slice(-6) : []
+        }
+      };
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(r => r.json());
+      if (res && res.ok && res.reply) return String(res.reply).trim();
+      throw new Error((res && res.error) || 'Rody AI unavailable');
+    }
+
+    // Wire actions
+    backdrop.querySelector('#r3-vn-x').onclick = closeDialogue;
+    backdrop.querySelector('#r3-vn-close').onclick = closeDialogue;
+    backdrop.addEventListener('click', e => {
+      if (e.target === backdrop) closeDialogue();
+    });
+
+    backdrop.querySelector('#r3-vn-review').onclick = () => {
+      closeDialogue();
+      if (!isExamOverlayVisible() && R && typeof R.openReviewOverlay === 'function') {
+        R.openReviewOverlay(meta);
+      }
+    };
+
+    const retestBtn = backdrop.querySelector('#r3-vn-retest');
+    if (retestBtn) {
+      retestBtn.onclick = () => {
+        closeDialogue();
+        if (R && typeof R.triggerRetest === 'function') {
+          R.triggerRetest(meta.kind, meta.examId);
+        }
+      };
+    }
+
+    backdrop.querySelector('#r3-vn-fullchat').onclick = () => {
+      closeDialogue();
+      const rev = document.getElementById('studio-review-overlay');
+      if (rev) rev.remove();
+      const fab = document.getElementById('ai-fab-btn');
+      if (fab) fab.click();
+    };
+
+    backdrop.querySelector('#r3-vn-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const q = (inputEl.value || '').trim();
+      if (!q) return;
+      inputEl.value = '';
+      sendBtn.disabled = true;
+
+      const userTag = document.createElement('div');
+      userTag.className = 'r3-vn-turn-tag';
+      userTag.textContent = `You: ${q}`;
+      bodyEl.appendChild(userTag);
+
+      const replyBox = document.createElement('div');
+      replyBox.innerHTML = '<p style="color:#94a3b8;">Thinking...</p>';
+      bodyEl.appendChild(replyBox);
+      bodyEl.scrollTop = bodyEl.scrollHeight;
+
+      setStateUI('thinking');
+      chatHistory.push({ role: 'user', text: q });
+      try {
+        const reply = await fetchRody(`${q}\n(Do not use emojis. Stay concise and helpful.)`, true);
+        chatHistory.push({ role: 'assistant', text: reply });
+        typeInto(replyBox, reply, () => { sendBtn.disabled = false; });
+      } catch (err) {
+        replyBox.innerHTML = `<p style="color:#fda4af;">Rody AI is busy right now. Try again in a moment or click <strong>Full Chat</strong>.</p>`;
+        setStateUI('ready');
+        sendBtn.disabled = false;
+      }
+    });
+
+    // Initial post-exam evaluation
+    const initialPrompt = buildEvaluationPrompt(meta, ctx.studentName);
+    const initialBox = document.createElement('div');
+    if (opts.customReply) {
+      bodyEl.innerHTML = '';
+      bodyEl.appendChild(initialBox);
+      typeInto(initialBox, opts.customReply);
+    } else {
+      fetchRody(initialPrompt, false)
+        .then(reply => {
+          chatHistory.push({ role: 'user', text: `Evaluate my ${examLabel}: ${meta.title} (${meta.score}/${meta.total}, ${meta.pct}%).` });
+          chatHistory.push({ role: 'assistant', text: reply });
+          bodyEl.innerHTML = '';
+          bodyEl.appendChild(initialBox);
+          typeInto(initialBox, reply);
+        })
+        .catch(() => {
+          const fallback = buildLocalFallback(meta, ctx.studentName);
+          bodyEl.innerHTML = '';
+          bodyEl.appendChild(initialBox);
+          typeInto(initialBox, fallback);
+        });
+    }
+  }
+
+  // Close cleanly on Escape
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.getElementById('r3-rody-dialogue')) {
+      closeDialogue();
+    }
+  });
+
+  // Hook StudioReview so ALL 3 viewers (Mock Board, Tests Hub, Legacy Server Test) auto-pop Rody AI
+  function installHooks() {
+    const R = window.StudioReview;
+    if (!R) return;
+
+    if (typeof R.askRodyEvaluation === 'function' && !R.askRodyEvaluation.__r3VnWrapped) {
+      const wrappedEval = function(meta) {
+        openRodyDialogue(meta);
+      };
+      wrappedEval.__r3VnWrapped = true;
+      R.askRodyEvaluation = wrappedEval;
+    }
+
+    if (typeof R.renderTopicSummaryHTML === 'function' && !R.renderTopicSummaryHTML.__r3VnWrapped) {
+      const origSum = R.renderTopicSummaryHTML;
+      const wrappedSum = function(reviewItems, fallbackSubject) {
+        if (pendingPostExam && (Date.now() - pendingPostExam.queuedAt) < 1500 && Array.isArray(reviewItems) && reviewItems.length) {
+          pendingPostExam.rec.items = reviewItems;
+        }
+        return origSum.apply(this, arguments);
+      };
+      wrappedSum.__r3VnWrapped = true;
+      R.renderTopicSummaryHTML = wrappedSum;
+    }
+
+    if (typeof R.addRecord === 'function' && !R.addRecord.__r3VnWrapped) {
+      const origAdd = R.addRecord;
+      const wrappedAdd = function(rec) {
+        const out = origAdd.apply(this, arguments);
+        if (rec && (rec.kind === 'mock' || rec.kind === 'test') && rec.examId && !String(rec.examId).startsWith('legacy_')) {
+          pendingPostExam = { rec: Object.assign({}, rec), queuedAt: Date.now() };
+          if (activeAutoTimer) clearTimeout(activeAutoTimer);
+          activeAutoTimer = setTimeout(() => {
+            const payload = pendingPostExam && pendingPostExam.rec;
+            pendingPostExam = null;
+            if (payload) openRodyDialogue(payload);
+          }, 650);
+        }
+        return out;
+      };
+      wrappedAdd.__r3VnWrapped = true;
+      R.addRecord = wrappedAdd;
+    }
+  }
+
+  window.StudioRodyDialogue = {
+    open: openRodyDialogue,
+    close: closeDialogue
+  };
+
+  installHooks();
+  setTimeout(installHooks, 400);
+  setTimeout(installHooks, 1200);
+})();
+</script>
 </body>
 </html>
