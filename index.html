@@ -15033,6 +15033,178 @@ renderStudioHub('mocks');
   @media (max-width: 720px) {
     .royal-spotlight-wrap { flex: 1 1 100%; max-width: 260px; margin: 12px auto 4px; }
   }
+  /* Fix 1: Lock icon sizes inside XP Guide & Fair Play rules */
+  .xp-guide-panel svg,
+  .xp-modal-box svg {
+    width: 15px !important;
+    height: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+    stroke: #f59e0b;
+    fill: none;
+    stroke-width: 2.2;
+    flex-shrink: 0;
+  }
+
+  /* Fix 2: Hide 3D ghost border while flat 2D question surface is open */
+  .hero-cube-scene:has(.dice-active-surface.is-open) .hero-cube {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dice-active-surface {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    max-height: var(--cube-h, 280px);
+  }
+
+  /* Fix 3: Compact XP & Rank sub-label attached to the Profile button & modal */
+  .xp-profile-sub {
+    display: block;
+    font-size: 0.62rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #451a03;
+    opacity: 0.9;
+    white-space: nowrap;
+  }
+  .xp-modal-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .xp-modal-badge svg {
+    width: 12px;
+    height: 12px;
+    stroke: #f59e0b;
+    fill: none;
+    stroke-width: 2.2;
+  }
+  /* Hide the stray bottom-left chip */
+  #xp-stats-chip {
+    display: none !important;
+  }
+  .hero-greeting-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 18px !important;
+    overflow: visible !important;
+  }
+  .royal-spotlight-wrap {
+    z-index: 5;
+    overflow: visible !important;
+  }
+  /* Phase C: Leaderboard XP & Rank Tier columns + Vault XP box */
+  .xp-lb-col {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .xp-lb-rank {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #fef3c7;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    white-space: nowrap;
+  }
+  .xp-lb-val {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-weight: 800;
+    color: #fde047;
+    font-size: 0.78rem;
+  }
+  .xp-vault-box {
+    margin: 10px 0 8px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.7));
+    border: 1px solid rgba(245, 158, 11, 0.38);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .xp-vault-box:hover {
+    border-color: rgba(253, 224, 71, 0.65);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(15, 23, 42, 0.8));
+  }
+  .xp-vault-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #fde68a;
+  }
+  .xp-vault-sub {
+    font-size: 0.66rem;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+  /* Phase D: Subject & Activity XP Badges */
+  .xp-subject-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.42);
+    color: #fde68a;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+  .xp-subject-badge svg {
+    width: 11px;
+    height: 11px;
+    stroke: #f59e0b;
+    fill: none;
+    stroke-width: 2.3;
+    flex-shrink: 0;
+  }
+  .xp-hub-banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin: 8px 0 12px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    font-size: 0.74rem;
+    color: #fef3c7;
+    font-weight: 600;
+  }
+  .xp-hub-banner svg {
+    width: 14px;
+    height: 14px;
+    stroke: #f59e0b;
+    fill: none;
+    stroke-width: 2.2;
+    flex-shrink: 0;
+  }
 </style>
 
 <script>
@@ -15243,6 +15415,43 @@ renderStudioHub('mocks');
     const sVal = document.getElementById('xp-stats-val');
     if (sVal) sVal.textContent = `${state.total.toLocaleString()} XP • ${rank.title}`;
   }
+  // Keep XP + Rank attached directly under the user's name in the header button
+    const profBtn = document.querySelector('.p2-profile-btn, [data-user-name]') ||
+      Array.from(document.querySelectorAll('button, a')).find(el => {
+        const r = el.getBoundingClientRect();
+        return r.top >= 0 && r.top < 100 && r.left > window.innerWidth * 0.5 &&
+          el.querySelector('img') && el.textContent.trim().length > 1 &&
+          !/light|dark|rody/i.test(el.textContent);
+      });
+    if (profBtn) {
+      let sub = profBtn.querySelector('.xp-profile-sub');
+      if (!sub) {
+        sub = document.createElement('span');
+        sub.className = 'xp-profile-sub';
+        profBtn.appendChild(sub);
+      }
+      sub.textContent = `${state.total.toLocaleString()} XP • ${rank.title}`;
+      profBtn.style.flexWrap = 'wrap';
+      profBtn.style.lineHeight = '1.15';
+      profBtn.style.paddingTop = '4px';
+      profBtn.style.paddingBottom = '4px';
+    }
+
+    // Also show inside "My Reviewee Profile" modal when opened
+    const modalHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
+      el.children.length === 0 && /My Reviewee Profile/i.test(el.textContent.trim())
+    );
+    if (modalHeading && !document.getElementById('xp-profile-modal-badge')) {
+      const badge = document.createElement('div');
+      badge.id = 'xp-profile-modal-badge';
+      badge.className = 'xp-modal-badge';
+      badge.innerHTML = `${SVG.zap}<span>${state.total.toLocaleString()} XP • ${rank.title}</span>`;
+      badge.addEventListener('click', openXPGuideModal);
+      modalHeading.parentNode.appendChild(badge);
+    } else if (document.getElementById('xp-profile-modal-badge')) {
+      document.getElementById('xp-profile-modal-badge').innerHTML =
+        `${SVG.zap}<span>${state.total.toLocaleString()} XP • ${rank.title}</span>`;
+    }
 
   // XP Guide / Fair Play HTML (reused inside General Instructions, Settings & Modal)
   function buildXPGuideHTML(includeLiveProgress) {
@@ -15456,103 +15665,86 @@ renderStudioHub('mocks');
     return DAILY_NOTES[Math.floor((Date.now() + 8 * 3600000) / 86400000) % DAILY_NOTES.length];
   }
 
+  function findGreetingElement() {
+    const byClass = document.querySelector('.hero-title');
+    if (byClass) return byClass;
+    return Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el => {
+      if (el.children.length > 2) return false;
+      const t = (el.textContent || '').trim();
+      return /^Good (morning|afternoon|evening)\b/i.test(t) && t.length < 60;
+    }) || null;
+  }
+
   function ensureSpotlightMount() {
     let wrap = document.getElementById('royal-spotlight-wrap');
-    if (wrap) return wrap;
+    if (wrap && document.body.contains(wrap) && wrap.parentNode?.classList.contains('hero-greeting-row')) {
+      return wrap;
+    }
+    if (wrap) wrap.remove();
+
+    const greetingEl = findGreetingElement();
+    if (!greetingEl || !greetingEl.parentNode) return null;
+
     wrap = document.createElement('div');
     wrap.id = 'royal-spotlight-wrap';
     wrap.className = 'royal-spotlight-wrap';
 
-    const greetingEl = document.querySelector('.hero-title') ||
-      Array.from(document.querySelectorAll('h1, h2')).find(el => /Good (morning|afternoon|evening)/i.test(el.textContent));
+    const row = document.createElement('div');
+    row.className = 'hero-greeting-row';
+    const left = document.createElement('div');
+    left.className = 'hero-greeting-left';
 
-    if (greetingEl && greetingEl.parentNode) {
-      const row = document.createElement('div');
-      row.className = 'hero-greeting-row';
-      const left = document.createElement('div');
-      left.className = 'hero-greeting-left';
-      greetingEl.parentNode.insertBefore(row, greetingEl);
-      left.appendChild(greetingEl);
-      if (row.nextElementSibling && /days to LEPT|readiness|streak/i.test(row.nextElementSibling.textContent)) {
-        left.appendChild(row.nextElementSibling);
-      }
-      row.appendChild(left);
-      row.appendChild(wrap);
-    } else {
-      const fallback = document.querySelector('.hero-cube-scene') || document.querySelector('.hero-brand-card');
-      if (fallback && fallback.parentNode) fallback.parentNode.insertBefore(wrap, fallback.nextSibling);
+    greetingEl.parentNode.insertBefore(row, greetingEl);
+    left.appendChild(greetingEl);
+
+    // Move the "days to LEPT • readiness • streak" line under the greeting inside the left column
+    const next = row.nextElementSibling;
+    if (next && /days to LEPT|readiness|streak/i.test(next.textContent || '')) {
+      left.appendChild(next);
     }
+
+    row.appendChild(left);
+    row.appendChild(wrap);
     return wrap;
   }
 
-  function renderSpotlightCard(wrap, data) {
-    const u = getActiveUser();
-    const isMe = data.userKey && u.userKey && data.userKey === u.userKey;
-    const avatarSrc = (data.photo || (isMe ? u.localPhoto : '')) || '';
-    const displayName = esc(data.name || 'No leader yet');
-    const displaySchool = esc(data.school || '');
-    const rankTitle = esc(getRankInfo(data.total || data.weekly || 0).title);
-
-    const avatarHtml = avatarSrc
-      ? `<img src="${esc(avatarSrc)}" alt="${displayName}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">` +
-        `<div class="rs-avatar-fallback" style="display:none">${SVG.user}</div>`
-      : `<div class="rs-avatar-fallback">${SVG.user}</div>`;
-
-    wrap.innerHTML =
-      `<div class="royal-crown-corner">${SVG.crown}</div>` +
-      `<div class="royal-spotlight-card">` +
-        `<div class="rs-kicker">Reviewee of the Week</div>` +
-        `<div class="rs-avatar-ring">${avatarHtml}</div>` +
-        `<div class="rs-name" title="${displayName}">${displayName}</div>` +
-        (displaySchool ? `<div class="rs-school" title="${displaySchool}">${displaySchool}</div>` : '') +
-        `<div class="rs-rank-pill">${rankTitle}</div>` +
-        `<div class="rs-xp-badge">${SVG.zap}${Number(data.weekly || 0).toLocaleString()} XP</div>` +
-        `<div class="rs-note">${getDailyNote()}</div>` +
-        `<button type="button" class="rs-privacy-btn" data-xp-photo-toggle>` +
-          (wantsPhotoShown() ? 'Hide my photo' : 'Show my photo') +
-        `</button>` +
-      `</div>`;
-    wirePhotoToggleButtons(wrap);
-  }
-
   async function loadSpotlight() {
+    document.getElementById('top-spotlight-card')?.remove();
     const wrap = ensureSpotlightMount();
-    const oldFlat = document.getElementById('top-spotlight-card');
-    if (oldFlat) oldFlat.remove();
+    if (!wrap) return;
 
     const u = getActiveUser();
-    // Always show an immediate placeholder while syncing
-    if (!wrap.dataset.loaded) {
-      const localXp = loadXP();
-      renderSpotlightCard(wrap, {
-        userKey: u.userKey, name: u.name, school: u.school,
-        photo: u.localPhoto, weekly: localXp.weekly, total: localXp.total
-      });
-    }
+    const localXp = loadXP();
+
+    // Always render immediately with local data so the card is never blank
+    renderSpotlightCard(wrap, {
+      userKey: u.userKey,
+      name: u.name,
+      school: u.school,
+      photo: u.localPhoto,
+      weekly: localXp.weekly || localXp.total,
+      total: localXp.total
+    });
 
     if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
     try {
       const res = await fetch(STUDIO_API_URL + '?action=xpLeaderboard&_t=' + Date.now()).then(r => r.json());
       if (!res || !res.ok) return;
-      wrap.dataset.loaded = '1';
 
-      // Sync the logged-in user's real total/weekly XP from Google Sheets
       const allUsers = [...(res.allTimeTop || []), ...(res.weeklyTop || [])];
-      const mine = allUsers.find(row => row.userKey && row.userKey.toLowerCase() === u.userKey.toLowerCase());
+      const mine = allUsers.find(row =>
+        row.userKey && u.userKey && row.userKey.toLowerCase() === u.userKey.toLowerCase()
+      );
       if (mine) saveXP(mine.total, mine.weekly);
 
       const top = res.weeklyTop && res.weeklyTop[0];
-      if (top && top.weekly > 0) {
+      if (top && Number(top.weekly) > 0) {
         renderSpotlightCard(wrap, top);
-      } else {
-        const localXp = loadXP();
-        renderSpotlightCard(wrap, {
-          userKey: u.userKey, name: u.name, school: u.school,
-          photo: u.localPhoto, weekly: localXp.weekly, total: localXp.total
-        });
+      } else if (mine && Number(mine.total) > 0) {
+        renderSpotlightCard(wrap, { ...mine, weekly: mine.weekly || mine.total });
       }
     } catch (err) {
-      console.warn('[StudioXP] leaderboard fetch failed:', err);
+      console.warn('[StudioXP] spotlight sync failed:', err);
     }
   }
 
@@ -15927,6 +16119,207 @@ renderStudioHub('mocks');
 
   // Watch dynamically opened Settings modals / drawers
   new MutationObserver(() => injectIntoSettingsModal())
+    .observe(document.body, { childList: true, subtree: true });
+  // === PHASE C: LEADERBOARD RANK/XP COLUMNS + DASHBOARD PROGRESS & VAULT XP ===
+  let cachedLBUsers = [];
+
+  async function refreshLeaderboardCache() {
+    if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return cachedLBUsers;
+    try {
+      const res = await fetch(STUDIO_API_URL + '?action=xpLeaderboard&_t=' + Date.now()).then(r => r.json());
+      if (res && res.ok) {
+        cachedLBUsers = res.allTimeTop || res.weeklyTop || [];
+      }
+    } catch (_) {}
+    return cachedLBUsers;
+  }
+
+  function enhanceLeaderboardTable() {
+    const heading = Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el =>
+      el.children.length === 0 && /Top Students Ranking/i.test(el.textContent.trim())
+    );
+    if (!heading) return;
+
+    const section = heading.closest('section, div[class*="card" i], main, body') || document;
+    const table = section.querySelector('table');
+    if (!table) return;
+
+    const theadRow = table.querySelector('thead tr');
+    if (theadRow && !theadRow.querySelector('[data-xp-th]')) {
+      const thRank = document.createElement('th');
+      thRank.dataset.xpTh = 'rank';
+      thRank.textContent = 'RANK TIER';
+      const thXp = document.createElement('th');
+      thXp.dataset.xpTh = 'xp';
+      thXp.className = 'xp-lb-col';
+      thXp.textContent = 'XP';
+      theadRow.append(thRank, thXp);
+    }
+
+    const u = getActiveUser();
+    const myState = loadXP();
+
+    table.querySelectorAll('tbody tr').forEach(tr => {
+      if (tr.querySelector('[data-xp-td]')) {
+        // Update live values if this is the logged-in "(You)" row
+        const isYou = /\(you\)/i.test(tr.textContent);
+        if (isYou) {
+          const rEl = tr.querySelector('[data-xp-td="rank"] .xp-lb-rank');
+          const vEl = tr.querySelector('[data-xp-td="xp"] .xp-lb-val');
+          if (rEl) rEl.textContent = getRankInfo(myState.total).title;
+          if (vEl) vEl.textContent = `${myState.total.toLocaleString()} XP`;
+        }
+        return;
+      }
+
+      const rowText = (tr.textContent || '').trim();
+      const isYou = /\(you\)/i.test(rowText);
+      let rowXp = null;
+
+      if (isYou) {
+        rowXp = myState.total;
+      } else {
+        const nameCell = (tr.cells[1]?.textContent || '').toLowerCase().trim();
+        const match = cachedLBUsers.find(row => {
+          const n = String(row.name || '').toLowerCase().trim();
+          return n && (nameCell.includes(n) || n.includes(nameCell.replace(/\(.*?\)/g, '').trim()));
+        });
+        if (match) rowXp = Number(match.total || 0);
+      }
+
+      const tdRank = document.createElement('td');
+      tdRank.dataset.xpTd = 'rank';
+      tdRank.innerHTML = rowXp !== null
+        ? `<span class="xp-lb-rank">${esc(getRankInfo(rowXp).title)}</span>`
+        : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
+
+      const tdXp = document.createElement('td');
+      tdXp.dataset.xpTd = 'xp';
+      tdXp.className = 'xp-lb-col';
+      tdXp.innerHTML = rowXp !== null
+        ? `<span class="xp-lb-val">${rowXp.toLocaleString()} XP</span>`
+        : `<span style="color:#64748b;font-size:0.7rem;">0 XP</span>`;
+
+      tr.append(tdRank, tdXp);
+    });
+  }
+
+  function enhanceProgressVault() {
+    const vaultHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
+      el.children.length === 0 && /^Progress\s*&\s*Vault$/i.test(el.textContent.trim())
+    );
+    if (!vaultHeading) return;
+    const card = vaultHeading.closest('div[class*="card" i]') || vaultHeading.parentElement;
+    if (!card) return;
+
+    const state = loadXP();
+    const rank = getRankInfo(state.total);
+    const nextLine = rank.next
+      ? `${(rank.next - state.total).toLocaleString()} XP to ${rank.nextTitle}`
+      : 'Max Rank Achieved';
+
+    let box = card.querySelector('#xp-vault-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'xp-vault-box';
+      box.className = 'xp-vault-box';
+      box.title = 'Click to view XP Rates & Fair Play Rules';
+      box.addEventListener('click', openXPGuideModal);
+
+      // Place cleanly above the progress bar or buttons inside Progress & Vault
+      const bar = card.querySelector('[class*="progress" i], button');
+      if (bar && bar.parentNode === card) card.insertBefore(box, bar);
+      else card.appendChild(box);
+    }
+
+    box.innerHTML =
+      `<div class="xp-vault-top">` +
+        `<span>${rank.title}</span>` +
+        `<span>${state.total.toLocaleString()} XP</span>` +
+      `</div>` +
+      `<div class="xp-progress-bar"><div class="xp-progress-fill" style="width:${rank.pct}%"></div></div>` +
+      `<div class="xp-vault-sub">${state.weekly.toLocaleString()} XP this week • ${nextLine}</div>`;
+  }
+
+  async function runPhaseC() {
+    enhanceProgressVault();
+    enhanceLeaderboardTable();
+    await refreshLeaderboardCache();
+    enhanceLeaderboardTable();
+    enhanceProgressVault();
+  }
+
+  setTimeout(runPhaseC, 900);
+  // Keep Leaderboard & Progress & Vault synced whenever you switch tabs
+  new MutationObserver(() => {
+    enhanceLeaderboardTable();
+    enhanceProgressVault();
+  }).observe(document.body, { childList: true, subtree: true });
+  // === PHASE D: XP BADGES IN HANDOUTS HUB, FLASHCARDS, TESTS & MOCK BOARDS ===
+  function tagActivityXPBadges() {
+    // 1. Handouts Hub summary banner + per-subject XP pill
+    const handoutsHeading = Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el =>
+      el.children.length <= 2 && /^Handouts Hub$/i.test(el.textContent.trim())
+    );
+    if (handoutsHeading && !document.getElementById('xp-handouts-banner')) {
+      const banner = document.createElement('div');
+      banner.id = 'xp-handouts-banner';
+      banner.className = 'xp-hub-banner';
+      banner.innerHTML =
+        `${SVG.zap}<span>Complete any handout to earn <strong>+15 XP</strong> (one-time per handout).</span>`;
+      const target = handoutsHeading.parentNode;
+      if (target) target.insertAdjacentElement('afterend', banner);
+    }
+
+    // Add tiny +15 XP badge next to Ready handout cards inside Handouts Hub
+    if (handoutsHeading) {
+      const hubRoot = handoutsHeading.closest('section, main, div[class*="view" i]') || document;
+      hubRoot.querySelectorAll('span, div, button').forEach(el => {
+        if (el.children.length > 0 || el.dataset.xpHoTagged === '1') return;
+        if (/^Ready$/i.test(el.textContent.trim())) {
+          el.dataset.xpHoTagged = '1';
+          const pill = document.createElement('span');
+          pill.className = 'xp-subject-badge';
+          pill.textContent = '+15 XP';
+          el.insertAdjacentElement('afterend', pill);
+        }
+      });
+    }
+
+    // 2. Flashcard Viewer modal header badge ("Card X of Y • Mastered: ...")
+    const fcMeta = Array.from(document.querySelectorAll('div, p, span')).find(el => {
+      if (el.children.length > 2) return false;
+      const t = el.textContent || '';
+      return /Card\s+\d+\s+of\s+\d+/i.test(t) && /Mastered:/i.test(t);
+    });
+    if (fcMeta && !fcMeta.querySelector('.xp-subject-badge')) {
+      const pill = document.createElement('span');
+      pill.className = 'xp-subject-badge';
+      pill.innerHTML = `${SVG.zap}+20 XP deck / +2 XP card`;
+      pill.title = 'Complete a deck for +20 XP (legacy mastered cards earn +2 XP each, capped at 100/deck).';
+      fcMeta.appendChild(pill);
+    }
+
+    // 3. Timed Tests & Mock Boards active header badge (next to "Exit" / timer bar)
+    const testMeta = Array.from(document.querySelectorAll('div, p, span')).find(el => {
+      if (el.children.length > 2) return false;
+      const t = el.textContent || '';
+      return /\d+\s+items\b/i.test(t) && /Gen Ed|Prof Ed|Major|Mock/i.test(t);
+    });
+    if (testMeta && !testMeta.querySelector('.xp-subject-badge')) {
+      const isMock = /mock/i.test(testMeta.textContent);
+      const pill = document.createElement('span');
+      pill.className = 'xp-subject-badge';
+      pill.innerHTML = isMock
+        ? `${SVG.zap}10 XP/pt (+150 bonus ≥75%)`
+        : `${SVG.zap}5 XP/pt (+30 bonus ≥80%)`;
+      pill.title = 'Personal Best only: retakes award the XP difference when you beat your previous high score.';
+      testMeta.appendChild(pill);
+    }
+  }
+
+  setTimeout(tagActivityXPBadges, 900);
+  new MutationObserver(() => tagActivityXPBadges())
     .observe(document.body, { childList: true, subtree: true });
 })();
 </script>
