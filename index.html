@@ -15827,22 +15827,18 @@ renderStudioHub('mocks');
   setTimeout(loadSpotlight, 1200);
 })();
 </script>
-  <!-- ===================================================================== -->
-<!-- ONE-TIME LEGACY PROGRESS -> XP AUTO-MIGRATION (NO EMOJIS)             -->
+<!-- ===================================================================== -->
+<!-- ONE-TIME LEGACY PROGRESS -> XP AUTO-MIGRATION (V2 - EXACT KEYS)       -->
 <!-- ===================================================================== -->
 <script>
-(function autoMigrateLegacyProgress() {
-  const MIGRATE_FLAG = '3rs_xp_migrated_v1';
+(function autoMigrateLegacyProgressV2() {
+  const MIGRATE_FLAG = '3rs_xp_migrated_v2';
 
-  // Conversion rates matching our XP Matrix
-  const XP_RULES = {
-    handout: 15,        // +15 XP per completed handout
-    flashcardDeck: 20,  // +20 XP per completed flashcard deck
-    testPerPoint: 5,    // correct * 5 XP (+30 bonus if >= 80%)
-    mockPerPoint: 10    // correct * 10 XP (+150 bonus if >= 75%)
-  };
+  function readLS(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); }
+    catch (_) { return null; }
+  }
 
-  // Safe toast notification (Lucide-style SVG icon, no emojis)
   function showMigrationToast(totalAwarded) {
     if (!totalAwarded || document.getElementById('xp-migrate-toast')) return;
     const toast = document.createElement('div');
@@ -15861,83 +15857,93 @@ renderStudioHub('mocks');
     setTimeout(() => toast.remove(), 5000);
   }
 
-  // Safely read JSON from localStorage
-  function readLS(key) {
-    try { return JSON.parse(localStorage.getItem(key) || 'null'); }
-    catch (_) { return null; }
-  }
-
   async function runMigration() {
     if (localStorage.getItem(MIGRATE_FLAG) === '1') return;
     if (!window.StudioXP || typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
 
     const claims = [];
+    const auto = readLS('3rs_auto_progress_v1') || {};
+    const fcState = readLS('3rs_fc_state_v2') || {};
+    const pb = readLS('3rs_personal_best_v1') || {};
+    const streak = readLS('3rs_streak_v1') || {};
 
-    // 1. Handouts completed (array of IDs or object map { id: true })
-    const handouts =
-      readLS('completedHandouts') ||
-      readLS('3rs_completed_handouts') ||
-      readLS('handoutProgress');
-    if (Array.isArray(handouts)) {
-      handouts.forEach(id => {
-        if (id) claims.push({ source: 'handout', refId: `legacy_h_${id}`, xp: XP_RULES.handout, meta: 'Migrated handout' });
-      });
-    } else if (handouts && typeof handouts === 'object') {
-      Object.keys(handouts).forEach(id => {
-        if (handouts[id]) claims.push({ source: 'handout', refId: `legacy_h_${id}`, xp: XP_RULES.handout, meta: 'Migrated handout' });
-      });
-    }
+    // 1. Handouts completed (ho_...)
+    const doneMap = auto.done || {};
+    const seenDeckIds = new Set();
 
-    // 2. Flashcard decks completed
-    const decks =
-      readLS('completedDecks') ||
-      readLS('3rs_completed_decks') ||
-      readLS('flashcardProgress');
-    if (Array.isArray(decks)) {
-      decks.forEach(id => {
-        if (id) claims.push({ source: 'flashcard', refId: `legacy_fc_${id}`, xp: XP_RULES.flashcardDeck, meta: 'Migrated deck' });
-      });
-    } else if (decks && typeof decks === 'object') {
-      Object.keys(decks).forEach(id => {
-        if (decks[id]) claims.push({ source: 'flashcard', refId: `legacy_fc_${id}`, xp: XP_RULES.flashcardDeck, meta: 'Migrated deck' });
-      });
-    }
+    Object.keys(doneMap).forEach(key => {
+      if (!doneMap[key]) return;
+      if (key.startsWith('ho_')) {
+        claims.push({ source: 'handout', refId: `leg_${key}`, xp: 15, meta: 'Migrated handout' });
+      } else if (key.startsWith('fc_') || key.startsWith('fcd_')) {
+        const cleanId = key.replace(/^fc_/, '');
+        if (!seenDeckIds.has(cleanId)) {
+          seenDeckIds.add(cleanId);
+          claims.push({ source: 'flashcard', refId: `leg_deck_${cleanId}`, xp: 20, meta: 'Migrated deck' });
+        }
+      }
+    });
 
-    // 3. Timed Tests & Mock Boards (array/object with { score/correct, total })
-    function collectScoreClaims(source, data) {
-      if (!data || typeof data !== 'object') return;
-      const entries = Array.isArray(data)
-        ? data.map((v, i) => [v.id || i, v])
-        : Object.entries(data);
-
-      entries.forEach(([id, val]) => {
-        if (!val || typeof val !== 'object') return;
-        const correct = Number(val.correct ?? val.score ?? val.bestScore ?? 0);
-        const total = Number(val.total ?? val.items ?? val.totalItems ?? 0);
-        if (correct <= 0 || total <= 0) return;
-
-        const isMock = source === 'mock';
-        const rate = isMock ? XP_RULES.mockPerPoint : XP_RULES.testPerPoint;
-        const bonus = isMock
-          ? (correct / total >= 0.75 ? 150 : 0)
-          : (correct / total >= 0.80 ? 30 : 0);
-        const xp = correct * rate + bonus;
-
-        // Also seed Personal Best so future retakes only award improvements
-        localStorage.setItem(`3rs_pb_${source}_${id}`, String(xp));
+    // 2. Flashcards mastered inside 3rs_fc_state_v2 (+2 XP per card, capped at 100 XP/deck)
+    Object.keys(fcState).forEach(deckId => {
+      const entry = fcState[deckId];
+      const count = Array.isArray(entry?.mastered) ? entry.mastered.length : 0;
+      if (count > 0) {
+        const xp = Math.min(100, count * 2);
         claims.push({
-          source,
-          refId: `legacy_${source}_${id}`,
+          source: 'flashcard',
+          refId: `leg_cards_${deckId}`,
           xp,
-          meta: `Migrated ${correct}/${total}`
+          meta: `Migrated ${count} mastered cards`
         });
+      }
+    });
+
+    // 3. Area quiz scores from 3rs_auto_progress_v1.scores (gened, profed, major)
+    const scores = auto.scores || {};
+    Object.keys(scores).forEach(area => {
+      const pct = Number(scores[area] || 0);
+      if (pct > 0) {
+        const bonus = pct >= 80 ? 30 : 0;
+        const xp = Math.round(pct) + bonus; // e.g., 100% = 130 XP
+        localStorage.setItem(`3rs_pb_test_${area}`, String(xp));
+        claims.push({
+          source: 'test',
+          refId: `leg_area_${area}`,
+          xp,
+          meta: `Migrated ${area} ${pct}%`
+        });
+      }
+    });
+
+    // 4. Individual quizBests if present inside 3rs_personal_best_v1
+    const quizBests = pb.quizBests || {};
+    Object.keys(quizBests).forEach(qid => {
+      const pct = Number(quizBests[qid] || 0);
+      if (pct > 0) {
+        const bonus = pct >= 80 ? 30 : 0;
+        const xp = Math.round(pct) + bonus;
+        claims.push({
+          source: 'test',
+          refId: `leg_qb_${qid}`,
+          xp,
+          meta: `Migrated quiz ${pct}%`
+        });
+      }
+    });
+
+    // 5. Existing streak bonus (+10 XP/day, capped at +70 XP)
+    const curStreak = Number(streak.current || 0);
+    if (curStreak > 0) {
+      const xp = Math.min(70, curStreak * 10);
+      claims.push({
+        source: 'general',
+        refId: `leg_streak_${streak.lastDate || 'init'}`,
+        xp,
+        meta: `Migrated ${curStreak}-day streak`
       });
     }
 
-    collectScoreClaims('test', readLS('testResults') || readLS('3rs_test_results') || readLS('quizHistory'));
-    collectScoreClaims('mock', readLS('mockResults') || readLS('3rs_mock_results') || readLS('mockBoardHistory'));
-
-    // Mark done even if nothing was found so new users don't re-scan every load
     localStorage.setItem(MIGRATE_FLAG, '1');
     if (!claims.length) return;
 
@@ -15949,7 +15955,6 @@ renderStudioHub('mocks');
     showMigrationToast(totalAwarded);
   }
 
-  // Wait slightly so Phase 2 (window.StudioXP) is initialized first
   setTimeout(runMigration, 1800);
 })();
 </script>
