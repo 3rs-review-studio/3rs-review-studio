@@ -18593,18 +18593,23 @@ renderStudioHub('mocks');
   }
 
   function triggerRetest(kind, examId) {
-    const rev = document.getElementById('studio-review-overlay');
-    if (rev) rev.remove();
-    const srv = document.getElementById('srv-quiz-overlay');
-    if (srv) srv.remove();
-    const mb = document.getElementById('mb-exam-overlay');
-    if (mb) mb.remove();
+    ['studio-review-overlay', 'srv-quiz-overlay', 'mb-exam-overlay', 'tq-exam-overlay'].forEach(oid => {
+      const el = document.getElementById(oid);
+      if (el) el.remove();
+    });
 
     if (kind === 'mock' && typeof window.openMockBoardExam === 'function') {
       window.openMockBoardExam(examId, { retest: true });
-    } else if (kind === 'test' && typeof window.openServerTimedQuiz === 'function') {
-      window.openServerTimedQuiz(examId, { retest: true });
+    } else if (kind === 'test') {
+      const hubTests = (window.STUDIO_HUB_STATE && window.STUDIO_HUB_STATE.tests && window.STUDIO_HUB_STATE.tests.items) || [];
+      const isHubTest = hubTests.some(t => String(t.id) === String(examId));
+      if (isHubTest && typeof window.openTimedQuizExam === 'function') {
+        window.openTimedQuizExam(examId, { retest: true });
+      } else if (typeof window.openServerTimedQuiz === 'function') {
+        window.openServerTimedQuiz(examId, { retest: true });
+      }
     }
+  }}
   }
 
   // --- REBUILD FULL REVIEW ITEMS FROM RECORD (COMPACT MOCK SUPPORT) ---
@@ -19623,6 +19628,262 @@ renderStudioHub('mocks');
 
   setTimeout(refreshAll, 400);
   setTimeout(refreshAll, 1500);
+})();
+</script>
+  <!-- === 3RS PHASE 1B: UPGRADED TESTS HUB VIEWER (FIXES mb BUG + FULL SYNC) === -->
+<script>
+(function init3RsPhase1BTestViewer() {
+  if (window.__3rsTestViewerPatched) return;
+  window.__3rsTestViewerPatched = true;
+
+  let tqTimerId = null;
+  function clearTqTimer() {
+    if (tqTimerId) { clearInterval(tqTimerId); tqTimerId = null; }
+  }
+
+  window.openTimedQuizExam = async function(id, opts) {
+    opts = opts || {};
+    const R = window.StudioReview;
+    if (!R) {
+      alert('Review engine is still loading. Please refresh and try again.');
+      return;
+    }
+    const { ICONS, LETTERS, esc, fmtSec, buildDisplayItems, addRecord, getAttemptsForExam, renderTopicSummaryHTML, askRodyEvaluation, rodyButtonHTML } = R;
+
+    clearTqTimer();
+    ['mb-exam-overlay', 'tq-exam-overlay'].forEach(oid => {
+      const old = document.getElementById(oid);
+      if (old) old.remove();
+    });
+
+    const overlay = document.createElement('div');
+    overlay.id = 'tq-exam-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0b1220;color:#e5e7eb;overflow:auto;padding:20px;font:14px/1.5 Arial,sans-serif;';
+    overlay.innerHTML = `<div style="max-width:860px;margin:60px auto;text-align:center;color:#fde68a;font-weight:700;">Loading Test questions...</div>`;
+    document.body.appendChild(overlay);
+
+    try {
+      const res = await fetch(`${STUDIO_API_URL}?action=getTimedQuiz&id=${encodeURIComponent(id)}`).then(r => r.json());
+      if (!res || !res.ok || !Array.isArray(res.items) || !res.items.length) {
+        throw new Error((res && res.error) || 'No questions found in this test.');
+      }
+
+      const qz = res.quiz || {};
+      const examId = qz.id || id;
+      const prevAttempts = getAttemptsForExam('test', examId);
+      const isRetest = Boolean(opts.retest) || prevAttempts.length > 0;
+      const displayItems = buildDisplayItems(res.items, { shuffle: isRetest, subject: qz.subject || 'Test' });
+
+      const startMs = Date.now();
+      let remainingSec = (Number(qz.durationMin) || 60) * 60;
+      let submitted = false;
+
+      overlay.innerHTML = `
+        <div style="max-width:880px;margin:0 auto;padding-bottom:60px;">
+          <div style="position:sticky;top:0;z-index:5;background:#111c2e;border:1px solid #334155;border-radius:14px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:1.08rem;font-weight:800;color:#f8fafc;">${esc(qz.title || 'Timed Test')}</span>
+                ${isRetest ? `<span class="r3-pill r3-pill-amber">${ICONS.shuffle} Retest (Reshuffled)</span>` : ''}
+              </div>
+              <div style="font-size:0.78rem;color:#94a3b8;margin-top:2px;">${esc(qz.subject || '')}${qz.moduleCode ? ' • ' + esc(qz.moduleCode) : ''} • ${displayItems.length} items</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <div id="tq-exam-timer" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:#78350f;color:#fde68a;font-weight:800;font-variant-numeric:tabular-nums;">${ICONS.clock} <span>${fmtSec(remainingSec)}</span></div>
+              <button id="tq-exam-close" type="button" class="r3-btn">${ICONS.close} Exit</button>
+            </div>
+          </div>
+
+          <div id="tq-exam-result" hidden style="margin-bottom:18px;padding:18px;border-radius:14px;background:rgba(6,78,59,0.34);border:1px solid #10b981;color:#ecfdf5;"></div>
+
+          <form id="tq-exam-form" style="display:flex;flex-direction:column;gap:14px;">
+            ${displayItems.map((dIt, dIdx) => `
+              <div class="tq-q-card" data-didx="${dIdx}" style="background:#111c2e;border:1px solid #334155;border-radius:14px;padding:16px 18px;">
+                <div style="font-weight:700;margin-bottom:10px;color:#f8fafc;">${dIt.displayNumber}. ${esc(dIt.question)}</div>
+                <div style="display:grid;gap:8px;">
+                  ${LETTERS.map(letter => `
+                    <label data-letter="${letter}" style="display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;cursor:pointer;">
+                      <input type="radio" name="tq_d_${dIdx}" value="${letter}" style="margin-top:3px;">
+                      <span><strong>${letter}.</strong> ${esc(dIt.choices[letter])}</span>
+                    </label>
+                  `).join('')}
+                </div>
+                <div class="tq-q-rationale" hidden style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#0f172a;border-left:3px solid #f59e0b;font-size:0.86rem;color:#cbd5e1;"></div>
+              </div>
+            `).join('')}
+            <button id="tq-exam-submit" type="submit" class="r3-btn r3-btn-success" style="padding:13px 20px;font-size:0.98rem;margin-top:6px;">Submit Test</button>
+          </form>
+        </div>
+      `;
+
+      overlay.querySelector('#tq-exam-close').onclick = () => {
+        if (!submitted) {
+          const answered = overlay.querySelectorAll('input[type="radio"]:checked').length;
+          if (!confirm(`Exit Test?\n\nYou have answered ${answered} of ${displayItems.length} items. Your timer and progress will be lost if you exit now.`)) return;
+        }
+        clearTqTimer();
+        overlay.remove();
+        if (typeof window.refresh3RsCardBadges === 'function') window.refresh3RsCardBadges();
+      };
+
+      function gradeTest(autoSubmitted) {
+        if (submitted) return;
+
+        if (!autoSubmitted) {
+          const answersArr = displayItems.map((_, dIdx) => {
+            const el = overlay.querySelector(`input[name="tq_d_${dIdx}"]:checked`);
+            return el ? el.value : '';
+          });
+          if (typeof window.validateNoMissedItems === 'function') {
+            const chk = window.validateNoMissedItems(displayItems.length, answersArr, firstMissedIdx => {
+              const card = overlay.querySelector(`.tq-q-card[data-didx="${firstMissedIdx}"]`);
+              if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+            if (!chk.ok) return;
+          }
+          if (!confirm('Submit your Test now?')) return;
+        }
+
+        submitted = true;
+        clearTqTimer();
+        const elapsedSec = Math.round((Date.now() - startMs) / 1000);
+
+        let correct = 0;
+        const reviewItems = [];
+
+        displayItems.forEach((dIt, dIdx) => {
+          const pickedEl = overlay.querySelector(`input[name="tq_d_${dIdx}"]:checked`);
+          const pickedDisp = pickedEl ? pickedEl.value.toUpperCase() : '';
+          const origAns = String((dIt.item && dIt.item.answer) || '').trim().toUpperCase();
+          const correctDisp = dIt.origToDisplay[origAns] || origAns;
+          const isRight = Boolean(pickedDisp && pickedDisp === correctDisp);
+          if (isRight) correct++;
+
+          const card = overlay.querySelector(`.tq-q-card[data-didx="${dIdx}"]`);
+          const ratEl = card.querySelector('.tq-q-rationale');
+          const rationale = String((dIt.item && (dIt.item.rationalization || dIt.item.rationale)) || 'No rationalization provided.');
+
+          card.style.borderColor = isRight ? '#10b981' : '#f43f5e';
+          card.querySelectorAll('label[data-letter]').forEach(lbl => {
+            const l = lbl.getAttribute('data-letter');
+            if (l === correctDisp) {
+              lbl.style.borderColor = '#10b981';
+              lbl.style.background = 'rgba(6,78,59,0.38)';
+            } else if (!isRight && l === pickedDisp) {
+              lbl.style.borderColor = '#f43f5e';
+              lbl.style.background = 'rgba(136,19,55,0.34)';
+            }
+          });
+
+          ratEl.hidden = false;
+          ratEl.style.borderLeftColor = isRight ? '#10b981' : '#f43f5e';
+          ratEl.innerHTML = `
+            <div style="display:inline-flex;align-items:center;gap:6px;font-weight:800;color:${isRight ? '#6ee7b7' : '#fda4af'};">
+              ${isRight ? ICONS.check : ICONS.x}
+              <span>${isRight ? 'Correct' : `Incorrect (Your answer: ${pickedDisp || 'Blank'} • Correct: ${correctDisp})`}</span>
+            </div>
+            <div style="margin-top:5px;">${esc(rationale)}</div>
+          `;
+
+          reviewItems.push({
+            num: dIt.displayNumber,
+            question: dIt.question,
+            choices: dIt.choices,
+            userAnswer: pickedDisp,
+            correctAnswer: correctDisp,
+            isCorrect: isRight,
+            rationale,
+            topic: dIt.topic
+          });
+        });
+
+        overlay.querySelectorAll('input[type="radio"]').forEach(r => { r.disabled = true; });
+        const submitBtn = overlay.querySelector('#tq-exam-submit');
+        if (submitBtn) submitBtn.hidden = true;
+
+        const pct = Number(((correct / displayItems.length) * 100).toFixed(2));
+        const reviewRecord = addRecord({
+          reviewId: `tq_${examId}_${Date.now()}`,
+          kind: 'test',
+          examId,
+          title: qz.title || 'Timed Test',
+          subject: qz.subject || 'Test',
+          score: correct,
+          total: displayItems.length,
+          pct,
+          elapsedSec,
+          durationStr: fmtSec(elapsedSec),
+          dateStr: new Date().toLocaleString(),
+          isRetest,
+          items: reviewItems
+        });
+
+        const resBox = overlay.querySelector('#tq-exam-result');
+        resBox.hidden = false;
+        resBox.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:1.3rem;font-weight:800;">${autoSubmitted ? 'Time is up • ' : ''}Score: ${correct} / ${displayItems.length} (${pct}%)</div>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:0.84rem;color:#cbd5e1;margin-top:4px;">
+                <span style="display:inline-flex;align-items:center;gap:4px;">${ICONS.clock} Time: <strong>${fmtSec(elapsedSec)}</strong></span>
+                <span>Saved to <strong>My Test Reviews</strong></span>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              ${rodyButtonHTML('id="tq-res-rody"')}
+              <button type="button" id="tq-res-retest" class="r3-btn r3-btn-primary">${ICONS.shuffle} Retest (Reshuffle)</button>
+            </div>
+          </div>
+          ${renderTopicSummaryHTML(reviewItems, qz.subject || 'Test')}
+          <div style="font-size:0.82rem;opacity:.85;margin-top:12px;">Scroll down to review every answer key and rationalization.</div>
+        `;
+
+        resBox.querySelector('#tq-res-retest').onclick = () => window.openTimedQuizExam(examId, { retest: true });
+        resBox.querySelector('#tq-res-rody').onclick = () => askRodyEvaluation(reviewRecord);
+
+        if (typeof window.recordAssessmentResult === 'function') {
+          window.recordAssessmentResult({
+            kind: 'test',
+            id: examId,
+            area: qz.subject || 'Test',
+            score: correct,
+            total: displayItems.length
+          });
+        }
+        if (typeof window.refresh3RsCardBadges === 'function') window.refresh3RsCardBadges();
+
+        overlay.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      overlay.querySelector('#tq-exam-form').addEventListener('submit', e => {
+        e.preventDefault();
+        gradeTest(false);
+      });
+
+      const timerEl = overlay.querySelector('#tq-exam-timer');
+      tqTimerId = setInterval(() => {
+        remainingSec--;
+        if (remainingSec <= 0) {
+          timerEl.innerHTML = `${ICONS.clock} <span>00:00</span>`;
+          gradeTest(true);
+        } else {
+          timerEl.innerHTML = `${ICONS.clock} <span>${fmtSec(remainingSec)}</span>`;
+          if (remainingSec <= 300) {
+            timerEl.style.background = '#7f1d1d';
+            timerEl.style.color = '#fecaca';
+          }
+        }
+      }, 1000);
+    } catch (err) {
+      overlay.innerHTML = `
+        <div style="max-width:520px;margin:80px auto;background:#111c2e;border:1px solid #7f1d1d;border-radius:14px;padding:24px;text-align:center;">
+          <div style="color:#fda4af;font-weight:800;margin-bottom:8px;">Could not open Test</div>
+          <div style="color:#cbd5e1;font-size:0.9rem;margin-bottom:16px;">${esc(err.message)}</div>
+          <button type="button" onclick="document.getElementById('tq-exam-overlay').remove()" class="r3-btn">Close</button>
+        </div>
+      `;
+    }
+  };
 })();
 </script>
 </body>
