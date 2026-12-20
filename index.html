@@ -19119,5 +19119,366 @@ renderStudioHub('mocks');
   };
 })();
 </script>
+  <!-- === 3RS PHASE 2A: MOCK BOARD & TEST CARD BADGES, REVIEW/RETEST SHORTCUTS === -->
+<style>
+  .r3-card-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    font-size: 0.74rem;
+    color: #94a3b8;
+  }
+  .r3-card-actions {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    width: 100%;
+  }
+  .r3-card-actions .r3-btn {
+    padding: 6px 11px;
+    font-size: 0.75rem;
+    border-radius: 8px;
+  }
+  .r3-tier-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    font-size: 0.73rem;
+  }
+  .r3-mb-reviews-bar {
+    grid-column: 1 / -1;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(148,163,184,0.22);
+    background: rgba(15,23,42,0.55);
+  }
+  .r3-mb-reviews-bar-note {
+    font-size: 0.78rem;
+    color: #cbd5e1;
+  }
+</style>
+<script>
+(function init3RsPhase2ACardBadges() {
+  if (window.__3rsPhase2AInstalled) return;
+  window.__3rsPhase2AInstalled = true;
+
+  const EXTRA_ICONS = {
+    star: '<svg viewBox="0 0 24 24" class="r3-ico" style="width:13px;height:13px;" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    circle: '<svg viewBox="0 0 24 24" class="r3-ico" style="width:13px;height:13px;" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>',
+    ext: '<svg viewBox="0 0 24 24" class="r3-ico" style="width:13px;height:13px;" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>',
+    play: '<svg viewBox="0 0 24 24" class="r3-ico" style="width:13px;height:13px;" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>'
+  };
+
+  function getIcons() {
+    const R = window.StudioReview;
+    return Object.assign({}, EXTRA_ICONS, (R && R.ICONS) || {});
+  }
+
+  function openReviewsModal() {
+    const R = window.StudioReview;
+    if (R && typeof R.renderUnifiedHistoryModal === 'function') {
+      R.renderUnifiedHistoryModal();
+    }
+    const modal = document.getElementById('history-modal');
+    if (modal) {
+      const h3 = modal.querySelector('h3');
+      if (h3 && /My Saved Quiz Attempts/i.test(h3.textContent || '')) {
+        h3.innerHTML = `${getIcons().review || ''} <span>My Saved Test Attempts &amp; Review Copies</span>`;
+      }
+      modal.classList.remove('hidden');
+    }
+  }
+
+  function ensureMockBoardsReviewsBar() {
+    const panels = [...document.querySelectorAll('.fc-domain-panel')];
+    const mockPanel = panels.find(p => {
+      const badge = p.querySelector('.fc-domain-meta .fc-ready-badge');
+      return badge && /\buploaded\b/i.test(badge.textContent || '');
+    });
+    if (!mockPanel || !mockPanel.parentElement) return;
+    const container = mockPanel.parentElement;
+    if (container.querySelector('.r3-mb-reviews-bar')) return;
+
+    const I = getIcons();
+    const bar = document.createElement('div');
+    bar.className = 'r3-mb-reviews-bar';
+    bar.innerHTML = `
+      <span class="r3-mb-reviews-bar-note">Every submitted Mock Board saves your full 1–N Review copy, Strengths &amp; Weaknesses, and Retest reshuffle.</span>
+      <button type="button" class="r3-btn r3-btn-primary" data-r3-open-reviews="1">${I.review || ''} <span>View My Test Reviews</span></button>
+    `;
+    bar.querySelector('[data-r3-open-reviews]').onclick = e => {
+      e.stopPropagation();
+      openReviewsModal();
+    };
+    container.insertBefore(bar, mockPanel);
+  }
+
+  function extractMockId(card) {
+    if (card.dataset.r3MbId) return card.dataset.r3MbId;
+    const btn = card.querySelector('button[onclick*="openMockBoardExam("]');
+    if (!btn) return '';
+    const m = (btn.getAttribute('onclick') || '').match(/openMockBoardExam\(['"]([^'"]+)['"]/);
+    if (m && m[1]) {
+      card.dataset.r3MbId = m[1];
+      return m[1];
+    }
+    return '';
+  }
+
+  function getMockMeta(examId) {
+    const items = (window.STUDIO_HUB_STATE && window.STUDIO_HUB_STATE.mocks && window.STUDIO_HUB_STATE.mocks.items) || [];
+    return items.find(x => String(x.id) === String(examId)) || null;
+  }
+
+  function isLegacyDone(prefix, examId) {
+    return typeof isStudioItemDone === 'function' && Boolean(isStudioItemDone(prefix, examId));
+  }
+
+  function enhanceMockCard(card) {
+    const R = window.StudioReview;
+    if (!R) return;
+    const I = getIcons();
+    const examId = extractMockId(card);
+
+    // Handle external-link mock boards cleanly (remove arrow emoji)
+    if (!examId) {
+      const extLink = card.querySelector('a[target="_blank"]');
+      if (extLink && /↗/.test(extLink.textContent || '')) {
+        extLink.style.display = 'inline-flex';
+        extLink.style.alignItems = 'center';
+        extLink.style.gap = '5px';
+        extLink.innerHTML = `<span>Open Mock Board</span> ${I.ext}`;
+      }
+      return;
+    }
+
+    const attempts = R.getAttemptsForExam('mock', examId);
+    const latest = attempts[0] || null;
+    const doneOld = isLegacyDone('mb_', examId);
+    const sig = `${latest ? latest.reviewId : 'none'}|${attempts.length}|${doneOld ? 1 : 0}`;
+    if (card.dataset.r3Sig === sig) return;
+    card.dataset.r3Sig = sig;
+
+    const meta = getMockMeta(examId);
+    const itemCount = meta ? (meta.itemCount || 0) : 0;
+    const durationMin = meta ? (meta.durationMin || 60) : 60;
+
+    // Clean top tier & status badge (no star/check characters)
+    const top = card.querySelector('.fc-subject-top');
+    if (top) {
+      const tierSpan = top.children[0];
+      if (tierSpan) {
+        const isEnrolled = /ENROLLED/i.test(tierSpan.textContent || '');
+        tierSpan.className = 'r3-tier-tag';
+        tierSpan.innerHTML = isEnrolled ? `${I.star} <span>ENROLLED</span>` : '<span>FREE</span>';
+      }
+      const badgeSpan = top.querySelector('.fc-ready-badge');
+      if (badgeSpan) {
+        badgeSpan.style.display = 'inline-flex';
+        badgeSpan.style.alignItems = 'center';
+        badgeSpan.style.gap = '4px';
+        if (latest || doneOld) {
+          badgeSpan.style.background = '#059669';
+          badgeSpan.style.color = '#ffffff';
+          badgeSpan.innerHTML = `${I.check} <span>Taken</span>`;
+        } else {
+          badgeSpan.style.background = '';
+          badgeSpan.style.color = '';
+          badgeSpan.innerHTML = `${I.circle} <span>Not taken</span>`;
+        }
+      }
+    }
+
+    // Status row: Last Score or Not taken yet
+    let statusRow = card.querySelector('.r3-card-status');
+    if (!statusRow) {
+      statusRow = document.createElement('div');
+      statusRow.className = 'r3-card-status';
+      const nameEl = card.querySelector('.fc-subject-name');
+      if (nameEl && nameEl.nextSibling) {
+        card.insertBefore(statusRow, nameEl.nextSibling);
+      } else {
+        card.appendChild(statusRow);
+      }
+    }
+    if (latest) {
+      statusRow.innerHTML = `
+        <span class="r3-pill r3-pill-ok">${I.check} Last: ${latest.score}/${latest.total} (${latest.pct}%)</span>
+        <span>${attempts.length} ${attempts.length === 1 ? 'attempt' : 'attempts'} • ${itemCount} items • ${durationMin} min</span>
+      `;
+    } else if (doneOld) {
+      statusRow.innerHTML = `
+        <span class="r3-pill r3-pill-amber">${I.check} Taken (previous attempt)</span>
+        <span>Retake once to save full Review</span>
+      `;
+    } else {
+      statusRow.innerHTML = `
+        <span class="r3-pill r3-pill-muted">${I.circle} Not taken yet</span>
+        <span>${itemCount} items • ${durationMin} min</span>
+      `;
+    }
+
+    // Hide original Start button and render crisp SVG actions
+    const origBtn = card.querySelector('button[onclick*="openMockBoardExam("]');
+    if (origBtn) origBtn.style.display = 'none';
+
+    let actRow = card.querySelector('.r3-card-actions');
+    if (!actRow) {
+      actRow = document.createElement('div');
+      actRow.className = 'r3-card-actions';
+      card.appendChild(actRow);
+    }
+
+    if (latest) {
+      actRow.innerHTML = `
+        <button type="button" class="r3-btn r3-btn-primary" data-r3-mb-retest="1">${I.shuffle} <span>Retest</span></button>
+        <button type="button" class="r3-btn" data-r3-mb-review="1">${I.review} <span>Review</span></button>
+      `;
+      actRow.querySelector('[data-r3-mb-retest]').onclick = e => {
+        e.stopPropagation();
+        window.openMockBoardExam(examId, { retest: true });
+      };
+      actRow.querySelector('[data-r3-mb-review]').onclick = e => {
+        e.stopPropagation();
+        R.openReviewOverlay(latest);
+      };
+    } else if (doneOld) {
+      actRow.innerHTML = `
+        <button type="button" class="r3-btn r3-btn-primary" data-r3-mb-retest="1">${I.shuffle} <span>Retest (Reshuffle)</span></button>
+      `;
+      actRow.querySelector('[data-r3-mb-retest]').onclick = e => {
+        e.stopPropagation();
+        window.openMockBoardExam(examId, { retest: true });
+      };
+    } else {
+      actRow.innerHTML = `
+        <button type="button" class="r3-btn r3-btn-primary" data-r3-mb-start="1">${I.play} <span>Start Mock Board</span></button>
+      `;
+      actRow.querySelector('[data-r3-mb-start]').onclick = e => {
+        e.stopPropagation();
+        window.openMockBoardExam(examId, { retest: false });
+      };
+    }
+  }
+
+  function enhanceTestCard(card) {
+    const R = window.StudioReview;
+    if (!R) return;
+    const I = getIcons();
+    const startBtn = card.querySelector('button[data-start-server-quiz]');
+    if (!startBtn) return;
+    const examId = startBtn.getAttribute('data-start-server-quiz');
+    if (!examId) return;
+
+    const attempts = R.getAttemptsForExam('test', examId);
+    const latest = attempts[0] || null;
+    const doneOld = isLegacyDone('tq_', examId);
+    const sig = `${latest ? latest.reviewId : 'none'}|${attempts.length}|${doneOld ? 1 : 0}`;
+    if (card.dataset.r3Sig === sig) return;
+    card.dataset.r3Sig = sig;
+
+    // Status row above action buttons
+    let statusRow = card.querySelector('.r3-card-status');
+    if (!statusRow) {
+      statusRow = document.createElement('div');
+      statusRow.className = 'r3-card-status';
+      startBtn.parentElement.insertBefore(statusRow, startBtn);
+    }
+
+    // Hide duplicate "No attempt yet" line once Taken
+    if (latest || doneOld) {
+      [...card.querySelectorAll('div')].forEach(d => {
+        if (d.children.length === 0 && /^No attempt yet$/i.test((d.textContent || '').trim())) {
+          d.style.display = 'none';
+        }
+      });
+    }
+
+    if (latest) {
+      statusRow.innerHTML = `
+        <span class="r3-pill r3-pill-ok">${I.check} Taken • Last: ${latest.score}/${latest.total} (${latest.pct}%)</span>
+        <span>${attempts.length} ${attempts.length === 1 ? 'attempt' : 'attempts'}</span>
+      `;
+    } else if (doneOld) {
+      statusRow.innerHTML = `<span class="r3-pill r3-pill-amber">${I.check} Taken (previous attempt)</span>`;
+    } else {
+      statusRow.innerHTML = `<span class="r3-pill r3-pill-muted">${I.circle} Not taken yet</span>`;
+    }
+
+    // Keep data-start-server-quiz intact so Script #1 click delegation still fires
+    let actRow = card.querySelector('.r3-card-actions');
+    if (!actRow) {
+      actRow = document.createElement('div');
+      actRow.className = 'r3-card-actions';
+      startBtn.parentElement.insertBefore(actRow, startBtn);
+      actRow.appendChild(startBtn);
+    }
+    startBtn.style.marginTop = '0';
+    startBtn.style.width = latest ? 'auto' : '100%';
+    startBtn.style.flex = latest ? '1' : '';
+    startBtn.style.display = 'inline-flex';
+    startBtn.style.alignItems = 'center';
+    startBtn.style.justifyContent = 'center';
+    startBtn.style.gap = '6px';
+    startBtn.innerHTML = (latest || doneOld)
+      ? `${I.shuffle} <span>Retest (Reshuffle)</span>`
+      : `${I.play} <span>Start Timed Test</span>`;
+
+    let revBtn = actRow.querySelector('[data-r3-tq-review]');
+    if (latest) {
+      if (!revBtn) {
+        revBtn = document.createElement('button');
+        revBtn.type = 'button';
+        revBtn.className = 'r3-btn';
+        revBtn.setAttribute('data-r3-tq-review', '1');
+        actRow.appendChild(revBtn);
+      }
+      revBtn.innerHTML = `${I.review} <span>Review</span>`;
+      revBtn.onclick = e => {
+        e.stopPropagation();
+        R.openReviewOverlay(latest);
+      };
+    } else if (revBtn) {
+      revBtn.remove();
+    }
+  }
+
+  function refreshAll() {
+    if (!window.StudioReview) return;
+    ensureMockBoardsReviewsBar();
+    document.querySelectorAll('.fc-subject-card').forEach(enhanceMockCard);
+    document.querySelectorAll('.quiz-card').forEach(enhanceTestCard);
+  }
+
+  window.refresh3RsCardBadges = refreshAll;
+
+  let queued = false;
+  const obs = new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      refreshAll();
+    });
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+
+  // Also refresh immediately after closing/submitting exams
+  setTimeout(refreshAll, 400);
+  setTimeout(refreshAll, 1500);
+})();
+</script>
 </body>
 </html>
