@@ -14690,101 +14690,265 @@ renderStudioHub('mocks');
   observer.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
-  <!-- ===================================================================== -->
-<!-- 3D INTERACTIVE SHOWCASE CARD (.hero-brand-card)                       -->
+ <!-- ===================================================================== -->
+<!-- 3D 360° DRAGGABLE SHOWCASE CUBE (.hero-brand-card)                    -->
 <!-- ===================================================================== -->
 <style>
-  .hero-brand-card.hero-3d-card {
+  .hero-cube-scene {
+    perspective: 1200px;
+    width: 100%;
+    max-width: 740px;
+    margin: 0 auto;
+    user-select: none;
+    touch-action: none;
+    cursor: grab;
+  }
+  .hero-cube-scene:active {
+    cursor: grabbing;
+  }
+
+  .hero-cube {
     position: relative;
+    width: 100%;
+    height: var(--cube-h, 294px);
     transform-style: preserve-3d;
-    transition: transform 0.22s ease-out, box-shadow 0.25s ease;
-    will-change: transform;
-    box-shadow:
-      0 22px 45px -15px rgba(0, 0, 0, 0.55),
-      0 0 0 1px rgba(245, 158, 11, 0.14);
+    transform: rotateX(0deg) rotateY(0deg);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hero-cube.is-dragging {
+    transition: none;
   }
 
-  .hero-brand-card.hero-3d-card:hover {
-    box-shadow:
-      0 32px 60px -15px rgba(0, 0, 0, 0.7),
-      0 0 28px -6px rgba(245, 158, 11, 0.22),
-      0 0 0 1px rgba(245, 158, 11, 0.35);
-  }
-
-  .hero-brand-card.hero-3d-card > * {
-    transform: translateZ(20px);
-    transform-style: preserve-3d;
-  }
-
-  .hero-brand-card.hero-3d-card img {
-    transform: translateZ(34px);
-    filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.22));
-    transition: transform 0.25s ease-out;
-  }
-
-  .hero-3d-glare {
+  .cube-face {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    z-index: 10;
-    transform: translateZ(1px);
-    transition: opacity 0.25s ease;
-    background: radial-gradient(
-      360px circle at var(--gx, 50%) var(--gy, 50%),
-      rgba(255, 255, 255, 0.16),
-      rgba(245, 158, 11, 0.05) 40%,
-      transparent 70%
-    );
+    backface-visibility: visible;
+    border-radius: 18px;
+    box-sizing: border-box;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #0f172a, #1e293b);
+    color: #f8fafc;
+    overflow: hidden;
   }
 
-  .hero-brand-card.hero-3d-card:hover .hero-3d-glare {
-    opacity: 1;
+  /* Front face keeps your exact original .hero-brand-card untouched */
+  .cube-face--front {
+    transform: translateZ(var(--cube-d, 147px));
+    padding: 0;
+    display: block;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  .cube-face--front > .hero-brand-card {
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+  }
+
+  /* Back face */
+  .cube-face--back {
+    transform: rotateY(180deg) translateZ(var(--cube-d, 147px));
+    padding: 20px;
+    text-align: center;
+    gap: 6px;
+  }
+
+  /* Left & Right side faces (square depth matching cube height) */
+  .cube-face--right,
+  .cube-face--left {
+    width: calc(var(--cube-d, 147px) * 2);
+    height: 100%;
+    left: 50%;
+    margin-left: calc(var(--cube-d, 147px) * -1);
+    text-align: center;
+    padding: 16px;
+  }
+  .cube-face--right {
+    transform: rotateY(90deg) translateZ(var(--cube-w-half, 370px));
+  }
+  .cube-face--left {
+    transform: rotateY(-90deg) translateZ(var(--cube-w-half, 370px));
+  }
+
+  /* Top & Bottom faces */
+  .cube-face--top,
+  .cube-face--bottom {
+    width: 100%;
+    height: calc(var(--cube-d, 147px) * 2);
+    top: 50%;
+    margin-top: calc(var(--cube-d, 147px) * -1);
+    text-align: center;
+  }
+  .cube-face--top {
+    transform: rotateX(90deg) translateZ(var(--cube-h-half, 147px));
+  }
+  .cube-face--bottom {
+    transform: rotateX(-90deg) translateZ(var(--cube-h-half, 147px));
+  }
+
+  .cube-badge {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f59e0b;
+    font-weight: 800;
+  }
+  .cube-big {
+    font-size: 2rem;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.1;
+  }
+  .cube-sub {
+    font-size: 0.85rem;
+    color: #cbd5e1;
+  }
+  .cube-hint {
+    text-align: center;
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 10px;
+    letter-spacing: 0.04em;
   }
 </style>
 
 <script>
-(function enable3DHeroCard() {
-  function attach3D() {
+(function enable3DCube() {
+  function initCube() {
     const card = document.querySelector('.hero-brand-card');
-    if (!card || card.dataset.has3d) return;
+    if (!card || card.closest('.hero-cube-scene')) return;
 
-    card.dataset.has3d = '1';
-    card.classList.add('hero-3d-card');
+    // Measure original card dimensions so the 3D box fits seamlessly
+    const rect = card.getBoundingClientRect();
+    const w = Math.max(280, Math.round(rect.width));
+    const h = Math.max(220, Math.round(rect.height));
+    const depth = Math.round(Math.min(w, h) * 0.45); // sleek 3D box thickness
 
-    const glare = document.createElement('div');
-    glare.className = 'hero-3d-glare';
-    card.appendChild(glare);
+    // Build wrapper scene & cube
+    const scene = document.createElement('div');
+    scene.className = 'hero-cube-scene';
+    scene.style.maxWidth = w + 'px';
 
-    const maxTilt = 10; // increase to 14 for a stronger tilt
+    const cube = document.createElement('div');
+    cube.className = 'hero-cube';
+    cube.style.setProperty('--cube-h', h + 'px');
+    cube.style.setProperty('--cube-h-half', Math.round(h / 2) + 'px');
+    cube.style.setProperty('--cube-w-half', Math.round(w / 2) + 'px');
+    cube.style.setProperty('--cube-d', depth + 'px');
 
-    card.addEventListener('mousemove', e => {
-      const r = card.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      const y = e.clientY - r.top;
-      const cx = r.width / 2;
-      const cy = r.height / 2;
+    // Insert scene where card currently sits, then move card onto Front face
+    card.parentNode.insertBefore(scene, card);
 
-      const rotateY = ((x - cx) / cx) * maxTilt;
-      const rotateX = -((y - cy) / cy) * maxTilt;
+    const fFront = document.createElement('div');
+    fFront.className = 'cube-face cube-face--front';
+    fFront.appendChild(card);
 
-      card.style.transition = 'transform 0.08s linear, box-shadow 0.25s ease';
-      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+    const fBack = document.createElement('div');
+    fBack.className = 'cube-face cube-face--back';
+    fBack.innerHTML =
+      '<div class="cube-badge">3Rs Review Studio</div>' +
+      '<div class="cube-big">LEPT Ready</div>' +
+      '<div class="cube-sub">Prof Ed 40% • Gen Ed 20% • Majorship 40%</div>';
 
-      card.style.setProperty('--gx', `${(x / r.width) * 100}%`);
-      card.style.setProperty('--gy', `${(y / r.height) * 100}%`);
+    const fRight = document.createElement('div');
+    fRight.className = 'cube-face cube-face--right';
+    fRight.innerHTML =
+      '<div class="cube-badge">Major</div>' +
+      '<div class="cube-big">40%</div>' +
+      '<div class="cube-sub">Majorship</div>';
+
+    const fLeft = document.createElement('div');
+    fLeft.className = 'cube-face cube-face--left';
+    fLeft.innerHTML =
+      '<div class="cube-badge">Core</div>' +
+      '<div class="cube-big">40%</div>' +
+      '<div class="cube-sub">Prof Ed</div>';
+
+    const fTop = document.createElement('div');
+    fTop.className = 'cube-face cube-face--top';
+    fTop.innerHTML =
+      '<div class="cube-badge">General Education</div>' +
+      '<div class="cube-big">20%</div>' +
+      '<div class="cube-sub">Gen Ed Coverage</div>';
+
+    const fBottom = document.createElement('div');
+    fBottom.className = 'cube-face cube-face--bottom';
+    fBottom.innerHTML =
+      '<div class="cube-badge">Interactive Portal</div>' +
+      '<div class="cube-sub">Double-click to reset view</div>';
+
+    cube.append(fFront, fBack, fRight, fLeft, fTop, fBottom);
+    scene.appendChild(cube);
+
+    const hint = document.createElement('div');
+    hint.className = 'cube-hint';
+    hint.textContent = 'Drag to rotate 360° • Double-click to reset';
+    scene.appendChild(hint);
+
+    // Drag to spin 360° (mouse + touch)
+    let isDragging = false;
+    let startX = 0, startY = 0;
+    let rotX = 0, rotY = 0;
+    let currentX = 0, currentY = 0;
+
+    function updateTransform() {
+      cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    }
+
+    scene.addEventListener('pointerdown', e => {
+      isDragging = true;
+      cube.classList.add('is-dragging');
+      startX = e.clientX;
+      startY = e.clientY;
+      currentX = rotX;
+      currentY = rotY;
+      scene.setPointerCapture(e.pointerId);
     });
 
-    card.addEventListener('mouseleave', () => {
-      card.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease';
-      card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+    scene.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      rotY = currentY + dx * 0.45;
+      rotX = currentX - dy * 0.45;
+      updateTransform();
+    });
+
+    function stopDrag(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      cube.classList.remove('is-dragging');
+      try { scene.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+    scene.addEventListener('pointerup', stopDrag);
+    scene.addEventListener('pointercancel', stopDrag);
+
+    // Double-click snaps smoothly back to the front 3Rs face
+    scene.addEventListener('dblclick', () => {
+      rotX = 0;
+      rotY = 0;
+      cube.classList.remove('is-dragging');
+      updateTransform();
+    });
+
+    // Keep box dimensions accurate if window resizes
+    window.addEventListener('resize', () => {
+      const r = scene.getBoundingClientRect();
+      if (!r.width) return;
+      cube.style.setProperty('--cube-w-half', Math.round(r.width / 2) + 'px');
     });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach3D);
-  else attach3D();
-  setTimeout(attach3D, 700);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCube);
+  else initCube();
+  setTimeout(initCube, 400);
 })();
 </script>
 </body>
