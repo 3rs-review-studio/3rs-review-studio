@@ -15741,6 +15741,18 @@ renderStudioHub('mocks');
   .cube-controls {
     margin-top: 16px !important;
   }
+  .hero-greeting-left {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+  .hero-greeting-left > .xp-hero-tight-item {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    max-width: 100% !important;
+  }
 </style>
   <script>
 (function init3RsGamificationSuiteV4() {
@@ -16451,52 +16463,103 @@ renderStudioHub('mocks');
   function ensureSpotlightMount() {
     let wrap = document.getElementById('royal-spotlight-wrap');
     if (wrap && document.body.contains(wrap) && wrap.parentNode?.classList.contains('hero-greeting-row')) {
-      const r = wrap.parentNode.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) return wrap;
-      wrap.remove();
-    } else if (wrap) {
-      wrap.remove();
+      const existingRow = wrap.parentNode;
+      if (existingRow.dataset.xpPacked === '1') {
+        const r = existingRow.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return wrap;
+      }
     }
 
     const greetingEl = findGreetingElement();
     if (!greetingEl || !greetingEl.parentNode) return null;
 
+    // Cleanly unwrap any previous under-packed row
+    const oldWrap = document.getElementById('royal-spotlight-wrap');
+    const oldRow = oldWrap?.parentNode?.classList?.contains('hero-greeting-row') ? oldWrap.parentNode : null;
+    if (oldRow) {
+      const oldLeft = oldRow.querySelector('.hero-greeting-left');
+      if (oldLeft && oldRow.parentNode) {
+        while (oldLeft.firstChild) {
+          oldRow.parentNode.insertBefore(oldLeft.firstChild, oldRow);
+        }
+      }
+      oldRow.remove();
+    } else if (oldWrap) {
+      oldWrap.remove();
+    }
+
+    // Walk up to the left hero column that holds kicker + greeting + stats (never crossing into the dice card)
+    let heroCol = greetingEl.parentElement;
+    let cursor = greetingEl.parentElement;
+    for (let i = 0; i < 4 && cursor && cursor !== document.body; i++) {
+      if (cursor.querySelector('.hero-cube-scene, .hero-brand-card')) break;
+      const txt = cursor.textContent || '';
+      if (/days to LEPT|readiness/i.test(txt) || /interactive lept review portal/i.test(txt)) {
+        heroCol = cursor;
+        if (/days to LEPT|readiness/i.test(txt) && /interactive lept review portal/i.test(txt)) break;
+      }
+      cursor = cursor.parentElement;
+    }
+
+    // Find the direct child of heroCol containing greetingEl
+    let greetingSlot = greetingEl;
+    while (greetingSlot.parentElement && greetingSlot.parentElement !== heroCol) {
+      greetingSlot = greetingSlot.parentElement;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'hero-greeting-row';
+    row.dataset.xpPacked = '1';
+
+    const left = document.createElement('div');
+    left.className = 'hero-greeting-left';
+
     wrap = document.createElement('div');
     wrap.id = 'royal-spotlight-wrap';
     wrap.className = 'royal-spotlight-wrap';
 
-    const row = document.createElement('div');
-    row.className = 'hero-greeting-row';
-    const left = document.createElement('div');
-    left.className = 'hero-greeting-left';
+    const directChildren = Array.from(heroCol.children);
+    const gIdx = directChildren.indexOf(greetingSlot);
+    const toMove = [];
 
-    greetingEl.parentNode.insertBefore(row, greetingEl);
-
-    // Pull the "INTERACTIVE LEPT REVIEW PORTAL" pill above the greeting inside the left column
-    const prev = row.previousElementSibling;
-    if (prev && prev.children.length <= 2) {
-      const pt = (prev.textContent || '').trim();
-      if (pt.length > 0 && pt.length < 55 && /interactive|portal|lept review/i.test(pt)) {
-        prev.classList.add('xp-hero-tight-item');
-        left.appendChild(prev);
+    if (gIdx !== -1) {
+      // Pull kicker pill(s) directly above the greeting
+      for (let i = gIdx - 1; i >= 0; i--) {
+        const el = directChildren[i];
+        if (el.querySelector('input, textarea, form')) break;
+        const t = (el.textContent || '').trim();
+        if (!t) continue;
+        if (t.length < 60 && /interactive|portal|lept review/i.test(t)) {
+          toMove.unshift(el);
+        } else {
+          break;
+        }
       }
+
+      toMove.push(greetingSlot);
+
+      // Pull stats line & CTA row directly below (stops before Ask Rody input)
+      for (let i = gIdx + 1; i < directChildren.length; i++) {
+        const el = directChildren[i];
+        if (el.querySelector('input, textarea, form, .hero-cube-scene, .hero-brand-card')) break;
+        const t = (el.textContent || '').trim();
+        if (!t) continue;
+        if (t.length < 180 && /days to LEPT|readiness|streak|Continue Studying|Open Dashboard/i.test(t)) {
+          toMove.push(el);
+        } else {
+          break;
+        }
+      }
+    } else {
+      toMove.push(greetingEl);
     }
 
+    heroCol.insertBefore(row, toMove[0]);
+    toMove.forEach(el => {
+      el.classList.add('xp-hero-tight-item');
+      left.appendChild(el);
+    });
     greetingEl.classList.add('xp-hero-heading-tight');
-    left.appendChild(greetingEl);
-
-    // Pull the stats line and Continue Studying button row (stops before Ask Rody AI input)
-    for (let i = 0; i < 2; i++) {
-      const next = row.nextElementSibling;
-      if (!next || next.querySelector('input, textarea, form')) break;
-      const nt = (next.textContent || '').trim();
-      if (nt.length < 180 && /days to LEPT|readiness|streak|Continue Studying|Open Dashboard/i.test(nt)) {
-        next.classList.add('xp-hero-tight-item');
-        left.appendChild(next);
-      } else {
-        break;
-      }
-    }
 
     row.appendChild(left);
     row.appendChild(wrap);
