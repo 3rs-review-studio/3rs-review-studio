@@ -15630,6 +15630,117 @@ renderStudioHub('mocks');
     background: rgba(245, 158, 11, 0.14);
     border: 1px solid rgba(245, 158, 11, 0.45);
   }
+  /* --- Compact Greeting Stack (eliminates blank gaps above/below greeting) --- */
+  .hero-greeting-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 14px !important;
+    width: 100% !important;
+    margin: 0 0 12px 0 !important;
+    overflow: visible !important;
+  }
+  .hero-greeting-left {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    flex: 1 1 230px !important;
+    min-width: 0 !important;
+  }
+  .xp-hero-heading-tight,
+  .xp-hero-tight-item {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+  .royal-spotlight-wrap {
+    flex: 0 0 172px !important;
+    width: 172px !important;
+    min-width: 172px !important;
+    margin: 4px 0 !important;
+  }
+
+  /* --- Profile Button: prevent fixed height/overflow from clipping XP sub-label --- */
+  .xp-prof-btn-enhanced {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    height: auto !important;
+    min-height: 36px !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 4px 12px 4px 6px !important;
+    line-height: 1.08 !important;
+    flex-wrap: nowrap !important;
+    text-align: left !important;
+  }
+  .xp-prof-text-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    line-height: 1.08 !important;
+  }
+  .xp-prof-name {
+    display: block !important;
+    font-weight: 800 !important;
+    font-size: 0.84rem !important;
+    line-height: 1.08 !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+  .xp-profile-sub {
+    display: block !important;
+    font-size: 0.59rem !important;
+    font-weight: 800 !important;
+    line-height: 1.06 !important;
+    color: inherit !important;
+    opacity: 0.85 !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+
+  /* --- Compact XP/Rank line inside bottom-left sidebar profile card --- */
+  .xp-sidebar-sub {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin: 4px 0 6px !important;
+    padding: 2px 8px !important;
+    border-radius: 999px !important;
+    background: rgba(245, 158, 11, 0.16) !important;
+    border: 1px solid rgba(245, 158, 11, 0.4) !important;
+    color: #fde68a !important;
+    font-size: 0.64rem !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+  }
+  .xp-sidebar-sub svg {
+    width: 11px !important;
+    height: 11px !important;
+    stroke: #f59e0b !important;
+    fill: none !important;
+    stroke-width: 2.3 !important;
+    flex-shrink: 0 !important;
+  }
+  /* --- Dice 3D Realism Fix: z=0 resting plane, matched overlay, tighter controls --- */
+  .hero-cube {
+    transform: translateZ(calc(var(--cube-d, 140px) * -1)) rotateX(0deg) rotateY(0deg);
+  }
+  .dice-active-surface {
+    top: calc(var(--cube-h, 280px) / 2) !important;
+    left: 50% !important;
+    width: var(--surf-w, 100%) !important;
+    height: var(--surf-h, var(--cube-h, 280px)) !important;
+    max-width: 100% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  .cube-controls {
+    margin-top: 16px !important;
+  }
 </style>
   <script>
 (function init3RsGamificationSuiteV4() {
@@ -15697,34 +15808,37 @@ renderStudioHub('mocks');
 
   function findProfileButton() {
     const direct = document.querySelector('.p2-profile-btn, [data-user-name]');
-    if (direct) return direct;
+    if (direct && direct.getBoundingClientRect().width > 0) return direct;
 
     const { gProf, lProf, guest, legacy } = getStoredProfileRaw();
-    const knownFull = String(
+    let knownFull = String(
       lProf.fullName || lProf.name || lProf.displayName ||
       gProf.fullName || gProf.name || gProf.displayName ||
       legacy.name || guest.name || ''
     ).trim();
+
+    if (!knownFull) {
+      const gEl = findGreetingElement();
+      const m = (gEl?.textContent || '').match(/Good\s+(?:morning|afternoon|evening),?\s+([A-Za-z][A-Za-z' -]{1,30})/i);
+      if (m) knownFull = m[1].trim();
+    }
     const firstWord = knownFull.split(/\s+/)[0] || '';
 
     const candidates = Array.from(document.querySelectorAll('header button, header a, button, a')).filter(el => {
-      if (el.id === 'xp-guide-modal' || el.closest('.xp-modal-backdrop, .xp-guide-panel')) return false;
+      if (el.id === 'xp-guide-modal' || el.closest('.xp-modal-backdrop, .xp-guide-panel, aside, nav')) return false;
       const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height < 22 || r.top < 0 || r.top > 100) return false;
+      if (r.width === 0 || r.height < 22 || r.top < 0 || r.top > 110) return false;
       if (r.left < window.innerWidth * 0.42) return false;
+      const txt = (el.querySelector('.xp-prof-name')?.textContent || el.textContent || '').trim();
       const meta = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '')).toLowerCase();
-      if (/setting|gear|notif|bell|search|menu|theme|light|dark/.test(meta)) return false;
+      if (/setting|gear|notif|bell|search|menu|theme|all$/i.test(meta)) return false;
+      if (/^(light|dark|rody|ask rody|study chat|all)$/i.test(txt)) return false;
       return true;
     });
 
-    const withImg = candidates.find(el => {
-      const txt = (el.querySelector('.xp-prof-name')?.textContent || el.textContent || '').trim();
-      return el.querySelector('img') && txt.length > 1 && !/^(light|dark|rody|ask rody|study chat)$/i.test(txt);
-    });
-    if (withImg) return withImg;
-
+    // 1. Match by known first name (works for both photo AND icon avatars)
     if (firstWord && firstWord.length >= 2) {
-      const re = new RegExp('^' + firstWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+      const re = new RegExp('\\b' + firstWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
       const byName = candidates.find(el => {
         const txt = (el.querySelector('.xp-prof-name')?.textContent || el.textContent || '').trim();
         return re.test(txt);
@@ -15732,9 +15846,12 @@ renderStudioHub('mocks');
       if (byName) return byName;
     }
 
-    return null;
+    // 2. Fallback: top-right button containing an avatar image
+    return candidates.find(el => {
+      const txt = (el.querySelector('.xp-prof-name')?.textContent || el.textContent || '').trim();
+      return el.querySelector('img') && txt.length > 1;
+    }) || null;
   }
-
   function readPureButtonName(btn) {
     if (!btn) return '';
     const wrapped = btn.querySelector('.xp-prof-name');
@@ -15834,17 +15951,37 @@ renderStudioHub('mocks');
       ? `${(rank.next - state.total).toLocaleString()} XP to ${rank.nextTitle}`
       : 'Max Rank Achieved';
 
-    const modalHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el => {
-      if (el.children.length > 3 || el.closest('#xp-guide-modal')) return false;
+    // Match visible profile dialog by heading text (allows icon inside heading)
+    let modalHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el => {
+      if (el.children.length > 4 || el.closest('#xp-guide-modal')) return false;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) return false;
-      const t = (el.textContent || '').trim();
-      return /^(my\s+reviewee\s+profile|reviewee\s+profile|my\s+profile|student\s+profile)$/i.test(t);
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      return t.length < 55 && /(my\s+reviewee\s+profile|reviewee\s+profile|account\s*&\s*profile|enrollee\s+profile)/i.test(t);
     });
-    if (!modalHeading) return;
 
-    const container = modalHeading.closest('[role="dialog"], [class*="modal" i], [class*="drawer" i], [class*="card" i]') || modalHeading.parentNode;
-    if (!container) return;
+    // Fallback: modal containing "Upload Photo" + "Major / Field"
+    let container = modalHeading
+      ? modalHeading.closest('[role="dialog"], [class*="modal" i], [class*="drawer" i], [class*="dialog" i], [class*="card" i]')
+      : null;
+
+    if (!container || container === document.body) {
+      const uploadBtn = Array.from(document.querySelectorAll('button')).find(b =>
+        b.getBoundingClientRect().width > 0 && /upload photo/i.test(b.textContent || '')
+      );
+      if (uploadBtn) {
+        let p = uploadBtn.parentElement;
+        for (let i = 0; i < 6 && p && p !== document.body; i++) {
+          if (/major\s*\/\s*field|my quiz analytics/i.test(p.textContent || '')) {
+            container = p;
+            if (!modalHeading) modalHeading = p.querySelector('h1, h2, h3, h4') || uploadBtn.parentElement;
+            break;
+          }
+          p = p.parentElement;
+        }
+      }
+    }
+    if (!container || container === document.body || !modalHeading) return;
 
     let card = document.getElementById('xp-profile-modal-card');
     if (!card || !container.contains(card)) {
@@ -15876,37 +16013,52 @@ renderStudioHub('mocks');
     card.querySelector('#xp-open-guide-from-prof')?.addEventListener('click', openXPGuideModal);
   }
 
-  // Attach XP + Rank directly UNDER the visible user name in the header button
+  function wireGlobalProfileClicks() {
+    if (window._xpProfClickWired) return;
+    window._xpProfClickWired = true;
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('button, a');
+      if (!btn) return;
+      const isProfBtn = btn === findProfileButton();
+      const txt = (btn.textContent || '').trim();
+      if (isProfBtn || /account\s*\/\s*enrollee code|my\s+profile|reviewee\s+profile/i.test(txt)) {
+        [60, 180, 400, 800].forEach(ms => setTimeout(injectProfileModalXP, ms));
+      }
+    });
+  }
+
   function refreshXPUI() {
+    wireGlobalProfileClicks();
     const state = loadXP();
     const rank = getRankInfo(state.total);
     const label = `${state.total.toLocaleString()} XP • ${rank.title}`;
 
+    // 1. Top-right profile button: keep avatar untouched on left, stack Name ABOVE XP/Rank on right
     const profBtn = findProfileButton();
     if (profBtn) {
       let wrap = profBtn.querySelector('.xp-prof-text-wrap');
       if (!wrap) {
-        // Pick ONLY the visible name element (skips hidden initials fallback spans)
-        const visibleTextChildren = Array.from(profBtn.children).filter(ch => {
-          if (ch.nodeType !== Node.ELEMENT_NODE) return false;
-          if (ch.tagName === 'IMG' || ch.tagName === 'SVG') return false;
-          if (ch.classList.contains('xp-profile-sub') || ch.classList.contains('xp-prof-text-wrap')) return false;
-          if (ch.querySelector('img, svg')) return false;
+        const isAvatar = ch => {
+          if (ch.tagName === 'IMG' || ch.tagName === 'SVG') return true;
+          if (ch.querySelector('img, svg')) return true;
+          if (/avatar|icon|pic|photo|emoji/i.test(String(ch.className || ''))) return true;
           const t = (ch.textContent || '').trim();
-          if (!t) return false;
-          const cs = window.getComputedStyle(ch);
-          if (cs.display === 'none' || cs.visibility === 'hidden') return false;
-          return ch.getBoundingClientRect().width > 0;
-        });
+          const r = ch.getBoundingClientRect();
+          return r.width > 0 && r.width <= 44 && Math.abs(r.width - r.height) <= 8 && t.length <= 2;
+        };
 
-        const nameEl = visibleTextChildren.length
-          ? visibleTextChildren[visibleTextChildren.length - 1]
-          : null;
+        const nameCandidates = Array.from(profBtn.children).filter(ch => {
+          if (ch.classList.contains('xp-profile-sub') || ch.classList.contains('xp-prof-text-wrap')) return false;
+          if (isAvatar(ch)) return false;
+          const t = (ch.textContent || '').trim();
+          return t.length > 0 && ch.getBoundingClientRect().width > 0;
+        });
 
         wrap = document.createElement('span');
         wrap.className = 'xp-prof-text-wrap';
 
-        if (nameEl) {
+        if (nameCandidates.length) {
+          const nameEl = nameCandidates[nameCandidates.length - 1];
           profBtn.dataset.xpOrigName = nameEl.textContent.trim();
           profBtn.insertBefore(wrap, nameEl);
           nameEl.classList.add('xp-prof-name');
@@ -15923,7 +16075,7 @@ renderStudioHub('mocks');
             spanName.textContent = orig;
             profBtn.replaceChild(wrap, textNode);
           } else {
-            spanName.textContent = getActiveUser().name;
+            spanName.textContent = getActiveUser().name.split(/\s+/)[0] || 'Reviewee';
             profBtn.appendChild(wrap);
           }
           wrap.appendChild(spanName);
@@ -15940,15 +16092,29 @@ renderStudioHub('mocks');
         subEl.textContent = label;
       }
       profBtn.title = `${label} — Open Profile`;
+    }
 
-      // Update modal XP instantly when the user clicks their profile button
-      if (profBtn.dataset.xpClickBound !== '1') {
-        profBtn.dataset.xpClickBound = '1';
-        profBtn.addEventListener('click', () => {
-          setTimeout(injectProfileModalXP, 60);
-          setTimeout(injectProfileModalXP, 220);
-          setTimeout(injectProfileModalXP, 500);
-        });
+    // 2. Bottom-left sidebar profile card (right under "Enrolled VIP Access")
+    const vipStatus = Array.from(document.querySelectorAll('aside div, aside span, nav div, nav span')).find(el =>
+      el.children.length <= 1 &&
+      el.getBoundingClientRect().width > 0 &&
+      /^Enrolled VIP Access$/i.test((el.textContent || '').replace(/[^\w\s]/g, '').trim())
+    );
+    if (vipStatus && vipStatus.parentNode) {
+      let sb = document.getElementById('xp-sidebar-sub');
+      if (!sb || !vipStatus.parentNode.contains(sb)) {
+        if (sb) sb.remove();
+        sb = document.createElement('button');
+        sb.type = 'button';
+        sb.id = 'xp-sidebar-sub';
+        sb.className = 'xp-sidebar-sub';
+        sb.title = 'View XP breakdown & Fair Play rules';
+        sb.addEventListener('click', openXPGuideModal);
+        vipStatus.insertAdjacentElement('afterend', sb);
+      }
+      if (sb.dataset.lastLabel !== label) {
+        sb.dataset.lastLabel = label;
+        sb.innerHTML = `${SVG.zap}<span>${esc(label)}</span>`;
       }
     }
 
@@ -16305,15 +16471,27 @@ renderStudioHub('mocks');
     left.className = 'hero-greeting-left';
 
     greetingEl.parentNode.insertBefore(row, greetingEl);
+
+    // Pull the "INTERACTIVE LEPT REVIEW PORTAL" pill above the greeting inside the left column
+    const prev = row.previousElementSibling;
+    if (prev && prev.children.length <= 2) {
+      const pt = (prev.textContent || '').trim();
+      if (pt.length > 0 && pt.length < 55 && /interactive|portal|lept review/i.test(pt)) {
+        prev.classList.add('xp-hero-tight-item');
+        left.appendChild(prev);
+      }
+    }
+
+    greetingEl.classList.add('xp-hero-heading-tight');
     left.appendChild(greetingEl);
 
-    // Pull the "days to LEPT • readiness • streak" line and CTA button row cleanly beside the card
+    // Pull the stats line and Continue Studying button row (stops before Ask Rody AI input)
     for (let i = 0; i < 2; i++) {
       const next = row.nextElementSibling;
-      if (!next) break;
-      const t = (next.textContent || '').trim();
-      if (/ask rody/i.test(t) && next.querySelector('input, textarea')) break;
-      if (/days to LEPT|readiness|streak|Continue Studying|Open Dashboard/i.test(t)) {
+      if (!next || next.querySelector('input, textarea, form')) break;
+      const nt = (next.textContent || '').trim();
+      if (nt.length < 180 && /days to LEPT|readiness|streak|Continue Studying|Open Dashboard/i.test(nt)) {
+        next.classList.add('xp-hero-tight-item');
         left.appendChild(next);
       } else {
         break;
@@ -16487,17 +16665,21 @@ renderStudioHub('mocks');
 
     const w = Math.max(290, Math.round(rect.width));
     const h = Math.max(255, Math.round(rect.height));
-    const depth = Math.round(Math.min(w, h) * 0.48);
+    let cubeW = w;
+    const cubeH = h;
+    let halfW = Math.round(cubeW / 2);
+    const halfH = Math.round(cubeH / 2);
+    let depth = Math.round(Math.min(cubeW, cubeH) / 2);
 
     const scene = document.createElement('div');
     scene.className = 'hero-cube-scene';
-    scene.style.maxWidth = w + 'px';
+    scene.style.maxWidth = cubeW + 'px';
 
     const cube = document.createElement('div');
     cube.className = 'hero-cube';
-    cube.style.setProperty('--cube-h', h + 'px');
-    cube.style.setProperty('--cube-h-half', Math.round(h / 2) + 'px');
-    cube.style.setProperty('--cube-w-half', Math.round(w / 2) + 'px');
+    cube.style.setProperty('--cube-h', cubeH + 'px');
+    cube.style.setProperty('--cube-h-half', halfH + 'px');
+    cube.style.setProperty('--cube-w-half', halfW + 'px');
     cube.style.setProperty('--cube-d', depth + 'px');
 
     card.parentNode.insertBefore(scene, card);
@@ -16580,6 +16762,7 @@ renderStudioHub('mocks');
       fFront.classList.toggle('is-front-live', key === 'front');
       if (!FACE_META[key]) { hideSurface(); return; }
       activeSurfaceKey = key;
+      applySurfaceSize(key);
       surface.innerHTML = faceInnerHTML(key);
       surface.classList.add('is-open');
 
@@ -16637,7 +16820,23 @@ renderStudioHub('mocks');
     diceTimerId = setInterval(updateProgressUI, 1000);
 
     let isDragging = false, startX = 0, startY = 0, rotX = 0, rotY = 0, curX = 0, curY = 0;
-    const applyRot = () => { cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`; };
+    function getFacePullZ(face) {
+      if (face === 'profed' || face === 'major') return halfW;
+      if (face === 'gened' || face === 'bottom') return halfH;
+      return depth;
+    }
+
+    function applySurfaceSize(key) {
+      const isSide = (key === 'profed' || key === 'major');
+      const isVert = (key === 'gened' || key === 'bottom');
+      surface.style.setProperty('--surf-w', (isSide ? depth * 2 : cubeW) + 'px');
+      surface.style.setProperty('--surf-h', (isVert ? depth * 2 : cubeH) + 'px');
+    }
+
+    const applyRot = targetFace => {
+      const z = isDragging ? Math.max(halfW, halfH, depth) : getFacePullZ(targetFace || detectFace());
+      cube.style.transform = `translateZ(-${z}px) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    };
 
     const TARGETS = [
       { key: 'profed', rx: 0,   ry: -90 },
@@ -16657,6 +16856,9 @@ renderStudioHub('mocks');
       return 'front';
     }
 
+    // Start flush at z = 0 so the default front face renders at exact 1:1 scale
+    applyRot('front');
+
     document.getElementById('dice-roll-btn')?.addEventListener('click', e => {
       e.stopPropagation();
       hideSurface();
@@ -16666,7 +16868,7 @@ renderStudioHub('mocks');
       rotX = pick.rx; rotY = pick.ry;
       fFront.classList.remove('is-front-live');
       cube.classList.remove('is-dragging');
-      applyRot();
+      applyRot(pick.key);
       surfaceTimer = setTimeout(() => showSurface(pick.key), 740);
     });
 
@@ -16675,7 +16877,7 @@ renderStudioHub('mocks');
       hideSurface();
       rotX = 0; rotY = 0;
       cube.classList.remove('is-dragging');
-      applyRot();
+      applyRot('front');
       fFront.classList.add('is-front-live');
     });
 
@@ -16697,6 +16899,7 @@ renderStudioHub('mocks');
         cube.classList.add('is-dragging');
         startX = sx; startY = sy;
         curX = rotX; curY = rotY;
+        applyRot();
         try { scene.setPointerCapture(e.pointerId); } catch (_) {}
       }
     });
@@ -16710,6 +16913,7 @@ renderStudioHub('mocks');
       cube.classList.add('is-dragging');
       startX = e.clientX; startY = e.clientY;
       curX = rotX; curY = rotY;
+      applyRot();
       try { scene.setPointerCapture(e.pointerId); } catch (_) {}
     });
 
@@ -16729,8 +16933,11 @@ renderStudioHub('mocks');
       fFront.classList.toggle('is-front-live', face === 'front');
       if (FACE_META[face]) {
         const t = TARGETS.find(x => x.key === face);
-        if (t) { rotX = t.rx; rotY = t.ry; applyRot(); }
+        if (t) { rotX = t.rx; rotY = t.ry; }
+        applyRot(face);
         surfaceTimer = setTimeout(() => showSurface(face), 420);
+      } else {
+        applyRot(face);
       }
     }
     scene.addEventListener('pointerup', stopDrag);
@@ -16739,11 +16946,18 @@ renderStudioHub('mocks');
     window.addEventListener('resize', () => {
       const r = scene.getBoundingClientRect();
       if (r.width >= 120) {
-        cube.style.setProperty('--cube-w-half', Math.round(r.width / 2) + 'px');
+        cubeW = Math.round(r.width);
+        halfW = Math.round(cubeW / 2);
+        depth = Math.round(Math.min(cubeW, cubeH) / 2);
+        cube.style.setProperty('--cube-w-half', halfW + 'px');
+        cube.style.setProperty('--cube-d', depth + 'px');
+        if (surface.classList.contains('is-open') && activeSurfaceKey) {
+          applySurfaceSize(activeSurfaceKey);
+        }
+        applyRot(activeSurfaceKey || detectFace());
       }
     });
   }
-
   // === IDLE-AWARE ACTIVE STUDY TIME (persists daily counter across refreshes) ===
   const TIME_KEY = '3rs_active_min_v1';
   let lastActivity = Date.now();
