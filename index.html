@@ -14690,44 +14690,78 @@ renderStudioHub('mocks');
   observer.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
- <!-- ===================================================================== -->
-<!-- PHASE 1: 3D DAILY CHALLENGE DICE + LOCAL XP TRACKER (SVG ICONS ONLY)  -->
+<!-- ===================================================================== -->
+<!-- 3RS GAMIFICATION SUITE: DICE (2D-LOCK) + XP + SPOTLIGHT + MIGRATE V3  -->
 <!-- ===================================================================== -->
 <style>
   /* Header XP Pill */
   .xp-header-pill {
-    display: inline-flex;
+    display: inline-flex !important;
     align-items: center;
     gap: 5px;
     padding: 5px 10px;
     border-radius: 999px;
-    background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.38);
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
     color: #fde68a;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 800;
     letter-spacing: 0.02em;
     white-space: nowrap;
-    cursor: default;
-    transition: transform 0.2s ease, background 0.2s ease;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.18s ease, background 0.18s ease;
   }
-  .xp-header-pill.xp-bump {
-    transform: scale(1.12);
-    background: rgba(245, 158, 11, 0.32);
-  }
+  .xp-header-pill:hover { background: rgba(245, 158, 11, 0.28); }
+  .xp-header-pill.xp-bump { transform: scale(1.1); background: rgba(245, 158, 11, 0.36); }
   .xp-header-pill svg {
-    width: 14px;
-    height: 14px;
-    stroke: #f59e0b;
-    fill: none;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    width: 14px; height: 14px; stroke: #f59e0b; fill: none;
+    stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+  }
+
+  /* Inline XP + Rank chip next to readiness/streak line */
+  .xp-stats-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.42);
+    color: #fde68a;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  .xp-stats-chip:hover { background: rgba(245, 158, 11, 0.28); }
+  .xp-stats-chip svg {
+    width: 12px; height: 12px; stroke: #f59e0b; fill: none;
+    stroke-width: 2.3; flex-shrink: 0;
+  }
+
+  /* Tiny XP tags in Sidebar */
+  .xp-nav-tag {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    white-space: nowrap;
+    line-height: 1.3;
     flex-shrink: 0;
   }
 
   /* 3D Dice Wrapper */
   .hero-cube-scene {
+    position: relative;
     perspective: 1200px;
     width: 100%;
     max-width: 740px;
@@ -14736,21 +14770,17 @@ renderStudioHub('mocks');
     touch-action: none;
     cursor: grab;
   }
-  .hero-cube-scene:active {
-    cursor: grabbing;
-  }
+  .hero-cube-scene:active { cursor: grabbing; }
 
   .hero-cube {
     position: relative;
     width: 100%;
-    height: var(--cube-h, 300px);
+    height: var(--cube-h, 280px);
     transform-style: preserve-3d;
     transform: rotateX(0deg) rotateY(0deg);
-    transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .hero-cube.is-dragging {
-    transition: none;
-  }
+  .hero-cube.is-dragging { transition: none; }
 
   .cube-face {
     position: absolute;
@@ -14769,227 +14799,249 @@ renderStudioHub('mocks');
     color: #f8fafc;
     overflow: hidden;
   }
-  .cube-face.is-active {
-    pointer-events: auto;
-  }
-
-  /* Front face preserves original .hero-brand-card */
   .cube-face--front {
-    transform: translateZ(var(--cube-d, 150px));
-    padding: 0;
-    display: block;
-    background: transparent;
-    border: none;
-    box-shadow: none;
+    transform: translateZ(var(--cube-d, 140px));
+    padding: 0; display: block; background: transparent; border: none; box-shadow: none;
   }
+  .cube-face--front.is-front-live { pointer-events: auto; }
   .cube-face--front > .hero-brand-card {
-    width: 100% !important;
-    height: 100% !important;
-    margin: 0 !important;
+    width: 100% !important; height: 100% !important; margin: 0 !important; box-sizing: border-box;
+  }
+  .cube-face--back { transform: rotateY(180deg) translateZ(var(--cube-d, 140px)); padding: 14px 16px; }
+  .cube-face--right, .cube-face--left {
+    width: calc(var(--cube-d, 140px) * 2); height: 100%; left: 50%;
+    margin-left: calc(var(--cube-d, 140px) * -1); padding: 14px 16px;
+  }
+  .cube-face--right { transform: rotateY(90deg) translateZ(var(--cube-w-half, 180px)); }
+  .cube-face--left  { transform: rotateY(-90deg) translateZ(var(--cube-w-half, 180px)); }
+  .cube-face--top, .cube-face--bottom {
+    width: 100%; height: calc(var(--cube-d, 140px) * 2); top: 50%;
+    margin-top: calc(var(--cube-d, 140px) * -1); padding: 14px 16px;
+  }
+  .cube-face--top    { transform: rotateX(90deg) translateZ(var(--cube-h-half, 140px)); }
+  .cube-face--bottom {
+    transform: rotateX(-90deg) translateZ(var(--cube-h-half, 140px));
+    justify-content: center; align-items: center; text-align: center; gap: 8px;
+  }
+
+  /* Flat 2D Interactive Surface (sits outside preserve-3d so clicks ALWAYS work) */
+  .dice-active-surface {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--cube-h, 280px);
+    z-index: 30;
+    border-radius: 18px;
     box-sizing: border-box;
-  }
-
-  /* Back face */
-  .cube-face--back {
-    transform: rotateY(180deg) translateZ(var(--cube-d, 150px));
-    padding: 18px 20px;
-  }
-
-  /* Left & Right side faces */
-  .cube-face--right,
-  .cube-face--left {
-    width: calc(var(--cube-d, 150px) * 2);
-    height: 100%;
-    left: 50%;
-    margin-left: calc(var(--cube-d, 150px) * -1);
     padding: 14px 16px;
+    border: 1px solid rgba(245, 158, 11, 0.52);
+    background: linear-gradient(145deg, #0f172a, #1e293b);
+    color: #f8fafc;
+    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(0, 0, 0, 0.35);
+    flex-direction: column;
+    justify-content: space-between;
+    overflow-y: auto;
+    pointer-events: auto;
+    cursor: grab;
   }
-  .cube-face--right {
-    transform: rotateY(90deg) translateZ(var(--cube-w-half, 370px));
-  }
-  .cube-face--left {
-    transform: rotateY(-90deg) translateZ(var(--cube-w-half, 370px));
-  }
-
-  /* Top & Bottom faces */
-  .cube-face--top,
-  .cube-face--bottom {
-    width: 100%;
-    height: calc(var(--cube-d, 150px) * 2);
-    top: 50%;
-    margin-top: calc(var(--cube-d, 150px) * -1);
-    padding: 14px 18px;
-  }
-  .cube-face--top {
-    transform: rotateX(90deg) translateZ(var(--cube-h-half, 150px));
-  }
-  .cube-face--bottom {
-    transform: rotateX(-90deg) translateZ(var(--cube-h-half, 150px));
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    gap: 10px;
-  }
+  .dice-active-surface.is-open { display: flex; }
 
   /* Challenge Face Internal UI */
-  .dice-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
+  .dice-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .dice-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 0.68rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #f59e0b;
-    font-weight: 800;
+    display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem;
+    letter-spacing: 0.08em; text-transform: uppercase; color: #f59e0b; font-weight: 800;
   }
-  .dice-badge svg,
-  .dice-btn svg,
-  .dice-status svg {
-    width: 13px;
-    height: 13px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    flex-shrink: 0;
+  .dice-badge svg, .dice-btn svg, .dice-status svg {
+    width: 13px; height: 13px; stroke: currentColor; fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
   }
   .dice-xp-tag {
-    font-size: 0.68rem;
-    font-weight: 800;
-    color: #fde68a;
-    background: rgba(245, 158, 11, 0.16);
-    border: 1px solid rgba(245, 158, 11, 0.3);
-    padding: 2px 7px;
-    border-radius: 999px;
+    font-size: 0.66rem; font-weight: 800; color: #fde68a;
+    background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.35);
+    padding: 2px 7px; border-radius: 999px; white-space: nowrap;
   }
-  .dice-q {
-    font-size: 0.8rem;
-    line-height: 1.35;
-    color: #f1f5f9;
-    font-weight: 600;
-    margin: 6px 0;
-  }
-  .dice-opts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    position: relative;
-    z-index: 5;
-  }
+  .dice-q { font-size: 0.8rem; line-height: 1.35; color: #f1f5f9; font-weight: 600; margin: 7px 0; }
+  .dice-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .dice-opt {
-    position: relative;
-    z-index: 5;
-    text-align: left;
-    padding: 6px 8px;
-    border-radius: 8px;
-    border: 1px solid #334155;
-    background: rgba(15, 23, 42, 0.8);
-    color: #e2e8f0;
-    font-size: 0.72rem;
-    line-height: 1.25;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
+    text-align: left; padding: 7px 9px; border-radius: 8px;
+    border: 1px solid #334155; background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0; font-size: 0.72rem; line-height: 1.25;
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
   }
-  .dice-opt:hover:not(:disabled) {
-    border-color: #f59e0b;
-    background: rgba(245, 158, 11, 0.12);
-  }
-  .dice-opt.is-correct {
-    border-color: #22c55e;
-    background: rgba(34, 197, 94, 0.18);
-    color: #bbf7d0;
-  }
-  .dice-opt.is-wrong {
-    border-color: #ef4444;
-    background: rgba(239, 68, 68, 0.18);
-    color: #fecaca;
-  }
-  .dice-opt:disabled {
-    cursor: default;
-    opacity: 0.92;
-  }
+  .dice-opt:hover:not(:disabled) { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
+  .dice-opt.is-correct { border-color: #22c55e; background: rgba(34, 197, 94, 0.2); color: #bbf7d0; }
+  .dice-opt.is-wrong   { border-color: #ef4444; background: rgba(239, 68, 68, 0.2); color: #fecaca; }
+  .dice-opt:disabled   { cursor: default; opacity: 0.95; }
   .dice-feedback {
-    margin-top: 6px;
-    font-size: 0.7rem;
-    line-height: 1.3;
-    color: #cbd5e1;
-    display: flex;
-    align-items: flex-start;
-    gap: 5px;
+    margin-top: 7px; font-size: 0.7rem; line-height: 1.3; color: #cbd5e1;
+    display: flex; align-items: flex-start; gap: 5px;
   }
-  .dice-feedback.ok { color: #86efac; }
+  .dice-feedback.ok  { color: #86efac; }
   .dice-feedback.err { color: #fca5a5; }
   .dice-feedback svg {
-    width: 13px;
-    height: 13px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 2.2;
-    flex-shrink: 0;
-    margin-top: 1px;
+    width: 13px; height: 13px; stroke: currentColor; fill: none;
+    stroke-width: 2.2; flex-shrink: 0; margin-top: 1px;
   }
 
-  /* Controls bar safely below the 3D perspective box */
+  /* Controls bar safely below cube */
   .cube-controls {
-    position: relative;
-    z-index: 25;
-    margin-top: 38px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+    position: relative; z-index: 35; margin-top: 32px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
   }
   .dice-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 13px;
-    border-radius: 999px;
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    background: rgba(15, 23, 42, 0.9);
-    color: #fde68a;
-    font-size: 0.74rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.18s ease, transform 0.15s ease;
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px;
+    border-radius: 999px; border: 1px solid rgba(245, 158, 11, 0.45);
+    background: rgba(15, 23, 42, 0.92); color: #fde68a; font-size: 0.74rem;
+    font-weight: 700; cursor: pointer; transition: background 0.18s ease, transform 0.15s ease;
   }
-  .dice-btn:hover {
-    background: rgba(245, 158, 11, 0.18);
-    transform: translateY(-1px);
-  }
-  .dice-btn.secondary {
-    border-color: #334155;
-    color: #cbd5e1;
-  }
-  .dice-btn.secondary:hover {
-    background: rgba(51, 65, 85, 0.55);
-  }
+  .dice-btn:hover { background: rgba(245, 158, 11, 0.2); transform: translateY(-1px); }
+  .dice-btn.secondary { border-color: #334155; color: #cbd5e1; }
+  .dice-btn.secondary:hover { background: rgba(51, 65, 85, 0.55); }
   .dice-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 0.72rem;
-    color: #94a3b8;
-    width: 100%;
-    justify-content: center;
-    margin-top: 2px;
+    display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem;
+    color: #94a3b8; width: 100%; justify-content: center; margin-top: 2px;
+  }
+
+  /* Royal Reviewee of the Week Card (beside Good afternoon, Rodnick!) */
+  .hero-greeting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; width: 100%; margin-bottom: 10px;
+  }
+  .hero-greeting-left { flex: 1 1 220px; min-width: 0; }
+
+  @keyframes royalShimmer {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes crownFloat {
+    0%, 100% { transform: rotate(-16deg) translateY(0); }
+    50%      { transform: rotate(-12deg) translateY(-3px); }
+  }
+  .royal-spotlight-wrap {
+    position: relative;
+    flex: 0 0 186px;
+    padding: 2px;
+    border-radius: 18px;
+    background: linear-gradient(125deg, #f59e0b, #fef08a, #d97706, #fde68a, #b45309, #f59e0b);
+    background-size: 300% 300%;
+    animation: royalShimmer 4.5s ease infinite;
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.28), 0 12px 24px -10px rgba(0, 0, 0, 0.65);
+    margin: 8px 0 4px;
+  }
+  .royal-crown-corner {
+    position: absolute; top: -15px; left: -12px; width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 3px 8px rgba(245, 158, 11, 0.72));
+    animation: crownFloat 3s ease-in-out infinite; z-index: 4; pointer-events: none;
+  }
+  .royal-crown-corner svg {
+    width: 28px; height: 28px; fill: #f59e0b; stroke: #fef08a;
+    stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .royal-spotlight-card {
+    position: relative; border-radius: 16px; padding: 12px 10px 10px;
+    background: radial-gradient(circle at top center, #1e293b 0%, #0f172a 72%, #0b1120 100%);
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
+    overflow: hidden;
+  }
+  .royal-spotlight-card::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(254, 240, 138, 0.08) 50%, transparent 70%);
+    background-size: 200% 100%; animation: royalShimmer 5s ease infinite; pointer-events: none;
+  }
+  .rs-kicker { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #fcd34d; }
+  .rs-avatar-ring {
+    width: 56px; height: 56px; border-radius: 50%; padding: 2.5px;
+    background: linear-gradient(135deg, #fef08a, #f59e0b, #b45309);
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    display: flex; align-items: center; justify-content: center; margin: 1px 0;
+  }
+  .rs-avatar-ring img, .rs-avatar-fallback {
+    width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+    background: #1e293b; display: flex; align-items: center; justify-content: center; color: #fbbf24;
+  }
+  .rs-avatar-fallback svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .rs-name { font-size: 0.84rem; font-weight: 800; color: #f8fafc; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rs-school { font-size: 0.63rem; color: #94a3b8; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rs-rank-pill {
+    display: inline-flex; padding: 1px 7px; border-radius: 999px;
+    font-size: 0.56rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+    color: #fef3c7; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .rs-xp-badge {
+    display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px; border-radius: 999px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(180, 83, 9, 0.32));
+    border: 1px solid rgba(253, 224, 71, 0.55); color: #fef08a; font-size: 0.72rem; font-weight: 900;
+  }
+  .rs-xp-badge svg { width: 12px; height: 12px; stroke: #fde047; fill: none; stroke-width: 2.3; }
+  .rs-note {
+    font-size: 0.6rem; line-height: 1.28; color: #cbd5e1; margin-top: 2px;
+    padding-top: 5px; border-top: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .rs-privacy-btn {
+    background: none; border: none; color: #94a3b8; font-size: 0.58rem;
+    cursor: pointer; padding: 1px 4px; text-decoration: underline; text-underline-offset: 2px;
+  }
+  .rs-privacy-btn:hover { color: #fde68a; }
+
+  /* XP Guide Panel (inside General Instructions + Settings + Modal) */
+  .xp-guide-panel {
+    margin-top: 14px; padding: 14px 16px; border-radius: 14px;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.75));
+    border: 1px solid rgba(245, 158, 11, 0.35); color: #e2e8f0;
+  }
+  .xp-guide-title {
+    display: flex; align-items: center; gap: 7px; font-size: 0.9rem; font-weight: 800; color: #fde68a; margin-bottom: 10px;
+  }
+  .xp-guide-title svg { width: 16px; height: 16px; stroke: #f59e0b; fill: none; stroke-width: 2.2; flex-shrink: 0; }
+  .xp-guide-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-bottom: 10px;
+  }
+  .xp-rate-box {
+    padding: 8px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.75);
+    border: 1px solid #334155; font-size: 0.74rem; line-height: 1.3;
+  }
+  .xp-rate-box strong { color: #f8fafc; display: block; margin-bottom: 2px; }
+  .xp-rate-box span   { color: #fbbf24; font-weight: 700; }
+  .xp-rate-box small  { color: #94a3b8; display: block; font-size: 0.66rem; margin-top: 2px; }
+  .xp-policy-list { margin: 8px 0 0; padding-left: 16px; font-size: 0.72rem; line-height: 1.45; color: #cbd5e1; }
+  .xp-policy-list li { margin-bottom: 3px; }
+
+  /* XP Modal */
+  .xp-modal-backdrop {
+    position: fixed; inset: 0; z-index: 10000; background: rgba(2, 6, 23, 0.76);
+    display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px);
+  }
+  .xp-modal-box {
+    width: 100%; max-width: 600px; max-height: 88vh; overflow-y: auto;
+    border-radius: 18px; background: #0f172a; border: 1px solid rgba(245, 158, 11, 0.5);
+    padding: 18px 20px; color: #f8fafc; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  }
+  .xp-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .xp-modal-close {
+    background: rgba(51, 65, 85, 0.5); border: 1px solid #475569; color: #e2e8f0;
+    border-radius: 8px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+  }
+  .xp-modal-close:hover { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; }
+  .xp-progress-bar { height: 8px; border-radius: 999px; background: #1e293b; overflow: hidden; margin: 6px 0 4px; }
+  .xp-progress-fill { height: 100%; background: linear-gradient(90deg, #d97706, #fde047); border-radius: 999px; transition: width 0.35s ease; }
+
+  @media (max-width: 720px) {
+    .royal-spotlight-wrap { flex: 1 1 100%; max-width: 260px; margin: 12px auto 4px; }
   }
 </style>
 
 <script>
-(function enableDailyChallengeDice() {
+(function init3RsGamificationSuite() {
   const XP_KEY = '3rs_xp_state_v1';
   const DICE_KEY = '3rs_dice_state_v1';
+  const PHOTO_PREF_KEY = '3rs_lb_show_photo';
+  const MIGRATE_FLAG = '3rs_xp_migrated_v3';
 
-  // Crisp Lucide-style inline SVGs (no emojis)
   const SVG = {
     zap: '<svg viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>',
     dice: '<svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 8h.01"/><path d="M16 8h.01"/><path d="M12 12h.01"/><path d="M8 16h.01"/><path d="M16 16h.01"/></svg>',
@@ -15000,684 +15052,355 @@ renderStudioHub('mocks');
     book: '<svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
     award: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
     layers: '<svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>',
-    sparkles: '<svg viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>'
+    sparkles: '<svg viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>',
+    crown: '<svg viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>',
+    user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
+    shield: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
   };
 
-  // Starter Challenge Pools (rotates automatically every 12 hours PHT)
-  const POOLS = {
-    profed: [
-      {
-        q: 'Which theorist proposed the Zone of Proximal Development (ZPD)?',
-        opts: ['A. Jean Piaget', 'B. Lev Vygotsky', 'C. B.F. Skinner', 'D. Erik Erikson'],
-        ans: 1,
-        note: 'Vygotsky defined ZPD as the gap between independent and guided performance.'
-      },
-      {
-        q: 'A teacher uses a rubric before grading an essay. What assessment type is this?',
-        opts: ['A. Norm-referenced', 'B. Placement', 'C. Criterion-referenced', 'D. Diagnostic'],
-        ans: 2,
-        note: 'Rubrics measure performance against preset criteria rather than other students.'
-      },
-      {
-        q: 'Which Philippine law professionalized teaching and created the LET?',
-        opts: ['A. RA 7836', 'B. RA 9155', 'C. RA 10533', 'D. RA 4670'],
-        ans: 0,
-        note: 'RA 7836 is the Philippine Teachers Professionalization Act of 1994.'
-      }
-    ],
-    major: [
-      {
-        q: 'Which sentence observes correct subject-verb agreement?',
-        opts: ['A. Each of the books are new.', 'B. Neither the boy nor the girls is here.', 'C. The committee have voted.', 'D. Neither the girls nor the boy is here.'],
-        ans: 3,
-        note: 'With "neither/nor," the verb agrees with the nearer subject ("boy" → is).'
-      },
-      {
-        q: 'Identify the figure of speech: "The wind whispered through the pines."',
-        opts: ['A. Simile', 'B. Personification', 'C. Hyperbole', 'D. Metonymy'],
-        ans: 1,
-        note: 'Giving the human action "whispered" to the wind is personification.'
-      },
-      {
-        q: 'Which linguistic branch studies the internal structure of words?',
-        opts: ['A. Phonology', 'B. Syntax', 'C. Morphology', 'D. Pragmatics'],
-        ans: 2,
-        note: 'Morphology analyzes morphemes (roots, prefixes, suffixes).'
-      }
-    ],
-    gened: [
-      {
-        q: 'Which novel by José Rizal was published first in 1887 in Berlin?',
-        opts: ['A. El Filibusterismo', 'B. Noli Me Tángere', 'C. Mi Último Adiós', 'D. La Solidaridad'],
-        ans: 1,
-        note: 'Noli Me Tángere was printed in Berlin in 1887; El Fili followed in Ghent (1891).'
-      },
-      {
-        q: 'What is the chemical symbol for the element Potassium?',
-        opts: ['A. P', 'B. Po', 'C. Pt', 'D. K'],
-        ans: 3,
-        note: 'K comes from the Neo-Latin word "kalium."'
-      },
-      {
-        q: 'If 3x + 5 = 20, what is the value of x?',
-        opts: ['A. 3', 'B. 5', 'C. 6', 'D. 15'],
-        ans: 1,
-        note: '3x = 15, so x = 5.'
-      }
-    ],
-    bonus: [
-      {
-        q: 'Bonus: A student gets 80% on a Mock Board. Best next study strategy?',
-        opts: ['A. Skip reviewing entirely', 'B. Memorize only answer keys', 'C. Review weak rationales', 'D. Retake blindly right away'],
-        ans: 2,
-        note: 'Analyzing missed rationales turns errors into permanent recall.'
-      },
-      {
-        q: 'Bonus: What does Bloom’s highest revised cognitive level represent?',
-        opts: ['A. Evaluating', 'B. Creating', 'C. Analyzing', 'D. Applying'],
-        ans: 1,
-        note: 'Revised Bloom’s Taxonomy places "Creating" at the top.'
-      },
-      {
-        q: 'Bonus: Which study habit yields the strongest long-term retention?',
-        opts: ['A. All-night cramming', 'B. Passive re-reading', 'C. Highlighting everything', 'D. Spaced active recall'],
-        ans: 3,
-        note: 'Spaced repetition with active recall strengthens memory consolidation.'
-      }
-    ]
-  };
-
-  // Compute current 12-hour reset block in Philippine Time (UTC+8)
-  function getResetBlock() {
-    const phtOffset = 8 * 60 * 60 * 1000;
-    const nowPht = Date.now() + phtOffset;
-    const blockMs = 12 * 60 * 60 * 1000; // 12:00 AM & 12:00 PM PHT
-    const blockId = Math.floor(nowPht / blockMs);
-    const nextResetMs = (blockId + 1) * blockMs - phtOffset;
-    return { blockId, nextResetMs };
+  function esc(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
   }
 
-  function loadXP() {
-    try { return JSON.parse(localStorage.getItem(XP_KEY)) || { total: 0 }; }
-    catch (_) { return { total: 0 }; }
+  function readLS(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); }
+    catch (_) { return null; }
   }
 
-  function addXP(amount) {
-    const state = loadXP();
-    state.total = (state.total || 0) + amount;
-    localStorage.setItem(XP_KEY, JSON.stringify(state));
-    updateXPPill(true);
-    return state.total;
-  }
-
-  function loadDiceState(blockId) {
-    try {
-      const s = JSON.parse(localStorage.getItem(DICE_KEY));
-      if (s && s.blockId === blockId) return s;
-    } catch (_) {}
-    return { blockId, solved: {} };
-  }
-
-  function saveDiceState(state) {
-    localStorage.setItem(DICE_KEY, JSON.stringify(state));
-  }
-
-  // Inject modern XP pill into the header bar
-  function ensureXPPill() {
-    if (document.getElementById('xp-header-pill')) return;
-    const pill = document.createElement('div');
-    pill.id = 'xp-header-pill';
-    pill.className = 'xp-header-pill';
-    pill.title = 'Your Review Studio XP';
-    pill.innerHTML = SVG.zap + '<span id="xp-header-val">0 XP</span>';
-
-    const gearBtn = document.querySelector('.p2-gear-btn.desktop-only-btn, .p2-gear-btn');
-    if (gearBtn && gearBtn.parentNode) {
-      gearBtn.parentNode.insertBefore(pill, gearBtn);
-    }
-    updateXPPill(false);
-  }
-
-  function updateXPPill(bump) {
-    const valEl = document.getElementById('xp-header-val');
-    const pill = document.getElementById('xp-header-pill');
-    if (!valEl) return;
-    valEl.textContent = loadXP().total.toLocaleString() + ' XP';
-    if (bump && pill) {
-      pill.classList.remove('xp-bump');
-      void pill.offsetWidth;
-      pill.classList.add('xp-bump');
-      setTimeout(() => pill.classList.remove('xp-bump'), 250);
-    }
-  }
-
-  function formatCountdown(msLeft) {
-    const totalSec = Math.max(0, Math.floor(msLeft / 1000));
-    const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
-    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
-    const s = String(totalSec % 60).padStart(2, '0');
-    return `${h}:${m}:${s}`;
-  }
-
-  function initDice() {
-    ensureXPPill();
-    const card = document.querySelector('.hero-brand-card');
-    if (!card || card.closest('.hero-cube-scene')) return;
-
-    const { blockId, nextResetMs } = getResetBlock();
-    const diceState = loadDiceState(blockId);
-
-    const rect = card.getBoundingClientRect();
-    const w = Math.max(290, Math.round(rect.width));
-    const h = Math.max(250, Math.round(rect.height));
-    const depth = Math.round(Math.min(w, h) * 0.48);
-
-    const scene = document.createElement('div');
-    scene.className = 'hero-cube-scene';
-    scene.style.maxWidth = w + 'px';
-
-    const cube = document.createElement('div');
-    cube.className = 'hero-cube';
-    cube.style.setProperty('--cube-h', h + 'px');
-    cube.style.setProperty('--cube-h-half', Math.round(h / 2) + 'px');
-    cube.style.setProperty('--cube-w-half', Math.round(w / 2) + 'px');
-    cube.style.setProperty('--cube-d', depth + 'px');
-
-    card.parentNode.insertBefore(scene, card);
-
-    const fFront = document.createElement('div');
-    fFront.className = 'cube-face cube-face--front';
-    fFront.appendChild(card);
-
-    function buildChallengeFace(faceClass, key, title, iconSvg) {
-      const el = document.createElement('div');
-      el.className = 'cube-face ' + faceClass;
-      const pool = POOLS[key];
-      const item = pool[blockId % pool.length];
-      const saved = diceState.solved[key];
-
-      el.innerHTML =
-        '<div>' +
-          '<div class="dice-head">' +
-            '<span class="dice-badge">' + iconSvg + title + '</span>' +
-            '<span class="dice-xp-tag">+25 XP</span>' +
-          '</div>' +
-          '<div class="dice-q">' + item.q + '</div>' +
-          '<div class="dice-opts">' +
-            item.opts.map((opt, idx) =>
-              '<button type="button" class="dice-opt" data-idx="' + idx + '">' + opt + '</button>'
-            ).join('') +
-          '</div>' +
-        '</div>' +
-        '<div class="dice-feedback" data-fb></div>';
-
-      function paintResult(chosenIdx) {
-        const isCorrect = chosenIdx === item.ans;
-        el.querySelectorAll('.dice-opt').forEach(btn => {
-          const idx = Number(btn.dataset.idx);
-          btn.disabled = true;
-          if (idx === item.ans) btn.classList.add('is-correct');
-          else if (idx === chosenIdx) btn.classList.add('is-wrong');
-        });
-        const fb = el.querySelector('[data-fb]');
-        fb.className = 'dice-feedback ' + (isCorrect ? 'ok' : 'err');
-        fb.innerHTML = (isCorrect ? SVG.check : SVG.x) +
-          '<span>' + (isCorrect ? '+25 XP! ' : '+5 XP try. ') + item.note + '</span>';
-      }
-
-      if (saved !== undefined) paintResult(saved);
-
-      el.querySelectorAll('.dice-opt').forEach(btn => {
-        btn.addEventListener('pointerdown', e => e.stopPropagation());
-        btn.addEventListener('click', e => {
-          e.stopPropagation();
-          if (diceState.solved[key] !== undefined) return;
-          const idx = Number(btn.dataset.idx);
-          diceState.solved[key] = idx;
-          saveDiceState(diceState);
-          const earned = idx === item.ans ? 25 : 5;
-          addXP(earned);
-          if (window.StudioXP) {
-            window.StudioXP.award('dice', `${key}_${blockId}`, earned, idx === item.ans ? 'Correct' : 'Attempt');
-          }
-          paintResult(idx);
-          updateProgressUI();
-        });
-      });
-
-      return el;
-    }
-
-    const fRight = buildChallengeFace('cube-face--right', 'profed', 'Prof Ed 40%', SVG.book);
-    const fLeft  = buildChallengeFace('cube-face--left', 'major', 'Majorship 40%', SVG.award);
-    const fTop   = buildChallengeFace('cube-face--top', 'gened', 'Gen Ed 20%', SVG.layers);
-    const fBack  = buildChallengeFace('cube-face--back', 'bonus', 'Bonus Drill', SVG.sparkles);
-
-    const fBottom = document.createElement('div');
-    fBottom.className = 'cube-face cube-face--bottom';
-    fBottom.innerHTML =
-      '<div class="dice-badge">' + SVG.zap + 'Challenge Progress</div>' +
-      '<div id="dice-bottom-prog" style="font-size:1.5rem;font-weight:900;color:#fff">0 / 4 Solved</div>' +
-      '<div style="font-size:0.78rem;color:#cbd5e1;display:inline-flex;align-items:center;gap:5px">' +
-        SVG.clock + '<span>Resets in <strong id="dice-bottom-timer">--:--:--</strong></span>' +
-      '</div>';
-
-    cube.append(fFront, fBack, fRight, fLeft, fTop, fBottom);
-    scene.appendChild(cube);
-
-    // Active-face click lock: only the face currently turned toward the user accepts clicks
-    const FACE_MAP = {
-      front: fFront,
-      profed: fRight,
-      major: fLeft,
-      gened: fTop,
-      bonus: fBack,
-      bottom: fBottom
-    };
-
-    function setActiveFace(key) {
-      Object.values(FACE_MAP).forEach(f => f.classList.remove('is-active'));
-      if (FACE_MAP[key]) FACE_MAP[key].classList.add('is-active');
-    }
-    setActiveFace('front');
-
-    // Controls cleanly spaced below the perspective cube
-    const controls = document.createElement('div');
-    controls.className = 'cube-controls';
-    controls.innerHTML =
-      '<button type="button" class="dice-btn" id="dice-roll-btn">' + SVG.dice + 'Roll Daily Challenge</button>' +
-      '<button type="button" class="dice-btn secondary" id="dice-reset-btn">' + SVG.rotateCcw + 'Front View</button>' +
-      '<div class="dice-status" id="dice-status-line">' +
-        SVG.clock + '<span id="dice-status-text">0/4 solved • Resets in --:--:--</span>' +
-      '</div>';
-    scene.appendChild(controls);
-
-    function updateProgressUI() {
-      const done = Object.keys(diceState.solved).length;
-      const bProg = document.getElementById('dice-bottom-prog');
-      if (bProg) bProg.textContent = done + ' / 4 Solved';
-      const sText = document.getElementById('dice-status-text');
-      const left = formatCountdown(nextResetMs - Date.now());
-      if (sText) sText.textContent = done + '/4 solved • Drag 360° • Resets in ' + left;
-      const bTimer = document.getElementById('dice-bottom-timer');
-      if (bTimer) bTimer.textContent = left;
-    }
-    updateProgressUI();
-    setInterval(updateProgressUI, 1000);
-
-    // Rotation state
-    let isDragging = false;
-    let startX = 0, startY = 0;
-    let rotX = 0, rotY = 0;
-    let currentX = 0, currentY = 0;
-
-    function applyRot() {
-      cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
-    }
-
-    // Face target angles for the Roll button
-    const TARGETS = [
-      { key: 'profed', rx: 0,   ry: -90 },
-      { key: 'major',  rx: 0,   ry: 90  },
-      { key: 'gened',  rx: -90, ry: 0   },
-      { key: 'bonus',  rx: 0,   ry: 180 }
-    ];
-
-    document.getElementById('dice-roll-btn').addEventListener('click', e => {
-      e.stopPropagation();
-      const unsolved = TARGETS.filter(t => diceState.solved[t.key] === undefined);
-      const pool = unsolved.length ? unsolved : TARGETS;
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      rotX = pick.rx;
-      rotY = pick.ry;
-      cube.classList.remove('is-dragging');
-      applyRot();
-      setActiveFace(pick.key);
-    });
-
-    document.getElementById('dice-reset-btn').addEventListener('click', e => {
-      e.stopPropagation();
-      rotX = 0;
-      rotY = 0;
-      cube.classList.remove('is-dragging');
-      applyRot();
-      setActiveFace('front');
-    });
-
-    scene.addEventListener('pointerdown', e => {
-      if (e.target.closest('button, .cube-controls')) return;
-      isDragging = true;
-      cube.classList.add('is-dragging');
-      startX = e.clientX;
-      startY = e.clientY;
-      currentX = rotX;
-      currentY = rotY;
-      scene.setPointerCapture(e.pointerId);
-    });
-
-    scene.addEventListener('pointermove', e => {
-      if (!isDragging) return;
-      rotY = currentY + (e.clientX - startX) * 0.45;
-      rotX = currentX - (e.clientY - startY) * 0.45;
-      applyRot();
-    });
-
-    function stopDrag(e) {
-      if (!isDragging) return;
-      isDragging = false;
-      cube.classList.remove('is-dragging');
-      try { scene.releasePointerCapture(e.pointerId); } catch (_) {}
-
-      const nx = ((rotX % 360) + 360) % 360;
-      const ny = ((rotY % 360) + 360) % 360;
-      if (nx > 45 && nx < 135) setActiveFace('bottom');
-      else if (nx > 225 && nx < 315) setActiveFace('gened');
-      else if (ny >= 45 && ny < 135) setActiveFace('major');
-      else if (ny >= 135 && ny < 225) setActiveFace('bonus');
-      else if (ny >= 225 && ny < 315) setActiveFace('profed');
-      else setActiveFace('front');
-    }
-    scene.addEventListener('pointerup', stopDrag);
-    scene.addEventListener('pointercancel', stopDrag);
-
-    window.addEventListener('resize', () => {
-      const r = scene.getBoundingClientRect();
-      if (r.width) cube.style.setProperty('--cube-w-half', Math.round(r.width / 2) + 'px');
-    });
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDice);
-  else initDice();
-  setTimeout(initDice, 450);
-})();
-</script>
-
-<!-- ===================================================================== -->
-<!-- PHASE 2: ROYAL TOP REVIEWEE SPOTLIGHT + XP SYNC + RANK TIERS          -->
-<!-- ===================================================================== -->
-<style>
-  /* Pairs the greeting block with the Royal Spotlight card */
-  .hero-greeting-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
-    width: 100%;
-  }
-  .hero-greeting-left {
-    flex: 1 1 280px;
-    min-width: 0;
-  }
-
-  /* Shimmering Royal Border Animation */
-  @keyframes royalShimmer {
-    0%   { background-position: 0% 50%; }
-    50%  { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-  }
-  @keyframes crownFloat {
-    0%, 100% { transform: rotate(-16deg) translateY(0); }
-    50%      { transform: rotate(-12deg) translateY(-3px); }
-  }
-
-  .royal-spotlight-wrap {
-    position: relative;
-    flex: 0 0 218px;
-    padding: 2px;
-    border-radius: 20px;
-    background: linear-gradient(125deg, #f59e0b, #fef08a, #d97706, #fde68a, #b45309, #f59e0b);
-    background-size: 300% 300%;
-    animation: royalShimmer 4.5s ease infinite;
-    box-shadow:
-      0 0 22px rgba(245, 158, 11, 0.28),
-      0 14px 28px -10px rgba(0, 0, 0, 0.65);
-    margin: 6px 0;
-  }
-
-  /* Tilted Crown sitting on the top-left corner like your drawing */
-  .royal-crown-corner {
-    position: absolute;
-    top: -17px;
-    left: -13px;
-    width: 34px;
-    height: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fde047;
-    filter: drop-shadow(0 3px 8px rgba(245, 158, 11, 0.7));
-    animation: crownFloat 3s ease-in-out infinite;
-    z-index: 4;
-    pointer-events: none;
-  }
-  .royal-crown-corner svg {
-    width: 32px;
-    height: 32px;
-    fill: #f59e0b;
-    stroke: #fef08a;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .royal-spotlight-card {
-    position: relative;
-    border-radius: 18px;
-    padding: 16px 14px 12px;
-    background: radial-gradient(circle at top center, #1e293b 0%, #0f172a 72%, #0b1120 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 6px;
-    overflow: hidden;
-  }
-
-  /* Subtle diagonal gloss sweep */
-  .royal-spotlight-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(120deg, transparent 30%, rgba(254, 240, 138, 0.08) 50%, transparent 70%);
-    background-size: 200% 100%;
-    animation: royalShimmer 5s ease infinite;
-    pointer-events: none;
-  }
-
-  .rs-kicker {
-    font-size: 0.6rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #fcd34d;
-  }
-
-  /* Circular Profile Photo */
-  .rs-avatar-ring {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    padding: 3px;
-    background: linear-gradient(135deg, #fef08a, #f59e0b, #b45309);
-    box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 2px 0;
-  }
-  .rs-avatar-ring img,
-  .rs-avatar-fallback {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-    background: #1e293b;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fbbf24;
-  }
-  .rs-avatar-fallback svg {
-    width: 34px;
-    height: 34px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .rs-name {
-    font-size: 0.92rem;
-    font-weight: 800;
-    color: #f8fafc;
-    line-height: 1.2;
-    max-width: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .rs-school {
-    font-size: 0.68rem;
-    color: #94a3b8;
-    line-height: 1.2;
-    max-width: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .rs-rank-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 0.62rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #fef3c7;
-    background: rgba(245, 158, 11, 0.16);
-    border: 1px solid rgba(251, 191, 36, 0.35);
-  }
-
-  .rs-xp-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(180, 83, 9, 0.32));
-    border: 1px solid rgba(253, 224, 71, 0.55);
-    color: #fef08a;
-    font-size: 0.78rem;
-    font-weight: 900;
-    margin-top: 2px;
-  }
-  .rs-xp-badge svg {
-    width: 13px;
-    height: 13px;
-    stroke: #fde047;
-    fill: none;
-    stroke-width: 2.3;
-  }
-
-  .rs-note {
-    font-size: 0.64rem;
-    line-height: 1.3;
-    color: #cbd5e1;
-    margin-top: 4px;
-    padding-top: 6px;
-    border-top: 1px solid rgba(148, 163, 184, 0.18);
-  }
-
-  /* Compact privacy toggle link */
-  .rs-privacy-btn {
-    background: none;
-    border: none;
-    color: #94a3b8;
-    font-size: 0.6rem;
-    cursor: pointer;
-    padding: 2px 4px;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-  .rs-privacy-btn:hover {
-    color: #fde68a;
-  }
-
-  @media (max-width: 680px) {
-    .royal-spotlight-wrap {
-      flex: 1 1 100%;
-      max-width: 280px;
-      margin: 14px auto 4px;
-    }
-  }
-</style>
-
-<script>
-(function enablePhase2XPSync() {
-  const XP_KEY = '3rs_xp_state_v1';
-  const PHOTO_PREF_KEY = '3rs_lb_show_photo';
-
-  const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>';
-  const ZAP_SVG   = '<svg viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>';
-  const USER_SVG  = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>';
-
-  // Rank Tier Ladder
-  function getRankTitle(totalXp) {
-    const xp = Number(totalXp) || 0;
-    if (xp >= 5000) return '3Rs Legend';
-    if (xp >= 2500) return 'Topnotcher Caliber';
-    if (xp >= 1200) return 'Board Ready';
-    if (xp >= 500)  return 'Focused Scholar';
-    return 'Rookie Reviewee';
-  }
-
-  // Daily rotating motivational message
-  const DAILY_NOTES = [
-    'Keep earning XP — your photo could be crowned here next!',
-    'Every drill counts. Claim the crown this week!',
-    'Consistency builds topnotchers. Climb the weekly board!',
-    'Finish your Daily Dice and Mock Boards to take #1!',
-    'Your LPT journey starts with daily momentum. Aim for #1!'
-  ];
-  function getDailyNote() {
-    const dayIdx = Math.floor((Date.now() + 8 * 3600000) / 86400000);
-    return DAILY_NOTES[dayIdx % DAILY_NOTES.length];
+  function isSafeHttpPhoto(src) {
+    return typeof src === 'string' && /^https?:\/\//i.test(src) && src.length <= 400;
   }
 
   function wantsPhotoShown() {
     return localStorage.getItem(PHOTO_PREF_KEY) !== '0';
   }
 
+  // Pull real account info from your exact 3rs_* localStorage keys + header DOM
   function getActiveUser() {
-    const profileBtn = document.querySelector('.p2-profile-btn, #header-user-name, [data-user-name]');
-    const profileName = (profileBtn?.textContent || '').trim();
-    const headerImg = document.querySelector('.p2-profile-btn img, [data-user-avatar]')?.src || '';
-    let stored = {};
-    try {
-      stored = JSON.parse(localStorage.getItem('studentProfile') || localStorage.getItem('3rs_user') || '{}') || {};
-    } catch (_) {}
-    const name = stored.name || stored.fullName || profileName || 'Reviewee';
-    const userKey = (stored.email || stored.username || name).toLowerCase().replace(/\s+/g, '_');
-    const school = stored.school || stored.campus || '';
-    const photo = wantsPhotoShown() ? (stored.photo || stored.avatar || headerImg || '') : '';
-    return { userKey, name, school, photo };
+    const email = (localStorage.getItem('3rs_active_gmail_v4') || localStorage.getItem('3rs_active_gmail') || '').trim().toLowerCase();
+    const gProf = email ? (readLS('3rs_gmail_profile_' + email) || {}) : {};
+    const lProf = email ? (readLS('3rs_profile_' + email) || {}) : {};
+    const guest = readLS('3rs_guest_profile_v4') || {};
+    const legacy = readLS('studentProfile') || readLS('3rs_user') || {};
+
+    // Header profile button fallback (matches the yellow "Rodnick" button with avatar img)
+    const headerProfBtn = document.querySelector('.p2-profile-btn, [data-user-name]') ||
+      Array.from(document.querySelectorAll('button, a')).find(el => {
+        const r = el.getBoundingClientRect();
+        return r.top >= 0 && r.top < 100 && r.left > window.innerWidth * 0.45 &&
+          el.querySelector('img') && el.textContent.trim().length > 1 &&
+          !/light|dark|rody/i.test(el.textContent);
+      });
+
+    const headerName = (headerProfBtn?.textContent || '').trim();
+    const headerImg = headerProfBtn?.querySelector('img')?.src || '';
+
+    const name = String(
+      lProf.fullName || lProf.name || lProf.displayName ||
+      gProf.fullName || gProf.name || gProf.displayName ||
+      legacy.name || guest.name || headerName || 'Reviewee'
+    ).trim();
+
+    const school = String(
+      lProf.school || lProf.campus || lProf.institution ||
+      gProf.school || gProf.campus || gProf.institution ||
+      legacy.school || guest.school || ''
+    ).trim();
+
+    const rawPhoto = String(
+      lProf.photo || lProf.photoURL || lProf.picture || lProf.avatar ||
+      gProf.photo || gProf.photoURL || gProf.picture || gProf.avatar ||
+      legacy.photo || headerImg || ''
+    ).trim();
+
+    const userKey = email || (name && name.toLowerCase() !== 'reviewee'
+      ? name.toLowerCase().replace(/\s+/g, '_') : 'guest');
+
+    return {
+      userKey,
+      name,
+      school,
+      localPhoto: wantsPhotoShown() ? rawPhoto : '',
+      photo: (wantsPhotoShown() && isSafeHttpPhoto(rawPhoto)) ? rawPhoto : ''
+    };
   }
 
-  function setLocalTotal(total) {
-    try {
-      localStorage.setItem(XP_KEY, JSON.stringify({ total: Number(total) || 0 }));
-      const el = document.getElementById('xp-header-val');
-      if (el) el.textContent = Number(total).toLocaleString() + ' XP';
-    } catch (_) {}
+  function getRankInfo(totalXp) {
+    const xp = Number(totalXp) || 0;
+    const tiers = [
+      { title: 'Rookie Reviewee',    min: 0,    next: 500 },
+      { title: 'Focused Scholar',    min: 500,  next: 1200 },
+      { title: 'Board Ready',        min: 1200, next: 2500 },
+      { title: 'Topnotcher Caliber', min: 2500, next: 5000 },
+      { title: '3Rs Legend',         min: 5000, next: null }
+    ];
+    let cur = tiers[0];
+    for (const t of tiers) { if (xp >= t.min) cur = t; }
+    const nextTier = tiers.find(t => t.min === cur.next);
+    const pct = cur.next ? Math.min(100, Math.round(((xp - cur.min) / (cur.next - cur.min)) * 100)) : 100;
+    return { title: cur.title, min: cur.min, next: cur.next, nextTitle: nextTier?.title || '', pct };
   }
 
+  function loadXP() {
+    const s = readLS(XP_KEY);
+    return { total: Number(s?.total || 0), weekly: Number(s?.weekly || 0) };
+  }
+
+  function saveXP(total, weekly) {
+    const cur = loadXP();
+    const next = {
+      total: Number.isFinite(Number(total)) ? Number(total) : cur.total,
+      weekly: Number.isFinite(Number(weekly)) ? Number(weekly) : cur.weekly
+    };
+    localStorage.setItem(XP_KEY, JSON.stringify(next));
+    refreshXPUI(true);
+    return next;
+  }
+
+  function addLocalXP(amount) {
+    const cur = loadXP();
+    return saveXP(cur.total + amount, cur.weekly + amount);
+  }
+
+  // Locate header right-side gear/profile anchor reliably
+  function findHeaderAnchor() {
+    const byClass = document.querySelector('.p2-gear-btn.desktop-only-btn, .p2-gear-btn');
+    if (byClass && byClass.parentNode) return { parent: byClass.parentNode, before: byClass };
+
+    const byAttr = document.querySelector('button[aria-label*="setting" i], button[title*="setting" i]');
+    if (byAttr && byAttr.parentNode && byAttr.getBoundingClientRect().top < 100) {
+      return { parent: byAttr.parentNode, before: byAttr };
+    }
+
+    const byTopBtn = Array.from(document.querySelectorAll('button, a')).find(el => {
+      const r = el.getBoundingClientRect();
+      return r.top >= 0 && r.top < 95 && r.height > 20 && r.left > window.innerWidth * 0.5 &&
+        el.querySelector('img') && el.textContent.trim().length > 1;
+    });
+    if (byTopBtn && byTopBtn.parentNode) return { parent: byTopBtn.parentNode, before: byTopBtn };
+
+    const byTheme = Array.from(document.querySelectorAll('button')).find(el => {
+      const r = el.getBoundingClientRect();
+      return r.top >= 0 && r.top < 95 && /^(light|dark)$/i.test(el.textContent.trim());
+    });
+    if (byTheme && byTheme.parentNode) return { parent: byTheme.parentNode, before: byTheme };
+
+    return null;
+  }
+
+  function ensureXPDisplays() {
+    // 1. Header Pill
+    if (!document.getElementById('xp-header-pill')) {
+      const anchor = findHeaderAnchor();
+      if (anchor) {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.id = 'xp-header-pill';
+        pill.className = 'xp-header-pill';
+        pill.title = 'Click to view XP rates, Rank Ladder & Anti-Farming rules';
+        pill.innerHTML = SVG.zap + '<span id="xp-header-val">0 XP</span>';
+        pill.addEventListener('click', openXPGuideModal);
+        anchor.parent.insertBefore(pill, anchor.before);
+      }
+    }
+
+    // 2. Stats-line XP + Rank chip next to "2-day streak" (always visible fallback)
+    if (!document.getElementById('xp-stats-chip')) {
+      const statsEl = Array.from(document.querySelectorAll('p, div, span')).find(el => {
+        if (el.children.length > 4) return false;
+        const txt = el.textContent || '';
+        return /days to LEPT/i.test(txt) && /readiness/i.test(txt) && /streak/i.test(txt);
+      });
+      if (statsEl) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.id = 'xp-stats-chip';
+        chip.className = 'xp-stats-chip';
+        chip.title = 'View XP breakdown, Rank & Fair Play Rules';
+        chip.innerHTML = SVG.zap + '<span id="xp-stats-val">0 XP • Rookie Reviewee</span>';
+        chip.addEventListener('click', openXPGuideModal);
+        statsEl.appendChild(chip);
+      }
+    }
+
+    refreshXPUI(false);
+  }
+
+  function refreshXPUI(bump) {
+    const state = loadXP();
+    const rank = getRankInfo(state.total);
+    const hVal = document.getElementById('xp-header-val');
+    const hPill = document.getElementById('xp-header-pill');
+    if (hVal) hVal.textContent = `${state.total.toLocaleString()} XP`;
+    if (bump && hPill) {
+      hPill.classList.remove('xp-bump');
+      void hPill.offsetWidth;
+      hPill.classList.add('xp-bump');
+      setTimeout(() => hPill.classList.remove('xp-bump'), 250);
+    }
+    const sVal = document.getElementById('xp-stats-val');
+    if (sVal) sVal.textContent = `${state.total.toLocaleString()} XP • ${rank.title}`;
+  }
+
+  // XP Guide / Fair Play HTML (reused inside General Instructions, Settings & Modal)
+  function buildXPGuideHTML(includeLiveProgress) {
+    const state = loadXP();
+    const rank = getRankInfo(state.total);
+    const nextLine = rank.next
+      ? `${(rank.next - state.total).toLocaleString()} XP to <strong>${rank.nextTitle}</strong>`
+      : 'Max Rank Achieved';
+
+    return (
+      (includeLiveProgress ?
+        `<div style="margin-bottom:12px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);">` +
+          `<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;font-weight:800;">` +
+            `<span style="color:#fde68a;">${rank.title}</span>` +
+            `<span style="color:#f8fafc;">${state.total.toLocaleString()} Total XP • ${state.weekly.toLocaleString()} This Week</span>` +
+          `</div>` +
+          `<div class="xp-progress-bar"><div class="xp-progress-fill" style="width:${rank.pct}%"></div></div>` +
+          `<div style="font-size:0.68rem;color:#cbd5e1;">${nextLine}</div>` +
+        `</div>` : '') +
+      `<div class="xp-guide-grid">` +
+        `<div class="xp-rate-box"><strong>Daily Challenge Dice</strong><span>+25 XP correct / +5 XP try</span><small>Max 100 XP per 12-hr cycle (12 AM &amp; 12 PM PHT)</small></div>` +
+        `<div class="xp-rate-box"><strong>Handouts</strong><span>+15 XP per handout</span><small>One-time reward per completed handout</small></div>` +
+        `<div class="xp-rate-box"><strong>Flashcards</strong><span>+20 XP per deck</span><small>Legacy mastered cards credited at +2 XP (cap 100/deck)</small></div>` +
+        `<div class="xp-rate-box"><strong>Timed Tests</strong><span>5 XP × correct</span><small>+30 XP bonus if score is 80% or higher</small></div>` +
+        `<div class="xp-rate-box"><strong>Mock Boards</strong><span>10 XP × correct</span><small>+150 XP bonus if score is 75% or higher</small></div>` +
+        `<div class="xp-rate-box"><strong>Streak &amp; Active Time</strong><span>+10 XP/day • +5 XP/10m</span><small>Idle timer pauses after 2 min (max 60 XP/day)</small></div>` +
+      `</div>` +
+      `<div style="font-size:0.73rem;font-weight:800;color:#fcd34d;display:flex;align-items:center;gap:5px;">` +
+        SVG.shield + `<span>Fair Play &amp; Anti-Farming Rules</span>` +
+      `</div>` +
+      `<ul class="xp-policy-list">` +
+        `<li><strong>No Dice Farming:</strong> Each of the 4 dice faces locks server-side once answered until the next 12-hour PHT reset (clearing browser cache or using Incognito will not reset claimed XP).</li>` +
+        `<li><strong>No Duplicate Claims:</strong> Handouts, flashcard decks, and migrated items are deduplicated by unique <code>refId</code> on the server.</li>` +
+        `<li><strong>Personal Best Only on Retakes:</strong> Re-taking a Test or Mock Board only awards the <em>difference</em> if you beat your previous Personal Best.</li>` +
+        `<li><strong>Rank Ladder:</strong> Rookie Reviewee (0+) • Focused Scholar (500+) • Board Ready (1,200+) • Topnotcher Caliber (2,500+) • 3Rs Legend (5,000+).</li>` +
+      `</ul>` +
+      `<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid #334155;">` +
+        `<span style="font-size:0.72rem;color:#cbd5e1;">Leaderboard Photo Visibility</span>` +
+        `<button type="button" class="dice-btn secondary" data-xp-photo-toggle style="padding:4px 10px;font-size:0.7rem;">` +
+          (wantsPhotoShown() ? 'Photo: Visible on Leaderboard' : 'Photo: Hidden (Default Avatar)') +
+        `</button>` +
+      `</div>`
+    );
+  }
+
+  function wirePhotoToggleButtons(scope) {
+    (scope || document).querySelectorAll('[data-xp-photo-toggle]').forEach(btn => {
+      if (btn.dataset.xpBound === '1') return;
+      btn.dataset.xpBound = '1';
+      btn.addEventListener('click', () => {
+        const next = !wantsPhotoShown();
+        localStorage.setItem(PHOTO_PREF_KEY, next ? '1' : '0');
+        document.querySelectorAll('[data-xp-photo-toggle]').forEach(b => {
+          b.textContent = next ? 'Photo: Visible on Leaderboard' : 'Photo: Hidden (Default Avatar)';
+        });
+        loadSpotlight();
+      });
+    });
+  }
+
+  function openXPGuideModal() {
+    document.getElementById('xp-guide-modal')?.remove();
+    const back = document.createElement('div');
+    back.id = 'xp-guide-modal';
+    back.className = 'xp-modal-backdrop';
+    back.innerHTML =
+      `<div class="xp-modal-box">` +
+        `<div class="xp-modal-head">` +
+          `<div class="xp-guide-title" style="margin:0;font-size:1rem;">${SVG.zap}<span>XP System, Ranks &amp; Fair Play</span></div>` +
+          `<button type="button" class="xp-modal-close" id="xp-modal-close">Close</button>` +
+        `</div>` +
+        buildXPGuideHTML(true) +
+      `</div>`;
+    back.addEventListener('click', e => { if (e.target === back) back.remove(); });
+    document.body.appendChild(back);
+    document.getElementById('xp-modal-close')?.addEventListener('click', () => back.remove());
+    wirePhotoToggleButtons(back);
+  }
+  window.openXPGuideModal = openXPGuideModal;
+
+  // Add subtle XP micro-tags to sidebar navigation items
+  function tagSidebarXP() {
+    const MAP = [
+      { re: /^handouts$/i,    tag: '+15 XP', tip: 'Handouts: +15 XP per completed handout (one-time)' },
+      { re: /^tests$/i,       tag: '5/pt',   tip: 'Timed Tests: 5 XP per correct item (+30 bonus if >= 80%)' },
+      { re: /^flashcards$/i,  tag: '+20 XP', tip: 'Flashcards: +20 XP per completed deck' },
+      { re: /^mock boards$/i, tag: '10/pt',  tip: 'Mock Boards: 10 XP per correct item (+150 bonus if >= 75%)' }
+    ];
+    const containers = document.querySelectorAll('nav, aside, [class*="sidebar" i]');
+    containers.forEach(nav => {
+      nav.querySelectorAll('button, a').forEach(item => {
+        if (item.dataset.xpTagged === '1') return;
+        const labelEl = Array.from(item.querySelectorAll('span, div')).find(el => {
+          if (el.children.length > 0) return false;
+          const t = el.textContent.trim();
+          return MAP.some(m => m.re.test(t));
+        });
+        if (!labelEl) return;
+        const match = MAP.find(m => m.re.test(labelEl.textContent.trim()));
+        if (!match) return;
+        item.dataset.xpTagged = '1';
+        item.title = match.tip;
+        const badge = document.createElement('span');
+        badge.className = 'xp-nav-tag';
+        badge.textContent = match.tag;
+        labelEl.insertAdjacentElement('afterend', badge);
+      });
+    });
+  }
+
+  // Inject XP Guide inside General Instructions & watch for Settings modal
+  function injectHelpPanel() {
+    if (document.getElementById('xp-help-panel')) return;
+    const h = Array.from(document.querySelectorAll('h1, h2, h3, h4')).find(el =>
+      /General Instructions|How to Use This Reviewer/i.test(el.textContent)
+    );
+    if (!h || !h.parentNode) return;
+    const panel = document.createElement('div');
+    panel.id = 'xp-help-panel';
+    panel.className = 'xp-guide-panel';
+    panel.innerHTML =
+      `<div class="xp-guide-title">${SVG.zap}<span>XP Rewards, Ranks &amp; Anti-Farming Policy</span></div>` +
+      buildXPGuideHTML(false);
+    const afterEl = (h.nextElementSibling && h.nextElementSibling.tagName === 'P') ? h.nextElementSibling : h;
+    afterEl.insertAdjacentElement('afterend', panel);
+    wirePhotoToggleButtons(panel);
+  }
+
+  function injectIntoSettingsModal() {
+    const dialogs = document.querySelectorAll('[role="dialog"], [class*="modal" i], [class*="drawer" i]');
+    dialogs.forEach(dlg => {
+      if (dlg.id === 'xp-guide-modal' || dlg.dataset.xpSettingsDone === '1') return;
+      const style = window.getComputedStyle(dlg);
+      if (style.display === 'none' || style.visibility === 'hidden') return;
+      const heading = dlg.querySelector('h1, h2, h3, h4');
+      if (!heading || !/setting|preference/i.test(heading.textContent)) return;
+      dlg.dataset.xpSettingsDone = '1';
+      const box = document.createElement('div');
+      box.className = 'xp-guide-panel';
+      box.style.marginTop = '12px';
+      box.innerHTML =
+        `<div class="xp-guide-title">${SVG.shield}<span>XP Fairness &amp; Leaderboard Privacy</span></div>` +
+        `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">` +
+          `<button type="button" class="dice-btn secondary" data-xp-photo-toggle>` +
+            (wantsPhotoShown() ? 'Photo: Visible on Leaderboard' : 'Photo: Hidden (Default Avatar)') +
+          `</button>` +
+          `<button type="button" class="dice-btn" data-open-xp-guide>${SVG.zap}View XP Rates &amp; Rules</button>` +
+        `</div>`;
+      dlg.appendChild(box);
+      wirePhotoToggleButtons(box);
+      box.querySelector('[data-open-xp-guide]')?.addEventListener('click', openXPGuideModal);
+    });
+  }
+
+  // Global Backend XP Helper
   window.StudioXP = {
-    getRankTitle,
+    getRankTitle: xp => getRankInfo(xp).title,
+    getActiveUser,
     async award(source, refId, xp, meta = '') {
       if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return null;
       const u = getActiveUser();
@@ -15696,11 +15419,12 @@ renderStudioHub('mocks');
       try {
         const res = await fetch(STUDIO_API_URL + '?' + qs.toString()).then(r => r.json());
         if (res && res.ok && typeof res.total === 'number') {
-          setLocalTotal(res.total);
+          saveXP(res.total, res.weekly);
           loadSpotlight();
         }
         return res;
-      } catch (_) {
+      } catch (err) {
+        console.warn('[StudioXP] award failed:', err);
         return null;
       }
     },
@@ -15710,7 +15434,6 @@ renderStudioHub('mocks');
         ? (correct / totalItems >= 0.75 ? 150 : 0)
         : (correct / totalItems >= 0.80 ? 30 : 0);
       const newXp = correct * rate + bonus;
-
       const pbKey = '3rs_pb_' + source + '_' + itemId;
       const prevXp = Number(localStorage.getItem(pbKey) || 0);
       if (newXp > prevXp) {
@@ -15722,9 +15445,23 @@ renderStudioHub('mocks');
     }
   };
 
-  // Places the Royal Spotlight card right beside the "Good morning, ..." block
-  function mountSpotlightNextToGreeting(wrapEl) {
-    if (wrapEl.parentNode && wrapEl.parentNode.classList.contains('hero-greeting-row')) return;
+  // Royal Reviewee of the Week Spotlight (placed right beside "Good afternoon, Rodnick!")
+  const DAILY_NOTES = [
+    'Keep earning XP — your photo could be crowned here next!',
+    'Every drill counts. Claim the crown this week!',
+    'Consistency builds topnotchers. Climb the weekly board!',
+    'Finish your Daily Dice and Mock Boards to take #1!'
+  ];
+  function getDailyNote() {
+    return DAILY_NOTES[Math.floor((Date.now() + 8 * 3600000) / 86400000) % DAILY_NOTES.length];
+  }
+
+  function ensureSpotlightMount() {
+    let wrap = document.getElementById('royal-spotlight-wrap');
+    if (wrap) return wrap;
+    wrap = document.createElement('div');
+    wrap.id = 'royal-spotlight-wrap';
+    wrap.className = 'royal-spotlight-wrap';
 
     const greetingEl = document.querySelector('.hero-title') ||
       Array.from(document.querySelectorAll('h1, h2')).find(el => /Good (morning|afternoon|evening)/i.test(el.textContent));
@@ -15734,132 +15471,373 @@ renderStudioHub('mocks');
       row.className = 'hero-greeting-row';
       const left = document.createElement('div');
       left.className = 'hero-greeting-left';
-
       greetingEl.parentNode.insertBefore(row, greetingEl);
       left.appendChild(greetingEl);
-      // Move the subtitle/stats line directly under the greeting if present
       if (row.nextElementSibling && /days to LEPT|readiness|streak/i.test(row.nextElementSibling.textContent)) {
         left.appendChild(row.nextElementSibling);
       }
       row.appendChild(left);
-      row.appendChild(wrapEl);
+      row.appendChild(wrap);
     } else {
       const fallback = document.querySelector('.hero-cube-scene') || document.querySelector('.hero-brand-card');
-      if (fallback && fallback.parentNode) fallback.parentNode.insertBefore(wrapEl, fallback.nextSibling);
+      if (fallback && fallback.parentNode) fallback.parentNode.insertBefore(wrap, fallback.nextSibling);
     }
+    return wrap;
+  }
+
+  function renderSpotlightCard(wrap, data) {
+    const u = getActiveUser();
+    const isMe = data.userKey && u.userKey && data.userKey === u.userKey;
+    const avatarSrc = (data.photo || (isMe ? u.localPhoto : '')) || '';
+    const displayName = esc(data.name || 'No leader yet');
+    const displaySchool = esc(data.school || '');
+    const rankTitle = esc(getRankInfo(data.total || data.weekly || 0).title);
+
+    const avatarHtml = avatarSrc
+      ? `<img src="${esc(avatarSrc)}" alt="${displayName}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">` +
+        `<div class="rs-avatar-fallback" style="display:none">${SVG.user}</div>`
+      : `<div class="rs-avatar-fallback">${SVG.user}</div>`;
+
+    wrap.innerHTML =
+      `<div class="royal-crown-corner">${SVG.crown}</div>` +
+      `<div class="royal-spotlight-card">` +
+        `<div class="rs-kicker">Reviewee of the Week</div>` +
+        `<div class="rs-avatar-ring">${avatarHtml}</div>` +
+        `<div class="rs-name" title="${displayName}">${displayName}</div>` +
+        (displaySchool ? `<div class="rs-school" title="${displaySchool}">${displaySchool}</div>` : '') +
+        `<div class="rs-rank-pill">${rankTitle}</div>` +
+        `<div class="rs-xp-badge">${SVG.zap}${Number(data.weekly || 0).toLocaleString()} XP</div>` +
+        `<div class="rs-note">${getDailyNote()}</div>` +
+        `<button type="button" class="rs-privacy-btn" data-xp-photo-toggle>` +
+          (wantsPhotoShown() ? 'Hide my photo' : 'Show my photo') +
+        `</button>` +
+      `</div>`;
+    wirePhotoToggleButtons(wrap);
   }
 
   async function loadSpotlight() {
+    const wrap = ensureSpotlightMount();
+    const oldFlat = document.getElementById('top-spotlight-card');
+    if (oldFlat) oldFlat.remove();
+
+    const u = getActiveUser();
+    // Always show an immediate placeholder while syncing
+    if (!wrap.dataset.loaded) {
+      const localXp = loadXP();
+      renderSpotlightCard(wrap, {
+        userKey: u.userKey, name: u.name, school: u.school,
+        photo: u.localPhoto, weekly: localXp.weekly, total: localXp.total
+      });
+    }
+
     if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
     try {
       const res = await fetch(STUDIO_API_URL + '?action=xpLeaderboard&_t=' + Date.now()).then(r => r.json());
-      if (!res || !res.ok || !res.weeklyTop || !res.weeklyTop.length) return;
+      if (!res || !res.ok) return;
+      wrap.dataset.loaded = '1';
 
-      const top = res.weeklyTop[0];
-      if (!top || !top.weekly) return;
+      // Sync the logged-in user's real total/weekly XP from Google Sheets
+      const allUsers = [...(res.allTimeTop || []), ...(res.weeklyTop || [])];
+      const mine = allUsers.find(row => row.userKey && row.userKey.toLowerCase() === u.userKey.toLowerCase());
+      if (mine) saveXP(mine.total, mine.weekly);
 
-      // Remove old flat banner if still present
-      const old = document.getElementById('top-spotlight-card');
-      if (old) old.remove();
-
-      let wrap = document.getElementById('royal-spotlight-wrap');
-      if (!wrap) {
-        wrap = document.createElement('div');
-        wrap.id = 'royal-spotlight-wrap';
-        wrap.className = 'royal-spotlight-wrap';
-        mountSpotlightNextToGreeting(wrap);
+      const top = res.weeklyTop && res.weeklyTop[0];
+      if (top && top.weekly > 0) {
+        renderSpotlightCard(wrap, top);
+      } else {
+        const localXp = loadXP();
+        renderSpotlightCard(wrap, {
+          userKey: u.userKey, name: u.name, school: u.school,
+          photo: u.localPhoto, weekly: localXp.weekly, total: localXp.total
+        });
       }
-
-      const rank = getRankTitle(top.total || top.weekly);
-      const localUser = getActiveUser();
-      const isMe = (top.userKey && localUser.userKey && top.userKey === localUser.userKey);
-      const avatarSrc = (top.photo || (isMe && wantsPhotoShown() ? localUser.photo : '')) || '';
-
-      const avatarHtml = avatarSrc
-        ? `<img src="${avatarSrc}" alt="${top.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">` +
-          `<div class="rs-avatar-fallback" style="display:none">${USER_SVG}</div>`
-        : `<div class="rs-avatar-fallback">${USER_SVG}</div>`;
-
-      wrap.innerHTML =
-        `<div class="royal-crown-corner">${CROWN_SVG}</div>` +
-        `<div class="royal-spotlight-card">` +
-          `<div class="rs-kicker">Reviewee of the Week</div>` +
-          `<div class="rs-avatar-ring">${avatarHtml}</div>` +
-          `<div class="rs-name" title="${top.name}">${top.name}</div>` +
-          (top.school ? `<div class="rs-school" title="${top.school}">${top.school}</div>` : '') +
-          `<div class="rs-rank-pill">${rank}</div>` +
-          `<div class="rs-xp-badge">${ZAP_SVG}${top.weekly.toLocaleString()} XP</div>` +
-          `<div class="rs-note">${getDailyNote()}</div>` +
-          `<button type="button" class="rs-privacy-btn" id="rs-photo-toggle">` +
-            (wantsPhotoShown() ? 'Hide my photo on leaderboard' : 'Show my photo on leaderboard') +
-          `</button>` +
-        `</div>`;
-
-      document.getElementById('rs-photo-toggle')?.addEventListener('click', () => {
-        const next = !wantsPhotoShown();
-        localStorage.setItem(PHOTO_PREF_KEY, next ? '1' : '0');
-        loadSpotlight();
-      });
-    } catch (_) {}
+    } catch (err) {
+      console.warn('[StudioXP] leaderboard fetch failed:', err);
+    }
   }
 
-  // Idle-aware Active Study Time tracker (+5 XP every 10 active minutes, capped at 60/day)
-  let lastActivity = Date.now();
-  let activeMinutes = 0;
+  // === 3D DAILY CHALLENGE DICE WITH BULLETPROOF 2D INTERACTIVE OVERLAY ===
+  const POOLS = {
+    profed: [
+      { q: 'Which theorist proposed the Zone of Proximal Development (ZPD)?', opts: ['A. Jean Piaget', 'B. Lev Vygotsky', 'C. B.F. Skinner', 'D. Erik Erikson'], ans: 1, note: 'Vygotsky defined ZPD as the gap between independent and guided performance.' },
+      { q: 'A teacher uses a rubric before grading an essay. What assessment type is this?', opts: ['A. Norm-referenced', 'B. Placement', 'C. Criterion-referenced', 'D. Diagnostic'], ans: 2, note: 'Rubrics measure performance against preset criteria rather than other students.' },
+      { q: 'Which Philippine law professionalized teaching and created the LET?', opts: ['A. RA 7836', 'B. RA 9155', 'C. RA 10533', 'D. RA 4670'], ans: 0, note: 'RA 7836 is the Philippine Teachers Professionalization Act of 1994.' }
+    ],
+    major: [
+      { q: 'Which sentence observes correct subject-verb agreement?', opts: ['A. Each of the books are new.', 'B. Neither the boy nor the girls is here.', 'C. The committee have voted.', 'D. Neither the girls nor the boy is here.'], ans: 3, note: 'With "neither/nor," the verb agrees with the nearer subject ("boy" → is).' },
+      { q: 'Identify the figure of speech: "The wind whispered through the pines."', opts: ['A. Simile', 'B. Personification', 'C. Hyperbole', 'D. Metonymy'], ans: 1, note: 'Giving the human action "whispered" to the wind is personification.' },
+      { q: 'Which linguistic branch studies the internal structure of words?', opts: ['A. Phonology', 'B. Syntax', 'C. Morphology', 'D. Pragmatics'], ans: 2, note: 'Morphology analyzes morphemes (roots, prefixes, suffixes).' }
+    ],
+    gened: [
+      { q: 'Which novel by José Rizal was published first in 1887 in Berlin?', opts: ['A. El Filibusterismo', 'B. Noli Me Tángere', 'C. Mi Último Adiós', 'D. La Solidaridad'], ans: 1, note: 'Noli Me Tángere was printed in Berlin in 1887; El Fili followed in Ghent (1891).' },
+      { q: 'What is the chemical symbol for the element Potassium?', opts: ['A. P', 'B. Po', 'C. Pt', 'D. K'], ans: 3, note: 'K comes from the Neo-Latin word "kalium."' },
+      { q: 'If 3x + 5 = 20, what is the value of x?', opts: ['A. 3', 'B. 5', 'C. 6', 'D. 15'], ans: 1, note: '3x = 15, so x = 5.' }
+    ],
+    bonus: [
+      { q: 'Bonus: A student gets 80% on a Mock Board. Best next study strategy?', opts: ['A. Skip reviewing entirely', 'B. Memorize only answer keys', 'C. Review weak rationales', 'D. Retake blindly right away'], ans: 2, note: 'Analyzing missed rationales turns errors into permanent recall.' },
+      { q: 'Bonus: What does Bloom’s highest revised cognitive level represent?', opts: ['A. Evaluating', 'B. Creating', 'C. Analyzing', 'D. Applying'], ans: 1, note: 'Revised Bloom’s Taxonomy places "Creating" at the top.' },
+      { q: 'Bonus: Which study habit yields the strongest long-term retention?', opts: ['A. All-night cramming', 'B. Passive re-reading', 'C. Highlighting everything', 'D. Spaced active recall'], ans: 3, note: 'Spaced repetition with active recall strengthens memory consolidation.' }
+    ]
+  };
+  const FACE_META = {
+    profed: { title: 'Prof Ed 40%',   icon: SVG.book },
+    major:  { title: 'Majorship 40%', icon: SVG.award },
+    gened:  { title: 'Gen Ed 20%',    icon: SVG.layers },
+    bonus:  { title: 'Bonus Drill',   icon: SVG.sparkles }
+  };
+
+  function getResetBlock() {
+    const phtOffset = 8 * 60 * 60 * 1000;
+    const nowPht = Date.now() + phtOffset;
+    const blockMs = 12 * 60 * 60 * 1000;
+    const blockId = Math.floor(nowPht / blockMs);
+    return { blockId, nextResetMs: (blockId + 1) * blockMs - phtOffset };
+  }
+
+  function formatCountdown(msLeft) {
+    const t = Math.max(0, Math.floor(msLeft / 1000));
+    return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60]
+      .map(n => String(n).padStart(2, '0')).join(':');
+  }
+
+  function initDice() {
+    const card = document.querySelector('.hero-brand-card');
+    if (!card || card.closest('.hero-cube-scene')) return;
+
+    const { blockId, nextResetMs } = getResetBlock();
+    const savedRaw = readLS(DICE_KEY);
+    const diceState = (savedRaw && savedRaw.blockId === blockId) ? savedRaw : { blockId, solved: {} };
+
+    const rect = card.getBoundingClientRect();
+    const w = Math.max(290, Math.round(rect.width));
+    const h = Math.max(255, Math.round(rect.height));
+    const depth = Math.round(Math.min(w, h) * 0.48);
+
+    const scene = document.createElement('div');
+    scene.className = 'hero-cube-scene';
+    scene.style.maxWidth = w + 'px';
+
+    const cube = document.createElement('div');
+    cube.className = 'hero-cube';
+    cube.style.setProperty('--cube-h', h + 'px');
+    cube.style.setProperty('--cube-h-half', Math.round(h / 2) + 'px');
+    cube.style.setProperty('--cube-w-half', Math.round(w / 2) + 'px');
+    cube.style.setProperty('--cube-d', depth + 'px');
+
+    card.parentNode.insertBefore(scene, card);
+
+    const fFront = document.createElement('div');
+    fFront.className = 'cube-face cube-face--front is-front-live';
+    fFront.appendChild(card);
+
+    function faceInnerHTML(key) {
+      const meta = FACE_META[key];
+      const pool = POOLS[key];
+      const item = pool[blockId % pool.length];
+      const chosen = diceState.solved[key];
+      const isSolved = chosen !== undefined;
+      const isOk = chosen === item.ans;
+
+      return (
+        `<div>` +
+          `<div class="dice-head">` +
+            `<span class="dice-badge">${meta.icon}${meta.title}</span>` +
+            `<span class="dice-xp-tag">${isSolved ? (isOk ? '+25 XP' : '+5 XP') : '+25 XP'}</span>` +
+          `</div>` +
+          `<div class="dice-q">${item.q}</div>` +
+          `<div class="dice-opts">` +
+            item.opts.map((opt, idx) => {
+              let cls = 'dice-opt';
+              if (isSolved) {
+                if (idx === item.ans) cls += ' is-correct';
+                else if (idx === chosen) cls += ' is-wrong';
+              }
+              return `<button type="button" class="${cls}" data-idx="${idx}" ${isSolved ? 'disabled' : ''}>${opt}</button>`;
+            }).join('') +
+          `</div>` +
+        `</div>` +
+        (isSolved
+          ? `<div class="dice-feedback ${isOk ? 'ok' : 'err'}">${isOk ? SVG.check : SVG.x}<span>${isOk ? '+25 XP! ' : '+5 XP try. '}${item.note}</span></div>`
+          : `<div class="dice-feedback"><span>Tap an answer above to earn XP.</span></div>`)
+      );
+    }
+
+    const fRight = document.createElement('div'); fRight.className = 'cube-face cube-face--right'; fRight.innerHTML = faceInnerHTML('profed');
+    const fLeft  = document.createElement('div'); fLeft.className  = 'cube-face cube-face--left';  fLeft.innerHTML  = faceInnerHTML('major');
+    const fTop   = document.createElement('div'); fTop.className   = 'cube-face cube-face--top';   fTop.innerHTML   = faceInnerHTML('gened');
+    const fBack  = document.createElement('div'); fBack.className  = 'cube-face cube-face--back';  fBack.innerHTML  = faceInnerHTML('bonus');
+    const fBottom = document.createElement('div');
+    fBottom.className = 'cube-face cube-face--bottom';
+    fBottom.innerHTML =
+      `<div class="dice-badge">${SVG.zap}Challenge Progress</div>` +
+      `<div id="dice-bottom-prog" style="font-size:1.5rem;font-weight:900;color:#fff">0 / 4 Solved</div>` +
+      `<div style="font-size:0.78rem;color:#cbd5e1;display:inline-flex;align-items:center;gap:5px">${SVG.clock}<span>Resets in <strong id="dice-bottom-timer">--:--:--</strong></span></div>`;
+
+    const FACE_EL = { profed: fRight, major: fLeft, gened: fTop, bonus: fBack };
+    cube.append(fFront, fBack, fRight, fLeft, fTop, fBottom);
+    scene.appendChild(cube);
+
+    // Flat 2D surface sits OUTSIDE the 3D transform layer so clicks never break!
+    const surface = document.createElement('div');
+    surface.id = 'dice-active-surface';
+    surface.className = 'dice-active-surface';
+    surface.style.setProperty('--cube-h', h + 'px');
+    scene.appendChild(surface);
+
+    const controls = document.createElement('div');
+    controls.className = 'cube-controls';
+    controls.innerHTML =
+      `<button type="button" class="dice-btn" id="dice-roll-btn">${SVG.dice}Roll Daily Challenge</button>` +
+      `<button type="button" class="dice-btn secondary" id="dice-reset-btn">${SVG.rotateCcw}Front View</button>` +
+      `<div class="dice-status">${SVG.clock}<span id="dice-status-text">0/4 solved • Drag 360° • Resets in --:--:--</span></div>`;
+    scene.appendChild(controls);
+
+    function updateProgressUI() {
+      const done = Object.keys(diceState.solved).length;
+      const left = formatCountdown(nextResetMs - Date.now());
+      const bp = document.getElementById('dice-bottom-prog'); if (bp) bp.textContent = `${done} / 4 Solved`;
+      const bt = document.getElementById('dice-bottom-timer'); if (bt) bt.textContent = left;
+      const st = document.getElementById('dice-status-text'); if (st) st.textContent = `${done}/4 solved • Drag 360° • Resets in ${left}`;
+    }
+    updateProgressUI();
+    setInterval(updateProgressUI, 1000);
+
+    let surfaceTimer = null;
+    function hideSurface() {
+      clearTimeout(surfaceTimer);
+      surface.classList.remove('is-open');
+    }
+
+    function showSurface(key) {
+      fFront.classList.toggle('is-front-live', key === 'front');
+      if (!FACE_META[key]) { hideSurface(); return; }
+      surface.innerHTML = faceInnerHTML(key);
+      surface.classList.add('is-open');
+
+      surface.querySelectorAll('.dice-opt').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          if (diceState.solved[key] !== undefined) return;
+          const idx = Number(btn.dataset.idx);
+          diceState.solved[key] = idx;
+          localStorage.setItem(DICE_KEY, JSON.stringify(diceState));
+
+          const item = POOLS[key][blockId % POOLS[key].length];
+          const earned = idx === item.ans ? 25 : 5;
+          addLocalXP(earned);
+          if (window.StudioXP) {
+            window.StudioXP.award('dice', `${key}_${blockId}`, earned, idx === item.ans ? 'Correct' : 'Attempt');
+          }
+          if (FACE_EL[key]) FACE_EL[key].innerHTML = faceInnerHTML(key);
+          showSurface(key);
+          updateProgressUI();
+        });
+      });
+    }
+
+    let isDragging = false, startX = 0, startY = 0, rotX = 0, rotY = 0, curX = 0, curY = 0;
+    const applyRot = () => { cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`; };
+
+    const TARGETS = [
+      { key: 'profed', rx: 0,   ry: -90 },
+      { key: 'major',  rx: 0,   ry: 90  },
+      { key: 'gened',  rx: -90, ry: 0   },
+      { key: 'bonus',  rx: 0,   ry: 180 }
+    ];
+
+    function detectFace() {
+      const nx = ((rotX % 360) + 360) % 360;
+      const ny = ((rotY % 360) + 360) % 360;
+      if (nx > 45 && nx < 135) return 'bottom';
+      if (nx > 225 && nx < 315) return 'gened';
+      if (ny >= 45 && ny < 135) return 'major';
+      if (ny >= 135 && ny < 225) return 'bonus';
+      if (ny >= 225 && ny < 315) return 'profed';
+      return 'front';
+    }
+
+    document.getElementById('dice-roll-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      hideSurface();
+      const unsolved = TARGETS.filter(t => diceState.solved[t.key] === undefined);
+      const pool = unsolved.length ? unsolved : TARGETS;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      rotX = pick.rx; rotY = pick.ry;
+      fFront.classList.remove('is-front-live');
+      cube.classList.remove('is-dragging');
+      applyRot();
+      surfaceTimer = setTimeout(() => showSurface(pick.key), 740);
+    });
+
+    document.getElementById('dice-reset-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      hideSurface();
+      rotX = 0; rotY = 0;
+      cube.classList.remove('is-dragging');
+      applyRot();
+      fFront.classList.add('is-front-live');
+    });
+
+    scene.addEventListener('pointerdown', e => {
+      if (e.target.closest('button, .cube-controls')) return;
+      hideSurface();
+      isDragging = true;
+      cube.classList.add('is-dragging');
+      startX = e.clientX; startY = e.clientY;
+      curX = rotX; curY = rotY;
+      scene.setPointerCapture(e.pointerId);
+    });
+
+    scene.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      rotY = curY + (e.clientX - startX) * 0.45;
+      rotX = curX - (e.clientY - startY) * 0.45;
+      applyRot();
+    });
+
+    function stopDrag(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      cube.classList.remove('is-dragging');
+      try { scene.releasePointerCapture(e.pointerId); } catch (_) {}
+      const face = detectFace();
+      fFront.classList.toggle('is-front-live', face === 'front');
+      if (FACE_META[face]) {
+        const t = TARGETS.find(x => x.key === face);
+        if (t) { rotX = t.rx; rotY = t.ry; applyRot(); }
+        surfaceTimer = setTimeout(() => showSurface(face), 420);
+      }
+    }
+    scene.addEventListener('pointerup', stopDrag);
+    scene.addEventListener('pointercancel', stopDrag);
+
+    window.addEventListener('resize', () => {
+      const r = scene.getBoundingClientRect();
+      if (r.width) cube.style.setProperty('--cube-w-half', Math.round(r.width / 2) + 'px');
+    });
+  }
+
+  // Idle-aware Active Study Time (+5 XP / 10 active min, max 60 XP/day)
+  let lastActivity = Date.now(), activeMinutes = 0;
   ['mousemove', 'keydown', 'scroll', 'pointerdown'].forEach(evt =>
     window.addEventListener(evt, () => { lastActivity = Date.now(); }, { passive: true })
   );
   setInterval(() => {
-    const isIdle = (Date.now() - lastActivity) > 120000;
-    if (document.hidden || isIdle) return;
+    if (document.hidden || (Date.now() - lastActivity) > 120000) return;
     activeMinutes++;
     if (activeMinutes % 10 === 0) {
       const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
       const slot = Math.floor(activeMinutes / 10);
-      if (slot <= 12) {
-        window.StudioXP.award('time', today + '_s' + slot, 5, '10m active');
-      }
+      if (slot <= 12) window.StudioXP.award('time', `${today}_s${slot}`, 5, '10m active');
     }
   }, 60000);
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadSpotlight);
-  else loadSpotlight();
-  setTimeout(loadSpotlight, 1200);
-})();
-</script>
-<!-- ===================================================================== -->
-<!-- ONE-TIME LEGACY PROGRESS -> XP AUTO-MIGRATION (V2 - EXACT KEYS)       -->
-<!-- ===================================================================== -->
-<script>
-(function autoMigrateLegacyProgressV2() {
-  const MIGRATE_FLAG = '3rs_xp_migrated_v2';
-
-  function readLS(key) {
-    try { return JSON.parse(localStorage.getItem(key) || 'null'); }
-    catch (_) { return null; }
-  }
-
-  function showMigrationToast(totalAwarded) {
-    if (!totalAwarded || document.getElementById('xp-migrate-toast')) return;
-    const toast = document.createElement('div');
-    toast.id = 'xp-migrate-toast';
-    toast.style.cssText =
-      'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:9999;' +
-      'display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;' +
-      'background:#0f172a;border:1px solid rgba(245,158,11,0.6);color:#fef3c7;' +
-      'font-size:0.8rem;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,0.45);';
-    toast.innerHTML =
-      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>' +
-      `<span>Past progress synced: +${totalAwarded.toLocaleString()} XP awarded</span>`;
-    document.body.appendChild(toast);
-    setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.4s'; }, 4500);
-    setTimeout(() => toast.remove(), 5000);
-  }
-
-  async function runMigration() {
+  // One-time Legacy Progress Migration V3 (runs under real Gmail / profile account)
+  async function runLegacyMigrationV3() {
     if (localStorage.getItem(MIGRATE_FLAG) === '1') return;
-    if (!window.StudioXP || typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
+    if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
+    const u = getActiveUser();
+    if (!u.userKey || u.userKey === 'guest' || u.userKey === 'reviewee') return;
 
     const claims = [];
     const auto = readLS('3rs_auto_progress_v1') || {};
@@ -15867,81 +15845,48 @@ renderStudioHub('mocks');
     const pb = readLS('3rs_personal_best_v1') || {};
     const streak = readLS('3rs_streak_v1') || {};
 
-    // 1. Handouts completed (ho_...)
     const doneMap = auto.done || {};
-    const seenDeckIds = new Set();
-
+    const seenDecks = new Set();
     Object.keys(doneMap).forEach(key => {
       if (!doneMap[key]) return;
       if (key.startsWith('ho_')) {
         claims.push({ source: 'handout', refId: `leg_${key}`, xp: 15, meta: 'Migrated handout' });
       } else if (key.startsWith('fc_') || key.startsWith('fcd_')) {
         const cleanId = key.replace(/^fc_/, '');
-        if (!seenDeckIds.has(cleanId)) {
-          seenDeckIds.add(cleanId);
+        if (!seenDecks.has(cleanId)) {
+          seenDecks.add(cleanId);
           claims.push({ source: 'flashcard', refId: `leg_deck_${cleanId}`, xp: 20, meta: 'Migrated deck' });
         }
       }
     });
 
-    // 2. Flashcards mastered inside 3rs_fc_state_v2 (+2 XP per card, capped at 100 XP/deck)
     Object.keys(fcState).forEach(deckId => {
-      const entry = fcState[deckId];
-      const count = Array.isArray(entry?.mastered) ? entry.mastered.length : 0;
+      const count = Array.isArray(fcState[deckId]?.mastered) ? fcState[deckId].mastered.length : 0;
       if (count > 0) {
-        const xp = Math.min(100, count * 2);
-        claims.push({
-          source: 'flashcard',
-          refId: `leg_cards_${deckId}`,
-          xp,
-          meta: `Migrated ${count} mastered cards`
-        });
+        claims.push({ source: 'flashcard', refId: `leg_cards_${deckId}`, xp: Math.min(100, count * 2), meta: `Migrated ${count} mastered cards` });
       }
     });
 
-    // 3. Area quiz scores from 3rs_auto_progress_v1.scores (gened, profed, major)
-    const scores = auto.scores || {};
-    Object.keys(scores).forEach(area => {
-      const pct = Number(scores[area] || 0);
+    Object.keys(auto.scores || {}).forEach(area => {
+      const pct = Number(auto.scores[area] || 0);
       if (pct > 0) {
-        const bonus = pct >= 80 ? 30 : 0;
-        const xp = Math.round(pct) + bonus; // e.g., 100% = 130 XP
+        const xp = Math.round(pct) + (pct >= 80 ? 30 : 0);
         localStorage.setItem(`3rs_pb_test_${area}`, String(xp));
-        claims.push({
-          source: 'test',
-          refId: `leg_area_${area}`,
-          xp,
-          meta: `Migrated ${area} ${pct}%`
-        });
+        claims.push({ source: 'test', refId: `leg_area_${area}`, xp, meta: `Migrated ${area} ${pct}%` });
       }
     });
 
-    // 4. Individual quizBests if present inside 3rs_personal_best_v1
-    const quizBests = pb.quizBests || {};
-    Object.keys(quizBests).forEach(qid => {
-      const pct = Number(quizBests[qid] || 0);
+    Object.keys(pb.quizBests || {}).forEach(qid => {
+      const pct = Number(pb.quizBests[qid] || 0);
       if (pct > 0) {
-        const bonus = pct >= 80 ? 30 : 0;
-        const xp = Math.round(pct) + bonus;
-        claims.push({
-          source: 'test',
-          refId: `leg_qb_${qid}`,
-          xp,
-          meta: `Migrated quiz ${pct}%`
-        });
+        const xp = Math.round(pct) + (pct >= 80 ? 30 : 0);
+        claims.push({ source: 'test', refId: `leg_qb_${qid}`, xp, meta: `Migrated quiz ${pct}%` });
       }
     });
 
-    // 5. Existing streak bonus (+10 XP/day, capped at +70 XP)
     const curStreak = Number(streak.current || 0);
     if (curStreak > 0) {
-      const xp = Math.min(70, curStreak * 10);
-      claims.push({
-        source: 'general',
-        refId: `leg_streak_${streak.lastDate || 'init'}`,
-        xp,
-        meta: `Migrated ${curStreak}-day streak`
-      });
+      claims.push({ source: 'general', refId: `leg_streak_${streak.lastDate || 'init'}`, xp: Math.min(70, curStreak * 10), meta: `Migrated ${curStreak}-day streak` });
     }
 
     localStorage.setItem(MIGRATE_FLAG, '1');
@@ -15952,10 +15897,37 @@ renderStudioHub('mocks');
       const res = await window.StudioXP.award(c.source, c.refId, c.xp, c.meta);
       if (res && res.ok && res.awarded) totalAwarded += Number(res.awarded);
     }
-    showMigrationToast(totalAwarded);
+    if (totalAwarded > 0) {
+      const toast = document.createElement('div');
+      toast.style.cssText =
+        'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:10001;' +
+        'display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;' +
+        'background:#0f172a;border:1px solid rgba(245,158,11,0.65);color:#fef3c7;' +
+        'font-size:0.8rem;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,0.45);';
+      toast.innerHTML = SVG.zap + `<span>Past progress synced: +${totalAwarded.toLocaleString()} XP awarded</span>`;
+      document.body.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.4s'; }, 4500);
+      setTimeout(() => toast.remove(), 5000);
+    }
   }
 
-  setTimeout(runMigration, 1800);
+  function boot() {
+    ensureXPDisplays();
+    initDice();
+    tagSidebarXP();
+    injectHelpPanel();
+    injectIntoSettingsModal();
+    loadSpotlight();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  setTimeout(boot, 600);
+  setTimeout(runLegacyMigrationV3, 1800);
+
+  // Watch dynamically opened Settings modals / drawers
+  new MutationObserver(() => injectIntoSettingsModal())
+    .observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
