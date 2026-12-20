@@ -14143,6 +14143,15 @@ renderStudioHub('mocks');
           <div style="font-size:1.25rem;font-weight:800;">${autoSubmitted ? 'Time is up! ' : ''}Score: ${correct} / ${items.length} (${pct}%)</div>
           <div style="font-size:0.86rem;opacity:.9;margin-top:4px;">Scroll down to review every answer key and rationalization.</div>
         `;
+        if (typeof window.recordAssessmentResult === 'function') {
+          window.recordAssessmentResult({
+            kind: 'mock',
+            id: (mb && mb.id) || id,
+            area: (mb && mb.subject) || 'Mock Board',
+            score: correct,
+            total: items.length
+          });
+        }
         overlay.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
