@@ -14690,121 +14690,64 @@ renderStudioHub('mocks');
   observer.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
-  <!-- ===================================================================== -->
-<!-- 3D INTERACTIVE SHOWCASE CARD (Mouse-tracking tilt + parallax depth)   -->
-<!-- ===================================================================== -->
-<style>
-  .hero-3d-card {
-    position: relative;
-    transform-style: preserve-3d;
-    transition: transform 0.22s ease-out, box-shadow 0.25s ease;
-    will-change: transform;
-    box-shadow:
-      0 22px 45px -15px rgba(0, 0, 0, 0.55),
-      0 0 0 1px rgba(245, 158, 11, 0.14);
-  }
-
-  .hero-3d-card:hover {
-    box-shadow:
-      0 32px 60px -15px rgba(0, 0, 0, 0.7),
-      0 0 28px -6px rgba(245, 158, 11, 0.22),
-      0 0 0 1px rgba(245, 158, 11, 0.35);
-  }
-
-  /* Soft inner Z-axis lift for parallax depth */
-  .hero-3d-card > * {
-    transform: translateZ(20px);
-    transform-style: preserve-3d;
-  }
-
-  .hero-3d-card img {
-    transform: translateZ(34px);
-    filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.22));
-    transition: transform 0.25s ease-out;
-  }
-
-  /* Moving glossy sheen layer */
-  .hero-3d-glare {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    z-index: 10;
-    transform: translateZ(1px);
-    transition: opacity 0.25s ease;
-    background: radial-gradient(
-      360px circle at var(--gx, 50%) var(--gy, 50%),
-      rgba(255, 255, 255, 0.16),
-      rgba(245, 158, 11, 0.05) 40%,
-      transparent 70%
-    );
-  }
-
-  .hero-3d-card:hover .hero-3d-glare {
-    opacity: 1;
-  }
-</style>
-
-<script>
-(function enable3DHeroCard() {
   function attach3D() {
-    // Find the showcase card containing "RODNICK ROTONI'S REVIEW STUDIO"
-    const nodes = Array.from(document.querySelectorAll('div, section, article'));
-    const label = nodes.find(el =>
-      el.children.length === 0 &&
-      /RODNICK ROTONI'S REVIEW STUDIO/i.test(el.textContent) &&
-      el.closest('main, #home, .home-hero, section, body')
-    );
-    if (!label) return;
+    // 1. Look specifically for the "RODNICK ROTONI'S REVIEW STUDIO" label inside a card
+    const candidates = Array.from(document.querySelectorAll('div, p, span, h3, h4'))
+      .filter(el =>
+        el.children.length === 0 &&
+        /RODNICK ROTONI'S REVIEW STUDIO/i.test(el.textContent.trim())
+      );
 
-    // Walk up to the outer card container (the one holding both the logo and the 40%/20%/40% stats)
-    let card = label.parentElement;
-    while (card && card !== document.body) {
-      if (card.querySelector('img') && /Prof Ed/i.test(card.textContent) && /Majorship/i.test(card.textContent)) {
-        break;
+    for (const label of candidates) {
+      let card = label.parentElement;
+      while (card && card !== document.body) {
+        const rect = card.getBoundingClientRect();
+        // Safety guard: never grab a huge section or the whole screen
+        if (rect.width > 520 || rect.height > 520) break;
+
+        if (
+          card.querySelector('img') &&
+          /Prof Ed/i.test(card.textContent) &&
+          /Gen Ed/i.test(card.textContent) &&
+          /Majorship/i.test(card.textContent)
+        ) {
+          if (card.dataset.has3d) return;
+          card.dataset.has3d = '1';
+          card.classList.add('hero-3d-card');
+
+          const glare = document.createElement('div');
+          glare.className = 'hero-3d-glare';
+          card.appendChild(glare);
+
+          const maxTilt = 10;
+
+          card.addEventListener('mousemove', e => {
+            const r = card.getBoundingClientRect();
+            const x = e.clientX - r.left;
+            const y = e.clientY - r.top;
+            const cx = r.width / 2;
+            const cy = r.height / 2;
+
+            const rotateY = ((x - cx) / cx) * maxTilt;
+            const rotateX = -((y - cy) / cy) * maxTilt;
+
+            card.style.transition = 'transform 0.08s linear, box-shadow 0.25s ease';
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+
+            card.style.setProperty('--gx', `${(x / r.width) * 100}%`);
+            card.style.setProperty('--gy', `${(y / r.height) * 100}%`);
+          });
+
+          card.addEventListener('mouseleave', () => {
+            card.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease';
+            card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+          });
+
+          return; // Stop once we found and attached to the exact card
+        }
+        card = card.parentElement;
       }
-      card = card.parentElement;
     }
-    if (!card || card === document.body || card.dataset.has3d) return;
-    card.dataset.has3d = '1';
-    card.classList.add('hero-3d-card');
-
-    // Add glare layer
-    const glare = document.createElement('div');
-    glare.className = 'hero-3d-glare';
-    card.appendChild(glare);
-
-    // Subtle floating motion even before hovering
-    const maxTilt = 14; // degrees (increase to 14 for a stronger 3D tilt)
-
-    card.addEventListener('mousemove', e => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const cx = rect.width / 2;
-      const cy = rect.height / 2;
-
-      const rotateY = ((x - cx) / cx) * maxTilt;
-      const rotateX = -((y - cy) / cy) * maxTilt;
-
-      card.style.transition = 'transform 0.08s linear, box-shadow 0.25s ease';
-      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
-
-      card.style.setProperty('--gx', `${(x / rect.width) * 100}%`);
-      card.style.setProperty('--gy', `${(y / rect.height) * 100}%`);
-    });
-
-    card.addEventListener('mouseleave', () => {
-      card.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease';
-      card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-    });
   }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach3D);
-  else attach3D();
-  setTimeout(attach3D, 700);
-})();
-</script>
 </body>
 </html>
