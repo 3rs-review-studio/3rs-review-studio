@@ -15444,6 +15444,192 @@ renderStudioHub('mocks');
       margin: 12px auto 4px;
     }
   }
+  /* --- Fix: Profile button vertical stack (XP strictly UNDER name) --- */
+  .xp-prof-btn-enhanced {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 4px 12px 4px 6px !important;
+    line-height: 1.08 !important;
+    flex-wrap: nowrap !important;
+    text-align: left !important;
+  }
+  .xp-prof-text-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    line-height: 1.08 !important;
+    min-width: 0 !important;
+  }
+  .xp-prof-name {
+    display: block !important;
+    font-weight: 800 !important;
+    font-size: 0.84rem !important;
+    line-height: 1.08 !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+  .xp-profile-sub {
+    display: block !important;
+    font-size: 0.59rem !important;
+    font-weight: 800 !important;
+    line-height: 1.06 !important;
+    color: inherit !important;
+    opacity: 0.82 !important;
+    white-space: nowrap !important;
+    letter-spacing: 0.01em !important;
+    margin: 0 !important;
+  }
+
+  /* --- Fix: Profile modal XP & Rank summary card --- */
+  .xp-prof-modal-card {
+    margin: 10px 0 12px !important;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(15, 23, 42, 0.82)) !important;
+    border: 1px solid rgba(245, 158, 11, 0.45) !important;
+    color: #f8fafc !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+  }
+  .xp-prof-modal-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    font-size: 0.8rem !important;
+    font-weight: 800 !important;
+    color: #fde68a !important;
+  }
+  .xp-prof-modal-top span {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+  .xp-prof-modal-top svg {
+    width: 14px !important;
+    height: 14px !important;
+    max-width: 14px !important;
+    max-height: 14px !important;
+    stroke: #f59e0b !important;
+    fill: none !important;
+    stroke-width: 2.3 !important;
+    flex-shrink: 0 !important;
+  }
+  .xp-prof-modal-sub {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    font-size: 0.68rem !important;
+    color: #cbd5e1 !important;
+    margin-top: 4px !important;
+  }
+  .xp-prof-modal-btn {
+    background: none !important;
+    border: none !important;
+    padding: 0 !important;
+    color: #fbbf24 !important;
+    font-size: 0.68rem !important;
+    font-weight: 800 !important;
+    text-decoration: underline !important;
+    cursor: pointer !important;
+  }
+
+  /* --- Fix: Royal Reviewee card visibility + unmistakable gold shimmer border --- */
+  .hero-greeting-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 16px !important;
+    width: 100% !important;
+    margin: 0 0 12px 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+  @media (min-width: 860px) {
+    .hero-greeting-row { flex-wrap: nowrap !important; }
+  }
+  .royal-spotlight-wrap {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    flex: 0 0 182px !important;
+    width: 182px !important;
+    min-width: 182px !important;
+    padding: 2.5px !important;
+    border-radius: 18px !important;
+    background: linear-gradient(125deg, #f59e0b, #fef08a, #d97706, #fde68a, #b45309, #f59e0b) !important;
+    background-size: 300% 300% !important;
+    box-sizing: border-box !important;
+    margin: 4px 0 !important;
+    z-index: 5 !important;
+    overflow: visible !important;
+  }
+  .royal-spotlight-card {
+    position: relative !important;
+    z-index: 1 !important;
+    border-radius: 15.5px !important;
+    padding: 10px 8px 8px !important;
+    background: radial-gradient(circle at top center, #1e293b 0%, #0f172a 72%, #0b1120 100%) !important;
+  }
+  .rs-avatar-ring {
+    width: 48px !important;
+    height: 48px !important;
+  }
+  /* --- Leaderboard: Hide old columns & style XP / Rank columns --- */
+  .xp-lb-hide {
+    display: none !important;
+  }
+  .xp-lb-table th.xp-lb-col,
+  .xp-lb-table td.xp-lb-col {
+    text-align: right !important;
+    white-space: nowrap !important;
+  }
+  .xp-rank-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: rgba(51, 65, 85, 0.55);
+    color: #cbd5e1;
+  }
+  .xp-rank-pill.xp-r1 {
+    background: rgba(245, 158, 11, 0.25);
+    border: 1px solid rgba(253, 224, 71, 0.65);
+    color: #fef08a;
+  }
+  .xp-rank-pill.xp-r2 {
+    background: rgba(203, 213, 225, 0.2);
+    border: 1px solid rgba(226, 232, 240, 0.55);
+    color: #f1f5f9;
+  }
+  .xp-rank-pill.xp-r3 {
+    background: rgba(180, 83, 9, 0.28);
+    border: 1px solid rgba(251, 146, 60, 0.55);
+    color: #fed7aa;
+  }
+  .xp-status-synced {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+  }
 </style>
   <script>
 (function init3RsGamificationSuiteV4() {
@@ -15640,7 +15826,57 @@ renderStudioHub('mocks');
     return saveXP(cur.total + amount, cur.weekly + amount);
   }
 
-  // Attach XP + Rank directly under the user's name in the header button & Profile Modal
+  // Inject/update full XP & Rank card inside the opened Profile modal
+  function injectProfileModalXP() {
+    const state = loadXP();
+    const rank = getRankInfo(state.total);
+    const nextLine = rank.next
+      ? `${(rank.next - state.total).toLocaleString()} XP to ${rank.nextTitle}`
+      : 'Max Rank Achieved';
+
+    const modalHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el => {
+      if (el.children.length > 3 || el.closest('#xp-guide-modal')) return false;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return false;
+      const t = (el.textContent || '').trim();
+      return /^(my\s+reviewee\s+profile|reviewee\s+profile|my\s+profile|student\s+profile)$/i.test(t);
+    });
+    if (!modalHeading) return;
+
+    const container = modalHeading.closest('[role="dialog"], [class*="modal" i], [class*="drawer" i], [class*="card" i]') || modalHeading.parentNode;
+    if (!container) return;
+
+    let card = document.getElementById('xp-profile-modal-card');
+    if (!card || !container.contains(card)) {
+      if (card) card.remove();
+      card = document.createElement('div');
+      card.id = 'xp-profile-modal-card';
+      card.className = 'xp-prof-modal-card';
+      const anchor = (modalHeading.parentNode && modalHeading.parentNode !== container && modalHeading.parentNode.children.length <= 3)
+        ? modalHeading.parentNode
+        : modalHeading;
+      anchor.insertAdjacentElement('afterend', card);
+    }
+
+    const sig = `${state.total}|${state.weekly}|${rank.title}|${rank.pct}|${nextLine}`;
+    if (card.dataset.lastSig === sig) return;
+    card.dataset.lastSig = sig;
+
+    card.innerHTML =
+      `<div class="xp-prof-modal-top">` +
+        `<span>${SVG.zap}${esc(rank.title)}</span>` +
+        `<span>${state.total.toLocaleString()} XP</span>` +
+      `</div>` +
+      `<div class="xp-progress-bar"><div class="xp-progress-fill" style="width:${rank.pct}%"></div></div>` +
+      `<div class="xp-prof-modal-sub">` +
+        `<span>${state.weekly.toLocaleString()} XP this week • ${esc(nextLine)}</span>` +
+        `<button type="button" class="xp-prof-modal-btn" id="xp-open-guide-from-prof">XP Rules</button>` +
+      `</div>`;
+
+    card.querySelector('#xp-open-guide-from-prof')?.addEventListener('click', openXPGuideModal);
+  }
+
+  // Attach XP + Rank directly UNDER the visible user name in the header button
   function refreshXPUI() {
     const state = loadXP();
     const rank = getRankInfo(state.total);
@@ -15650,16 +15886,25 @@ renderStudioHub('mocks');
     if (profBtn) {
       let wrap = profBtn.querySelector('.xp-prof-text-wrap');
       if (!wrap) {
+        // Pick ONLY the visible name element (skips hidden initials fallback spans)
+        const visibleTextChildren = Array.from(profBtn.children).filter(ch => {
+          if (ch.nodeType !== Node.ELEMENT_NODE) return false;
+          if (ch.tagName === 'IMG' || ch.tagName === 'SVG') return false;
+          if (ch.classList.contains('xp-profile-sub') || ch.classList.contains('xp-prof-text-wrap')) return false;
+          if (ch.querySelector('img, svg')) return false;
+          const t = (ch.textContent || '').trim();
+          if (!t) return false;
+          const cs = window.getComputedStyle(ch);
+          if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+          return ch.getBoundingClientRect().width > 0;
+        });
+
+        const nameEl = visibleTextChildren.length
+          ? visibleTextChildren[visibleTextChildren.length - 1]
+          : null;
+
         wrap = document.createElement('span');
         wrap.className = 'xp-prof-text-wrap';
-
-        // Find existing name element or direct text node without touching the avatar image/icon
-        const nameEl = Array.from(profBtn.children).find(ch =>
-          !ch.querySelector('img, svg') &&
-          ch.tagName !== 'IMG' && ch.tagName !== 'SVG' &&
-          !ch.classList.contains('xp-profile-sub') &&
-          ch.textContent.trim().length > 0
-        );
 
         if (nameEl) {
           profBtn.dataset.xpOrigName = nameEl.textContent.trim();
@@ -15694,33 +15939,20 @@ renderStudioHub('mocks');
       if (subEl && subEl.textContent !== label) {
         subEl.textContent = label;
       }
-      if (!profBtn.title) {
-        profBtn.title = `${label} — Open Profile`;
+      profBtn.title = `${label} — Open Profile`;
+
+      // Update modal XP instantly when the user clicks their profile button
+      if (profBtn.dataset.xpClickBound !== '1') {
+        profBtn.dataset.xpClickBound = '1';
+        profBtn.addEventListener('click', () => {
+          setTimeout(injectProfileModalXP, 60);
+          setTimeout(injectProfileModalXP, 220);
+          setTimeout(injectProfileModalXP, 500);
+        });
       }
     }
 
-    // Also display inside "My Reviewee Profile" modal when opened
-    const modalHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
-      el.children.length === 0 &&
-      el.offsetParent !== null &&
-      /My Reviewee Profile/i.test(el.textContent.trim())
-    );
-    if (modalHeading && modalHeading.parentNode) {
-      let badge = document.getElementById('xp-profile-modal-badge');
-      if (!badge) {
-        badge = document.createElement('button');
-        badge.type = 'button';
-        badge.id = 'xp-profile-modal-badge';
-        badge.className = 'xp-modal-badge';
-        badge.title = 'Click to view XP rates, Rank Ladder & Fair Play rules';
-        badge.addEventListener('click', openXPGuideModal);
-        modalHeading.parentNode.appendChild(badge);
-      }
-      if (badge.dataset.lastLabel !== label) {
-        badge.dataset.lastLabel = label;
-        badge.innerHTML = `${SVG.zap}<span>${esc(label)}</span>`;
-      }
-    }
+    injectProfileModalXP();
   }
 
   function buildXPGuideHTML(includeLiveProgress) {
@@ -16022,21 +16254,43 @@ renderStudioHub('mocks');
   }
 
   function findGreetingElement() {
-    const byClass = document.querySelector('.hero-title');
+    const isVis = el => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 40 && r.height > 12;
+    };
+    const greetingRe = /^Good\s+(morning|afternoon|evening)\b/i;
+
+    // 1. Only trust .hero-title if it is ACTUALLY visible and holds the greeting
+    const byClass = Array.from(document.querySelectorAll('.hero-title')).find(el =>
+      isVis(el) && greetingRe.test((el.textContent || '').trim())
+    );
     if (byClass) return byClass;
-    return Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el => {
-      if (el.children.length > 2) return false;
+
+    // 2. Prefer visible heading tags
+    const heading = Array.from(document.querySelectorAll('h1, h2, h3, h4')).find(el =>
+      isVis(el) && greetingRe.test((el.textContent || '').trim()) && (el.textContent || '').trim().length < 80
+    );
+    if (heading) return heading;
+
+    // 3. Fallback to smallest visible element containing the greeting
+    const matches = Array.from(document.querySelectorAll('div, p, span')).filter(el => {
+      if (!isVis(el) || el.children.length > 2) return false;
       const t = (el.textContent || '').trim();
-      return /^Good (morning|afternoon|evening)\b/i.test(t) && t.length < 60;
-    }) || null;
+      return greetingRe.test(t) && t.length < 70;
+    });
+    return matches.length ? matches[matches.length - 1] : null;
   }
 
   function ensureSpotlightMount() {
     let wrap = document.getElementById('royal-spotlight-wrap');
     if (wrap && document.body.contains(wrap) && wrap.parentNode?.classList.contains('hero-greeting-row')) {
-      return wrap;
+      const r = wrap.parentNode.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return wrap;
+      wrap.remove();
+    } else if (wrap) {
+      wrap.remove();
     }
-    if (wrap) wrap.remove();
 
     const greetingEl = findGreetingElement();
     if (!greetingEl || !greetingEl.parentNode) return null;
@@ -16053,9 +16307,17 @@ renderStudioHub('mocks');
     greetingEl.parentNode.insertBefore(row, greetingEl);
     left.appendChild(greetingEl);
 
-    const next = row.nextElementSibling;
-    if (next && /days to LEPT|readiness|streak/i.test(next.textContent || '')) {
-      left.appendChild(next);
+    // Pull the "days to LEPT • readiness • streak" line and CTA button row cleanly beside the card
+    for (let i = 0; i < 2; i++) {
+      const next = row.nextElementSibling;
+      if (!next) break;
+      const t = (next.textContent || '').trim();
+      if (/ask rody/i.test(t) && next.querySelector('input, textarea')) break;
+      if (/days to LEPT|readiness|streak|Continue Studying|Open Dashboard/i.test(t)) {
+        left.appendChild(next);
+      } else {
+        break;
+      }
     }
 
     row.appendChild(left);
@@ -16587,7 +16849,10 @@ renderStudioHub('mocks');
       showXPToast(`Past progress synced: +${totalAwarded.toLocaleString()} XP awarded`);
     }
   }
-// === LEADERBOARD RANK/XP COLUMNS (CHANGE-GUARDED, COLSPAN-SAFE) ===
+// === LEADERBOARD: XP + RANK TIER ONLY (HIDE OLD COLUMNS, AUTO-SORT) ===
+  const LB_HIDE_RE = /^(readiness rating|target goal|tests done|avg accuracy|total time)$/i;
+  const LB_BENCHMARK_RE = /\((coach|studio top\b|honor track\b)\)/i;
+
   function cleanMatchName(raw) {
     return String(raw || '')
       .replace(/\(you\)/ig, '')
@@ -16598,11 +16863,20 @@ renderStudioHub('mocks');
   }
 
   function findRankingTable() {
-    const heading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
-      el.children.length === 0 &&
-      el.offsetParent !== null &&
-      /Top Students Ranking/i.test(el.textContent.trim())
-    );
+    // Primary: detect directly by table header columns (works even if heading has an icon)
+    const byHeaders = Array.from(document.querySelectorAll('table')).find(tbl => {
+      const ths = Array.from(tbl.querySelectorAll('thead th')).map(th => th.textContent.trim());
+      return ths.some(t => /student display name/i.test(t)) &&
+             ths.some(t => /rank|readiness rating|target goal/i.test(t));
+    });
+    if (byHeaders) return byHeaders;
+
+    // Fallback: search heading container
+    const heading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el => {
+      if (el.children.length > 3) return false;
+      const t = (el.textContent || '').trim();
+      return /Top Students Ranking/i.test(t) && t.length < 60;
+    });
     if (!heading) return null;
     let node = heading.parentElement;
     for (let i = 0; i < 6 && node && node !== document.body; i++) {
@@ -16613,69 +16887,150 @@ renderStudioHub('mocks');
     return null;
   }
 
-  function findLeaderboardMatch(nameCellEl) {
+  function updateLeaderboardSubtitle() {
+    const sub = Array.from(document.querySelectorAll('p, div, span')).find(el => {
+      if (el.children.length > 2 || el.dataset.xpLbSubDone === '1') return false;
+      return /ranked by Weighted LEPT Readiness Rating/i.test(el.textContent || '');
+    });
+    if (sub) {
+      sub.dataset.xpLbSubDone = '1';
+      sub.textContent = 'Public leaderboard ranked by Current XP & Rank Tier. Gmail addresses are never exposed publicly.';
+    }
+  }
+
+  function findLeaderboardMatch(nameCellEl, myCleanName) {
     if (!nameCellEl || !cachedLBUsers.length) return null;
+    const rawFull = (nameCellEl.textContent || '').trim();
+    if (LB_BENCHMARK_RE.test(rawFull) || /\*{2,}/.test(rawFull)) return null;
+
     const primaryRaw =
       nameCellEl.querySelector('strong, b, [class*="name" i]')?.textContent ||
       nameCellEl.firstChild?.textContent ||
-      nameCellEl.textContent || '';
+      rawFull;
     const cleanPrimary = cleanMatchName(primaryRaw);
-    const cleanFull = cleanMatchName(nameCellEl.textContent || '');
+    const cleanFull = cleanMatchName(rawFull);
     if (cleanPrimary.length < 2 && cleanFull.length < 2) return null;
 
-    // Pass 1: exact normalized name match
     const exact = cachedLBUsers.find(row => {
       const n = cleanMatchName(row.name);
-      return n.length >= 2 && (n === cleanPrimary || n === cleanFull);
+      if (n.length < 2 || (myCleanName && n === myCleanName)) return false;
+      return n === cleanPrimary || n === cleanFull;
     });
     if (exact) return exact;
 
-    // Pass 2: safe substring match (min 3 chars to block empty/generic traps)
     return cachedLBUsers.find(row => {
       const n = cleanMatchName(row.name);
-      if (n.length < 3) return false;
+      if (n.length < 3 || (myCleanName && n === myCleanName)) return false;
       return (cleanFull.length >= 3 && cleanFull.includes(n)) ||
              (cleanPrimary.length >= 3 && n.includes(cleanPrimary));
     }) || null;
   }
 
+  function renderRankBadge(cell, num) {
+    if (!cell || cell.dataset.xpRankNum === String(num)) return;
+    cell.dataset.xpRankNum = String(num);
+    const cls = num === 1 ? 'xp-r1' : num === 2 ? 'xp-r2' : num === 3 ? 'xp-r3' : '';
+    cell.innerHTML = `<span class="xp-rank-pill ${cls}">#${num}</span>`;
+  }
+
   function enhanceLeaderboardTable() {
+    if (!window._xpLbClickWired) {
+      window._xpLbClickWired = true;
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('button, a');
+        if (!btn) return;
+        const txt = (btn.textContent || '').trim();
+        if (/^leaderboard$|studio benchmarks|registered students only/i.test(txt)) {
+          setTimeout(enhanceLeaderboardTable, 80);
+          setTimeout(enhanceLeaderboardTable, 260);
+        }
+      });
+    }
+
     const table = findRankingTable();
     if (!table) return;
+    table.classList.add('xp-lb-table');
+    updateLeaderboardSubtitle();
 
     const theadRow = table.querySelector('thead tr');
-    if (theadRow && !theadRow.querySelector('[data-xp-th]')) {
+    const tbody = table.querySelector('tbody');
+    if (!theadRow || !tbody) return;
+
+    // 1. Add RANK TIER & CURRENT XP headers once
+    if (!theadRow.querySelector('[data-xp-th]')) {
       const thRank = document.createElement('th');
       thRank.dataset.xpTh = 'rank';
       thRank.textContent = 'RANK TIER';
+
       const thXp = document.createElement('th');
       thXp.dataset.xpTh = 'xp';
       thXp.className = 'xp-lb-col';
-      thXp.textContent = 'XP';
+      thXp.textContent = 'CURRENT XP';
+
       theadRow.append(thRank, thXp);
     }
 
-    const expectedCols = theadRow ? theadRow.cells.length : 0;
-    const myState = loadXP();
-
-    table.querySelectorAll('tbody tr').forEach(tr => {
-      // Preserve single-cell empty-state rows cleanly
-      if (tr.cells.length === 1 && tr.cells[0].colSpan > 1) {
-        if (expectedCols && tr.cells[0].colSpan !== expectedCols) {
-          tr.cells[0].colSpan = expectedCols;
-        }
+    // 2. Hide unnecessary old columns by header name (safe even if base app reorders columns)
+    const headers = Array.from(theadRow.cells);
+    const hiddenIdx = new Set();
+    let visibleCols = 0;
+    headers.forEach((th, idx) => {
+      if (th.dataset.xpTh) {
+        visibleCols++;
         return;
       }
+      const txt = th.textContent.replace(/\s+/g, ' ').trim();
+      if (LB_HIDE_RE.test(txt)) {
+        hiddenIdx.add(idx);
+        th.classList.add('xp-lb-hide');
+      } else {
+        th.classList.remove('xp-lb-hide');
+        visibleCols++;
+      }
+    });
 
+    const allTrs = Array.from(tbody.querySelectorAll('tr'));
+    const emptyRow = allTrs.find(tr => tr.cells.length === 1 && tr.cells[0].colSpan > 1) || null;
+    const baseRows = allTrs.filter(tr => tr !== emptyRow && tr.dataset.xpInjected !== '1');
+
+    const me = getActiveUser();
+    const myKey = String(me.userKey || '').toLowerCase().trim();
+    const myCleanName = cleanMatchName(me.name);
+    const myState = loadXP();
+
+    // Check if anything actually changed (keeps CPU near zero)
+    const lbSig = cachedLBUsers.map(r => `${String(r.userKey || r.name).toLowerCase()}:${Number(r.total || 0)}`).sort().join(',');
+    const baseSig = baseRows.map(tr => cleanMatchName(tr.cells[1]?.textContent || '') + (/\(you\)/i.test(tr.textContent || '') ? '*you' : '')).join('|');
+    const sortSig = `${baseRows.length}#${baseSig}#${myState.total}#${lbSig}`;
+    const needsCells = baseRows.some(tr => !tr.querySelector('[data-xp-td="xp"]'));
+
+    if (!needsCells && tbody.dataset.xpSortSig === sortSig) return;
+    tbody.dataset.xpSortSig = sortSig;
+
+    // 3. Populate XP + Rank Tier on base rows and track matched synced users
+    const matchedKeys = new Set();
+    const matchedNames = new Set();
+    let isYouPresent = false;
+    const sortable = [];
+
+    baseRows.forEach((tr, origIdx) => {
       const rowText = (tr.textContent || '').trim();
       const isYou = /\(you\)/i.test(rowText);
       let rowXp = null;
 
       if (isYou) {
+        isYouPresent = true;
         rowXp = myState.total;
+        if (myKey) matchedKeys.add(myKey);
+        if (myCleanName) matchedNames.add(myCleanName);
       } else {
-        const match = findLeaderboardMatch(tr.cells[1]);
-        if (match) rowXp = Number(match.total || 0);
+        const match = findLeaderboardMatch(tr.cells[1], myCleanName);
+        if (match) {
+          rowXp = Number(match.total || 0);
+          if (match.userKey) matchedKeys.add(String(match.userKey).toLowerCase().trim());
+          const mn = cleanMatchName(match.name);
+          if (mn) matchedNames.add(mn);
+        }
       }
 
       let tdRank = tr.querySelector('[data-xp-td="rank"]');
@@ -16692,17 +17047,82 @@ renderStudioHub('mocks');
         tr.appendChild(tdXp);
       }
 
-      const rankTitle = rowXp !== null ? getRankInfo(rowXp).title : '';
-      const sig = rowXp !== null ? `${rowXp}|${rankTitle}` : 'none';
-      if (tr.dataset.xpSig === sig) return;
-      tr.dataset.xpSig = sig;
+      Array.from(tr.cells).forEach((td, idx) => {
+        if (td.dataset.xpTd) return;
+        td.classList.toggle('xp-lb-hide', hiddenIdx.has(idx));
+      });
 
-      tdRank.innerHTML = rowXp !== null
-        ? `<span class="xp-lb-rank">${esc(rankTitle)}</span>`
-        : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
-      tdXp.innerHTML = rowXp !== null
-        ? `<span class="xp-lb-val">${rowXp.toLocaleString()} XP</span>`
-        : `<span style="color:#64748b;font-size:0.7rem;">0 XP</span>`;
+      const rankTitle = rowXp !== null ? getRankInfo(rowXp).title : '';
+      const rowSig = rowXp !== null ? `${rowXp}|${rankTitle}` : 'none';
+      if (tr.dataset.xpSig !== rowSig) {
+        tr.dataset.xpSig = rowSig;
+        tdRank.innerHTML = rowXp !== null
+          ? `<span class="xp-lb-rank">${esc(rankTitle)}</span>`
+          : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
+        tdXp.innerHTML = rowXp !== null
+          ? `<span class="xp-lb-val">${rowXp.toLocaleString()} XP</span>`
+          : `<span style="color:#64748b;font-size:0.7rem;">0 XP</span>`;
+      }
+
+      sortable.push({ tr, xp: rowXp !== null ? rowXp : -1, origIdx });
+    });
+
+    // 4. Rebuild extra rows for synced XP_Log students not already in the base table
+    tbody.querySelectorAll('tr[data-xp-injected="1"]').forEach(tr => tr.remove());
+    let extraIdx = baseRows.length;
+
+    cachedLBUsers.forEach(u => {
+      const uKey = String(u.userKey || '').toLowerCase().trim();
+      const uName = cleanMatchName(u.name);
+      const uXp = Number(u.total || 0);
+      if (uXp <= 0) return;
+      if (uKey && matchedKeys.has(uKey)) return;
+      if (uName && matchedNames.has(uName)) return;
+      if (isYouPresent && ((uKey && myKey && uKey === myKey) || (uName && myCleanName && uName === myCleanName))) return;
+
+      const tr = document.createElement('tr');
+      tr.dataset.xpInjected = '1';
+      const rankTitle = getRankInfo(uXp).title;
+
+      headers.forEach((th, idx) => {
+        const td = document.createElement('td');
+        if (hiddenIdx.has(idx)) td.classList.add('xp-lb-hide');
+
+        if (th.dataset.xpTh === 'rank') {
+          td.dataset.xpTd = 'rank';
+          td.innerHTML = `<span class="xp-lb-rank">${esc(rankTitle)}</span>`;
+        } else if (th.dataset.xpTh === 'xp') {
+          td.dataset.xpTd = 'xp';
+          td.className = 'xp-lb-col';
+          td.innerHTML = `<span class="xp-lb-val">${uXp.toLocaleString()} XP</span>`;
+        } else if (idx === 0) {
+          td.innerHTML = '';
+        } else if (/student display name/i.test(th.textContent)) {
+          const isMe = (uKey && myKey && uKey === myKey);
+          td.innerHTML = `<strong>${esc(u.name || 'Reviewee')}${isMe ? ' (You)' : ''}</strong>`;
+        } else if (/status/i.test(th.textContent)) {
+          td.innerHTML = `<span class="xp-status-synced">SYNCED</span>`;
+        }
+        tr.appendChild(td);
+      });
+
+      sortable.push({ tr, xp: uXp, origIdx: extraIdx++ });
+    });
+
+    // 5. Sort descending by XP & update rank badges
+    if (emptyRow) {
+      if (sortable.length > 0) {
+        emptyRow.style.display = 'none';
+      } else {
+        emptyRow.style.display = '';
+        emptyRow.cells[0].colSpan = Math.max(1, visibleCols);
+      }
+    }
+
+    sortable.sort((a, b) => (b.xp !== a.xp ? b.xp - a.xp : a.origIdx - b.origIdx));
+    sortable.forEach((item, idx) => {
+      renderRankBadge(item.tr.cells[0], idx + 1);
+      tbody.appendChild(item.tr);
     });
   }
 
@@ -16850,7 +17270,8 @@ renderStudioHub('mocks');
     safeRun(tagSidebarXP);
     safeRun(injectHelpPanel);
     safeRun(injectIntoSettingsModal);
-    if (!document.getElementById('royal-spotlight-wrap') && findGreetingElement()) {
+    const spotWrap = document.getElementById('royal-spotlight-wrap');
+    if ((!spotWrap || spotWrap.getBoundingClientRect().width === 0 || !spotWrap.firstElementChild) && findGreetingElement()) {
       safeRun(() => loadSpotlight(false));
     }
     safeRun(enhanceLeaderboardTable);
