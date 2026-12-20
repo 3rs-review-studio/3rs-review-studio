@@ -19886,5 +19886,291 @@ renderStudioHub('mocks');
   };
 })();
 </script>
+<!-- === 3RS PHASE 2B: SERVER-LOCKED FIRST-ATTEMPT HIGHEST SCORER & CROSS-DEVICE SYNC === -->
+<style>
+  .r3-top-scorer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 7px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(245,158,11,0.28);
+    background: rgba(245,158,11,0.08);
+    font-size: 0.72rem;
+    color: #fde68a;
+    line-height: 1.3;
+  }
+  .r3-top-scorer.is-empty {
+    border-color: rgba(148,163,184,0.2);
+    background: rgba(15,23,42,0.45);
+    color: #94a3b8;
+  }
+  .r3-top-scorer strong { color: #fef3c7; }
+</style>
+<script>
+(function init3RsPhase2BFirstAttempts() {
+  if (window.__3rsPhase2BInstalled) return;
+  window.__3rsPhase2BInstalled = true;
+
+  const TROPHY_SVG = '<svg viewBox="0 0 24 24" class="r3-ico" style="width:13px;height:13px;" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
+  const CHECK_SVG = '<svg viewBox="0 0 24 24" class="r3-ico" style="width:13px;height:13px;" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>';
+  const SHUFFLE_SVG = '<svg viewBox="0 0 24 24" class="r3-ico" style="width:13px;height:13px;" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>';
+
+  let leaders = {};
+  let myAttempts = {};
+  let recentSent = {};
+
+  function apiUrl() {
+    return (typeof STUDIO_API_URL !== 'undefined' && STUDIO_API_URL) || window.STUDIO_API_URL || '';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function fmtSec(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    if (!sec) return '';
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  async function refreshLeaders() {
+    const url = apiUrl();
+    if (!url) return;
+    try {
+      const res = await fetch(`${url}?action=firstAttemptLeaders`).then(r => r.json());
+      if (res && res.ok && res.leaders) {
+        leaders = res.leaders;
+        renderBadges();
+      }
+    } catch (_) {}
+  }
+
+  async function refreshMyAttempts() {
+    const url = apiUrl();
+    const auth = typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
+    if (!url || !auth || !auth.gmail || !auth.passcodeHash) return;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'myFirstAttempts',
+          gmail: auth.gmail,
+          passcodeHash: auth.passcodeHash
+        })
+      }).then(r => r.json());
+      if (res && res.ok && res.attempts) {
+        myAttempts = res.attempts;
+        renderBadges();
+      }
+    } catch (_) {}
+  }
+
+  async function recordFirstAttempt(kind, examId, score, total, elapsedSec) {
+    const url = apiUrl();
+    const auth = typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
+    if (!url || !auth || !auth.gmail || !auth.passcodeHash) return;
+    if ((kind !== 'mock' && kind !== 'test') || !examId || !total) return;
+
+    const examKey = `${kind}:${examId}`;
+    const dedupeKey = `${examKey}:${score}:${total}`;
+    const now = Date.now();
+    if (recentSent[dedupeKey] && (now - recentSent[dedupeKey]) < 10000) return;
+    recentSent[dedupeKey] = now;
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'recordFirstAttempt',
+          gmail: auth.gmail,
+          passcodeHash: auth.passcodeHash,
+          examKind: kind,
+          examId: String(examId),
+          score: Number(score) || 0,
+          total: Number(total) || 1,
+          elapsedSec: Number(elapsedSec) || 0
+        })
+      }).then(r => r.json());
+
+      if (res && res.ok) {
+        if (res.myFirstAttempt) myAttempts[examKey] = res.myFirstAttempt;
+        if (res.leader) leaders[examKey] = res.leader;
+        renderBadges();
+      }
+    } catch (_) {}
+  }
+
+  function detectCardInfo(card) {
+    if (card.dataset.r3MbId) return { kind: 'mock', id: card.dataset.r3MbId };
+    if (card.dataset.r3TqId) return { kind: 'test', id: card.dataset.r3TqId };
+
+    const mbBtn = card.querySelector('button[onclick*="openMockBoardExam("]');
+    if (mbBtn) {
+      const m = (mbBtn.getAttribute('onclick') || '').match(/openMockBoardExam\(['"]([^'"]+)['"]/);
+      if (m && m[1]) return { kind: 'mock', id: m[1] };
+    }
+    const tqBtn = card.querySelector('button[onclick*="openTimedQuizExam("]');
+    if (tqBtn) {
+      const m = (tqBtn.getAttribute('onclick') || '').match(/openTimedQuizExam\(['"]([^'"]+)['"]/);
+      if (m && m[1]) return { kind: 'test', id: m[1] };
+    }
+    const srvBtn = card.querySelector('button[data-start-server-quiz]');
+    if (srvBtn && srvBtn.dataset.startServerQuiz) {
+      return { kind: 'test', id: srvBtn.dataset.startServerQuiz };
+    }
+    return null;
+  }
+
+  function applyCrossDeviceStatus(card, info, myFirst) {
+    if (!myFirst) return;
+    const R = window.StudioReview;
+    const hasLocal = R && typeof R.getAttemptsForExam === 'function' && R.getAttemptsForExam(info.kind, info.id).length > 0;
+    if (hasLocal) return;
+
+    const sig = `${myFirst.score}/${myFirst.total}/${myFirst.pct}`;
+    if (card.dataset.r3CrossDevice === sig) return;
+    card.dataset.r3CrossDevice = sig;
+
+    const badgeSpan = card.querySelector('.fc-subject-top .fc-ready-badge');
+    if (badgeSpan) {
+      badgeSpan.style.background = '#059669';
+      badgeSpan.style.color = '#ffffff';
+      badgeSpan.innerHTML = `${CHECK_SVG} <span>Taken</span>`;
+    }
+    const statusRow = card.querySelector('.r3-card-status');
+    if (statusRow) {
+      statusRow.innerHTML = `<span class="r3-pill r3-pill-ok">${CHECK_SVG} Taken • 1st: ${myFirst.score}/${myFirst.total} (${myFirst.pct}%)</span>`;
+    }
+    const startBtn = card.querySelector('[data-r3-mb-start], [data-r3-hub-tq-start], button[data-start-server-quiz]');
+    if (startBtn) {
+      startBtn.innerHTML = `${SHUFFLE_SVG} <span>Retest (Reshuffle)</span>`;
+    }
+  }
+
+  function renderBadges() {
+    document.querySelectorAll('.fc-subject-card, .quiz-card').forEach(card => {
+      const info = detectCardInfo(card);
+      if (!info) return;
+      const key = `${info.kind}:${info.id}`;
+      const leader = leaders[key] || null;
+      const myFirst = myAttempts[key] || null;
+
+      applyCrossDeviceStatus(card, info, myFirst);
+
+      const sig = leader
+        ? `${leader.publicName}|${leader.score}|${leader.total}|${leader.pct}|${leader.elapsedSec}|${leader.attemptCount}`
+        : 'empty';
+      if (card.dataset.r3TopSig === sig) return;
+      card.dataset.r3TopSig = sig;
+
+      let el = card.querySelector('.r3-top-scorer');
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'r3-top-scorer';
+        const actRow = card.querySelector('.r3-card-actions');
+        if (actRow && actRow.parentElement) {
+          actRow.parentElement.insertBefore(el, actRow);
+        } else {
+          card.appendChild(el);
+        }
+      }
+
+      if (leader) {
+        const timeStr = fmtSec(leader.elapsedSec);
+        el.className = 'r3-top-scorer';
+        el.innerHTML = `${TROPHY_SVG} <span>Top (1st): <strong>${esc(leader.publicName)}</strong> • ${leader.score}/${leader.total} (${leader.pct}%)${timeStr ? ' • ' + timeStr : ''}</span>`;
+      } else {
+        el.className = 'r3-top-scorer is-empty';
+        el.innerHTML = `${TROPHY_SVG} <span>Top (1st): No record yet</span>`;
+      }
+    });
+  }
+
+  // Hook both StudioReview.addRecord and recordAssessmentResult so ALL 3 viewers sync automatically
+  function installHooks() {
+    const R = window.StudioReview;
+    if (R && typeof R.addRecord === 'function' && !R.addRecord.__r3FaWrapped) {
+      const origAdd = R.addRecord;
+      const wrappedAdd = function(rec) {
+        const out = origAdd.apply(this, arguments);
+        if (rec && (rec.kind === 'mock' || rec.kind === 'test') && rec.examId) {
+          recordFirstAttempt(rec.kind, rec.examId, rec.score, rec.total, rec.elapsedSec);
+        }
+        return out;
+      };
+      wrappedAdd.__r3FaWrapped = true;
+      R.addRecord = wrappedAdd;
+    }
+
+    if (typeof window.recordAssessmentResult === 'function' && !window.recordAssessmentResult.__r3FaWrapped) {
+      const origRec = window.recordAssessmentResult;
+      const wrappedRec = function(payload) {
+        const out = origRec.apply(this, arguments);
+        if (payload && (payload.kind === 'mock' || payload.kind === 'test') && payload.id) {
+          let elapsed = 0;
+          if (R && typeof R.getAttemptsForExam === 'function') {
+            const latest = R.getAttemptsForExam(payload.kind, payload.id)[0];
+            if (latest && Number(latest.score) === Number(payload.score) && Number(latest.total) === Number(payload.total)) {
+              elapsed = Number(latest.elapsedSec) || 0;
+            }
+          }
+          recordFirstAttempt(payload.kind, payload.id, payload.score, payload.total, elapsed);
+        }
+        return out;
+      };
+      wrappedRec.__r3FaWrapped = true;
+      window.recordAssessmentResult = wrappedRec;
+    }
+
+    // Force reshuffle across devices if server already recorded a first attempt
+    ['openMockBoardExam', 'openTimedQuizExam'].forEach((fnName, idx) => {
+      const kind = idx === 0 ? 'mock' : 'test';
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig.__r3FaWrapped) return;
+      const wrapped = function(id, opts) {
+        const nextOpts = Object.assign({}, opts || {});
+        if (nextOpts.retest === undefined && myAttempts[`${kind}:${id}`]) {
+          nextOpts.retest = true;
+        }
+        return orig.call(this, id, nextOpts);
+      };
+      wrapped.__r3FaWrapped = true;
+      window[fnName] = wrapped;
+    });
+  }
+
+  window.StudioFirstAttempts = {
+    refresh: () => Promise.all([refreshLeaders(), refreshMyAttempts()]),
+    getLeaders: () => leaders,
+    getMyAttempts: () => myAttempts
+  };
+
+  let queued = false;
+  const obs = new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      installHooks();
+      renderBadges();
+    });
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+
+  installHooks();
+  setTimeout(() => { installHooks(); refreshLeaders(); refreshMyAttempts(); }, 600);
+  setTimeout(() => { installHooks(); renderBadges(); }, 1800);
+  window.addEventListener('focus', () => { refreshLeaders(); refreshMyAttempts(); });
+})();
+</script>
 </body>
 </html>
