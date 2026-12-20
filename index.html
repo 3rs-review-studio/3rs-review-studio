@@ -11387,7 +11387,7 @@ renderStudioHub('mocks');
   setTimeout(refreshDashboard, 1000);
 })();
 // =====================================================================
-// STUDENT DASHBOARD COLLAPSIBLE SUBMENU & SECTION FOCUS (MODERN GRID FIX)
+// STUDENT DASHBOARD COLLAPSIBLE SUBMENU & SECTION FOCUS (.md-card FIX)
 // =====================================================================
 (function initDashboardSubmenu() {
   window.toggleDashboardSubmenu = function() {
@@ -11397,83 +11397,60 @@ renderStudioHub('mocks');
     if (chev) chev.classList.toggle('open');
   };
 
-  // Maps every card in the modern dashboard layout to its submenu section
-  const SECTION_RULES = [
-    { key: 'countdown', re: /^(countdown|target\s+exam\s+date|target\s+rating|target\s+lept\s+countdown)$/i },
-    { key: 'readiness', re: /^(weighted\s+score\s+breakdown|readiness\s+simulator|projected\s+gwa|weighted\s+lept\s+readiness)$/i },
-    { key: 'vault',     re: /^(progress\s*&\s*(enrollee\s*)?vault|modules\s*&\s*tests)$/i }
-  ];
+  const SECTION_MAP = {
+    countdown: /^(countdown|target\s+rating|target\s+exam\s+date)$/i,
+    readiness: /^(projected\s+gwa|weighted\s+score\s+breakdown|readiness\s+simulator)$/i,
+    vault:     /^(modules\s*&\s*tests|progress\s*&\s*vault)$/i
+  };
 
-  // Walks up from a heading to the direct grid/flex card item inside its row
-  function findGridCard_(el) {
-    let cur = el;
-    let best = null;
-    for (let i = 0; i < 8 && cur && cur.parentElement && cur.parentElement !== document.body; i++) {
-      if (cur.matches('aside, nav, #dbSidebarSubmenu')) return null;
-      const parentStyle = window.getComputedStyle(cur.parentElement);
-      const isLayoutRow = parentStyle.display.includes('grid') || parentStyle.display.includes('flex');
-      const siblingCount = cur.parentElement.children.length;
-
-      if (isLayoutRow && siblingCount >= 2 && cur.offsetHeight >= 90) {
-        best = cur;
-        // Stop once we hit the actual card inside a multi-card grid/flex row
-        const hasOtherCards = [...cur.parentElement.children].some(sib => sib !== cur && sib.offsetHeight >= 90);
-        if (hasOtherCards) return cur;
-      }
-      cur = cur.parentElement;
-    }
-    return best;
-  }
-
-  function mapAllDashboardCards_() {
-    const cardToKey = new Map();
-    const candidates = [...document.querySelectorAll('h1, h2, h3, h4, h5, div, span')];
-
-    for (const el of candidates) {
-      if (el.closest('aside, nav, #dbSidebarSubmenu')) continue;
-      if (el.children.length > 1) continue;
-      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!txt || txt.length > 45) continue;
-
-      const rule = SECTION_RULES.find(r => r.re.test(txt));
-      if (!rule) continue;
-
-      const card = findGridCard_(el);
-      if (card && !cardToKey.has(card)) {
-        cardToKey.set(card, rule.key);
-      }
-    }
-    return cardToKey;
+  function getCardSection_(card) {
+    const heading = [...card.querySelectorAll('h1,h2,h3,h4,div,span')].find(el => {
+      if (el.children.length > 0) return false;
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      return Object.values(SECTION_MAP).some(re => re.test(t));
+    });
+    if (!heading) return null;
+    const text = (heading.textContent || '').replace(/\s+/g, ' ').trim();
+    return Object.keys(SECTION_MAP).find(k => SECTION_MAP[k].test(text)) || null;
   }
 
   function applyDashboardFilter_(sectionKey) {
-    const cardToKey = mapAllDashboardCards_();
-    let firstVisible = null;
+    const wrap = document.querySelector('.md-wrap');
+    if (!wrap) return;
 
-    cardToKey.forEach((key, card) => {
-      if (sectionKey === 'ALL' || key === sectionKey) {
+    const cards = [...wrap.querySelectorAll('.md-card')];
+    const kpiGrid = wrap.querySelector('.md-kpi-grid');
+    const topGrid = wrap.querySelector('.md-top-grid');
+    const bottomGrid = wrap.querySelector('.md-bottom-grid');
+
+    // 1. Show/hide each .md-card strictly by its section
+    cards.forEach(card => {
+      if (sectionKey === 'ALL') {
         card.style.display = '';
-        if (!firstVisible) firstVisible = card;
       } else {
-        card.style.display = 'none';
+        const key = getCardSection_(card);
+        card.style.display = (key === sectionKey) ? '' : 'none';
       }
     });
 
-    // Also hide any empty grid rows where ALL child cards were hidden
-    const touchedParents = new Set();
-    cardToKey.forEach((_, card) => {
-      if (card.parentElement) touchedParents.add(card.parentElement);
-    });
-    touchedParents.forEach(parent => {
-      const children = [...parent.children];
-      const hasMappedCard = children.some(ch => cardToKey.has(ch));
-      if (!hasMappedCard) return;
-      const anyVisible = children.some(ch => ch.style.display !== 'none');
-      parent.style.display = (sectionKey === 'ALL' || anyVisible) ? '' : 'none';
-    });
+    // 2. Collapse empty grid wrappers & remove blank side-column gaps
+    if (kpiGrid) {
+      const hasKpi = [...kpiGrid.querySelectorAll('.md-card')].some(c => c.style.display !== 'none');
+      kpiGrid.style.display = (sectionKey === 'ALL' || hasKpi) ? '' : 'none';
+      kpiGrid.style.gridTemplateColumns = (sectionKey === 'ALL') ? '' : 'repeat(auto-fit, minmax(220px, 1fr))';
+    }
 
-    if (firstVisible) {
-      firstVisible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (topGrid) {
+      const hasTop = [...topGrid.querySelectorAll('.md-card')].some(c => c.style.display !== 'none');
+      topGrid.style.display = (sectionKey === 'ALL' || hasTop) ? '' : 'none';
+      const visibleTopChildren = [...topGrid.children].filter(ch => ch.style.display !== 'none').length;
+      topGrid.style.gridTemplateColumns = (sectionKey === 'ALL' || visibleTopChildren > 1) ? '' : '1fr';
+    }
+
+    if (bottomGrid) {
+      const hasBottom = [...bottomGrid.querySelectorAll('.md-card')].some(c => c.style.display !== 'none');
+      bottomGrid.style.display = (sectionKey === 'ALL' || hasBottom) ? '' : 'none';
+      bottomGrid.style.gridTemplateColumns = (sectionKey === 'ALL') ? '' : 'repeat(auto-fit, minmax(260px, 1fr))';
     }
   }
 
@@ -11491,7 +11468,7 @@ renderStudioHub('mocks');
       if (el) el.style.display = 'none';
     });
 
-    // 3. Fix submenu highlight (clears "All Dashboard Cards" properly)
+    // 3. Highlight the selected sub-option cleanly
     document.querySelectorAll('#dbSidebarSubmenu button').forEach(b => {
       const onclickStr = b.getAttribute('onclick') || '';
       const isMatch = onclickStr.includes("'" + sectionKey + "'") || onclickStr.includes('"' + sectionKey + '"');
@@ -11500,9 +11477,9 @@ renderStudioHub('mocks');
       b.style.fontWeight = isMatch ? '800' : '500';
     });
 
-    // 4. Filter cards and collapse empty rows
+    // 4. Filter .md-card elements cleanly
     applyDashboardFilter_(sectionKey);
-    setTimeout(() => applyDashboardFilter_(sectionKey), 140);
+    setTimeout(() => applyDashboardFilter_(sectionKey), 120);
 
     if (typeof window.refreshStudentDashboardCards === 'function') {
       window.refreshStudentDashboardCards();
