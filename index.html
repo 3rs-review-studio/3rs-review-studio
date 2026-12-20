@@ -11386,9 +11386,8 @@ renderStudioHub('mocks');
   setTimeout(refreshDashboard, 250);
   setTimeout(refreshDashboard, 1000);
 })();
-  // =====================================================================
-// STUDENT DASHBOARD COLLAPSIBLE SUBMENU & SECTION FOCUS
-// (Matches Handouts, Tests, Flashcards, and Mock Boards UX)
+ // =====================================================================
+// STUDENT DASHBOARD COLLAPSIBLE SUBMENU & SECTION FOCUS (FIXED)
 // =====================================================================
 (function initDashboardSubmenu() {
   window.toggleDashboardSubmenu = function() {
@@ -11398,15 +11397,45 @@ renderStudioHub('mocks');
     if (chev) chev.classList.toggle('open');
   };
 
-  function findDashCard_(regex) {
-    const nodes = [...document.querySelectorAll('h2, h3, h4, div, span')];
-    const hit = nodes.find(el => el.children.length === 0 && regex.test((el.textContent || '').trim()));
+  // Match the real visible dashboard card headings
+  const SECTION_MAP = {
+    countdown: [
+      /^countdown$/i,
+      /^target\s+exam\s+date$/i,
+      /^target\s+rating$/i,
+      /^target\s+lept\s+countdown$/i
+    ],
+    readiness: [
+      /^weighted\s+score\s+breakdown$/i,
+      /^readiness\s+simulator$/i,
+      /^projected\s+gwa$/i,
+      /^weighted\s+lept\s+readiness$/i
+    ],
+    vault: [
+      /^progress\s*&\s*(enrollee\s*)?vault$/i,
+      /^modules\s*&\s*tests$/i
+    ]
+  };
+
+  function getDashboardCardForHeading_(regex) {
+    const nodes = [...document.querySelectorAll('h1, h2, h3, h4, div, span')];
+    const hit = nodes.find(el => {
+      if (el.closest('aside, nav, #dbSidebarSubmenu')) return false;
+      if (el.children.length > 0) return false;
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      return regex.test(txt);
+    });
     if (!hit) return null;
+
     let cur = hit;
-    for (let i = 0; i < 6 && cur && cur.parentElement; i++) {
-      if (cur.matches('section, article, .card, .panel, [class*="card"]')) return cur;
+    for (let i = 0; i < 6 && cur && cur.parentElement && cur.parentElement !== document.body; i++) {
+      if (cur.matches('section, article, .card, .panel, [class*="card" i]')) {
+        // Make sure we didn't jump up to the whole dashboard wrapper
+        const kidsWithHeadings = cur.querySelectorAll('h2, h3, h4').length;
+        if (kidsWithHeadings <= 2) return cur;
+      }
       const st = window.getComputedStyle(cur);
-      if (st.borderRadius && parseFloat(st.borderRadius) >= 10 && cur.offsetHeight > 140) {
+      if (st.borderRadius && parseFloat(st.borderRadius) >= 10 && cur.offsetHeight > 100 && cur.offsetHeight < 520) {
         return cur;
       }
       cur = cur.parentElement;
@@ -11414,12 +11443,56 @@ renderStudioHub('mocks');
     return hit.parentElement ? hit.parentElement.parentElement : null;
   }
 
+  function collectAllSectionCards_() {
+    const groups = { countdown: [], readiness: [], vault: [] };
+    const seen = new Set();
+
+    Object.keys(SECTION_MAP).forEach(key => {
+      SECTION_MAP[key].forEach(re => {
+        const card = getDashboardCardForHeading_(re);
+        if (card && !seen.has(card)) {
+          seen.add(card);
+          groups[key].push(card);
+        }
+      });
+    });
+
+    return groups;
+  }
+
+  function applyDashboardFilter_(sectionKey) {
+    const groups = collectAllSectionCards_();
+    let firstVisible = null;
+
+    Object.keys(groups).forEach(key => {
+      groups[key].forEach(card => {
+        if (sectionKey === 'ALL') {
+          card.style.display = '';
+          card.style.gridColumn = '';
+          card.style.maxWidth = '';
+          if (!firstVisible) firstVisible = card;
+        } else if (key === sectionKey) {
+          card.style.display = '';
+          card.style.gridColumn = '';
+          card.style.maxWidth = '';
+          if (!firstVisible) firstVisible = card;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    });
+
+    if (firstVisible) {
+      firstVisible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   window.openDashboardSection = function(sectionKey) {
     // 1. Trigger normal navigation back to Student Dashboard
     const dbBtn = document.querySelector('[data-nav-view="dashboard"]');
     if (dbBtn) dbBtn.click();
 
-    // 2. Highlight the active sidebar button & close any custom hub overlays
+    // 2. Highlight active sidebar button & close any custom hub overlays
     document.querySelectorAll('.sb-nav-btn').forEach(b => {
       b.classList.toggle('active', b.getAttribute('data-nav-view') === 'dashboard');
     });
@@ -11435,36 +11508,13 @@ renderStudioHub('mocks');
       b.style.fontWeight = isActive ? '800' : '';
     });
 
-    // 4. Show all 3 cards OR focus cleanly on the chosen card
-    const cards = {
-      countdown: findDashCard_(/^Target LEPT Countdown$/i),
-      readiness: findDashCard_(/^Weighted LEPT Readiness$/i),
-      vault:     findDashCard_(/^Progress\s*&\s*Enrollee\s*Vault$/i)
-    };
-
-    const targetCard = cards[sectionKey];
-    Object.keys(cards).forEach(k => {
-      const c = cards[k];
-      if (!c) return;
-      if (sectionKey === 'ALL') {
-        c.style.display = '';
-        c.style.gridColumn = '';
-        c.style.maxWidth = '';
-      } else if (k === sectionKey) {
-        c.style.display = '';
-        c.style.gridColumn = '1 / -1'; // expand focused card to full width cleanly
-        c.style.maxWidth = '820px';
-      } else {
-        c.style.display = 'none';
-      }
-    });
+    // 4. Filter cards cleanly after view renders
+    applyDashboardFilter_(sectionKey);
+    setTimeout(() => applyDashboardFilter_(sectionKey), 120);
 
     if (typeof window.refreshStudentDashboardCards === 'function') {
       window.refreshStudentDashboardCards();
     }
-
-    const scrollTarget = targetCard || cards.countdown || cards.readiness;
-    if (scrollTarget) scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 })();
 </script>
