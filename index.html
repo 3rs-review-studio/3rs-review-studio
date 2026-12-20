@@ -11386,8 +11386,8 @@ renderStudioHub('mocks');
   setTimeout(refreshDashboard, 250);
   setTimeout(refreshDashboard, 1000);
 })();
- // =====================================================================
-// STUDENT DASHBOARD COLLAPSIBLE SUBMENU & SECTION FOCUS (FIXED)
+// =====================================================================
+// STUDENT DASHBOARD COLLAPSIBLE SUBMENU & SECTION FOCUS (MODERN GRID FIX)
 // =====================================================================
 (function initDashboardSubmenu() {
   window.toggleDashboardSubmenu = function() {
@@ -11397,89 +11397,79 @@ renderStudioHub('mocks');
     if (chev) chev.classList.toggle('open');
   };
 
-  // Match the real visible dashboard card headings
-  const SECTION_MAP = {
-    countdown: [
-      /^countdown$/i,
-      /^target\s+exam\s+date$/i,
-      /^target\s+rating$/i,
-      /^target\s+lept\s+countdown$/i
-    ],
-    readiness: [
-      /^weighted\s+score\s+breakdown$/i,
-      /^readiness\s+simulator$/i,
-      /^projected\s+gwa$/i,
-      /^weighted\s+lept\s+readiness$/i
-    ],
-    vault: [
-      /^progress\s*&\s*(enrollee\s*)?vault$/i,
-      /^modules\s*&\s*tests$/i
-    ]
-  };
+  // Maps every card in the modern dashboard layout to its submenu section
+  const SECTION_RULES = [
+    { key: 'countdown', re: /^(countdown|target\s+exam\s+date|target\s+rating|target\s+lept\s+countdown)$/i },
+    { key: 'readiness', re: /^(weighted\s+score\s+breakdown|readiness\s+simulator|projected\s+gwa|weighted\s+lept\s+readiness)$/i },
+    { key: 'vault',     re: /^(progress\s*&\s*(enrollee\s*)?vault|modules\s*&\s*tests)$/i }
+  ];
 
-  function getDashboardCardForHeading_(regex) {
-    const nodes = [...document.querySelectorAll('h1, h2, h3, h4, div, span')];
-    const hit = nodes.find(el => {
-      if (el.closest('aside, nav, #dbSidebarSubmenu')) return false;
-      if (el.children.length > 0) return false;
-      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      return regex.test(txt);
-    });
-    if (!hit) return null;
+  // Walks up from a heading to the direct grid/flex card item inside its row
+  function findGridCard_(el) {
+    let cur = el;
+    let best = null;
+    for (let i = 0; i < 8 && cur && cur.parentElement && cur.parentElement !== document.body; i++) {
+      if (cur.matches('aside, nav, #dbSidebarSubmenu')) return null;
+      const parentStyle = window.getComputedStyle(cur.parentElement);
+      const isLayoutRow = parentStyle.display.includes('grid') || parentStyle.display.includes('flex');
+      const siblingCount = cur.parentElement.children.length;
 
-    let cur = hit;
-    for (let i = 0; i < 6 && cur && cur.parentElement && cur.parentElement !== document.body; i++) {
-      if (cur.matches('section, article, .card, .panel, [class*="card" i]')) {
-        // Make sure we didn't jump up to the whole dashboard wrapper
-        const kidsWithHeadings = cur.querySelectorAll('h2, h3, h4').length;
-        if (kidsWithHeadings <= 2) return cur;
-      }
-      const st = window.getComputedStyle(cur);
-      if (st.borderRadius && parseFloat(st.borderRadius) >= 10 && cur.offsetHeight > 100 && cur.offsetHeight < 520) {
-        return cur;
+      if (isLayoutRow && siblingCount >= 2 && cur.offsetHeight >= 90) {
+        best = cur;
+        // Stop once we hit the actual card inside a multi-card grid/flex row
+        const hasOtherCards = [...cur.parentElement.children].some(sib => sib !== cur && sib.offsetHeight >= 90);
+        if (hasOtherCards) return cur;
       }
       cur = cur.parentElement;
     }
-    return hit.parentElement ? hit.parentElement.parentElement : null;
+    return best;
   }
 
-  function collectAllSectionCards_() {
-    const groups = { countdown: [], readiness: [], vault: [] };
-    const seen = new Set();
+  function mapAllDashboardCards_() {
+    const cardToKey = new Map();
+    const candidates = [...document.querySelectorAll('h1, h2, h3, h4, h5, div, span')];
 
-    Object.keys(SECTION_MAP).forEach(key => {
-      SECTION_MAP[key].forEach(re => {
-        const card = getDashboardCardForHeading_(re);
-        if (card && !seen.has(card)) {
-          seen.add(card);
-          groups[key].push(card);
-        }
-      });
-    });
+    for (const el of candidates) {
+      if (el.closest('aside, nav, #dbSidebarSubmenu')) continue;
+      if (el.children.length > 1) continue;
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!txt || txt.length > 45) continue;
 
-    return groups;
+      const rule = SECTION_RULES.find(r => r.re.test(txt));
+      if (!rule) continue;
+
+      const card = findGridCard_(el);
+      if (card && !cardToKey.has(card)) {
+        cardToKey.set(card, rule.key);
+      }
+    }
+    return cardToKey;
   }
 
   function applyDashboardFilter_(sectionKey) {
-    const groups = collectAllSectionCards_();
+    const cardToKey = mapAllDashboardCards_();
     let firstVisible = null;
 
-    Object.keys(groups).forEach(key => {
-      groups[key].forEach(card => {
-        if (sectionKey === 'ALL') {
-          card.style.display = '';
-          card.style.gridColumn = '';
-          card.style.maxWidth = '';
-          if (!firstVisible) firstVisible = card;
-        } else if (key === sectionKey) {
-          card.style.display = '';
-          card.style.gridColumn = '';
-          card.style.maxWidth = '';
-          if (!firstVisible) firstVisible = card;
-        } else {
-          card.style.display = 'none';
-        }
-      });
+    cardToKey.forEach((key, card) => {
+      if (sectionKey === 'ALL' || key === sectionKey) {
+        card.style.display = '';
+        if (!firstVisible) firstVisible = card;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+
+    // Also hide any empty grid rows where ALL child cards were hidden
+    const touchedParents = new Set();
+    cardToKey.forEach((_, card) => {
+      if (card.parentElement) touchedParents.add(card.parentElement);
+    });
+    touchedParents.forEach(parent => {
+      const children = [...parent.children];
+      const hasMappedCard = children.some(ch => cardToKey.has(ch));
+      if (!hasMappedCard) return;
+      const anyVisible = children.some(ch => ch.style.display !== 'none');
+      parent.style.display = (sectionKey === 'ALL' || anyVisible) ? '' : 'none';
     });
 
     if (firstVisible) {
@@ -11488,11 +11478,11 @@ renderStudioHub('mocks');
   }
 
   window.openDashboardSection = function(sectionKey) {
-    // 1. Trigger normal navigation back to Student Dashboard
+    // 1. Navigate to Student Dashboard
     const dbBtn = document.querySelector('[data-nav-view="dashboard"]');
     if (dbBtn) dbBtn.click();
 
-    // 2. Highlight active sidebar button & close any custom hub overlays
+    // 2. Highlight active sidebar button & close hub overlays
     document.querySelectorAll('.sb-nav-btn').forEach(b => {
       b.classList.toggle('active', b.getAttribute('data-nav-view') === 'dashboard');
     });
@@ -11501,16 +11491,18 @@ renderStudioHub('mocks');
       if (el) el.style.display = 'none';
     });
 
-    // 3. Highlight the selected sub-option in the submenu
+    // 3. Fix submenu highlight (clears "All Dashboard Cards" properly)
     document.querySelectorAll('#dbSidebarSubmenu button').forEach(b => {
-      const isActive = (b.getAttribute('onclick') || '').includes("'" + sectionKey + "'");
-      b.style.color = isActive ? '#fbbf24' : '';
-      b.style.fontWeight = isActive ? '800' : '';
+      const onclickStr = b.getAttribute('onclick') || '';
+      const isMatch = onclickStr.includes("'" + sectionKey + "'") || onclickStr.includes('"' + sectionKey + '"');
+      b.classList.toggle('active', isMatch);
+      b.style.color = isMatch ? '#fbbf24' : '#cbd5e1';
+      b.style.fontWeight = isMatch ? '800' : '500';
     });
 
-    // 4. Filter cards cleanly after view renders
+    // 4. Filter cards and collapse empty rows
     applyDashboardFilter_(sectionKey);
-    setTimeout(() => applyDashboardFilter_(sectionKey), 120);
+    setTimeout(() => applyDashboardFilter_(sectionKey), 140);
 
     if (typeof window.refreshStudentDashboardCards === 'function') {
       window.refreshStudentDashboardCards();
