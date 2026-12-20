@@ -16887,14 +16887,22 @@ renderStudioHub('mocks');
     return null;
   }
 
-  function updateLeaderboardSubtitle() {
-    const sub = Array.from(document.querySelectorAll('p, div, span')).find(el => {
-      if (el.children.length > 2 || el.dataset.xpLbSubDone === '1') return false;
-      return /ranked by Weighted LEPT Readiness Rating/i.test(el.textContent || '');
-    });
-    if (sub) {
-      sub.dataset.xpLbSubDone = '1';
-      sub.textContent = 'Public leaderboard ranked by Current XP & Rank Tier. Gmail addresses are never exposed publicly.';
+  function updateLeaderboardSubtitle(table) {
+    if (!table) return;
+    let scope = table.parentElement;
+    for (let i = 0; i < 4 && scope && scope !== document.body; i++) {
+      const sub = Array.from(scope.querySelectorAll('p, div, span')).find(el => {
+        if (el.dataset.xpLbSubDone === '1' || el.children.length > 0) return false;
+        if (el.contains(table)) return false;
+        const t = (el.textContent || '').trim();
+        return t.length < 200 && /ranked by Weighted LEPT Readiness Rating/i.test(t);
+      });
+      if (sub) {
+        sub.dataset.xpLbSubDone = '1';
+        sub.textContent = 'Public leaderboard ranked by Current XP & Rank Tier. Gmail addresses are never exposed publicly.';
+        return;
+      }
+      scope = scope.parentElement;
     }
   }
 
@@ -16950,7 +16958,7 @@ renderStudioHub('mocks');
     const table = findRankingTable();
     if (!table) return;
     table.classList.add('xp-lb-table');
-    updateLeaderboardSubtitle();
+    updateLeaderboardSubtitle(table);
 
     const theadRow = table.querySelector('thead tr');
     const tbody = table.querySelector('tbody');
