@@ -14691,57 +14691,72 @@ renderStudioHub('mocks');
 })();
 </script>
 <!-- ===================================================================== -->
-<!-- 3RS GAMIFICATION SUITE: DICE (2D-LOCK) + XP + SPOTLIGHT + MIGRATE V3  -->
+<!-- 3RS GAMIFICATION SUITE V4 (MODULAR, CLEAN, NO INFINITE LOOPS)         -->
 <!-- ===================================================================== -->
 <style>
-  /* Header XP Pill */
-  .xp-header-pill {
+  /* --- Profile XP & Rank (attached under user's name + Profile Modal) --- */
+  .xp-prof-btn-enhanced {
     display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    line-height: 1.15 !important;
+    flex-wrap: nowrap !important;
+    text-align: left !important;
+  }
+  .xp-prof-text-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    line-height: 1.12;
+    min-width: 0;
+  }
+  .xp-prof-name {
+    display: block;
+    font-weight: 800;
+    line-height: 1.12;
+    white-space: nowrap;
+  }
+  .xp-profile-sub {
+    display: block;
+    font-size: 0.6rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: inherit;
+    opacity: 0.82;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+  .xp-modal-badge {
+    display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 10px;
+    margin-top: 5px;
+    padding: 3px 10px;
     border-radius: 999px;
     background: rgba(245, 158, 11, 0.16);
     border: 1px solid rgba(245, 158, 11, 0.45);
     color: #fde68a;
-    font-size: 0.76rem;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: transform 0.18s ease, background 0.18s ease;
-  }
-  .xp-header-pill:hover { background: rgba(245, 158, 11, 0.28); }
-  .xp-header-pill.xp-bump { transform: scale(1.1); background: rgba(245, 158, 11, 0.36); }
-  .xp-header-pill svg {
-    width: 14px; height: 14px; stroke: #f59e0b; fill: none;
-    stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
-  }
-
-  /* Inline XP + Rank chip next to readiness/streak line */
-  .xp-stats-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-left: 6px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(245, 158, 11, 0.16);
-    border: 1px solid rgba(245, 158, 11, 0.42);
-    color: #fde68a;
     font-size: 0.72rem;
     font-weight: 800;
     cursor: pointer;
-    vertical-align: middle;
+    transition: background 0.15s ease;
   }
-  .xp-stats-chip:hover { background: rgba(245, 158, 11, 0.28); }
-  .xp-stats-chip svg {
-    width: 12px; height: 12px; stroke: #f59e0b; fill: none;
-    stroke-width: 2.3; flex-shrink: 0;
+  .xp-modal-badge:hover { background: rgba(245, 158, 11, 0.28); }
+  .xp-modal-badge svg {
+    width: 12px !important;
+    height: 12px !important;
+    max-width: 12px !important;
+    max-height: 12px !important;
+    stroke: #f59e0b !important;
+    fill: none !important;
+    stroke-width: 2.3;
+    flex-shrink: 0;
   }
 
-  /* Tiny XP tags in Sidebar */
+  /* --- Tiny XP tags in Sidebar --- */
   .xp-nav-tag {
     display: inline-flex;
     align-items: center;
@@ -14759,7 +14774,7 @@ renderStudioHub('mocks');
     flex-shrink: 0;
   }
 
-  /* 3D Dice Wrapper */
+  /* --- 3D Daily Challenge Dice + Flat 2D Active Overlay --- */
   .hero-cube-scene {
     position: relative;
     perspective: 1200px;
@@ -14778,9 +14793,15 @@ renderStudioHub('mocks');
     height: var(--cube-h, 280px);
     transform-style: preserve-3d;
     transform: rotateX(0deg) rotateY(0deg);
-    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
   }
   .hero-cube.is-dragging { transition: none; }
+
+  /* Hide 3D ghost border cleanly while flat 2D overlay is active */
+  .hero-cube-scene:has(.dice-active-surface.is-open) .hero-cube {
+    opacity: 0;
+    pointer-events: none;
+  }
 
   .cube-face {
     position: absolute;
@@ -14801,42 +14822,63 @@ renderStudioHub('mocks');
   }
   .cube-face--front {
     transform: translateZ(var(--cube-d, 140px));
-    padding: 0; display: block; background: transparent; border: none; box-shadow: none;
+    padding: 0;
+    display: block;
+    background: transparent;
+    border: none;
+    box-shadow: none;
   }
   .cube-face--front.is-front-live { pointer-events: auto; }
   .cube-face--front > .hero-brand-card {
-    width: 100% !important; height: 100% !important; margin: 0 !important; box-sizing: border-box;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box;
   }
-  .cube-face--back { transform: rotateY(180deg) translateZ(var(--cube-d, 140px)); padding: 14px 16px; }
-  .cube-face--right, .cube-face--left {
-    width: calc(var(--cube-d, 140px) * 2); height: 100%; left: 50%;
-    margin-left: calc(var(--cube-d, 140px) * -1); padding: 14px 16px;
+  .cube-face--back {
+    transform: rotateY(180deg) translateZ(var(--cube-d, 140px));
+    padding: 14px 16px;
+  }
+  .cube-face--right,
+  .cube-face--left {
+    width: calc(var(--cube-d, 140px) * 2);
+    height: 100%;
+    left: 50%;
+    margin-left: calc(var(--cube-d, 140px) * -1);
+    padding: 14px 16px;
   }
   .cube-face--right { transform: rotateY(90deg) translateZ(var(--cube-w-half, 180px)); }
   .cube-face--left  { transform: rotateY(-90deg) translateZ(var(--cube-w-half, 180px)); }
-  .cube-face--top, .cube-face--bottom {
-    width: 100%; height: calc(var(--cube-d, 140px) * 2); top: 50%;
-    margin-top: calc(var(--cube-d, 140px) * -1); padding: 14px 16px;
+  .cube-face--top,
+  .cube-face--bottom {
+    width: 100%;
+    height: calc(var(--cube-d, 140px) * 2);
+    top: 50%;
+    margin-top: calc(var(--cube-d, 140px) * -1);
+    padding: 14px 16px;
   }
   .cube-face--top    { transform: rotateX(90deg) translateZ(var(--cube-h-half, 140px)); }
   .cube-face--bottom {
     transform: rotateX(-90deg) translateZ(var(--cube-h-half, 140px));
-    justify-content: center; align-items: center; text-align: center; gap: 8px;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
   }
 
-  /* Flat 2D Interactive Surface (sits outside preserve-3d so clicks ALWAYS work) */
+  /* Flat 2D Interactive Surface (sits outside preserve-3d so clicks always register) */
   .dice-active-surface {
     display: none;
     position: absolute;
     top: 0;
     left: 0;
-    right: 0;
+    width: 100%;
     height: var(--cube-h, 280px);
     z-index: 30;
     border-radius: 18px;
     box-sizing: border-box;
     padding: 14px 16px;
-    border: 1px solid rgba(245, 158, 11, 0.52);
+    border: 1px solid rgba(245, 158, 11, 0.55);
     background: linear-gradient(145deg, #0f172a, #1e293b);
     color: #f8fafc;
     box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(0, 0, 0, 0.35);
@@ -14844,71 +14886,141 @@ renderStudioHub('mocks');
     justify-content: space-between;
     overflow-y: auto;
     pointer-events: auto;
-    cursor: grab;
+    cursor: default;
+    touch-action: pan-y;
   }
   .dice-active-surface.is-open { display: flex; }
 
-  /* Challenge Face Internal UI */
   .dice-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .dice-badge {
-    display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem;
-    letter-spacing: 0.08em; text-transform: uppercase; color: #f59e0b; font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f59e0b;
+    font-weight: 800;
   }
-  .dice-badge svg, .dice-btn svg, .dice-status svg {
-    width: 13px; height: 13px; stroke: currentColor; fill: none;
-    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+  .dice-badge svg,
+  .dice-btn svg,
+  .dice-status svg {
+    width: 13px !important;
+    height: 13px !important;
+    stroke: currentColor !important;
+    fill: none !important;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
   }
   .dice-xp-tag {
-    font-size: 0.66rem; font-weight: 800; color: #fde68a;
-    background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.35);
-    padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+    font-size: 0.66rem;
+    font-weight: 800;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
   }
-  .dice-q { font-size: 0.8rem; line-height: 1.35; color: #f1f5f9; font-weight: 600; margin: 7px 0; }
-  .dice-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .dice-q {
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: #f1f5f9;
+    font-weight: 600;
+    margin: 7px 0;
+  }
+  .dice-opts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
   .dice-opt {
-    text-align: left; padding: 7px 9px; border-radius: 8px;
-    border: 1px solid #334155; background: rgba(15, 23, 42, 0.9);
-    color: #e2e8f0; font-size: 0.72rem; line-height: 1.25;
-    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    text-align: left;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    font-size: 0.72rem;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
   }
   .dice-opt:hover:not(:disabled) { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
   .dice-opt.is-correct { border-color: #22c55e; background: rgba(34, 197, 94, 0.2); color: #bbf7d0; }
   .dice-opt.is-wrong   { border-color: #ef4444; background: rgba(239, 68, 68, 0.2); color: #fecaca; }
   .dice-opt:disabled   { cursor: default; opacity: 0.95; }
   .dice-feedback {
-    margin-top: 7px; font-size: 0.7rem; line-height: 1.3; color: #cbd5e1;
-    display: flex; align-items: flex-start; gap: 5px;
+    margin-top: 7px;
+    font-size: 0.7rem;
+    line-height: 1.3;
+    color: #cbd5e1;
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
   }
   .dice-feedback.ok  { color: #86efac; }
   .dice-feedback.err { color: #fca5a5; }
   .dice-feedback svg {
-    width: 13px; height: 13px; stroke: currentColor; fill: none;
-    stroke-width: 2.2; flex-shrink: 0; margin-top: 1px;
+    width: 13px !important;
+    height: 13px !important;
+    stroke: currentColor !important;
+    fill: none !important;
+    stroke-width: 2.2;
+    flex-shrink: 0;
+    margin-top: 1px;
   }
 
-  /* Controls bar safely below cube */
   .cube-controls {
-    position: relative; z-index: 35; margin-top: 32px;
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+    position: relative;
+    z-index: 35;
+    margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
   }
   .dice-btn {
-    display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px;
-    border-radius: 999px; border: 1px solid rgba(245, 158, 11, 0.45);
-    background: rgba(15, 23, 42, 0.92); color: #fde68a; font-size: 0.74rem;
-    font-weight: 700; cursor: pointer; transition: background 0.18s ease, transform 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: rgba(15, 23, 42, 0.92);
+    color: #fde68a;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.15s ease;
   }
   .dice-btn:hover { background: rgba(245, 158, 11, 0.2); transform: translateY(-1px); }
   .dice-btn.secondary { border-color: #334155; color: #cbd5e1; }
   .dice-btn.secondary:hover { background: rgba(51, 65, 85, 0.55); }
   .dice-status {
-    display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem;
-    color: #94a3b8; width: 100%; justify-content: center; margin-top: 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    color: #94a3b8;
+    width: 100%;
+    justify-content: center;
+    margin-top: 2px;
   }
 
-  /* Royal Reviewee of the Week Card (beside Good afternoon, Rodnick!) */
+  /* --- Royal Reviewee of the Week Card --- */
   .hero-greeting-row {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 16px; flex-wrap: wrap; width: 100%; margin-bottom: 10px;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 18px !important;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-bottom: 10px;
+    overflow: visible !important;
   }
   .hero-greeting-left { flex: 1 1 220px; min-width: 0; }
 
@@ -14923,7 +15035,7 @@ renderStudioHub('mocks');
   }
   .royal-spotlight-wrap {
     position: relative;
-    flex: 0 0 186px;
+    flex: 0 0 188px;
     padding: 2px;
     border-radius: 18px;
     background: linear-gradient(125deg, #f59e0b, #fef08a, #d97706, #fde68a, #b45309, #f59e0b);
@@ -14931,185 +15043,274 @@ renderStudioHub('mocks');
     animation: royalShimmer 4.5s ease infinite;
     box-shadow: 0 0 20px rgba(245, 158, 11, 0.28), 0 12px 24px -10px rgba(0, 0, 0, 0.65);
     margin: 8px 0 4px;
+    z-index: 5;
+    overflow: visible !important;
   }
   .royal-crown-corner {
-    position: absolute; top: -15px; left: -12px; width: 30px; height: 30px;
-    display: flex; align-items: center; justify-content: center;
+    position: absolute;
+    top: -15px;
+    left: -12px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     filter: drop-shadow(0 3px 8px rgba(245, 158, 11, 0.72));
-    animation: crownFloat 3s ease-in-out infinite; z-index: 4; pointer-events: none;
+    animation: crownFloat 3s ease-in-out infinite;
+    z-index: 6;
+    pointer-events: none;
   }
   .royal-crown-corner svg {
-    width: 28px; height: 28px; fill: #f59e0b; stroke: #fef08a;
-    stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+    width: 28px !important;
+    height: 28px !important;
+    fill: #f59e0b !important;
+    stroke: #fef08a !important;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .royal-spotlight-card {
-    position: relative; border-radius: 16px; padding: 12px 10px 10px;
+    position: relative;
+    border-radius: 16px;
+    padding: 12px 10px 10px;
     background: radial-gradient(circle at top center, #1e293b 0%, #0f172a 72%, #0b1120 100%);
-    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
     overflow: hidden;
   }
   .royal-spotlight-card::before {
-    content: ""; position: absolute; inset: 0;
+    content: "";
+    position: absolute;
+    inset: 0;
     background: linear-gradient(120deg, transparent 30%, rgba(254, 240, 138, 0.08) 50%, transparent 70%);
-    background-size: 200% 100%; animation: royalShimmer 5s ease infinite; pointer-events: none;
+    background-size: 200% 100%;
+    animation: royalShimmer 5s ease infinite;
+    pointer-events: none;
   }
-  .rs-kicker { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #fcd34d; }
+  .rs-kicker {
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #fcd34d;
+  }
   .rs-avatar-ring {
-    width: 56px; height: 56px; border-radius: 50%; padding: 2.5px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    padding: 2.5px;
     background: linear-gradient(135deg, #fef08a, #f59e0b, #b45309);
     box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
-    display: flex; align-items: center; justify-content: center; margin: 1px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 1px 0;
   }
-  .rs-avatar-ring img, .rs-avatar-fallback {
-    width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
-    background: #1e293b; display: flex; align-items: center; justify-content: center; color: #fbbf24;
+  .rs-avatar-ring img,
+  .rs-avatar-fallback {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fbbf24;
   }
-  .rs-avatar-fallback svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.8; }
-  .rs-name { font-size: 0.84rem; font-weight: 800; color: #f8fafc; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rs-school { font-size: 0.63rem; color: #94a3b8; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rs-avatar-fallback svg {
+    width: 26px !important;
+    height: 26px !important;
+    stroke: currentColor !important;
+    fill: none !important;
+    stroke-width: 1.8;
+  }
+  .rs-name {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.2;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rs-school {
+    font-size: 0.63rem;
+    color: #94a3b8;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .rs-rank-pill {
-    display: inline-flex; padding: 1px 7px; border-radius: 999px;
-    font-size: 0.56rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
-    color: #fef3c7; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(251, 191, 36, 0.35);
+    display: inline-flex;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fef3c7;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(251, 191, 36, 0.35);
   }
   .rs-xp-badge {
-    display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px; border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 10px;
+    border-radius: 999px;
     background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(180, 83, 9, 0.32));
-    border: 1px solid rgba(253, 224, 71, 0.55); color: #fef08a; font-size: 0.72rem; font-weight: 900;
+    border: 1px solid rgba(253, 224, 71, 0.55);
+    color: #fef08a;
+    font-size: 0.72rem;
+    font-weight: 900;
   }
-  .rs-xp-badge svg { width: 12px; height: 12px; stroke: #fde047; fill: none; stroke-width: 2.3; }
+  .rs-xp-badge svg {
+    width: 12px !important;
+    height: 12px !important;
+    stroke: #fde047 !important;
+    fill: none !important;
+    stroke-width: 2.3;
+  }
   .rs-note {
-    font-size: 0.6rem; line-height: 1.28; color: #cbd5e1; margin-top: 2px;
-    padding-top: 5px; border-top: 1px solid rgba(148, 163, 184, 0.18);
+    font-size: 0.6rem;
+    line-height: 1.28;
+    color: #cbd5e1;
+    margin-top: 2px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
   }
   .rs-privacy-btn {
-    background: none; border: none; color: #94a3b8; font-size: 0.58rem;
-    cursor: pointer; padding: 1px 4px; text-decoration: underline; text-underline-offset: 2px;
+    background: none;
+    border: none;
+    color: #94a3b8;
+    font-size: 0.58rem;
+    cursor: pointer;
+    padding: 1px 4px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
   .rs-privacy-btn:hover { color: #fde68a; }
 
-  /* XP Guide Panel (inside General Instructions + Settings + Modal) */
+  /* --- XP Guide Panel, Fair Play Rules & Modal (Strict SVG Lock) --- */
   .xp-guide-panel {
-    margin-top: 14px; padding: 14px 16px; border-radius: 14px;
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
     background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.75));
-    border: 1px solid rgba(245, 158, 11, 0.35); color: #e2e8f0;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #e2e8f0;
   }
-  .xp-guide-title {
-    display: flex; align-items: center; gap: 7px; font-size: 0.9rem; font-weight: 800; color: #fde68a; margin-bottom: 10px;
+  .xp-guide-title,
+  .xp-policy-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 800;
+    color: #fde68a;
   }
-  .xp-guide-title svg { width: 16px; height: 16px; stroke: #f59e0b; fill: none; stroke-width: 2.2; flex-shrink: 0; }
-  .xp-guide-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-bottom: 10px;
-  }
-  .xp-rate-box {
-    padding: 8px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.75);
-    border: 1px solid #334155; font-size: 0.74rem; line-height: 1.3;
-  }
-  .xp-rate-box strong { color: #f8fafc; display: block; margin-bottom: 2px; }
-  .xp-rate-box span   { color: #fbbf24; font-weight: 700; }
-  .xp-rate-box small  { color: #94a3b8; display: block; font-size: 0.66rem; margin-top: 2px; }
-  .xp-policy-list { margin: 8px 0 0; padding-left: 16px; font-size: 0.72rem; line-height: 1.45; color: #cbd5e1; }
-  .xp-policy-list li { margin-bottom: 3px; }
-
-  /* XP Modal */
-  .xp-modal-backdrop {
-    position: fixed; inset: 0; z-index: 10000; background: rgba(2, 6, 23, 0.76);
-    display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px);
-  }
-  .xp-modal-box {
-    width: 100%; max-width: 600px; max-height: 88vh; overflow-y: auto;
-    border-radius: 18px; background: #0f172a; border: 1px solid rgba(245, 158, 11, 0.5);
-    padding: 18px 20px; color: #f8fafc; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
-  }
-  .xp-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .xp-modal-close {
-    background: rgba(51, 65, 85, 0.5); border: 1px solid #475569; color: #e2e8f0;
-    border-radius: 8px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
-  }
-  .xp-modal-close:hover { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; }
-  .xp-progress-bar { height: 8px; border-radius: 999px; background: #1e293b; overflow: hidden; margin: 6px 0 4px; }
-  .xp-progress-fill { height: 100%; background: linear-gradient(90deg, #d97706, #fde047); border-radius: 999px; transition: width 0.35s ease; }
-
-  @media (max-width: 720px) {
-    .royal-spotlight-wrap { flex: 1 1 100%; max-width: 260px; margin: 12px auto 4px; }
-  }
-  /* Fix 1: Lock icon sizes inside XP Guide & Fair Play rules */
+  .xp-guide-title { font-size: 0.9rem; margin-bottom: 10px; }
+  .xp-policy-head { font-size: 0.74rem; color: #fcd34d; margin-top: 4px; }
   .xp-guide-panel svg,
   .xp-modal-box svg {
     width: 15px !important;
     height: 15px !important;
     max-width: 15px !important;
     max-height: 15px !important;
-    stroke: #f59e0b;
-    fill: none;
+    stroke: #f59e0b !important;
+    fill: none !important;
     stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     flex-shrink: 0;
   }
-
-  /* Fix 2: Hide 3D ghost border while flat 2D question surface is open */
-  .hero-cube-scene:has(.dice-active-surface.is-open) .hero-cube {
-    opacity: 0;
-    pointer-events: none;
+  .xp-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
   }
-  .dice-active-surface {
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    max-height: var(--cube-h, 280px);
+  .xp-rate-box {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid #334155;
+    font-size: 0.74rem;
+    line-height: 1.3;
   }
-
-  /* Fix 3: Compact XP & Rank sub-label attached to the Profile button & modal */
-  .xp-profile-sub {
-    display: block;
-    font-size: 0.62rem;
-    font-weight: 800;
-    line-height: 1.1;
-    color: #451a03;
-    opacity: 0.9;
-    white-space: nowrap;
-  }
-  .xp-modal-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-top: 4px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: rgba(245, 158, 11, 0.16);
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    color: #fde68a;
+  .xp-rate-box strong { color: #f8fafc; display: block; margin-bottom: 2px; }
+  .xp-rate-box span   { color: #fbbf24; font-weight: 700; }
+  .xp-rate-box small  { color: #94a3b8; display: block; font-size: 0.66rem; margin-top: 2px; }
+  .xp-policy-list {
+    margin: 8px 0 0;
+    padding-left: 16px;
     font-size: 0.72rem;
-    font-weight: 800;
+    line-height: 1.45;
+    color: #cbd5e1;
+  }
+  .xp-policy-list li { margin-bottom: 3px; }
+
+  .xp-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(2, 6, 23, 0.76);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(4px);
+  }
+  .xp-modal-box {
+    width: 100%;
+    max-width: 600px;
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 18px;
+    background: #0f172a;
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    padding: 18px 20px;
+    color: #f8fafc;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  }
+  .xp-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .xp-modal-close {
+    background: rgba(51, 65, 85, 0.5);
+    border: 1px solid #475569;
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
     cursor: pointer;
   }
-  .xp-modal-badge svg {
-    width: 12px;
-    height: 12px;
-    stroke: #f59e0b;
-    fill: none;
-    stroke-width: 2.2;
+  .xp-modal-close:hover { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; }
+  .xp-progress-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: #1e293b;
+    overflow: hidden;
+    margin: 6px 0 4px;
   }
-  /* Hide the stray bottom-left chip */
-  #xp-stats-chip {
-    display: none !important;
+  .xp-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #d97706, #fde047);
+    border-radius: 999px;
+    transition: width 0.35s ease;
   }
-  .hero-greeting-row {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 18px !important;
-    overflow: visible !important;
-  }
-  .royal-spotlight-wrap {
-    z-index: 5;
-    overflow: visible !important;
-  }
-  /* Phase C: Leaderboard XP & Rank Tier columns + Vault XP box */
-  .xp-lb-col {
-    text-align: right;
-    white-space: nowrap;
-  }
+
+  /* --- Leaderboard XP/Rank Columns & Progress Vault Box --- */
+  .xp-lb-col { text-align: right; white-space: nowrap; }
   .xp-lb-rank {
     display: inline-flex;
     align-items: center;
@@ -15158,7 +15359,8 @@ renderStudioHub('mocks');
     color: #cbd5e1;
     margin-top: 2px;
   }
-  /* Phase D: Subject & Activity XP Badges */
+
+  /* --- Subject & Activity XP Badges --- */
   .xp-subject-badge {
     display: inline-flex;
     align-items: center;
@@ -15176,10 +15378,10 @@ renderStudioHub('mocks');
     margin-left: 6px;
   }
   .xp-subject-badge svg {
-    width: 11px;
-    height: 11px;
-    stroke: #f59e0b;
-    fill: none;
+    width: 11px !important;
+    height: 11px !important;
+    stroke: #f59e0b !important;
+    fill: none !important;
     stroke-width: 2.3;
     flex-shrink: 0;
   }
@@ -15198,17 +15400,53 @@ renderStudioHub('mocks');
     font-weight: 600;
   }
   .xp-hub-banner svg {
-    width: 14px;
-    height: 14px;
-    stroke: #f59e0b;
-    fill: none;
+    width: 14px !important;
+    height: 14px !important;
+    stroke: #f59e0b !important;
+    fill: none !important;
     stroke-width: 2.2;
     flex-shrink: 0;
   }
-</style>
 
-<script>
-(function init3RsGamificationSuite() {
+  /* --- Migration / Feedback Toast --- */
+  .xp-toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10001;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #0f172a;
+    border: 1px solid rgba(245, 158, 11, 0.65);
+    color: #fef3c7;
+    font-size: 0.8rem;
+    font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.4s ease;
+  }
+  .xp-toast svg {
+    width: 15px !important;
+    height: 15px !important;
+    stroke: #f59e0b !important;
+    fill: none !important;
+    stroke-width: 2.2;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 720px) {
+    .royal-spotlight-wrap {
+      flex: 1 1 100%;
+      max-width: 260px;
+      margin: 12px auto 4px;
+    }
+  }
+</style>
+  <script>
+(function init3RsGamificationSuiteV4() {
   const XP_KEY = '3rs_xp_state_v1';
   const DICE_KEY = '3rs_dice_state_v1';
   const PHOTO_PREF_KEY = '3rs_lb_show_photo';
@@ -15249,24 +15487,90 @@ renderStudioHub('mocks');
     return localStorage.getItem(PHOTO_PREF_KEY) !== '0';
   }
 
-  // Pull real account info from your exact 3rs_* localStorage keys + header DOM
-  function getActiveUser() {
+  function showXPToast(message) {
+    if (!message) return;
+    document.getElementById('xp-active-toast')?.remove();
+    const toast = document.createElement('div');
+    toast.id = 'xp-active-toast';
+    toast.className = 'xp-toast';
+    toast.innerHTML = SVG.zap + `<span>${esc(message)}</span>`;
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; }, 3800);
+    setTimeout(() => toast.remove(), 4300);
+  }
+
+  // Safely read only the pure display name from the header button (never polluted by XP text)
+  function getStoredProfileRaw() {
     const email = (localStorage.getItem('3rs_active_gmail_v4') || localStorage.getItem('3rs_active_gmail') || '').trim().toLowerCase();
     const gProf = email ? (readLS('3rs_gmail_profile_' + email) || {}) : {};
     const lProf = email ? (readLS('3rs_profile_' + email) || {}) : {};
     const guest = readLS('3rs_guest_profile_v4') || {};
     const legacy = readLS('studentProfile') || readLS('3rs_user') || {};
+    return { email, gProf, lProf, guest, legacy };
+  }
 
-    // Header profile button fallback (matches the yellow "Rodnick" button with avatar img)
-    const headerProfBtn = document.querySelector('.p2-profile-btn, [data-user-name]') ||
-      Array.from(document.querySelectorAll('button, a')).find(el => {
-        const r = el.getBoundingClientRect();
-        return r.top >= 0 && r.top < 100 && r.left > window.innerWidth * 0.45 &&
-          el.querySelector('img') && el.textContent.trim().length > 1 &&
-          !/light|dark|rody/i.test(el.textContent);
+  function findProfileButton() {
+    const direct = document.querySelector('.p2-profile-btn, [data-user-name]');
+    if (direct) return direct;
+
+    const { gProf, lProf, guest, legacy } = getStoredProfileRaw();
+    const knownFull = String(
+      lProf.fullName || lProf.name || lProf.displayName ||
+      gProf.fullName || gProf.name || gProf.displayName ||
+      legacy.name || guest.name || ''
+    ).trim();
+    const firstWord = knownFull.split(/\s+/)[0] || '';
+
+    const candidates = Array.from(document.querySelectorAll('header button, header a, button, a')).filter(el => {
+      if (el.id === 'xp-guide-modal' || el.closest('.xp-modal-backdrop, .xp-guide-panel')) return false;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height < 22 || r.top < 0 || r.top > 100) return false;
+      if (r.left < window.innerWidth * 0.42) return false;
+      const meta = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '')).toLowerCase();
+      if (/setting|gear|notif|bell|search|menu|theme|light|dark/.test(meta)) return false;
+      return true;
+    });
+
+    const withImg = candidates.find(el => {
+      const txt = (el.querySelector('.xp-prof-name')?.textContent || el.textContent || '').trim();
+      return el.querySelector('img') && txt.length > 1 && !/^(light|dark|rody|ask rody|study chat)$/i.test(txt);
+    });
+    if (withImg) return withImg;
+
+    if (firstWord && firstWord.length >= 2) {
+      const re = new RegExp('^' + firstWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+      const byName = candidates.find(el => {
+        const txt = (el.querySelector('.xp-prof-name')?.textContent || el.textContent || '').trim();
+        return re.test(txt);
       });
+      if (byName) return byName;
+    }
 
-    const headerName = (headerProfBtn?.textContent || '').trim();
+    return null;
+  }
+
+  function readPureButtonName(btn) {
+    if (!btn) return '';
+    const wrapped = btn.querySelector('.xp-prof-name');
+    if (wrapped) return wrapped.textContent.trim();
+    if (btn.dataset.xpOrigName) return btn.dataset.xpOrigName;
+    const parts = [];
+    btn.childNodes.forEach(node => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const t = node.textContent.trim();
+        if (t) parts.push(t);
+      } else if (node.nodeType === Node.ELEMENT_NODE && !node.classList.contains('xp-profile-sub')) {
+        const t = node.textContent.trim();
+        if (t) parts.push(t);
+      }
+    });
+    return parts.join(' ').trim();
+  }
+
+  function getActiveUser() {
+    const { email, gProf, lProf, guest, legacy } = getStoredProfileRaw();
+    const headerProfBtn = findProfileButton();
+    const headerName = readPureButtonName(headerProfBtn);
     const headerImg = headerProfBtn?.querySelector('img')?.src || '';
 
     const name = String(
@@ -15327,7 +15631,7 @@ renderStudioHub('mocks');
       weekly: Number.isFinite(Number(weekly)) ? Number(weekly) : cur.weekly
     };
     localStorage.setItem(XP_KEY, JSON.stringify(next));
-    refreshXPUI(true);
+    refreshXPUI();
     return next;
   }
 
@@ -15336,136 +15640,101 @@ renderStudioHub('mocks');
     return saveXP(cur.total + amount, cur.weekly + amount);
   }
 
-  // Locate header right-side gear/profile anchor reliably
-  function findHeaderAnchor() {
-    const byClass = document.querySelector('.p2-gear-btn.desktop-only-btn, .p2-gear-btn');
-    if (byClass && byClass.parentNode) return { parent: byClass.parentNode, before: byClass };
-
-    const byAttr = document.querySelector('button[aria-label*="setting" i], button[title*="setting" i]');
-    if (byAttr && byAttr.parentNode && byAttr.getBoundingClientRect().top < 100) {
-      return { parent: byAttr.parentNode, before: byAttr };
-    }
-
-    const byTopBtn = Array.from(document.querySelectorAll('button, a')).find(el => {
-      const r = el.getBoundingClientRect();
-      return r.top >= 0 && r.top < 95 && r.height > 20 && r.left > window.innerWidth * 0.5 &&
-        el.querySelector('img') && el.textContent.trim().length > 1;
-    });
-    if (byTopBtn && byTopBtn.parentNode) return { parent: byTopBtn.parentNode, before: byTopBtn };
-
-    const byTheme = Array.from(document.querySelectorAll('button')).find(el => {
-      const r = el.getBoundingClientRect();
-      return r.top >= 0 && r.top < 95 && /^(light|dark)$/i.test(el.textContent.trim());
-    });
-    if (byTheme && byTheme.parentNode) return { parent: byTheme.parentNode, before: byTheme };
-
-    return null;
-  }
-
-  function ensureXPDisplays() {
-    // 1. Header Pill
-    if (!document.getElementById('xp-header-pill')) {
-      const anchor = findHeaderAnchor();
-      if (anchor) {
-        const pill = document.createElement('button');
-        pill.type = 'button';
-        pill.id = 'xp-header-pill';
-        pill.className = 'xp-header-pill';
-        pill.title = 'Click to view XP rates, Rank Ladder & Anti-Farming rules';
-        pill.innerHTML = SVG.zap + '<span id="xp-header-val">0 XP</span>';
-        pill.addEventListener('click', openXPGuideModal);
-        anchor.parent.insertBefore(pill, anchor.before);
-      }
-    }
-
-    // 2. Stats-line XP + Rank chip next to "2-day streak" (always visible fallback)
-    if (!document.getElementById('xp-stats-chip')) {
-      const statsEl = Array.from(document.querySelectorAll('p, div, span')).find(el => {
-        if (el.children.length > 4) return false;
-        const txt = el.textContent || '';
-        return /days to LEPT/i.test(txt) && /readiness/i.test(txt) && /streak/i.test(txt);
-      });
-      if (statsEl) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.id = 'xp-stats-chip';
-        chip.className = 'xp-stats-chip';
-        chip.title = 'View XP breakdown, Rank & Fair Play Rules';
-        chip.innerHTML = SVG.zap + '<span id="xp-stats-val">0 XP • Rookie Reviewee</span>';
-        chip.addEventListener('click', openXPGuideModal);
-        statsEl.appendChild(chip);
-      }
-    }
-
-    refreshXPUI(false);
-  }
-
-  function refreshXPUI(bump) {
+  // Attach XP + Rank directly under the user's name in the header button & Profile Modal
+  function refreshXPUI() {
     const state = loadXP();
     const rank = getRankInfo(state.total);
-    const hVal = document.getElementById('xp-header-val');
-    const hPill = document.getElementById('xp-header-pill');
-    if (hVal) hVal.textContent = `${state.total.toLocaleString()} XP`;
-    if (bump && hPill) {
-      hPill.classList.remove('xp-bump');
-      void hPill.offsetWidth;
-      hPill.classList.add('xp-bump');
-      setTimeout(() => hPill.classList.remove('xp-bump'), 250);
-    }
-    const sVal = document.getElementById('xp-stats-val');
-    if (sVal) sVal.textContent = `${state.total.toLocaleString()} XP • ${rank.title}`;
-  }
-  // Keep XP + Rank attached directly under the user's name in the header button
-    const profBtn = document.querySelector('.p2-profile-btn, [data-user-name]') ||
-      Array.from(document.querySelectorAll('button, a')).find(el => {
-        const r = el.getBoundingClientRect();
-        return r.top >= 0 && r.top < 100 && r.left > window.innerWidth * 0.5 &&
-          el.querySelector('img') && el.textContent.trim().length > 1 &&
-          !/light|dark|rody/i.test(el.textContent);
-      });
+    const label = `${state.total.toLocaleString()} XP • ${rank.title}`;
+
+    const profBtn = findProfileButton();
     if (profBtn) {
-      let sub = profBtn.querySelector('.xp-profile-sub');
-      if (!sub) {
-        sub = document.createElement('span');
+      let wrap = profBtn.querySelector('.xp-prof-text-wrap');
+      if (!wrap) {
+        wrap = document.createElement('span');
+        wrap.className = 'xp-prof-text-wrap';
+
+        // Find existing name element or direct text node without touching the avatar image/icon
+        const nameEl = Array.from(profBtn.children).find(ch =>
+          !ch.querySelector('img, svg') &&
+          ch.tagName !== 'IMG' && ch.tagName !== 'SVG' &&
+          !ch.classList.contains('xp-profile-sub') &&
+          ch.textContent.trim().length > 0
+        );
+
+        if (nameEl) {
+          profBtn.dataset.xpOrigName = nameEl.textContent.trim();
+          profBtn.insertBefore(wrap, nameEl);
+          nameEl.classList.add('xp-prof-name');
+          wrap.appendChild(nameEl);
+        } else {
+          const textNode = Array.from(profBtn.childNodes).find(n =>
+            n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 0
+          );
+          const spanName = document.createElement('span');
+          spanName.className = 'xp-prof-name';
+          if (textNode) {
+            const orig = textNode.textContent.trim();
+            profBtn.dataset.xpOrigName = orig;
+            spanName.textContent = orig;
+            profBtn.replaceChild(wrap, textNode);
+          } else {
+            spanName.textContent = getActiveUser().name;
+            profBtn.appendChild(wrap);
+          }
+          wrap.appendChild(spanName);
+        }
+
+        const sub = document.createElement('span');
         sub.className = 'xp-profile-sub';
-        profBtn.appendChild(sub);
+        wrap.appendChild(sub);
+        profBtn.classList.add('xp-prof-btn-enhanced');
       }
-      sub.textContent = `${state.total.toLocaleString()} XP • ${rank.title}`;
-      profBtn.style.flexWrap = 'wrap';
-      profBtn.style.lineHeight = '1.15';
-      profBtn.style.paddingTop = '4px';
-      profBtn.style.paddingBottom = '4px';
+
+      const subEl = profBtn.querySelector('.xp-profile-sub');
+      if (subEl && subEl.textContent !== label) {
+        subEl.textContent = label;
+      }
+      if (!profBtn.title) {
+        profBtn.title = `${label} — Open Profile`;
+      }
     }
 
-    // Also show inside "My Reviewee Profile" modal when opened
+    // Also display inside "My Reviewee Profile" modal when opened
     const modalHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
-      el.children.length === 0 && /My Reviewee Profile/i.test(el.textContent.trim())
+      el.children.length === 0 &&
+      el.offsetParent !== null &&
+      /My Reviewee Profile/i.test(el.textContent.trim())
     );
-    if (modalHeading && !document.getElementById('xp-profile-modal-badge')) {
-      const badge = document.createElement('div');
-      badge.id = 'xp-profile-modal-badge';
-      badge.className = 'xp-modal-badge';
-      badge.innerHTML = `${SVG.zap}<span>${state.total.toLocaleString()} XP • ${rank.title}</span>`;
-      badge.addEventListener('click', openXPGuideModal);
-      modalHeading.parentNode.appendChild(badge);
-    } else if (document.getElementById('xp-profile-modal-badge')) {
-      document.getElementById('xp-profile-modal-badge').innerHTML =
-        `${SVG.zap}<span>${state.total.toLocaleString()} XP • ${rank.title}</span>`;
+    if (modalHeading && modalHeading.parentNode) {
+      let badge = document.getElementById('xp-profile-modal-badge');
+      if (!badge) {
+        badge = document.createElement('button');
+        badge.type = 'button';
+        badge.id = 'xp-profile-modal-badge';
+        badge.className = 'xp-modal-badge';
+        badge.title = 'Click to view XP rates, Rank Ladder & Fair Play rules';
+        badge.addEventListener('click', openXPGuideModal);
+        modalHeading.parentNode.appendChild(badge);
+      }
+      if (badge.dataset.lastLabel !== label) {
+        badge.dataset.lastLabel = label;
+        badge.innerHTML = `${SVG.zap}<span>${esc(label)}</span>`;
+      }
     }
+  }
 
-  // XP Guide / Fair Play HTML (reused inside General Instructions, Settings & Modal)
   function buildXPGuideHTML(includeLiveProgress) {
     const state = loadXP();
     const rank = getRankInfo(state.total);
     const nextLine = rank.next
-      ? `${(rank.next - state.total).toLocaleString()} XP to <strong>${rank.nextTitle}</strong>`
+      ? `${(rank.next - state.total).toLocaleString()} XP to <strong>${esc(rank.nextTitle)}</strong>`
       : 'Max Rank Achieved';
 
     return (
       (includeLiveProgress ?
         `<div style="margin-bottom:12px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);">` +
-          `<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;font-weight:800;">` +
-            `<span style="color:#fde68a;">${rank.title}</span>` +
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.82rem;font-weight:800;">` +
+            `<span style="color:#fde68a;">${esc(rank.title)}</span>` +
             `<span style="color:#f8fafc;">${state.total.toLocaleString()} Total XP • ${state.weekly.toLocaleString()} This Week</span>` +
           `</div>` +
           `<div class="xp-progress-bar"><div class="xp-progress-fill" style="width:${rank.pct}%"></div></div>` +
@@ -15479,9 +15748,7 @@ renderStudioHub('mocks');
         `<div class="xp-rate-box"><strong>Mock Boards</strong><span>10 XP × correct</span><small>+150 XP bonus if score is 75% or higher</small></div>` +
         `<div class="xp-rate-box"><strong>Streak &amp; Active Time</strong><span>+10 XP/day • +5 XP/10m</span><small>Idle timer pauses after 2 min (max 60 XP/day)</small></div>` +
       `</div>` +
-      `<div style="font-size:0.73rem;font-weight:800;color:#fcd34d;display:flex;align-items:center;gap:5px;">` +
-        SVG.shield + `<span>Fair Play &amp; Anti-Farming Rules</span>` +
-      `</div>` +
+      `<div class="xp-policy-head">${SVG.shield}<span>Fair Play &amp; Anti-Farming Rules</span></div>` +
       `<ul class="xp-policy-list">` +
         `<li><strong>No Dice Farming:</strong> Each of the 4 dice faces locks server-side once answered until the next 12-hour PHT reset (clearing browser cache or using Incognito will not reset claimed XP).</li>` +
         `<li><strong>No Duplicate Claims:</strong> Handouts, flashcard decks, and migrated items are deduplicated by unique <code>refId</code> on the server.</li>` +
@@ -15497,6 +15764,16 @@ renderStudioHub('mocks');
     );
   }
 
+  function updatePhotoToggleLabels(show) {
+    document.querySelectorAll('[data-xp-photo-toggle]').forEach(btn => {
+      if (btn.dataset.short === '1') {
+        btn.textContent = show ? 'Hide my photo' : 'Show my photo';
+      } else {
+        btn.textContent = show ? 'Photo: Visible on Leaderboard' : 'Photo: Hidden (Default Avatar)';
+      }
+    });
+  }
+
   function wirePhotoToggleButtons(scope) {
     (scope || document).querySelectorAll('[data-xp-photo-toggle]').forEach(btn => {
       if (btn.dataset.xpBound === '1') return;
@@ -15504,10 +15781,11 @@ renderStudioHub('mocks');
       btn.addEventListener('click', () => {
         const next = !wantsPhotoShown();
         localStorage.setItem(PHOTO_PREF_KEY, next ? '1' : '0');
-        document.querySelectorAll('[data-xp-photo-toggle]').forEach(b => {
-          b.textContent = next ? 'Photo: Visible on Leaderboard' : 'Photo: Hidden (Default Avatar)';
-        });
-        loadSpotlight();
+        updatePhotoToggleLabels(next);
+        if (window.StudioXP && typeof window.StudioXP.syncPhotoPref === 'function') {
+          window.StudioXP.syncPhotoPref(next);
+        }
+        if (typeof loadSpotlight === 'function') loadSpotlight(true);
       });
     });
   }
@@ -15532,7 +15810,6 @@ renderStudioHub('mocks');
   }
   window.openXPGuideModal = openXPGuideModal;
 
-  // Add subtle XP micro-tags to sidebar navigation items
   function tagSidebarXP() {
     const MAP = [
       { re: /^handouts$/i,    tag: '+15 XP', tip: 'Handouts: +15 XP per completed handout (one-time)' },
@@ -15540,8 +15817,7 @@ renderStudioHub('mocks');
       { re: /^flashcards$/i,  tag: '+20 XP', tip: 'Flashcards: +20 XP per completed deck' },
       { re: /^mock boards$/i, tag: '10/pt',  tip: 'Mock Boards: 10 XP per correct item (+150 bonus if >= 75%)' }
     ];
-    const containers = document.querySelectorAll('nav, aside, [class*="sidebar" i]');
-    containers.forEach(nav => {
+    document.querySelectorAll('nav, aside, [class*="sidebar" i]').forEach(nav => {
       nav.querySelectorAll('button, a').forEach(item => {
         if (item.dataset.xpTagged === '1') return;
         const labelEl = Array.from(item.querySelectorAll('span, div')).find(el => {
@@ -15562,7 +15838,6 @@ renderStudioHub('mocks');
     });
   }
 
-  // Inject XP Guide inside General Instructions & watch for Settings modal
   function injectHelpPanel() {
     if (document.getElementById('xp-help-panel')) return;
     const h = Array.from(document.querySelectorAll('h1, h2, h3, h4')).find(el =>
@@ -15581,11 +15856,9 @@ renderStudioHub('mocks');
   }
 
   function injectIntoSettingsModal() {
-    const dialogs = document.querySelectorAll('[role="dialog"], [class*="modal" i], [class*="drawer" i]');
-    dialogs.forEach(dlg => {
+    document.querySelectorAll('[role="dialog"], [class*="modal" i], [class*="drawer" i]').forEach(dlg => {
       if (dlg.id === 'xp-guide-modal' || dlg.dataset.xpSettingsDone === '1') return;
-      const style = window.getComputedStyle(dlg);
-      if (style.display === 'none' || style.visibility === 'hidden') return;
+      if (dlg.offsetParent === null) return;
       const heading = dlg.querySelector('h1, h2, h3, h4');
       if (!heading || !/setting|preference/i.test(heading.textContent)) return;
       dlg.dataset.xpSettingsDone = '1';
@@ -15605,12 +15878,64 @@ renderStudioHub('mocks');
       box.querySelector('[data-open-xp-guide]')?.addEventListener('click', openXPGuideModal);
     });
   }
+  // === SHARED LEADERBOARD CACHE (eliminates duplicate startup fetches) ===
+  let cachedLBData = null;
+  let cachedLBUsers = [];
+  let lbFetchPromise = null;
+  let lastLBFetchMs = 0;
 
-  // Global Backend XP Helper
+  function mergeLBUsers(res) {
+    const map = new Map();
+    [...(res?.allTimeTop || []), ...(res?.weeklyTop || [])].forEach(row => {
+      if (!row) return;
+      const k = String(row.userKey || row.name || '').toLowerCase().trim();
+      if (!k) return;
+      const prev = map.get(k);
+      if (!prev) {
+        map.set(k, { ...row });
+      } else {
+        map.set(k, {
+          ...prev,
+          ...row,
+          total: Math.max(Number(prev.total || 0), Number(row.total || 0)),
+          weekly: Math.max(Number(prev.weekly || 0), Number(row.weekly || 0))
+        });
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  async function fetchLeaderboardShared(force = false) {
+    if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return cachedLBData;
+    if (!force && cachedLBData && (Date.now() - lastLBFetchMs) < 15000) {
+      return cachedLBData;
+    }
+    if (lbFetchPromise && !force) return lbFetchPromise;
+
+    lbFetchPromise = fetch(STUDIO_API_URL + '?action=xpLeaderboard&_t=' + Date.now())
+      .then(r => r.json())
+      .then(res => {
+        if (res && res.ok) {
+          cachedLBData = res;
+          cachedLBUsers = mergeLBUsers(res);
+          lastLBFetchMs = Date.now();
+        }
+        return cachedLBData;
+      })
+      .catch(err => {
+        console.warn('[StudioXP] leaderboard fetch failed:', err);
+        return cachedLBData;
+      })
+      .finally(() => { lbFetchPromise = null; });
+
+    return lbFetchPromise;
+  }
+
+  // === GLOBAL BACKEND XP HELPER ===
   window.StudioXP = {
     getRankTitle: xp => getRankInfo(xp).title,
     getActiveUser,
-    async award(source, refId, xp, meta = '') {
+    async award(source, refId, xp, meta = '', opts = {}) {
       if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return null;
       const u = getActiveUser();
       const qs = new URLSearchParams({
@@ -15623,13 +15948,24 @@ renderStudioHub('mocks');
         refId: refId || '',
         xp: String(xp),
         meta: meta,
-        _t: Date.now()
+        _t: String(Date.now())
       });
       try {
         const res = await fetch(STUDIO_API_URL + '?' + qs.toString()).then(r => r.json());
-        if (res && res.ok && typeof res.total === 'number') {
-          saveXP(res.total, res.weekly);
-          loadSpotlight();
+        if (res && res.ok) {
+          if (typeof res.total === 'number') {
+            saveXP(res.total, res.weekly);
+          } else if (Number(res.awarded) === 0 || res.duplicate) {
+            fetchLeaderboardShared(true).then(lb => {
+              const mine = cachedLBUsers.find(r =>
+                r.userKey && u.userKey && r.userKey.toLowerCase() === u.userKey.toLowerCase()
+              );
+              if (mine) saveXP(mine.total, mine.weekly);
+            });
+          }
+          if (!opts.skipSpotlight) {
+            loadSpotlight(true);
+          }
         }
         return res;
       } catch (err) {
@@ -15637,24 +15973,44 @@ renderStudioHub('mocks');
         return null;
       }
     },
+    async syncPhotoPref(show) {
+      if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return null;
+      const u = getActiveUser();
+      const qs = new URLSearchParams({
+        action: 'setPhotoPref',
+        userKey: u.userKey,
+        showPhoto: show ? '1' : '0',
+        photo: show ? u.photo : '',
+        _t: String(Date.now())
+      });
+      try {
+        return await fetch(STUDIO_API_URL + '?' + qs.toString()).then(r => r.json());
+      } catch (_) {
+        return null;
+      }
+    },
     awardScoreDelta(source, itemId, correct, totalItems) {
+      const denom = Math.max(1, Number(totalItems) || 1);
+      const pts = Math.max(0, Number(correct) || 0);
       const rate = source === 'mock' ? 10 : 5;
       const bonus = source === 'mock'
-        ? (correct / totalItems >= 0.75 ? 150 : 0)
-        : (correct / totalItems >= 0.80 ? 30 : 0);
-      const newXp = correct * rate + bonus;
+        ? (pts / denom >= 0.75 ? 150 : 0)
+        : (pts / denom >= 0.80 ? 30 : 0);
+      const newXp = pts * rate + bonus;
       const pbKey = '3rs_pb_' + source + '_' + itemId;
       const prevXp = Number(localStorage.getItem(pbKey) || 0);
       if (newXp > prevXp) {
         const delta = newXp - prevXp;
-        localStorage.setItem(pbKey, String(newXp));
-        return this.award(source, itemId + '_v' + newXp, delta, `${correct}/${totalItems}`);
+        return this.award(source, itemId + '_v' + newXp, delta, `${pts}/${denom}`).then(res => {
+          if (res && res.ok) localStorage.setItem(pbKey, String(newXp));
+          return res;
+        });
       }
       return Promise.resolve({ ok: true, awarded: 0, message: 'No improvement over Personal Best' });
     }
   };
 
-  // Royal Reviewee of the Week Spotlight (placed right beside "Good afternoon, Rodnick!")
+  // === ROYAL REVIEWEE OF THE WEEK SPOTLIGHT ===
   const DAILY_NOTES = [
     'Keep earning XP — your photo could be crowned here next!',
     'Every drill counts. Claim the crown this week!',
@@ -15697,7 +16053,6 @@ renderStudioHub('mocks');
     greetingEl.parentNode.insertBefore(row, greetingEl);
     left.appendChild(greetingEl);
 
-    // Move the "days to LEPT • readiness • streak" line under the greeting inside the left column
     const next = row.nextElementSibling;
     if (next && /days to LEPT|readiness|streak/i.test(next.textContent || '')) {
       left.appendChild(next);
@@ -15708,7 +16063,56 @@ renderStudioHub('mocks');
     return wrap;
   }
 
-  async function loadSpotlight() {
+  function renderSpotlightCard(wrap, person) {
+    if (!wrap || !person) return;
+    const me = getActiveUser();
+    const isMine = !!(person.userKey && me.userKey && person.userKey.toLowerCase() === me.userKey.toLowerCase());
+    const name = String(person.name || 'Reviewee').trim();
+    const school = String(person.school || '').trim();
+    const weeklyXp = Number(person.weekly || 0);
+    const totalXp = Number(person.total || weeklyXp || 0);
+    const rankTitle = getRankInfo(totalXp).title;
+    const rawPhoto = isMine
+      ? (wantsPhotoShown() ? (person.photo || me.localPhoto || '') : '')
+      : String(person.photo || '');
+    const safePhoto = (rawPhoto && (/^https?:\/\//i.test(rawPhoto) || /^data:image\//i.test(rawPhoto))) ? rawPhoto : '';
+    const note = getDailyNote();
+    const showPhoto = wantsPhotoShown();
+
+    const sig = [name, school, weeklyXp, totalXp, safePhoto ? 'img' : 'noimg', isMine ? (showPhoto ? 'p1' : 'p0') : 'other', note].join('|');
+    if (wrap.dataset.lastSig === sig) return;
+    wrap.dataset.lastSig = sig;
+
+    const avatarHTML = safePhoto
+      ? `<img src="${esc(safePhoto)}" alt="${esc(name)}" referrerpolicy="no-referrer">`
+      : `<div class="rs-avatar-fallback">${SVG.user}</div>`;
+
+    wrap.innerHTML =
+      `<div class="royal-crown-corner" aria-hidden="true">${SVG.crown}</div>` +
+      `<div class="royal-spotlight-card">` +
+        `<div class="rs-kicker">Royal Reviewee of the Week</div>` +
+        `<div class="rs-avatar-ring">${avatarHTML}</div>` +
+        `<div class="rs-name" title="${esc(name)}">${esc(name)}</div>` +
+        (school ? `<div class="rs-school" title="${esc(school)}">${esc(school)}</div>` : '') +
+        `<div class="rs-rank-pill">${esc(rankTitle)}</div>` +
+        `<div class="rs-xp-badge">${SVG.zap}<span>${weeklyXp.toLocaleString()} XP</span></div>` +
+        `<div class="rs-note">${esc(note)}</div>` +
+        (isMine
+          ? `<button type="button" class="rs-privacy-btn" data-xp-photo-toggle data-short="1">${showPhoto ? 'Hide my photo' : 'Show my photo'}</button>`
+          : '') +
+      `</div>`;
+
+    const img = wrap.querySelector('.rs-avatar-ring img');
+    if (img) {
+      img.addEventListener('error', () => {
+        const ring = wrap.querySelector('.rs-avatar-ring');
+        if (ring) ring.innerHTML = `<div class="rs-avatar-fallback">${SVG.user}</div>`;
+      }, { once: true });
+    }
+    wirePhotoToggleButtons(wrap);
+  }
+
+  async function loadSpotlight(force = false) {
     document.getElementById('top-spotlight-card')?.remove();
     const wrap = ensureSpotlightMount();
     if (!wrap) return;
@@ -15716,39 +16120,50 @@ renderStudioHub('mocks');
     const u = getActiveUser();
     const localXp = loadXP();
 
-    // Always render immediately with local data so the card is never blank
-    renderSpotlightCard(wrap, {
-      userKey: u.userKey,
-      name: u.name,
-      school: u.school,
-      photo: u.localPhoto,
-      weekly: localXp.weekly || localXp.total,
-      total: localXp.total
-    });
+    // Render immediately only if card is empty (prevents flashing over synced #1 leader)
+    if (!wrap.dataset.lastSig) {
+      renderSpotlightCard(wrap, {
+        userKey: u.userKey,
+        name: u.name,
+        school: u.school,
+        photo: u.localPhoto,
+        weekly: localXp.weekly || localXp.total,
+        total: localXp.total
+      });
+    }
 
-    if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
-    try {
-      const res = await fetch(STUDIO_API_URL + '?action=xpLeaderboard&_t=' + Date.now()).then(r => r.json());
-      if (!res || !res.ok) return;
+    const res = await fetchLeaderboardShared(force);
+    if (!res) return;
 
-      const allUsers = [...(res.allTimeTop || []), ...(res.weeklyTop || [])];
-      const mine = allUsers.find(row =>
-        row.userKey && u.userKey && row.userKey.toLowerCase() === u.userKey.toLowerCase()
-      );
-      if (mine) saveXP(mine.total, mine.weekly);
-
-      const top = res.weeklyTop && res.weeklyTop[0];
-      if (top && Number(top.weekly) > 0) {
-        renderSpotlightCard(wrap, top);
-      } else if (mine && Number(mine.total) > 0) {
-        renderSpotlightCard(wrap, { ...mine, weekly: mine.weekly || mine.total });
+    const mine = cachedLBUsers.find(row =>
+      row.userKey && u.userKey && row.userKey.toLowerCase() === u.userKey.toLowerCase()
+    );
+    if (mine) {
+      const cur = loadXP();
+      if (Number(mine.total) !== cur.total || Number(mine.weekly) !== cur.weekly) {
+        saveXP(mine.total, mine.weekly);
       }
-    } catch (err) {
-      console.warn('[StudioXP] spotlight sync failed:', err);
+    }
+
+    const top = res.weeklyTop && res.weeklyTop[0];
+    if (top && Number(top.weekly) > 0) {
+      renderSpotlightCard(wrap, top);
+    } else if (mine && Number(mine.total) > 0) {
+      renderSpotlightCard(wrap, { ...mine, weekly: mine.weekly || mine.total });
+    } else {
+      const freshXp = loadXP();
+      renderSpotlightCard(wrap, {
+        userKey: u.userKey,
+        name: u.name,
+        school: u.school,
+        photo: u.localPhoto,
+        weekly: freshXp.weekly || freshXp.total,
+        total: freshXp.total
+      });
     }
   }
 
-  // === 3D DAILY CHALLENGE DICE WITH BULLETPROOF 2D INTERACTIVE OVERLAY ===
+  // === 3D DAILY CHALLENGE DICE (2D-LOCK, SCROLL-SAFE, 12-HR ROLLOVER) ===
   const POOLS = {
     profed: [
       { q: 'Which theorist proposed the Zone of Proximal Development (ZPD)?', opts: ['A. Jean Piaget', 'B. Lev Vygotsky', 'C. B.F. Skinner', 'D. Erik Erikson'], ans: 1, note: 'Vygotsky defined ZPD as the gap between independent and guided performance.' },
@@ -15792,15 +16207,22 @@ renderStudioHub('mocks');
       .map(n => String(n).padStart(2, '0')).join(':');
   }
 
+  let diceTimerId = null;
+
   function initDice() {
     const card = document.querySelector('.hero-brand-card');
     if (!card || card.closest('.hero-cube-scene')) return;
-
-    const { blockId, nextResetMs } = getResetBlock();
-    const savedRaw = readLS(DICE_KEY);
-    const diceState = (savedRaw && savedRaw.blockId === blockId) ? savedRaw : { blockId, solved: {} };
+    if (card.offsetParent === null) return;
 
     const rect = card.getBoundingClientRect();
+    if (rect.width < 120 || rect.height < 120) return;
+
+    let { blockId: activeBlockId, nextResetMs: activeNextResetMs } = getResetBlock();
+    const savedRaw = readLS(DICE_KEY);
+    let diceState = (savedRaw && savedRaw.blockId === activeBlockId)
+      ? savedRaw
+      : { blockId: activeBlockId, solved: {} };
+
     const w = Math.max(290, Math.round(rect.width));
     const h = Math.max(255, Math.round(rect.height));
     const depth = Math.round(Math.min(w, h) * 0.48);
@@ -15825,7 +16247,7 @@ renderStudioHub('mocks');
     function faceInnerHTML(key) {
       const meta = FACE_META[key];
       const pool = POOLS[key];
-      const item = pool[blockId % pool.length];
+      const item = pool[activeBlockId % pool.length];
       const chosen = diceState.solved[key];
       const isSolved = chosen !== undefined;
       const isOk = chosen === item.ans;
@@ -15869,7 +16291,6 @@ renderStudioHub('mocks');
     cube.append(fFront, fBack, fRight, fLeft, fTop, fBottom);
     scene.appendChild(cube);
 
-    // Flat 2D surface sits OUTSIDE the 3D transform layer so clicks never break!
     const surface = document.createElement('div');
     surface.id = 'dice-active-surface';
     surface.className = 'dice-active-surface';
@@ -15884,48 +16305,74 @@ renderStudioHub('mocks');
       `<div class="dice-status">${SVG.clock}<span id="dice-status-text">0/4 solved • Drag 360° • Resets in --:--:--</span></div>`;
     scene.appendChild(controls);
 
-    function updateProgressUI() {
-      const done = Object.keys(diceState.solved).length;
-      const left = formatCountdown(nextResetMs - Date.now());
-      const bp = document.getElementById('dice-bottom-prog'); if (bp) bp.textContent = `${done} / 4 Solved`;
-      const bt = document.getElementById('dice-bottom-timer'); if (bt) bt.textContent = left;
-      const st = document.getElementById('dice-status-text'); if (st) st.textContent = `${done}/4 solved • Drag 360° • Resets in ${left}`;
-    }
-    updateProgressUI();
-    setInterval(updateProgressUI, 1000);
-
     let surfaceTimer = null;
+    let activeSurfaceKey = null;
+
     function hideSurface() {
       clearTimeout(surfaceTimer);
+      activeSurfaceKey = null;
       surface.classList.remove('is-open');
     }
 
     function showSurface(key) {
       fFront.classList.toggle('is-front-live', key === 'front');
       if (!FACE_META[key]) { hideSurface(); return; }
+      activeSurfaceKey = key;
       surface.innerHTML = faceInnerHTML(key);
       surface.classList.add('is-open');
 
       surface.querySelectorAll('.dice-opt').forEach(btn => {
-        btn.addEventListener('click', e => {
+        btn.addEventListener('click', async e => {
           e.stopPropagation();
           if (diceState.solved[key] !== undefined) return;
           const idx = Number(btn.dataset.idx);
           diceState.solved[key] = idx;
           localStorage.setItem(DICE_KEY, JSON.stringify(diceState));
 
-          const item = POOLS[key][blockId % POOLS[key].length];
+          const item = POOLS[key][activeBlockId % POOLS[key].length];
           const earned = idx === item.ans ? 25 : 5;
+          const prevXP = loadXP();
           addLocalXP(earned);
-          if (window.StudioXP) {
-            window.StudioXP.award('dice', `${key}_${blockId}`, earned, idx === item.ans ? 'Correct' : 'Attempt');
-          }
           if (FACE_EL[key]) FACE_EL[key].innerHTML = faceInnerHTML(key);
           showSurface(key);
           updateProgressUI();
+
+          if (window.StudioXP) {
+            const res = await window.StudioXP.award('dice', `${key}_${activeBlockId}`, earned, idx === item.ans ? 'Correct' : 'Attempt');
+            if (res && res.ok && (Number(res.awarded) === 0 || res.duplicate)) {
+              if (typeof res.total !== 'number') saveXP(prevXP.total, prevXP.weekly);
+              showXPToast('Already claimed for this 12-hr cycle.');
+            }
+          }
         });
       });
     }
+
+    function updateProgressUI() {
+      if (!document.body.contains(scene)) {
+        if (diceTimerId) { clearInterval(diceTimerId); diceTimerId = null; }
+        return;
+      }
+      const nowBlk = getResetBlock();
+      if (nowBlk.blockId !== activeBlockId) {
+        activeBlockId = nowBlk.blockId;
+        activeNextResetMs = nowBlk.nextResetMs;
+        diceState = { blockId: activeBlockId, solved: {} };
+        localStorage.setItem(DICE_KEY, JSON.stringify(diceState));
+        Object.keys(FACE_EL).forEach(k => { FACE_EL[k].innerHTML = faceInnerHTML(k); });
+        if (surface.classList.contains('is-open') && activeSurfaceKey) {
+          showSurface(activeSurfaceKey);
+        }
+      }
+      const done = Object.keys(diceState.solved).length;
+      const left = formatCountdown(activeNextResetMs - Date.now());
+      const bp = document.getElementById('dice-bottom-prog'); if (bp) bp.textContent = `${done} / 4 Solved`;
+      const bt = document.getElementById('dice-bottom-timer'); if (bt) bt.textContent = left;
+      const st = document.getElementById('dice-status-text'); if (st) st.textContent = `${done}/4 solved • Drag 360° • Resets in ${left}`;
+    }
+    updateProgressUI();
+    if (diceTimerId) clearInterval(diceTimerId);
+    diceTimerId = setInterval(updateProgressUI, 1000);
 
     let isDragging = false, startX = 0, startY = 0, rotX = 0, rotY = 0, curX = 0, curY = 0;
     const applyRot = () => { cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`; };
@@ -15948,7 +16395,7 @@ renderStudioHub('mocks');
       return 'front';
     }
 
-    document.getElementById('dice-roll-btn').addEventListener('click', e => {
+    document.getElementById('dice-roll-btn')?.addEventListener('click', e => {
       e.stopPropagation();
       hideSurface();
       const unsolved = TARGETS.filter(t => diceState.solved[t.key] === undefined);
@@ -15961,7 +16408,7 @@ renderStudioHub('mocks');
       surfaceTimer = setTimeout(() => showSurface(pick.key), 740);
     });
 
-    document.getElementById('dice-reset-btn').addEventListener('click', e => {
+    document.getElementById('dice-reset-btn')?.addEventListener('click', e => {
       e.stopPropagation();
       hideSurface();
       rotX = 0; rotY = 0;
@@ -15970,14 +16417,38 @@ renderStudioHub('mocks');
       fFront.classList.add('is-front-live');
     });
 
+    // Inside flat 2D surface: keep clicks & vertical scrolling intact; spin only on deliberate horizontal swipe
+    let surfStart = null;
+    surface.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      surfStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    surface.addEventListener('pointermove', e => {
+      if (!surfStart || e.pointerId !== surfStart.id) return;
+      const dx = e.clientX - surfStart.x;
+      const dy = e.clientY - surfStart.y;
+      if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+        const sx = surfStart.x, sy = surfStart.y;
+        surfStart = null;
+        hideSurface();
+        isDragging = true;
+        cube.classList.add('is-dragging');
+        startX = sx; startY = sy;
+        curX = rotX; curY = rotY;
+        try { scene.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+    surface.addEventListener('pointerup', () => { surfStart = null; });
+    surface.addEventListener('pointercancel', () => { surfStart = null; });
+
     scene.addEventListener('pointerdown', e => {
-      if (e.target.closest('button, .cube-controls')) return;
+      if (e.target.closest('button, .cube-controls, .dice-active-surface')) return;
       hideSurface();
       isDragging = true;
       cube.classList.add('is-dragging');
       startX = e.clientX; startY = e.clientY;
       curX = rotX; curY = rotY;
-      scene.setPointerCapture(e.pointerId);
+      try { scene.setPointerCapture(e.pointerId); } catch (_) {}
     });
 
     scene.addEventListener('pointermove', e => {
@@ -16005,32 +16476,39 @@ renderStudioHub('mocks');
 
     window.addEventListener('resize', () => {
       const r = scene.getBoundingClientRect();
-      if (r.width) cube.style.setProperty('--cube-w-half', Math.round(r.width / 2) + 'px');
+      if (r.width >= 120) {
+        cube.style.setProperty('--cube-w-half', Math.round(r.width / 2) + 'px');
+      }
     });
   }
 
-  // Idle-aware Active Study Time (+5 XP / 10 active min, max 60 XP/day)
-  let lastActivity = Date.now(), activeMinutes = 0;
+  // === IDLE-AWARE ACTIVE STUDY TIME (persists daily counter across refreshes) ===
+  const TIME_KEY = '3rs_active_min_v1';
+  let lastActivity = Date.now();
   ['mousemove', 'keydown', 'scroll', 'pointerdown'].forEach(evt =>
     window.addEventListener(evt, () => { lastActivity = Date.now(); }, { passive: true })
   );
   setInterval(() => {
     if (document.hidden || (Date.now() - lastActivity) > 120000) return;
-    activeMinutes++;
-    if (activeMinutes % 10 === 0) {
-      const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-      const slot = Math.floor(activeMinutes / 10);
-      if (slot <= 12) window.StudioXP.award('time', `${today}_s${slot}`, 5, '10m active');
+    const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    const saved = readLS(TIME_KEY);
+    const mins = (saved && saved.date === today) ? Number(saved.mins || 0) + 1 : 1;
+    localStorage.setItem(TIME_KEY, JSON.stringify({ date: today, mins }));
+    if (mins % 10 === 0 && mins <= 120 && window.StudioXP) {
+      const slot = Math.floor(mins / 10);
+      window.StudioXP.award('time', `${today}_s${slot}`, 5, '10m active');
     }
   }, 60000);
 
-  // One-time Legacy Progress Migration V3 (runs under real Gmail / profile account)
+  // === ONE-TIME LEGACY PROGRESS MIGRATION V3 (retries cleanly on failure) ===
   async function runLegacyMigrationV3() {
     if (localStorage.getItem(MIGRATE_FLAG) === '1') return;
     if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
     const u = getActiveUser();
     if (!u.userKey || u.userKey === 'guest' || u.userKey === 'reviewee') return;
 
+    const MIGRATED_REFS_KEY = '3rs_xp_migrated_refs_v3';
+    const doneRefs = readLS(MIGRATED_REFS_KEY) || {};
     const claims = [];
     const auto = readLS('3rs_auto_progress_v1') || {};
     const fcState = readLS('3rs_fc_state_v2') || {};
@@ -16072,6 +16550,7 @@ renderStudioHub('mocks');
       const pct = Number(pb.quizBests[qid] || 0);
       if (pct > 0) {
         const xp = Math.round(pct) + (pct >= 80 ? 30 : 0);
+        localStorage.setItem(`3rs_pb_test_${qid}`, String(xp));
         claims.push({ source: 'test', refId: `leg_qb_${qid}`, xp, meta: `Migrated quiz ${pct}%` });
       }
     });
@@ -16081,67 +16560,87 @@ renderStudioHub('mocks');
       claims.push({ source: 'general', refId: `leg_streak_${streak.lastDate || 'init'}`, xp: Math.min(70, curStreak * 10), meta: `Migrated ${curStreak}-day streak` });
     }
 
-    localStorage.setItem(MIGRATE_FLAG, '1');
-    if (!claims.length) return;
+    if (!claims.length) {
+      localStorage.setItem(MIGRATE_FLAG, '1');
+      return;
+    }
 
     let totalAwarded = 0;
+    let allSucceeded = true;
     for (const c of claims) {
-      const res = await window.StudioXP.award(c.source, c.refId, c.xp, c.meta);
-      if (res && res.ok && res.awarded) totalAwarded += Number(res.awarded);
+      if (doneRefs[c.refId]) continue;
+      const res = await window.StudioXP.award(c.source, c.refId, c.xp, c.meta, { skipSpotlight: true });
+      if (res && res.ok) {
+        doneRefs[c.refId] = 1;
+        localStorage.setItem(MIGRATED_REFS_KEY, JSON.stringify(doneRefs));
+        if (res.awarded) totalAwarded += Number(res.awarded);
+      } else {
+        allSucceeded = false;
+      }
+    }
+
+    if (allSucceeded) {
+      localStorage.setItem(MIGRATE_FLAG, '1');
     }
     if (totalAwarded > 0) {
-      const toast = document.createElement('div');
-      toast.style.cssText =
-        'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:10001;' +
-        'display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;' +
-        'background:#0f172a;border:1px solid rgba(245,158,11,0.65);color:#fef3c7;' +
-        'font-size:0.8rem;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,0.45);';
-      toast.innerHTML = SVG.zap + `<span>Past progress synced: +${totalAwarded.toLocaleString()} XP awarded</span>`;
-      document.body.appendChild(toast);
-      setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.4s'; }, 4500);
-      setTimeout(() => toast.remove(), 5000);
+      loadSpotlight(true);
+      showXPToast(`Past progress synced: +${totalAwarded.toLocaleString()} XP awarded`);
     }
   }
-
-  function boot() {
-    ensureXPDisplays();
-    initDice();
-    tagSidebarXP();
-    injectHelpPanel();
-    injectIntoSettingsModal();
-    loadSpotlight();
+// === LEADERBOARD RANK/XP COLUMNS (CHANGE-GUARDED, COLSPAN-SAFE) ===
+  function cleanMatchName(raw) {
+    return String(raw || '')
+      .replace(/\(you\)/ig, '')
+      .replace(/\(.*?\)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
-  setTimeout(boot, 600);
-  setTimeout(runLegacyMigrationV3, 1800);
+  function findRankingTable() {
+    const heading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
+      el.children.length === 0 &&
+      el.offsetParent !== null &&
+      /Top Students Ranking/i.test(el.textContent.trim())
+    );
+    if (!heading) return null;
+    let node = heading.parentElement;
+    for (let i = 0; i < 6 && node && node !== document.body; i++) {
+      const tbl = node.querySelector('table');
+      if (tbl) return tbl;
+      node = node.parentElement;
+    }
+    return null;
+  }
 
-  // Watch dynamically opened Settings modals / drawers
-  new MutationObserver(() => injectIntoSettingsModal())
-    .observe(document.body, { childList: true, subtree: true });
-  // === PHASE C: LEADERBOARD RANK/XP COLUMNS + DASHBOARD PROGRESS & VAULT XP ===
-  let cachedLBUsers = [];
+  function findLeaderboardMatch(nameCellEl) {
+    if (!nameCellEl || !cachedLBUsers.length) return null;
+    const primaryRaw =
+      nameCellEl.querySelector('strong, b, [class*="name" i]')?.textContent ||
+      nameCellEl.firstChild?.textContent ||
+      nameCellEl.textContent || '';
+    const cleanPrimary = cleanMatchName(primaryRaw);
+    const cleanFull = cleanMatchName(nameCellEl.textContent || '');
+    if (cleanPrimary.length < 2 && cleanFull.length < 2) return null;
 
-  async function refreshLeaderboardCache() {
-    if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return cachedLBUsers;
-    try {
-      const res = await fetch(STUDIO_API_URL + '?action=xpLeaderboard&_t=' + Date.now()).then(r => r.json());
-      if (res && res.ok) {
-        cachedLBUsers = res.allTimeTop || res.weeklyTop || [];
-      }
-    } catch (_) {}
-    return cachedLBUsers;
+    // Pass 1: exact normalized name match
+    const exact = cachedLBUsers.find(row => {
+      const n = cleanMatchName(row.name);
+      return n.length >= 2 && (n === cleanPrimary || n === cleanFull);
+    });
+    if (exact) return exact;
+
+    // Pass 2: safe substring match (min 3 chars to block empty/generic traps)
+    return cachedLBUsers.find(row => {
+      const n = cleanMatchName(row.name);
+      if (n.length < 3) return false;
+      return (cleanFull.length >= 3 && cleanFull.includes(n)) ||
+             (cleanPrimary.length >= 3 && n.includes(cleanPrimary));
+    }) || null;
   }
 
   function enhanceLeaderboardTable() {
-    const heading = Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el =>
-      el.children.length === 0 && /Top Students Ranking/i.test(el.textContent.trim())
-    );
-    if (!heading) return;
-
-    const section = heading.closest('section, div[class*="card" i], main, body') || document;
-    const table = section.querySelector('table');
+    const table = findRankingTable();
     if (!table) return;
 
     const theadRow = table.querySelector('thead tr');
@@ -16156,18 +16655,14 @@ renderStudioHub('mocks');
       theadRow.append(thRank, thXp);
     }
 
-    const u = getActiveUser();
+    const expectedCols = theadRow ? theadRow.cells.length : 0;
     const myState = loadXP();
 
     table.querySelectorAll('tbody tr').forEach(tr => {
-      if (tr.querySelector('[data-xp-td]')) {
-        // Update live values if this is the logged-in "(You)" row
-        const isYou = /\(you\)/i.test(tr.textContent);
-        if (isYou) {
-          const rEl = tr.querySelector('[data-xp-td="rank"] .xp-lb-rank');
-          const vEl = tr.querySelector('[data-xp-td="xp"] .xp-lb-val');
-          if (rEl) rEl.textContent = getRankInfo(myState.total).title;
-          if (vEl) vEl.textContent = `${myState.total.toLocaleString()} XP`;
+      // Preserve single-cell empty-state rows cleanly
+      if (tr.cells.length === 1 && tr.cells[0].colSpan > 1) {
+        if (expectedCols && tr.cells[0].colSpan !== expectedCols) {
+          tr.cells[0].colSpan = expectedCols;
         }
         return;
       }
@@ -16179,34 +16674,44 @@ renderStudioHub('mocks');
       if (isYou) {
         rowXp = myState.total;
       } else {
-        const nameCell = (tr.cells[1]?.textContent || '').toLowerCase().trim();
-        const match = cachedLBUsers.find(row => {
-          const n = String(row.name || '').toLowerCase().trim();
-          return n && (nameCell.includes(n) || n.includes(nameCell.replace(/\(.*?\)/g, '').trim()));
-        });
+        const match = findLeaderboardMatch(tr.cells[1]);
         if (match) rowXp = Number(match.total || 0);
       }
 
-      const tdRank = document.createElement('td');
-      tdRank.dataset.xpTd = 'rank';
-      tdRank.innerHTML = rowXp !== null
-        ? `<span class="xp-lb-rank">${esc(getRankInfo(rowXp).title)}</span>`
-        : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
+      let tdRank = tr.querySelector('[data-xp-td="rank"]');
+      let tdXp = tr.querySelector('[data-xp-td="xp"]');
+      if (!tdRank) {
+        tdRank = document.createElement('td');
+        tdRank.dataset.xpTd = 'rank';
+        tr.appendChild(tdRank);
+      }
+      if (!tdXp) {
+        tdXp = document.createElement('td');
+        tdXp.dataset.xpTd = 'xp';
+        tdXp.className = 'xp-lb-col';
+        tr.appendChild(tdXp);
+      }
 
-      const tdXp = document.createElement('td');
-      tdXp.dataset.xpTd = 'xp';
-      tdXp.className = 'xp-lb-col';
+      const rankTitle = rowXp !== null ? getRankInfo(rowXp).title : '';
+      const sig = rowXp !== null ? `${rowXp}|${rankTitle}` : 'none';
+      if (tr.dataset.xpSig === sig) return;
+      tr.dataset.xpSig = sig;
+
+      tdRank.innerHTML = rowXp !== null
+        ? `<span class="xp-lb-rank">${esc(rankTitle)}</span>`
+        : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
       tdXp.innerHTML = rowXp !== null
         ? `<span class="xp-lb-val">${rowXp.toLocaleString()} XP</span>`
         : `<span style="color:#64748b;font-size:0.7rem;">0 XP</span>`;
-
-      tr.append(tdRank, tdXp);
     });
   }
 
+  // === STUDENT DASHBOARD: PROGRESS & VAULT XP BOX (CHANGE-GUARDED) ===
   function enhanceProgressVault() {
     const vaultHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
-      el.children.length === 0 && /^Progress\s*&\s*Vault$/i.test(el.textContent.trim())
+      el.children.length === 0 &&
+      el.offsetParent !== null &&
+      /^Progress\s*&\s*Vault$/i.test(el.textContent.trim())
     );
     if (!vaultHeading) return;
     const card = vaultHeading.closest('div[class*="card" i]') || vaultHeading.parentElement;
@@ -16215,7 +16720,7 @@ renderStudioHub('mocks');
     const state = loadXP();
     const rank = getRankInfo(state.total);
     const nextLine = rank.next
-      ? `${(rank.next - state.total).toLocaleString()} XP to ${rank.nextTitle}`
+      ? `${(rank.next - state.total).toLocaleString()} XP to ${esc(rank.nextTitle)}`
       : 'Max Rank Achieved';
 
     let box = card.querySelector('#xp-vault-box');
@@ -16226,58 +16731,62 @@ renderStudioHub('mocks');
       box.title = 'Click to view XP Rates & Fair Play Rules';
       box.addEventListener('click', openXPGuideModal);
 
-      // Place cleanly above the progress bar or buttons inside Progress & Vault
-      const bar = card.querySelector('[class*="progress" i], button');
-      if (bar && bar.parentNode === card) card.insertBefore(box, bar);
+      const anchor = Array.from(card.children).find(ch =>
+        ch !== vaultHeading && (/progress/i.test(ch.className || '') || ch.tagName === 'BUTTON')
+      );
+      if (anchor) card.insertBefore(box, anchor);
+      else if (vaultHeading.parentNode === card) vaultHeading.insertAdjacentElement('afterend', box);
       else card.appendChild(box);
     }
 
-    box.innerHTML =
+    const nextHtml =
       `<div class="xp-vault-top">` +
-        `<span>${rank.title}</span>` +
+        `<span>${esc(rank.title)}</span>` +
         `<span>${state.total.toLocaleString()} XP</span>` +
       `</div>` +
       `<div class="xp-progress-bar"><div class="xp-progress-fill" style="width:${rank.pct}%"></div></div>` +
       `<div class="xp-vault-sub">${state.weekly.toLocaleString()} XP this week • ${nextLine}</div>`;
-  }
 
-  async function runPhaseC() {
-    enhanceProgressVault();
-    enhanceLeaderboardTable();
-    await refreshLeaderboardCache();
-    enhanceLeaderboardTable();
-    enhanceProgressVault();
-  }
-
-  setTimeout(runPhaseC, 900);
-  // Keep Leaderboard & Progress & Vault synced whenever you switch tabs
-  new MutationObserver(() => {
-    enhanceLeaderboardTable();
-    enhanceProgressVault();
-  }).observe(document.body, { childList: true, subtree: true });
-  // === PHASE D: XP BADGES IN HANDOUTS HUB, FLASHCARDS, TESTS & MOCK BOARDS ===
-  function tagActivityXPBadges() {
-    // 1. Handouts Hub summary banner + per-subject XP pill
-    const handoutsHeading = Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el =>
-      el.children.length <= 2 && /^Handouts Hub$/i.test(el.textContent.trim())
-    );
-    if (handoutsHeading && !document.getElementById('xp-handouts-banner')) {
-      const banner = document.createElement('div');
-      banner.id = 'xp-handouts-banner';
-      banner.className = 'xp-hub-banner';
-      banner.innerHTML =
-        `${SVG.zap}<span>Complete any handout to earn <strong>+15 XP</strong> (one-time per handout).</span>`;
-      const target = handoutsHeading.parentNode;
-      if (target) target.insertAdjacentElement('afterend', banner);
+    if (box.dataset.lastHtml !== nextHtml) {
+      box.dataset.lastHtml = nextHtml;
+      box.innerHTML = nextHtml;
     }
+  }
 
-    // Add tiny +15 XP badge next to Ready handout cards inside Handouts Hub
+  // === SUBJECT & ACTIVITY XP BADGES (FILTER-SAFE) ===
+  function tagActivityXPBadges() {
+    // 1. Handouts Hub banner + handout card status badges (skips All | Ready filter toggles)
+    const handoutsHeading = Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el =>
+      el.children.length <= 2 &&
+      el.offsetParent !== null &&
+      /^Handouts Hub$/i.test(el.textContent.trim())
+    );
     if (handoutsHeading) {
+      if (!document.getElementById('xp-handouts-banner')) {
+        const banner = document.createElement('div');
+        banner.id = 'xp-handouts-banner';
+        banner.className = 'xp-hub-banner';
+        banner.innerHTML =
+          `${SVG.zap}<span>Complete any handout to earn <strong>+15 XP</strong> (one-time per handout).</span>`;
+        const p = handoutsHeading.parentNode;
+        const insertAfter = (p && p.children.length <= 4 && p.tagName !== 'MAIN' && p.tagName !== 'SECTION')
+          ? p
+          : handoutsHeading;
+        insertAfter.insertAdjacentElement('afterend', banner);
+      }
+
       const hubRoot = handoutsHeading.closest('section, main, div[class*="view" i]') || document;
-      hubRoot.querySelectorAll('span, div, button').forEach(el => {
+      hubRoot.querySelectorAll('span, div').forEach(el => {
         if (el.children.length > 0 || el.dataset.xpHoTagged === '1') return;
-        if (/^Ready$/i.test(el.textContent.trim())) {
-          el.dataset.xpHoTagged = '1';
+        if (el.offsetParent === null) return;
+        if (!/^Ready$/i.test(el.textContent.trim())) return;
+        if (el.closest('button, a, nav, [role="tablist"], [class*="filter" i], [class*="toggle" i], [class*="tab" i]')) return;
+        const parent = el.parentElement;
+        if (parent && Array.from(parent.children).some(sib => sib !== el && /^all$/i.test(sib.textContent.trim()))) {
+          return;
+        }
+        el.dataset.xpHoTagged = '1';
+        if (!el.nextElementSibling?.classList?.contains('xp-subject-badge')) {
           const pill = document.createElement('span');
           pill.className = 'xp-subject-badge';
           pill.textContent = '+15 XP';
@@ -16286,11 +16795,11 @@ renderStudioHub('mocks');
       });
     }
 
-    // 2. Flashcard Viewer modal header badge ("Card X of Y • Mastered: ...")
+    // 2. Flashcard Viewer modal header badge
     const fcMeta = Array.from(document.querySelectorAll('div, p, span')).find(el => {
-      if (el.children.length > 2) return false;
+      if (el.children.length > 2 || el.offsetParent === null) return false;
       const t = el.textContent || '';
-      return /Card\s+\d+\s+of\s+\d+/i.test(t) && /Mastered:/i.test(t);
+      return t.length < 120 && /Card\s+\d+\s+of\s+\d+/i.test(t) && /Mastered:/i.test(t);
     });
     if (fcMeta && !fcMeta.querySelector('.xp-subject-badge')) {
       const pill = document.createElement('span');
@@ -16300,11 +16809,11 @@ renderStudioHub('mocks');
       fcMeta.appendChild(pill);
     }
 
-    // 3. Timed Tests & Mock Boards active header badge (next to "Exit" / timer bar)
+    // 3. Timed Tests & Mock Boards active header badge
     const testMeta = Array.from(document.querySelectorAll('div, p, span')).find(el => {
-      if (el.children.length > 2) return false;
+      if (el.children.length > 2 || el.offsetParent === null) return false;
       const t = el.textContent || '';
-      return /\d+\s+items\b/i.test(t) && /Gen Ed|Prof Ed|Major|Mock/i.test(t);
+      return t.length < 100 && /\d+\s+items\b/i.test(t) && /Gen Ed|Prof Ed|Major|Mock/i.test(t);
     });
     if (testMeta && !testMeta.querySelector('.xp-subject-badge')) {
       const isMock = /mock/i.test(testMeta.textContent);
@@ -16318,10 +16827,55 @@ renderStudioHub('mocks');
     }
   }
 
-  setTimeout(tagActivityXPBadges, 900);
-  new MutationObserver(() => tagActivityXPBadges())
-    .observe(document.body, { childList: true, subtree: true });
+  // Expose quick manual refresh & migration retry helpers
+  if (window.StudioXP) {
+    window.StudioXP.refresh = async function () {
+      await fetchLeaderboardShared(true);
+      loadSpotlight(false);
+      enhanceLeaderboardTable();
+      enhanceProgressVault();
+    };
+    window.StudioXP.retryMigration = runLegacyMigrationV3;
+  }
+
+  // === SAFE BOOT & SINGLE THROTTLED UI SWEEP (ZERO MUTATION OBSERVER LOOPS) ===
+  function safeRun(fn) {
+    try { fn(); } catch (err) { console.warn('[StudioXP]', err); }
+  }
+
+  function runUISweep() {
+    if (document.hidden) return;
+    safeRun(refreshXPUI);
+    safeRun(initDice);
+    safeRun(tagSidebarXP);
+    safeRun(injectHelpPanel);
+    safeRun(injectIntoSettingsModal);
+    if (!document.getElementById('royal-spotlight-wrap') && findGreetingElement()) {
+      safeRun(() => loadSpotlight(false));
+    }
+    safeRun(enhanceLeaderboardTable);
+    safeRun(enhanceProgressVault);
+    safeRun(tagActivityXPBadges);
+  }
+
+  function boot() {
+    runUISweep();
+    safeRun(() => loadSpotlight(false));
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  setTimeout(boot, 700);
+  setTimeout(() => safeRun(runLegacyMigrationV3), 2000);
+  setInterval(runUISweep, 1500);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) runUISweep();
+  });
 })();
 </script>
+<!-- ===================================================================== -->
+<!-- END 3RS GAMIFICATION SUITE V4                                         -->
+<!-- ===================================================================== -->
 </body>
 </html>
