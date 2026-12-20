@@ -8086,13 +8086,65 @@ if (lastEl) {
             const res = await fetch(STUDIO_API_URL + '?action=timedQuizzes');
             const d = await res.json();
             if (!d.ok || !Array.isArray(d.quizzes) || !d.quizzes.length) return;
+
             const pb = loadPB();
             const existing = document.getElementById('server-timed-quizzes-wrap');
             if (existing) existing.remove();
-            const holder = document.createElement('div');
-            holder.id = 'server-timed-quizzes-wrap';
-            holder.style.cssText = 'grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:14px;';
-            holder.innerHTML = d.quizzes.map(q => {
+            wrap.querySelectorAll('[data-server-quiz-attached]').forEach(el => el.remove());
+
+            const normText = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            const normCode = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+            function findSubjectCardForQuiz(q) {
+              const rawCode = String(q.moduleCode || '').trim();
+              const codeDigits = rawCode.match(/\d+/)?.[0]?.replace(/^0+/, '') || '';
+              const codeNoZeros = normCode(rawCode).replace(/^0+/, '');
+              const subjectNorm = normText(q.subject);
+              const titleNorm = normText(q.title);
+
+              const hubRoot = document.getElementById('studio-hub-tests') || wrap;
+              const candidates = [...hubRoot.querySelectorAll(
+                '[data-module-code], [data-code], [data-subject-code], [data-id], .subject-card, .module-card, .test-card, [class*="subject" i], [class*="module" i]'
+              )].filter(el => !el.closest('#server-timed-quizzes-wrap') && el.id !== 'embedded-quizzes-container');
+
+              if (rawCode) {
+                for (const el of candidates) {
+                  const attr = normCode(
+                    el.dataset.moduleCode || el.dataset.code || el.dataset.subjectCode || el.getAttribute('data-id') || ''
+                  ).replace(/^0+/, '');
+                  if (attr && (attr === codeNoZeros || (codeDigits && attr === `mj${codeDigits}`))) {
+                    return el;
+                  }
+                }
+              }
+
+              const domainHint =
+                /major/i.test(subjectNorm) ? 'major' :
+                /prof/i.test(subjectNorm)  ? 'prof'  :
+                /gen/i.test(subjectNorm)   ? 'gen'   : '';
+
+              for (const el of candidates) {
+                if (el.querySelector('.quiz-card')) continue;
+                const elText = normText(el.textContent || '');
+                if (domainHint === 'major' && !/major|english|literature|linguistics/i.test(elText) && !el.closest('[data-domain*="major" i], [id*="major" i]')) continue;
+                if (domainHint === 'prof'  && !/ped\s*\d|professional/i.test(elText)) continue;
+                if (domainHint === 'gen'   && !/ged\s*\d|general/i.test(elText)) continue;
+
+                if (rawCode) {
+                  const escaped = rawCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                  const tokenRe = new RegExp(`(^|[^a-z0-9])0?${escaped}([^a-z0-9]|$)`, 'i');
+                  if (tokenRe.test(el.textContent || '')) return el;
+                }
+
+                if (titleNorm && titleNorm.length >= 12 && elText.includes(titleNorm)) {
+                  return el;
+                }
+              }
+
+              return null;
+            }
+
+            const renderQuizCard = (q, compact) => {
               const best = pb.quizBests[q.id];
               const badge = q.accessTier === 'ENROLLED'
                 ? '<span style="background:#78350f;color:#fde68a;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700">VIP ENROLLED</span>'
@@ -8100,27 +8152,50 @@ if (lastEl) {
               const bestHtml = best
                 ? '<div style="margin-top:6px;font-size:12px;color:#86efac;font-weight:700">Personal Best: ' + best.pct + '% • ' + formatSec(best.sec) + '</div>'
                 : '<div style="margin-top:6px;font-size:12px;color:#94a3b8">No attempt yet</div>';
-              return '<div class="quiz-card" style="border:1px solid var(--border,#334155);border-radius:14px;padding:16px;background:var(--card-bg,#0f172a)">' +
+              return '<div class="quiz-card" style="border:1px solid var(--border,#334155);border-radius:14px;padding:' + (compact ? '12px' : '16px') + ';background:var(--card-bg,#0f172a);margin-top:' + (compact ? '10px' : '0') + '">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">' +
                   '<span style="font-size:11px;color:var(--text-muted,#94a3b8);font-weight:700">' + esc(q.subject) + (q.moduleCode ? ' • ' + esc(q.moduleCode) : '') + '</span>' +
                   badge +
                 '</div>' +
-                '<h3 style="margin:0 0 6px;font-size:1rem">' + esc(q.title) + '</h3>' +
+                '<h3 style="margin:0 0 6px;font-size:' + (compact ? '0.92rem' : '1rem') + '">' + esc(q.title) + '</h3>' +
                 '<div style="font-size:12px;color:var(--text-muted,#94a3b8)">' + q.itemCount + ' items • ' + q.durationMin + ' min timer</div>' +
                 bestHtml +
                 '<button type="button" data-start-server-quiz="' + esc(q.id) + '" style="margin-top:12px;width:100%;padding:9px 12px;border-radius:10px;border:0;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer">Start Timed Quiz</button>' +
               '</div>';
-            }).join('');
-            wrap.prepend(holder);
-            holder.addEventListener('click', e => {
-              const btn = e.target.closest('button[data-start-server-quiz]');
-              if (btn) openServerTimedQuiz(btn.dataset.startServerQuiz);
+            };
+
+            const unmatched = [];
+            d.quizzes.forEach(q => {
+              const targetCard = findSubjectCardForQuiz(q);
+              if (!targetCard) {
+                unmatched.push(q);
+                return;
+              }
+              const slot = document.createElement('div');
+              slot.setAttribute('data-server-quiz-attached', q.id);
+              slot.innerHTML = renderQuizCard(q, true);
+              slot.addEventListener('click', e => {
+                const btn = e.target.closest('button[data-start-server-quiz]');
+                if (btn) openServerTimedQuiz(btn.dataset.startServerQuiz);
+              });
+              targetCard.appendChild(slot);
             });
+
+            if (unmatched.length) {
+              const holder = document.createElement('div');
+              holder.id = 'server-timed-quizzes-wrap';
+              holder.style.cssText = 'grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:14px;';
+              holder.innerHTML = unmatched.map(q => renderQuizCard(q, false)).join('');
+              wrap.prepend(holder);
+              holder.addEventListener('click', e => {
+                const btn = e.target.closest('button[data-start-server-quiz]');
+                if (btn) openServerTimedQuiz(btn.dataset.startServerQuiz);
+              });
+            }
           } catch (e) {
             console.warn('Could not load server timed quizzes:', e);
           }
         };
-
         async function openServerTimedQuiz(quizId) {
           const auth = window.get3RsAuth ? window.get3RsAuth() : null;
          if (!auth) {
