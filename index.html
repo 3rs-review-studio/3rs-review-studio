@@ -17890,8 +17890,8 @@ renderStudioHub('mocks');
       if (el.querySelector('.xp-subject-badge')) return;
       if (el.closest('button, .quiz-card, .xp-hub-banner, #three-rs-handout-admin, .hero-cube-scene')) return;
       const t = el.textContent || '';
-      if (t.length < 100 && /\d+\s+items\b/i.test(t) && /Gen Ed|Prof Ed|Major|Mock/i.test(t)) {
-        const isMock = /mock/i.test(t);
+      if (t.length < 120 && /\d+\s+items\b/i.test(t) && /Gen\s*Ed|General\s+Ed|Prof\s*Ed|Professional\s+Ed|Major|Mock|\bGED\b|\bPED\b/i.test(t) && !Array.from(el.children).some(c => /\d+\s+items\b/i.test(c.textContent || ''))) {
+     const isMock = /mock/i.test((el.parentElement && el.parentElement.textContent) || t);
         const pill = document.createElement('span');
         pill.className = 'xp-subject-badge';
         pill.innerHTML = isMock
