@@ -19919,7 +19919,27 @@ renderStudioHub('mocks');
 
   let leaders = {};
   let myAttempts = {};
+  let myAttemptsOwner = '';
   let recentSent = {};
+
+  function getCurrentAuthEmail() {
+    const auth = typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
+    return auth && auth.gmail ? String(auth.gmail).trim().toLowerCase() : '';
+  }
+
+  function resetCrossDeviceCacheIfChanged() {
+    const email = getCurrentAuthEmail();
+    if (email !== myAttemptsOwner) {
+      myAttemptsOwner = email;
+      myAttempts = {};
+      recentSent = {};
+      document.querySelectorAll('[data-r3-cross-device]').forEach(el => {
+        delete el.dataset.r3CrossDevice;
+      });
+      return true;
+    }
+    return false;
+  }
 
   function apiUrl() {
     return (typeof STUDIO_API_URL !== 'undefined' && STUDIO_API_URL) || window.STUDIO_API_URL || '';
@@ -19954,7 +19974,9 @@ renderStudioHub('mocks');
   async function refreshMyAttempts() {
     const url = apiUrl();
     const auth = typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
+    if (resetCrossDeviceCacheIfChanged()) renderBadges();
     if (!url || !auth || !auth.gmail || !auth.passcodeHash) return;
+    const reqEmail = String(auth.gmail).trim().toLowerCase();
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -19965,13 +19987,13 @@ renderStudioHub('mocks');
           passcodeHash: auth.passcodeHash
         })
       }).then(r => r.json());
+      if (getCurrentAuthEmail() !== reqEmail) return;
       if (res && res.ok && res.attempts) {
         myAttempts = res.attempts;
         renderBadges();
       }
     } catch (_) {}
   }
-
   async function recordFirstAttempt(kind, examId, score, total, elapsedSec) {
     const url = apiUrl();
     const auth = typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
@@ -20035,27 +20057,32 @@ renderStudioHub('mocks');
     const hasLocal = R && typeof R.getAttemptsForExam === 'function' && R.getAttemptsForExam(info.kind, info.id).length > 0;
     if (hasLocal) return;
 
-    const sig = `${myFirst.score}/${myFirst.total}/${myFirst.pct}`;
-    if (card.dataset.r3CrossDevice === sig) return;
-    card.dataset.r3CrossDevice = sig;
-
     const badgeSpan = card.querySelector('.fc-subject-top .fc-ready-badge');
-    if (badgeSpan) {
-      badgeSpan.style.background = '#059669';
-      badgeSpan.style.color = '#ffffff';
-      badgeSpan.innerHTML = `${CHECK_SVG} <span>Taken</span>`;
-    }
     const statusRow = card.querySelector('.r3-card-status');
-    if (statusRow) {
-      statusRow.innerHTML = `<span class="r3-pill r3-pill-ok">${CHECK_SVG} Taken • 1st: ${myFirst.score}/${myFirst.total} (${myFirst.pct}%)</span>`;
-    }
+    // Wait until Phase 2A has actually rendered the card status row before locking
+    if (!badgeSpan || !statusRow) return;
+
+    const sig = `${myAttemptsOwner}|${myFirst.score}/${myFirst.total}/${myFirst.pct}`;
+    const alreadyApplied = card.dataset.r3CrossDevice === sig && /Taken/i.test(statusRow.textContent || '');
+    if (alreadyApplied) return;
+
+    badgeSpan.style.background = '#059669';
+    badgeSpan.style.color = '#ffffff';
+    badgeSpan.innerHTML = `${CHECK_SVG} <span>Taken</span>`;
+
+    statusRow.innerHTML = `<span class="r3-pill r3-pill-ok">${CHECK_SVG} Taken • 1st: ${myFirst.score}/${myFirst.total} (${myFirst.pct}%)</span>`;
+
     const startBtn = card.querySelector('[data-r3-mb-start], [data-r3-hub-tq-start], button[data-start-server-quiz]');
     if (startBtn) {
       startBtn.innerHTML = `${SHUFFLE_SVG} <span>Retest (Reshuffle)</span>`;
     }
+    card.dataset.r3CrossDevice = sig;
   }
 
   function renderBadges() {
+    if (resetCrossDeviceCacheIfChanged()) {
+      setTimeout(refreshMyAttempts, 100);
+    }
     document.querySelectorAll('.fc-subject-card, .quiz-card').forEach(card => {
       const info = detectCardInfo(card);
       if (!info) return;
