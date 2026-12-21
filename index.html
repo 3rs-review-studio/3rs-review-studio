@@ -21341,9 +21341,30 @@ renderStudioHub('mocks');
     border-color: #f59e0b;
     color: #fde68a;
   }
+  #p2-fc-modal .p2-card {
+    max-width: 620px;
+    background: linear-gradient(160deg, #0f172a 0%, #111c33 100%);
+    border: 1px solid rgba(251, 191, 36, 0.25);
+    border-radius: 20px;
+    padding: 26px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
   #p2-fc-box, .p2-flash-box {
+    min-height: 230px;
+    background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 18px;
+    padding: 32px 28px;
+    font-size: 1.35rem;
+    line-height: 1.5;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 30px rgba(0, 0, 0, 0.35);
     transform-style: preserve-3d;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     will-change: transform;
+  }
+  #p2-fc-box:hover, .p2-flash-box:hover {
+    border-color: rgba(251, 191, 36, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 36px rgba(0, 0, 0, 0.45);
   }
   @keyframes r3CardFlipPop {
     0%   { transform: perspective(900px) rotateY(0deg) scale(1); }
