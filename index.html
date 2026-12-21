@@ -13857,12 +13857,12 @@ renderStudioHub('mocks');
     let el = gotItBtn;
     for (let i = 0; i < 6 && el; i++, el = el.parentElement) {
       const txt = el.textContent || '';
-      const hmsMatch = txt.match(/\b0?0:05:00\b/);
-      const msMatch = !txt.match(/\b\d{1,2}:\d{2}:\d{2}\b/) && txt.match(/\b0?5:00\b/);
-      if (hmsMatch || msMatch) {
-        alertedTimerIds[id] = true;
-        playTimerTickSfx();
+      if (/Mastered:\s*\d+\s*\/\s*\d+/i.test(txt) && /Review\s*Again/i.test(txt)) {
+        return el;
       }
+    }
+    return null;
+  }
 
   function findCardFace(dialog) {
     return Array.from(dialog.querySelectorAll('div')).find(d => {
@@ -18642,7 +18642,6 @@ renderStudioHub('mocks');
       window.StudioRodyDialogue.open(meta);
       return;
     }
-  function askRodyEvaluation(meta) {
     const items = Array.isArray(meta.items) ? meta.items : [];
     const { strengths, weaknesses } = computeTopicBreakdown(items, meta.subject);
     const missed = items.filter(it => !it.isCorrect).slice(0, 8);
