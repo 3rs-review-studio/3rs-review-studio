@@ -21343,17 +21343,17 @@ renderStudioHub('mocks');
   }
   #p2-fc-box, .p2-flash-box {
     transform-style: preserve-3d;
-    transition: transform 0.25s ease;
     will-change: transform;
   }
-  @keyframes r3CardFlip {
+  @keyframes r3CardFlipPop {
     0%   { transform: perspective(900px) rotateY(0deg) scale(1); }
-    45%  { transform: perspective(900px) rotateY(90deg) scale(0.97); }
-    55%  { transform: perspective(900px) rotateY(-90deg) scale(0.97); }
+    40%  { transform: perspective(900px) rotateY(90deg) scale(1.04); }
+    60%  { transform: perspective(900px) rotateY(-90deg) scale(1.08); }
     100% { transform: perspective(900px) rotateY(0deg) scale(1); }
   }
-  .r3-fc-flipping {
-    animation: r3CardFlip 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  #p2-fc-box.r3-fc-flipping,
+  .p2-flash-box.r3-fc-flipping {
+    animation: r3CardFlipPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 </style>
 <script>
@@ -21741,8 +21741,10 @@ renderStudioHub('mocks');
 
   function isVisibleFixed(el) {
     if (!el) return false;
+    if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
     const cs = window.getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') return false;
+    if (Number(cs.opacity) < 0.1) return false;
     const r = el.getBoundingClientRect();
     return r.width > 100 && r.height > 100;
   }
@@ -21753,12 +21755,12 @@ renderStudioHub('mocks');
     });
     const next = inExam ? 'focus' : 'home';
     if (next !== currentMode) {
-      currentMode = next;
-      forcedPreview = null; // Clear any manual preview when entering/leaving an exam
-      stepIdx = 0;
-      if (unlocked && cfg.musicOn) startMusicLoop();
-      syncAllCardsUI();
-    }
+   currentMode = next;
+   forcedPreview = null;
+   stepIdx = 0;
+   if (unlocked && cfg.musicOn) startMusicLoop();
+   syncAllCardsUI();
+ }
 
     // Play gentle chirp when Rody AI post-exam dialogue opens
     const rodyOpen = isVisibleFixed(document.getElementById('r3-rody-dialogue'));
