@@ -18638,6 +18638,11 @@ renderStudioHub('mocks');
 
   // --- RODY AI HANDOFF (PRE-WIRED FOR PHASE 3 DIALOGUE SCENE) ---
   function askRodyEvaluation(meta) {
+    if (window.StudioRodyDialogue && typeof window.StudioRodyDialogue.open === 'function') {
+      window.StudioRodyDialogue.open(meta);
+      return;
+    }
+  function askRodyEvaluation(meta) {
     const items = Array.isArray(meta.items) ? meta.items : [];
     const { strengths, weaknesses } = computeTopicBreakdown(items, meta.subject);
     const missed = items.filter(it => !it.isCorrect).slice(0, 8);
@@ -19263,6 +19268,12 @@ renderStudioHub('mocks');
   .r3-mb-reviews-bar-note {
     font-size: 0.78rem;
     color: #cbd5e1;
+  }
+  .r3-btn-rody {
+    position: relative;
+    z-index: 5;
+    pointer-events: auto !important;
+    cursor: pointer !important;
   }
 </style>
 <script>
