@@ -13843,10 +13843,12 @@ renderStudioHub('mocks');
     let el = gotItBtn;
     for (let i = 0; i < 6 && el; i++, el = el.parentElement) {
       const txt = el.textContent || '';
-      if (/Review\s*Again/i.test(txt) && /Start\s*Over/i.test(txt)) return el;
-    }
-    return null;
-  }
+      const hmsMatch = txt.match(/\b0?0:05:00\b/);
+      const msMatch = !txt.match(/\b\d{1,2}:\d{2}:\d{2}\b/) && txt.match(/\b0?5:00\b/);
+      if (hmsMatch || msMatch) {
+        alertedTimerIds[id] = true;
+        playTimerTickSfx();
+      }
 
   function findCardFace(dialog) {
     return Array.from(dialog.querySelectorAll('div')).find(d => {
@@ -21317,6 +21319,7 @@ renderStudioHub('mocks');
     cursor: pointer;
   }
   .r3-audio-actions {
+    display: none !important;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
@@ -22139,10 +22142,14 @@ renderStudioHub('mocks');
     osc.stop(t + 0.085);
   }
 
-  // Trigger 1: Flashcard flip click or Spacebar inside a flashcard view
+  // Trigger 1: Broader flashcard flip click detection + Space/Enter
   document.addEventListener('click', e => {
-    const flipEl = e.target && e.target.closest('.fc-card, .fc-flip-btn, [data-fc-flip], .flashcard, #fc-card');
-    if (flipEl) playFlipSfx();
+    const el = e.target && e.target.closest('button, [role="button"], div, section');
+    if (!el) return;
+    const isFlipSelector = !!e.target.closest('.fc-card, .fc-flip-btn, [data-fc-flip], .flashcard, #fc-card, .fc-front, .fc-back, .fc-inner');
+    const txt = (e.target.closest('button, [role="button"]')?.textContent || '').trim();
+    const isFlipText = /\b(flip|show answer|hide answer|reveal|tap to flip)\b/i.test(txt);
+    if (isFlipSelector || isFlipText) playFlipSfx();
   }, true);
 
   document.addEventListener('keydown', e => {
