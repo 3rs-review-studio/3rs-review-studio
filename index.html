@@ -13634,7 +13634,12 @@ renderStudioHub('mocks');
       </div>
 
       <div class="hlp-actions">
-        <button type="button" class="hlp-btn-primary" id="hlp-go-continue">▶ Continue Studying</button>
+        <button type="button" class="hlp-btn-primary" id="hlp-go-continue">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M6.5 4.8a1 1 0 0 1 1.52-.85l11.6 7.2a1 1 0 0 1 0 1.7l-11.6 7.2A1 1 0 0 1 6.5 19.2V4.8z"/>
+  </svg>
+  <span>Continue Studying</span>
+</button>
         <button type="button" class="hlp-link-quiet" id="hlp-go-dash">Open Dashboard →</button>
       </div>
 
@@ -20084,6 +20089,30 @@ renderStudioHub('mocks');
   html:not(.dark) .sb-tagline .r-gold {
     color: #b45309 !important;
     text-shadow: none;
+  }
+  /* Modernized Continue Studying button & play icon */
+  #hlp-go-continue {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 10px !important;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  }
+  #hlp-go-continue svg {
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+  #hlp-go-continue:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+    filter: brightness(1.06);
+  }
+  #hlp-go-continue:hover svg {
+    transform: translateX(2px);
+  }
+  #hlp-go-continue:active {
+    transform: scale(0.97);
   }
 </style>
 <script>
