@@ -20976,5 +20976,259 @@ renderStudioHub('mocks');
   setTimeout(installHooks, 1200);
 })();
 </script>
+<!-- === 3RS PHASE 4: UNIFIED CROSS-DEVICE SYNC (STREAK, XP, DICE, FC, PROGRESS, PHOTO) === -->
+<script>
+(function init3RsPhase4UnifiedSync() {
+  if (window.__3rsPhase4SyncInstalled) return;
+  window.__3rsPhase4SyncInstalled = true;
+
+  let syncTimer = null;
+  let lastPushedSig = '';
+  let lastPullEmail = '';
+
+  function apiUrl() {
+    return (typeof STUDIO_API_URL !== 'undefined' && STUDIO_API_URL) || window.STUDIO_API_URL || '';
+  }
+
+  function getAuth() {
+    return typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
+  }
+
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
+  // Keep 3rs_streak_v1 and 3rs_auto_progress_v1.streakDays aligned
+  function bridgeLocalStreak() {
+    const s = readJson('3rs_streak_v1', { current: 0, longest: 0, lastDate: '' }) || {};
+    const auto = readJson('3rs_auto_progress_v1', null) || {};
+    const cur = Math.max(Number(s.current) || 0, Number(auto.streakDays) || 0);
+    const longest = Math.max(Number(s.longest) || 0, cur);
+    const lastDate = (String(s.lastDate || '') >= String(auto.lastStudyDate || ''))
+      ? String(s.lastDate || '')
+      : String(auto.lastStudyDate || '');
+
+    if (s.current !== cur || s.longest !== longest || s.lastDate !== lastDate) {
+      writeJson('3rs_streak_v1', { current: cur, longest, lastDate });
+    }
+    if (auto.streakDays !== cur || auto.lastStudyDate !== lastDate) {
+      auto.streakDays = cur;
+      auto.lastStudyDate = lastDate;
+      writeJson('3rs_auto_progress_v1', auto);
+    }
+  }
+
+  function buildBundle(email) {
+    bridgeLocalStreak();
+    const prof = readJson(`3rs_profile_${email}`, null) || readJson(`3rs_gmail_profile_${email}`, {}) || {};
+    const streak = readJson('3rs_streak_v1', { current: 0, longest: 0, lastDate: '' });
+    const xp = readJson('3rs_xp_state_v1', { total: 0, weekly: 0 });
+    const dice = readJson('3rs_dice_state_v1', null);
+    const fc = readJson('3rs_fc_state_v2', {});
+    const auto = readJson('3rs_auto_progress_v1', {});
+    const showPhoto = localStorage.getItem('3rs_lb_show_photo') === '1' ? '1' : '0';
+
+    const merged = Object.assign({}, prof, {
+      gmail: email,
+      __syncV1: {
+        updatedAt: Date.now(),
+        streak,
+        xp,
+        dice,
+        fc,
+        auto,
+        showPhoto
+      }
+    });
+    return merged;
+  }
+
+  function mergeObjectsToLocal(email, remote) {
+    if (!remote || typeof remote !== 'object') return;
+    const bundle = remote.__syncV1;
+    if (!bundle || typeof bundle !== 'object') return;
+
+    // 1. Streak: keep highest current/longest and newest lastDate
+    const localS = readJson('3rs_streak_v1', { current: 0, longest: 0, lastDate: '' }) || {};
+    const remS = bundle.streak || {};
+    const mergedDate = String(remS.lastDate || '') >= String(localS.lastDate || '')
+      ? String(remS.lastDate || '')
+      : String(localS.lastDate || '');
+    const mergedStreak = {
+      current: Math.max(Number(localS.current) || 0, Number(remS.current) || 0),
+      longest: Math.max(Number(localS.longest) || 0, Number(remS.longest) || 0),
+      lastDate: mergedDate
+    };
+    writeJson('3rs_streak_v1', mergedStreak);
+
+    // 2. XP: keep highest total/weekly so a fresh device never resets XP
+    const localXp = readJson('3rs_xp_state_v1', { total: 0, weekly: 0 }) || {};
+    const remXp = bundle.xp || {};
+    writeJson('3rs_xp_state_v1', {
+      total: Math.max(Number(localXp.total) || 0, Number(remXp.total) || 0),
+      weekly: Math.max(Number(localXp.weekly) || 0, Number(remXp.weekly) || 0)
+    });
+
+    // 3. Auto Progress: union done{}, keep latest fcProgress per deck, merge streak & scores
+    const localAuto = readJson('3rs_auto_progress_v1', {}) || {};
+    const remAuto = bundle.auto || {};
+    const done = Object.assign({}, remAuto.done || {}, localAuto.done || {});
+    const fcProgress = Object.assign({}, remAuto.fcProgress || {});
+    Object.keys(localAuto.fcProgress || {}).forEach(k => {
+      const lItem = localAuto.fcProgress[k];
+      const rItem = fcProgress[k];
+      if (!rItem || (Number(lItem.updatedAt) || 0) >= (Number(rItem.updatedAt) || 0)) {
+        fcProgress[k] = lItem;
+      }
+    });
+    const scores = {
+      gened: Math.max(Number((localAuto.scores || {}).gened) || 0, Number((remAuto.scores || {}).gened) || 0),
+      profed: Math.max(Number((localAuto.scores || {}).profed) || 0, Number((remAuto.scores || {}).profed) || 0),
+      major: Math.max(Number((localAuto.scores || {}).major) || 0, Number((remAuto.scores || {}).major) || 0)
+    };
+    const mergedAuto = Object.assign({}, remAuto, localAuto, {
+      done,
+      fcProgress,
+      scores,
+      streakDays: mergedStreak.current,
+      lastStudyDate: mergedStreak.lastDate,
+      personalBest: Math.max(Number(localAuto.personalBest) || 0, Number(remAuto.personalBest) || 0)
+    });
+    writeJson('3rs_auto_progress_v1', mergedAuto);
+
+    // 4. Flashcards state: union mastered indices per deck
+    const localFc = readJson('3rs_fc_state_v2', {}) || {};
+    const remFc = bundle.fc || {};
+    const mergedFc = Object.assign({}, remFc);
+    Object.keys(localFc).forEach(deckId => {
+      const lD = localFc[deckId] || {};
+      const rD = mergedFc[deckId] || {};
+      const masteredSet = new Set([...(rD.mastered || []), ...(lD.mastered || [])]);
+      mergedFc[deckId] = Object.assign({}, rD, lD, {
+        lastIndex: Math.max(Number(lD.lastIndex) || 0, Number(rD.lastIndex) || 0),
+        mastered: Array.from(masteredSet).sort((a, b) => a - b)
+      });
+    });
+    writeJson('3rs_fc_state_v2', mergedFc);
+
+    // 5. Daily Dice: keep newer blockId or merge solved keys if same blockId
+    if (bundle.dice && typeof bundle.dice === 'object') {
+      const localDice = readJson('3rs_dice_state_v1', null);
+      if (!localDice || Number(bundle.dice.blockId) > Number(localDice.blockId)) {
+        writeJson('3rs_dice_state_v1', bundle.dice);
+      } else if (Number(bundle.dice.blockId) === Number(localDice.blockId)) {
+        writeJson('3rs_dice_state_v1', Object.assign({}, bundle.dice, localDice, {
+          solved: Object.assign({}, bundle.dice.solved || {}, localDice.solved || {})
+        }));
+      }
+    }
+
+    // 6. Leaderboard photo toggle
+    if (bundle.showPhoto === '1' || bundle.showPhoto === '0') {
+      localStorage.setItem('3rs_lb_show_photo', bundle.showPhoto);
+    }
+
+    // Update local profile cache cleanly without wiping tier/code
+    const localProf = readJson(`3rs_profile_${email}`, {}) || {};
+    const nextProf = Object.assign({}, remote, localProf, {
+      gmail: email,
+      tier: remote.tier || localProf.tier || 'FREE',
+      unlockedCode: remote.unlockedCode || localProf.unlockedCode || ''
+    });
+    delete nextProf.__syncV1;
+    writeJson(`3rs_profile_${email}`, nextProf);
+
+    if (typeof window.refresh3RsCardBadges === 'function') window.refresh3RsCardBadges();
+  }
+
+  async function pullFromCloud(force) {
+    const url = apiUrl();
+    const auth = getAuth();
+    if (!url || !auth || !auth.gmail || !auth.passcodeHash) return;
+    const email = String(auth.gmail).trim().toLowerCase();
+    if (!force && lastPullEmail === email) return;
+    lastPullEmail = email;
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'login',
+          gmail: email,
+          passcodeHash: auth.passcodeHash
+        })
+      }).then(r => r.json());
+      if (res && res.ok && res.profile) {
+        mergeObjectsToLocal(email, res.profile);
+      }
+    } catch (_) {}
+  }
+
+  async function pushToCloud(force) {
+    const url = apiUrl();
+    const auth = getAuth();
+    if (!url || !auth || !auth.gmail || !auth.passcodeHash) return;
+    const email = String(auth.gmail).trim().toLowerCase();
+    const bundle = buildBundle(email);
+    const jsonStr = JSON.stringify(bundle);
+    if (jsonStr.length > 44000) return; // Respect Code.gs 45k char cap
+
+    // Skip unchanged payload unless forced
+    const sigObj = Object.assign({}, bundle.__syncV1);
+    delete sigObj.updatedAt;
+    const sig = JSON.stringify(sigObj);
+    if (!force && sig === lastPushedSig) return;
+    lastPushedSig = sig;
+
+    try {
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'syncProfile',
+          gmail: email,
+          passcodeHash: auth.passcodeHash,
+          targetRating: (bundle.__syncV1.auto && bundle.__syncV1.auto.targetRating) || 80,
+          progressJson: jsonStr
+        })
+      });
+    } catch (_) {}
+  }
+
+  function schedulePush() {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => pushToCloud(false), 2000);
+  }
+
+  // Expose manual controls for quick testing
+  window.StudioCloudSync = {
+    pull: () => pullFromCloud(true),
+    push: () => pushToCloud(true),
+    bridgeStreak: bridgeLocalStreak
+  };
+
+  // Initial bridge + pull on load, periodic lightweight push check
+  bridgeLocalStreak();
+  setTimeout(() => pullFromCloud(false), 900);
+  setTimeout(() => schedulePush(), 3500);
+  window.addEventListener('focus', () => pullFromCloud(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') pushToCloud(false);
+  });
+  setInterval(schedulePush, 25000);
+})();
+</script>
 </body>
 </html>
