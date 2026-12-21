@@ -21230,5 +21230,571 @@ renderStudioHub('mocks');
   setInterval(schedulePush, 25000);
 })();
 </script>
+<!-- === 3RS PHASE 5: GAME-STYLE AUDIO, FOCUS HANDPAN & SFX ENGINE === -->
+<style>
+  .r3-audio-fab {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 99980;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    font: 600 12.5px/1 Arial, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .r3-audio-fab:hover {
+    transform: translateY(-1px);
+    border-color: rgba(245, 158, 11, 0.8);
+    background: rgba(30, 41, 59, 0.96);
+  }
+  .r3-audio-fab.is-muted {
+    border-color: rgba(148, 163, 184, 0.35);
+    color: #94a3b8;
+  }
+  .r3-audio-fab svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .r3-audio-panel {
+    position: fixed;
+    left: 16px;
+    bottom: 60px;
+    z-index: 99981;
+    width: 256px;
+    padding: 14px 15px;
+    border-radius: 14px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: rgba(11, 18, 32, 0.97);
+    color: #e2e8f0;
+    font: 13px/1.4 Arial, sans-serif;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .r3-audio-panel[hidden] { display: none !important; }
+  .r3-audio-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .r3-audio-head strong {
+    color: #fde68a;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  .r3-audio-mode {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.2);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    color: #bfdbfe;
+  }
+  .r3-audio-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .r3-audio-row label {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+  .r3-audio-toggle {
+    width: 16px;
+    height: 16px;
+    accent-color: #f59e0b;
+    cursor: pointer;
+  }
+  .r3-audio-slider-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .r3-audio-slider-wrap span {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #94a3b8;
+  }
+  .r3-audio-slider {
+    width: 100%;
+    accent-color: #f59e0b;
+    cursor: pointer;
+  }
+  .r3-audio-actions {
+    display: flex;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .r3-audio-btn {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #172033;
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .r3-audio-btn:hover { background: #1e293b; border-color: #f59e0b; }
+  .r3-audio-btn.is-active {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: #f59e0b;
+    color: #fde68a;
+  }
+  @media (max-width: 600px) {
+    .r3-audio-fab { left: 10px; bottom: 12px; padding: 7px 11px; font-size: 12px; }
+    .r3-audio-panel { left: 10px; bottom: 54px; width: calc(100vw - 24px); max-width: 270px; }
+  }
+</style>
+<script>
+(function init3RsPhase5AudioEngine() {
+  if (window.__3rsPhase5AudioInstalled) return;
+  window.__3rsPhase5AudioInstalled = true;
+
+  const STORE_KEY = '3rs_audio_settings_v1';
+  const DEFAULT_CFG = { musicOn: true, sfxOn: true, musicVol: 0.35, sfxVol: 0.55 };
+
+  function loadCfg() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return Object.assign({}, DEFAULT_CFG);
+      return {
+        musicOn: raw.musicOn !== false,
+        sfxOn: raw.sfxOn !== false,
+        musicVol: Math.min(1, Math.max(0, Number(raw.musicVol ?? DEFAULT_CFG.musicVol))),
+        sfxVol: Math.min(1, Math.max(0, Number(raw.sfxVol ?? DEFAULT_CFG.sfxVol)))
+      };
+    } catch (_) {
+      return Object.assign({}, DEFAULT_CFG);
+    }
+  }
+
+  let cfg = loadCfg();
+  let ctx = null;
+  let musicGain = null;
+  let sfxGain = null;
+  let noiseBuf = null;
+  let currentMode = 'home'; // 'home' | 'focus'
+  let forcedPreview = null; // null | 'home' | 'focus'
+  let seqTimer = null;
+  let stepIdx = 0;
+  let unlocked = false;
+
+  const ICO_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  const ICO_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
+  function saveCfg() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (_) {}
+    applyGains();
+    updateUI();
+  }
+
+  function ensureCtx() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      musicGain = ctx.createGain();
+      sfxGain = ctx.createGain();
+      musicGain.connect(ctx.destination);
+      sfxGain.connect(ctx.destination);
+      applyGains();
+
+      // Reusable filtered noise buffer for dice rattle
+      noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function applyGains() {
+    if (!ctx || !musicGain || !sfxGain) return;
+    const now = ctx.currentTime;
+    const targetM = cfg.musicOn ? cfg.musicVol * 0.24 : 0.0001;
+    const targetS = cfg.sfxOn ? cfg.sfxVol * 0.55 : 0.0001;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setTargetAtTime(targetM, now, 0.18);
+    sfxGain.gain.cancelScheduledValues(now);
+    sfxGain.gain.setTargetAtTime(targetS, now, 0.05);
+  }
+
+  // Soft tone helper routed to musicGain
+  function playMusicTone(freq, type, startOffset, dur, peak, filterFreq) {
+    if (!ctx || !cfg.musicOn || !musicGain) return;
+    const t = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+
+    let out = g;
+    if (filterFreq) {
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(filterFreq, t);
+      osc.connect(flt);
+      flt.connect(g);
+    } else {
+      osc.connect(g);
+    }
+    out.connect(musicGain);
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.035);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+
+  // Handpan-style note (fundamental + subtle harmonic overtone)
+  function playHandpanNote(freq, dur, peak) {
+    playMusicTone(freq, 'sine', 0, dur, peak, 1400);
+    playMusicTone(freq * 2, 'triangle', 0, dur * 0.52, peak * 0.22, 1900);
+  }
+
+  // Home Theme: encouraging video-game hub loop (Fmaj7 -> G6 -> Em7 -> Am9)
+  const HOME_CHORDS = [
+    { bass: 174.61, pad: [261.63, 329.63, 440.00], arp: [349.23, 440.00, 523.25, 659.25] },
+    { bass: 196.00, pad: [293.66, 392.00, 493.88], arp: [392.00, 493.88, 587.33, 659.25] },
+    { bass: 164.81, pad: [246.94, 329.63, 392.00], arp: [329.63, 392.00, 493.88, 587.33] },
+    { bass: 220.00, pad: [261.63, 329.63, 493.88], arp: [329.63, 440.00, 523.25, 659.25] }
+  ];
+
+  // Focus Theme: calm D Dorian handpan scale
+  const FOCUS_SCALE = [293.66, 329.63, 349.23, 392.00, 440.00, 523.25, 587.33];
+  const FOCUS_PATTERN = [0, 3, 4, 2, 5, 4, 3, 1, 0, 2, 4, 6, 4, 3, 2, 1];
+
+  function scheduleStep() {
+    clearTimeout(seqTimer);
+    if (!unlocked || !ctx || !cfg.musicOn) return;
+
+    const mode = forcedPreview || currentMode;
+    if (mode === 'home') {
+      const chord = HOME_CHORDS[Math.floor(stepIdx / 4) % HOME_CHORDS.length];
+      const sub = stepIdx % 4;
+      if (sub === 0) {
+        playMusicTone(chord.bass, 'triangle', 0, 1.9, 0.22, 420);
+        chord.pad.forEach(f => playMusicTone(f, 'sine', 0, 2.0, 0.085, 950));
+      }
+      const arpNote = chord.arp[sub];
+      playMusicTone(arpNote, 'triangle', 0, 0.65, 0.14, 1500);
+      stepIdx++;
+      seqTimer = setTimeout(scheduleStep, 480);
+    } else {
+      const idx = FOCUS_PATTERN[stepIdx % FOCUS_PATTERN.length];
+      const freq = FOCUS_SCALE[idx];
+      if (stepIdx % 4 === 0) {
+        playHandpanNote(146.83, 2.9, 0.24); // D3 handpan ding
+      }
+      if (stepIdx % 2 === 0 || (stepIdx % 5 === 1)) {
+        playHandpanNote(freq, 2.2, 0.16);
+      }
+      stepIdx++;
+      seqTimer = setTimeout(scheduleStep, 760);
+    }
+  }
+
+  function startMusicLoop() {
+    if (!unlocked || !cfg.musicOn) return;
+    ensureCtx();
+    applyGains();
+    clearTimeout(seqTimer);
+    scheduleStep();
+  }
+
+  function stopMusicLoop() {
+    clearTimeout(seqTimer);
+    seqTimer = null;
+  }
+
+  // SFX: Crisp game UI click
+  function playClickSfx() {
+    if (!cfg.sfxOn) return;
+    const ac = ensureCtx();
+    if (!ac || !sfxGain) return;
+    const t = ac.currentTime;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(640, t);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.048);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.16, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+    osc.connect(g);
+    g.connect(sfxGain);
+    osc.start(t);
+    osc.stop(t + 0.06);
+  }
+
+  // SFX: Realistic decelerating wooden dice roll
+  function playDiceRollSfx() {
+    if (!cfg.sfxOn) return;
+    const ac = ensureCtx();
+    if (!ac || !sfxGain || !noiseBuf) return;
+
+    const hits = [0, 0.06, 0.125, 0.20, 0.285, 0.38, 0.49, 0.62, 0.77];
+    hits.forEach((offset, i) => {
+      const t = ac.currentTime + offset;
+      const src = ac.createBufferSource();
+      src.buffer = noiseBuf;
+      const flt = ac.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(900 + Math.random() * 650, t);
+      flt.Q.setValueAtTime(2.6, t);
+
+      const g = ac.createGain();
+      const vol = 0.22 * (1 - i * 0.07);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(sfxGain);
+      src.start(t);
+      src.stop(t + 0.055);
+
+      // Woody knock
+      const knock = ac.createOscillator();
+      const kg = ac.createGain();
+      knock.type = 'triangle';
+      knock.frequency.setValueAtTime(230 + Math.random() * 90, t);
+      knock.frequency.exponentialRampToValueAtTime(110, t + 0.032);
+      kg.gain.setValueAtTime(vol * 0.55, t);
+      kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.036);
+      knock.connect(kg);
+      kg.connect(sfxGain);
+      knock.start(t);
+      knock.stop(t + 0.04);
+    });
+  }
+
+  function detectMode() {
+    const inExam = ['mb-exam-overlay', 'tq-exam-overlay', 'srv-quiz-overlay'].some(id => {
+      const el = document.getElementById(id);
+      return el && el.offsetParent !== null;
+    });
+    const next = inExam ? 'focus' : 'home';
+    if (next !== currentMode) {
+      currentMode = next;
+      stepIdx = 0;
+      updateUI();
+    }
+  }
+
+  // Build compact floating Sound pill + settings panel
+  const fab = document.createElement('button');
+  fab.type = 'button';
+  fab.id = 'r3-audio-fab';
+  fab.className = 'r3-audio-fab';
+  fab.setAttribute('aria-label', 'Sound and Music Settings');
+
+  const panel = document.createElement('div');
+  panel.id = 'r3-audio-panel';
+  panel.className = 'r3-audio-panel';
+  panel.hidden = true;
+  panel.innerHTML = `
+    <div class="r3-audio-head">
+      <strong>Sound &amp; Music</strong>
+      <span class="r3-audio-mode" id="r3-audio-mode">Home Theme</span>
+    </div>
+    <div class="r3-audio-row">
+      <label for="r3-opt-music">Background Music</label>
+      <input type="checkbox" id="r3-opt-music" class="r3-audio-toggle" />
+    </div>
+    <div class="r3-audio-slider-wrap">
+      <span><span>Music Volume</span><strong id="r3-lbl-mvol">35%</strong></span>
+      <input type="range" id="r3-rng-music" class="r3-audio-slider" min="0" max="100" step="5" />
+    </div>
+    <div class="r3-audio-row">
+      <label for="r3-opt-sfx">Click &amp; Dice SFX</label>
+      <input type="checkbox" id="r3-opt-sfx" class="r3-audio-toggle" />
+    </div>
+    <div class="r3-audio-slider-wrap">
+      <span><span>SFX Volume</span><strong id="r3-lbl-svol">55%</strong></span>
+      <input type="range" id="r3-rng-sfx" class="r3-audio-slider" min="0" max="100" step="5" />
+    </div>
+    <div class="r3-audio-actions">
+      <button type="button" class="r3-audio-btn" id="r3-btn-home">Home</button>
+      <button type="button" class="r3-audio-btn" id="r3-btn-focus">Handpan</button>
+      <button type="button" class="r3-audio-btn" id="r3-btn-dice">Test Dice</button>
+    </div>
+  `;
+
+  document.body.appendChild(fab);
+  document.body.appendChild(panel);
+
+  const elMusic = panel.querySelector('#r3-opt-music');
+  const elSfx = panel.querySelector('#r3-opt-sfx');
+  const elRngM = panel.querySelector('#r3-rng-music');
+  const elRngS = panel.querySelector('#r3-rng-sfx');
+  const elLblM = panel.querySelector('#r3-lbl-mvol');
+  const elLblS = panel.querySelector('#r3-lbl-svol');
+  const elMode = panel.querySelector('#r3-audio-mode');
+  const btnHome = panel.querySelector('#r3-btn-home');
+  const btnFocus = panel.querySelector('#r3-btn-focus');
+  const btnDice = panel.querySelector('#r3-btn-dice');
+
+  function updateUI() {
+    const anyOn = cfg.musicOn || cfg.sfxOn;
+    fab.classList.toggle('is-muted', !anyOn);
+    fab.innerHTML = `${anyOn ? ICO_ON : ICO_OFF}<span>${cfg.musicOn ? 'Sound' : (cfg.sfxOn ? 'SFX Only' : 'Muted')}</span>`;
+
+    elMusic.checked = cfg.musicOn;
+    elSfx.checked = cfg.sfxOn;
+    elRngM.value = Math.round(cfg.musicVol * 100);
+    elRngS.value = Math.round(cfg.sfxVol * 100);
+    elLblM.textContent = `${Math.round(cfg.musicVol * 100)}%`;
+    elLblS.textContent = `${Math.round(cfg.sfxVol * 100)}%`;
+
+    const activeMode = forcedPreview || currentMode;
+    elMode.textContent = activeMode === 'focus' ? 'Handpan Focus' : 'Home Theme';
+    btnHome.classList.toggle('is-active', activeMode === 'home');
+    btnFocus.classList.toggle('is-active', activeMode === 'focus');
+  }
+
+  fab.addEventListener('click', e => {
+    e.stopPropagation();
+    panel.hidden = !panel.hidden;
+    if (unlocked) playClickSfx();
+  });
+
+  document.addEventListener('click', e => {
+    if (!panel.hidden && !panel.contains(e.target) && e.target !== fab && !fab.contains(e.target)) {
+      panel.hidden = true;
+    }
+  });
+
+  elMusic.addEventListener('change', () => {
+    cfg.musicOn = elMusic.checked;
+    saveCfg();
+    if (cfg.musicOn && unlocked) startMusicLoop();
+    else stopMusicLoop();
+  });
+
+  elSfx.addEventListener('change', () => {
+    cfg.sfxOn = elSfx.checked;
+    saveCfg();
+    if (cfg.sfxOn) playClickSfx();
+  });
+
+  elRngM.addEventListener('input', () => {
+    cfg.musicVol = Number(elRngM.value) / 100;
+    saveCfg();
+  });
+
+  elRngS.addEventListener('input', () => {
+    cfg.sfxVol = Number(elRngS.value) / 100;
+    saveCfg();
+  });
+
+  btnHome.addEventListener('click', () => {
+    unlocked = true;
+    forcedPreview = forcedPreview === 'home' ? null : 'home';
+    stepIdx = 0;
+    if (cfg.musicOn) startMusicLoop();
+    updateUI();
+  });
+
+  btnFocus.addEventListener('click', () => {
+    unlocked = true;
+    forcedPreview = forcedPreview === 'focus' ? null : 'focus';
+    stepIdx = 0;
+    if (cfg.musicOn) startMusicLoop();
+    updateUI();
+  });
+
+  btnDice.addEventListener('click', () => {
+    unlocked = true;
+    playDiceRollSfx();
+  });
+
+  // Unlock audio on the very first user interaction
+  function unlockOnce() {
+    if (unlocked) return;
+    unlocked = true;
+    ensureCtx();
+    if (cfg.musicOn) startMusicLoop();
+    document.removeEventListener('pointerdown', unlockOnce, true);
+    document.removeEventListener('keydown', unlockOnce, true);
+  }
+  document.addEventListener('pointerdown', unlockOnce, true);
+  document.addEventListener('keydown', unlockOnce, true);
+
+  // Delegated SFX listener (Dice roll + crisp button clicks)
+  document.addEventListener('click', e => {
+    const target = e.target && e.target.closest('button, a, [role="button"], .fc-subject-card, .quiz-card');
+    if (!target || panel.contains(target) || target === fab) return;
+    const hint = `${target.id || ''} ${target.className || ''} ${(target.textContent || '').slice(0, 60)}`.toLowerCase();
+    if (/\bdice\b|\broll\b/.test(hint)) {
+      playDiceRollSfx();
+    } else {
+      playClickSfx();
+    }
+  }, true);
+
+  // Watch exam overlays to auto-crossfade Home Theme <-> Focus Handpan
+  let modeQueued = false;
+  const obs = new MutationObserver(() => {
+    if (modeQueued) return;
+    modeQueued = true;
+    requestAnimationFrame(() => {
+      modeQueued = false;
+      detectMode();
+    });
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+
+  // Pause audio neatly when tab is hidden
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      stopMusicLoop();
+    } else if (unlocked && cfg.musicOn) {
+      startMusicLoop();
+    }
+  });
+
+  window.StudioAudio = {
+    playClick: playClickSfx,
+    playDiceRoll: playDiceRollSfx,
+    setMode: m => { forcedPreview = m; stepIdx = 0; updateUI(); },
+    getSettings: () => Object.assign({}, cfg)
+  };
+
+  detectMode();
+  updateUI();
+})();
+</script>
 </body>
 </html>
