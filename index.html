@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3Rs: Rodnick Rotoni's Review Studio — Interactive LEPT Reviewer</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b162c'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='26' fill='%23fbbf24'>3Rs</text></svg>" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%231e293b'/%3E%3C/linearGradient%3E%3ClinearGradient id='gold' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fde68a'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23bg)'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%23fbbf24' stroke-opacity='0.55' stroke-width='2.5'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='system-ui,-apple-system,Segoe UI,Roboto,sans-serif' font-weight='900' font-size='25' letter-spacing='-1' fill='url(%23gold)'%3E3Rs%3C/text%3E%3C/svg%3E">
   <style>
     /* =====================================================================
        1. DESIGN TOKENS & HIGH-CONTRAST THEME VARIABLES (ZERO EXTERNAL CDNs)
@@ -16888,7 +16888,7 @@ renderStudioHub('mocks');
     const note = getDailyNote();
     const showPhoto = wantsPhotoShown();
 
-    const sig = [name, school, weeklyXp, totalXp, safePhoto ? 'img' : 'noimg', isMine ? (showPhoto ? 'p1' : 'p0') : 'other', note].join('|');
+    const sig = [name, school, weeklyXp, totalXp, safePhoto || 'noimg', isMine ? (showPhoto ? 'p1' : 'p0') : 'other', note].join('|');
     if (wrap.dataset.lastSig === sig) return;
     wrap.dataset.lastSig = sig;
 
@@ -16914,9 +16914,17 @@ renderStudioHub('mocks');
     const img = wrap.querySelector('.rs-avatar-ring img');
     if (img) {
       img.addEventListener('error', () => {
+        // Retry once with your local cached photo before showing the fallback icon
+        if (isMine && showPhoto && me.localPhoto && !img.dataset.retriedLocal && img.src !== me.localPhoto) {
+          img.dataset.retriedLocal = '1';
+          img.src = me.localPhoto;
+          return;
+        }
+        // Reset signature so the next sync/refresh can reload the real photo
+        wrap.dataset.lastSig = '';
         const ring = wrap.querySelector('.rs-avatar-ring');
         if (ring) ring.innerHTML = `<div class="rs-avatar-fallback">${SVG.user}</div>`;
-      }, { once: true });
+      });
     }
     wirePhotoToggleButtons(wrap);
   }
@@ -20020,6 +20028,62 @@ renderStudioHub('mocks');
       flex: 0 1 460px !important;
       max-width: 460px;
     }
+  }
+  /* Modernized 3Rs brand title & tagline (Header + Sidebar) */
+  .brand-title {
+    font-size: 1.08rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.015em;
+    line-height: 1.18;
+    background: linear-gradient(90deg, #fde68a 0%, #fbbf24 38%, #f8fafc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+  }
+  .sb-title {
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    background: linear-gradient(90deg, #fde68a 0%, #fbbf24 48%, #f8fafc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+  }
+  /* Keep crisp contrast if switched to Light mode */
+  html:not(.dark) .brand-title,
+  html:not(.dark) .sb-title {
+    background: linear-gradient(90deg, #b45309 0%, #0f172a 55%, #1e3a6d 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+  }
+
+  .brand-tagline,
+  .sb-tagline {
+    margin-top: 3px;
+    padding-left: 8px;
+    border-left: 2px solid rgba(251, 191, 36, 0.45);
+    font-size: 0.69rem !important;
+    line-height: 1.32 !important;
+    letter-spacing: 0.01em;
+    color: #cbd5e1 !important;
+  }
+  html:not(.dark) .brand-tagline,
+  html:not(.dark) .sb-tagline {
+    color: #475569 !important;
+    border-left-color: rgba(180, 83, 9, 0.45);
+  }
+  .brand-tagline .r-highlight,
+  .sb-tagline .r-gold {
+    color: #fbbf24 !important;
+    font-weight: 800;
+    text-shadow: 0 0 8px rgba(251, 191, 36, 0.35);
+  }
+  html:not(.dark) .brand-tagline .r-highlight,
+  html:not(.dark) .sb-tagline .r-gold {
+    color: #b45309 !important;
+    text-shadow: none;
   }
 </style>
 <script>
