@@ -24101,89 +24101,194 @@ renderStudioHub('mocks');
 })();
 </script>
 <style id="3rs-hero-win-fold">
-  /* 3Rs Dynamic Windows 365 Fold + Mica Alt Hairline (Dark & Light)
-     - Pure CSS keyframes + inline SVG SMIL (0 external files, 0 JS)
-     - Does not alter position, padding, overflow, z-index, or child widgets */
+  /* 3Rs 60 FPS Windows 365 Fold + GPU Aurora Layers (Dark & Light)
+     - Static inline SVG fold (rasterized once, 0 ongoing CPU cost)
+     - Motion runs strictly on GPU transform: translate3d() inside .rs-hero-fx
+     - No z-index / isolation / overflow on .hero-section or .container */
 
-  @keyframes rsHeroDrift {
-    0% {
-      background-position:
-        100% 0%,
-        center center,
-        20% 76%,
-        86% 14%,
-        0% 0%;
-    }
-    50% {
-      background-position:
-        50% 0%,
-        center center,
-        80% 24%,
-        16% 82%,
-        100% 100%;
-    }
-    100% {
-      background-position:
-        0% 0%,
-        center center,
-        20% 76%,
-        86% 14%,
-        0% 0%;
-    }
+  @keyframes rsOrbDriftA {
+    0%, 100% { transform: translate3d(0%, 0%, 0) scale(1); }
+    50%      { transform: translate3d(58%, 12%, 0) scale(1.12); }
+  }
+  @keyframes rsOrbDriftB {
+    0%, 100% { transform: translate3d(0%, 6%, 0) scale(1); }
+    50%      { transform: translate3d(-24%, -10%, 0) scale(1.14); }
+  }
+  @keyframes rsSheenSweep {
+    0%   { transform: translate3d(-115%, 0, 0); }
+    60%  { transform: translate3d(230%, 0, 0); }
+    100% { transform: translate3d(230%, 0, 0); }
   }
 
-  .hero-section {
+  #view-home .hero-section {
+    position: relative;
     transition: border-color 0.25s ease, box-shadow 0.25s ease;
   }
+  #view-home .hero-section > .container {
+    position: relative; /* No z-index: keeps fixed modals untrapped while painting above .rs-hero-fx */
+  }
 
-  /* DARK MODE: Living Obsidian-Sapphire Fold + Gliding Amber-Gold Rim */
+  .rs-hero-fx {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    isolation: isolate;
+    contain: layout paint;
+  }
+  .rs-fx-orb {
+    position: absolute;
+    border-radius: 50%;
+    will-change: transform;
+  }
+  .rs-fx-orb-a {
+    top: -42%;
+    left: -12%;
+    width: 66%;
+    height: 184%;
+    animation: rsOrbDriftA 18s ease-in-out infinite;
+  }
+  .rs-fx-orb-b {
+    top: -36%;
+    left: 34%;
+    width: 54%;
+    height: 172%;
+    animation: rsOrbDriftB 22s ease-in-out infinite;
+  }
+  .rs-fx-sheen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 54%;
+    height: 100%;
+    will-change: transform;
+    animation: rsSheenSweep 14s linear infinite;
+  }
+
+  /* DARK MODE: Midnight Obsidian Fold + Sapphire/Gold GPU Glow */
   html.dark #view-home .hero-section {
     background-color: #060e20 !important;
     background-image:
-      linear-gradient(112deg, transparent 42%, rgba(125, 211, 252, 0.08) 48%, rgba(254, 243, 199, 0.09) 50%, rgba(125, 211, 252, 0.06) 52%, transparent 58%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 540' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='df1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232563eb' stop-opacity='0.40'/%3E%3Cstop offset='50%25' stop-color='%231d4ed8' stop-opacity='0.26'/%3E%3Cstop offset='100%25' stop-color='%230b1933' stop-opacity='0.46'/%3E%3C/linearGradient%3E%3ClinearGradient id='df2' x1='15%25' y1='0%25' x2='95%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0.30'/%3E%3Cstop offset='55%25' stop-color='%231e40af' stop-opacity='0.28'/%3E%3Cstop offset='100%25' stop-color='%230f172a' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='df3' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23060e20' stop-opacity='0.64'/%3E%3Cstop offset='50%25' stop-color='%231e3a8a' stop-opacity='0.40'/%3E%3Cstop offset='100%25' stop-color='%230f254f' stop-opacity='0.54'/%3E%3C/linearGradient%3E%3ClinearGradient id='dgBase' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23fbbf24' stop-opacity='0.06'/%3E%3Cstop offset='50%25' stop-color='%23f59e0b' stop-opacity='0.38'/%3E%3Cstop offset='100%25' stop-color='%23fde68a' stop-opacity='0.14'/%3E%3C/linearGradient%3E%3ClinearGradient id='dgPulse' gradientUnits='userSpaceOnUse' x1='-600' y1='0' x2='0' y2='0'%3E%3Cstop offset='0%25' stop-color='%23f59e0b' stop-opacity='0'/%3E%3Cstop offset='45%25' stop-color='%23fde68a' stop-opacity='0.95'/%3E%3Cstop offset='60%25' stop-color='%23ffffff' stop-opacity='0.85'/%3E%3Cstop offset='100%25' stop-color='%23fbbf24' stop-opacity='0'/%3E%3Canimate attributeName='x1' values='-600;1600' dur='8.5s' repeatCount='indefinite'/%3E%3Canimate attributeName='x2' values='0;2200' dur='8.5s' repeatCount='indefinite'/%3E%3C/linearGradient%3E%3ClinearGradient id='dbBase' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0.05'/%3E%3Cstop offset='55%25' stop-color='%237dd3fc' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd' stop-opacity='0.12'/%3E%3C/linearGradient%3E%3ClinearGradient id='dbPulse' gradientUnits='userSpaceOnUse' x1='1600' y1='0' x2='2200' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0'/%3E%3Cstop offset='50%25' stop-color='%23bae6fd' stop-opacity='0.88'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8' stop-opacity='0'/%3E%3Canimate attributeName='x1' values='1600;-600' dur='11s' repeatCount='indefinite'/%3E%3Canimate attributeName='x2' values='2200;0' dur='11s' repeatCount='indefinite'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M680,0 C820,210 1120,300 1600,220 L1600,0 Z' fill='url(%23df2)'%3E%3Canimate attributeName='d' dur='16s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M680,0 C820,210 1120,300 1600,220 L1600,0 Z;M610,0 C790,260 1160,185 1600,285 L1600,0 Z;M680,0 C820,210 1120,300 1600,220 L1600,0 Z'/%3E%3C/path%3E%3Cpath d='M680,0 C820,210 1120,300 1600,220' fill='none' stroke='url(%23dbBase)' stroke-width='1.8'%3E%3Canimate attributeName='d' dur='16s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M680,0 C820,210 1120,300 1600,220;M610,0 C790,260 1160,185 1600,285;M680,0 C820,210 1120,300 1600,220'/%3E%3C/path%3E%3Cpath d='M0,430 C390,300 830,455 1600,130 L1600,540 L0,540 Z' fill='url(%23df1)'%3E%3Canimate attributeName='d' dur='19s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,430 C390,300 830,455 1600,130 L1600,540 L0,540 Z;M0,375 C420,445 920,245 1600,195 L1600,540 L0,540 Z;M0,430 C390,300 830,455 1600,130 L1600,540 L0,540 Z'/%3E%3C/path%3E%3Cpath d='M0,430 C390,300 830,455 1600,130' fill='none' stroke='url(%23dbBase)' stroke-width='1.5'%3E%3Canimate attributeName='d' dur='19s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,430 C390,300 830,455 1600,130;M0,375 C420,445 920,245 1600,195;M0,430 C390,300 830,455 1600,130'/%3E%3C/path%3E%3Cpath d='M0,430 C390,300 830,455 1600,130' fill='none' stroke='url(%23dbPulse)' stroke-width='2.6' stroke-linecap='round'%3E%3Canimate attributeName='d' dur='19s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,430 C390,300 830,455 1600,130;M0,375 C420,445 920,245 1600,195;M0,430 C390,300 830,455 1600,130'/%3E%3C/path%3E%3Cpath d='M0,540 L0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270 L1600,540 Z' fill='url(%23df3)'%3E%3Canimate attributeName='d' dur='14s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,540 L0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270 L1600,540 Z;M0,540 L0,435 C410,335 790,395 1220,220 C1400,150 1505,245 1600,210 L1600,540 Z;M0,540 L0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270 L1600,540 Z'/%3E%3C/path%3E%3Cpath d='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270' fill='none' stroke='url(%23dgBase)' stroke-width='2'%3E%3Canimate attributeName='d' dur='14s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270;M0,435 C410,335 790,395 1220,220 C1400,150 1505,245 1600,210;M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270'/%3E%3C/path%3E%3Cpath d='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270' fill='none' stroke='url(%23dgPulse)' stroke-width='3' stroke-linecap='round'%3E%3Canimate attributeName='d' dur='14s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270;M0,435 C410,335 790,395 1220,220 C1400,150 1505,245 1600,210;M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270'/%3E%3C/path%3E%3C/svg%3E"),
-      radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.24) 0%, rgba(217, 119, 6, 0.08) 34%, transparent 62%),
-      radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.28) 0%, rgba(37, 99, 235, 0.14) 36%, transparent 66%),
-      linear-gradient(132deg, #050b18 0%, #0d2147 48%, #16366d 100%) !important;
-    background-size: 320% 100%, 100% 100%, 170% 170%, 165% 165%, 145% 145% !important;
-    background-position: 100% 0%, center center, 20% 76%, 86% 14%, 0% 0% !important;
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 540' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='df1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232563eb' stop-opacity='0.34'/%3E%3Cstop offset='52%25' stop-color='%231d4ed8' stop-opacity='0.22'/%3E%3Cstop offset='100%25' stop-color='%230b1933' stop-opacity='0.44'/%3E%3C/linearGradient%3E%3ClinearGradient id='df2' x1='15%25' y1='0%25' x2='95%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0.22'/%3E%3Cstop offset='55%25' stop-color='%231e40af' stop-opacity='0.24'/%3E%3Cstop offset='100%25' stop-color='%230f172a' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='df3' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23060e20' stop-opacity='0.58'/%3E%3Cstop offset='52%25' stop-color='%231e3a8a' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%230f254f' stop-opacity='0.48'/%3E%3C/linearGradient%3E%3ClinearGradient id='dg' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23fbbf24' stop-opacity='0'/%3E%3Cstop offset='38%25' stop-color='%23fbbf24' stop-opacity='0.18'/%3E%3Cstop offset='66%25' stop-color='%23f59e0b' stop-opacity='0.54'/%3E%3Cstop offset='90%25' stop-color='%23fde68a' stop-opacity='0.26'/%3E%3Cstop offset='100%25' stop-color='%23fbbf24' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='db' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0'/%3E%3Cstop offset='55%25' stop-color='%237dd3fc' stop-opacity='0.30'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd' stop-opacity='0.10'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M680,0 C820,210 1120,300 1600,220 L1600,0 Z' fill='url(%23df2)'/%3E%3Cpath d='M680,0 C820,210 1120,300 1600,220' fill='none' stroke='url(%23db)' stroke-width='1.6'/%3E%3Cpath d='M0,430 C390,300 830,455 1600,130 L1600,540 L0,540 Z' fill='url(%23df1)'/%3E%3Cpath d='M0,430 C390,300 830,455 1600,130' fill='none' stroke='url(%23db)' stroke-width='1.3' opacity='0.8'/%3E%3Cpath d='M0,540 L0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270 L1600,540 Z' fill='url(%23df3)'/%3E%3Cpath d='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270' fill='none' stroke='url(%23dg)' stroke-width='2'/%3E%3C/svg%3E"),
+      linear-gradient(132deg, #050b18 0%, #0d2147 50%, #16366d 100%) !important;
+    background-size: 100% 100% !important;
+    background-position: center !important;
     background-repeat: no-repeat !important;
-    animation: rsHeroDrift 18s ease-in-out infinite !important;
     border-top: 1px solid rgba(148, 197, 255, 0.16) !important;
-    border-bottom: 1px solid rgba(251, 191, 36, 0.34) !important;
+    border-bottom: 1px solid rgba(251, 191, 36, 0.32) !important;
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.10),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
       inset 0 -1px 0 rgba(6, 13, 28, 0.72) !important;
   }
-
-  /* LIGHT MODE: Frosted Sky-Azure Living Fold + Champagne-Gold Rim
-     (Strong contrast for dark-navy hero text while making white cards pop) */
-  html:not(.dark) #view-home .hero-section {
-    background-color: #cfe0f6 !important;
-    background-image:
-      linear-gradient(112deg, transparent 42%, rgba(255, 255, 255, 0.44) 48%, rgba(255, 255, 255, 0.62) 50%, rgba(254, 243, 199, 0.30) 52%, transparent 58%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 540' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='lf1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%233b82f6' stop-opacity='0.32'/%3E%3Cstop offset='52%25' stop-color='%232563eb' stop-opacity='0.24'/%3E%3Cstop offset='100%25' stop-color='%231d4ed8' stop-opacity='0.34'/%3E%3C/linearGradient%3E%3ClinearGradient id='lf2' x1='15%25' y1='0%25' x2='95%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ffffff' stop-opacity='0.72'/%3E%3Cstop offset='52%25' stop-color='%2393c5fd' stop-opacity='0.44'/%3E%3Cstop offset='100%25' stop-color='%233b82f6' stop-opacity='0.10'/%3E%3C/linearGradient%3E%3ClinearGradient id='lf3' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%231e40af' stop-opacity='0.22'/%3E%3Cstop offset='50%25' stop-color='%232563eb' stop-opacity='0.18'/%3E%3Cstop offset='100%25' stop-color='%231d4ed8' stop-opacity='0.26'/%3E%3C/linearGradient%3E%3ClinearGradient id='lgBase' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23d97706' stop-opacity='0.14'/%3E%3Cstop offset='55%25' stop-color='%23d97706' stop-opacity='0.58'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b' stop-opacity='0.24'/%3E%3C/linearGradient%3E%3ClinearGradient id='lgPulse' gradientUnits='userSpaceOnUse' x1='-600' y1='0' x2='0' y2='0'%3E%3Cstop offset='0%25' stop-color='%23f59e0b' stop-opacity='0'/%3E%3Cstop offset='45%25' stop-color='%23fde047' stop-opacity='0.95'/%3E%3Cstop offset='60%25' stop-color='%23ffffff' stop-opacity='0.98'/%3E%3Cstop offset='100%25' stop-color='%23d97706' stop-opacity='0'/%3E%3Canimate attributeName='x1' values='-600;1600' dur='8.5s' repeatCount='indefinite'/%3E%3Canimate attributeName='x2' values='0;2200' dur='8.5s' repeatCount='indefinite'/%3E%3C/linearGradient%3E%3ClinearGradient id='lbBase' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23ffffff' stop-opacity='0.35'/%3E%3Cstop offset='50%25' stop-color='%23ffffff' stop-opacity='0.92'/%3E%3Cstop offset='100%25' stop-color='%23e0f2fe' stop-opacity='0.46'/%3E%3C/linearGradient%3E%3ClinearGradient id='lbPulse' gradientUnits='userSpaceOnUse' x1='1600' y1='0' x2='2200' y2='0'%3E%3Cstop offset='0%25' stop-color='%23ffffff' stop-opacity='0'/%3E%3Cstop offset='50%25' stop-color='%23ffffff' stop-opacity='0.98'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd' stop-opacity='0'/%3E%3Canimate attributeName='x1' values='1600;-600' dur='11s' repeatCount='indefinite'/%3E%3Canimate attributeName='x2' values='2200;0' dur='11s' repeatCount='indefinite'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M680,0 C820,210 1120,300 1600,220 L1600,0 Z' fill='url(%23lf2)'%3E%3Canimate attributeName='d' dur='16s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M680,0 C820,210 1120,300 1600,220 L1600,0 Z;M610,0 C790,260 1160,185 1600,285 L1600,0 Z;M680,0 C820,210 1120,300 1600,220 L1600,0 Z'/%3E%3C/path%3E%3Cpath d='M680,0 C820,210 1120,300 1600,220' fill='none' stroke='url(%23lbBase)' stroke-width='2.2'%3E%3Canimate attributeName='d' dur='16s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M680,0 C820,210 1120,300 1600,220;M610,0 C790,260 1160,185 1600,285;M680,0 C820,210 1120,300 1600,220'/%3E%3C/path%3E%3Cpath d='M0,430 C390,300 830,455 1600,130 L1600,540 L0,540 Z' fill='url(%23lf1)'%3E%3Canimate attributeName='d' dur='19s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,430 C390,300 830,455 1600,130 L1600,540 L0,540 Z;M0,375 C420,445 920,245 1600,195 L1600,540 L0,540 Z;M0,430 C390,300 830,455 1600,130 L1600,540 L0,540 Z'/%3E%3C/path%3E%3Cpath d='M0,430 C390,300 830,455 1600,130' fill='none' stroke='url(%23lbBase)' stroke-width='2'%3E%3Canimate attributeName='d' dur='19s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,430 C390,300 830,455 1600,130;M0,375 C420,445 920,245 1600,195;M0,430 C390,300 830,455 1600,130'/%3E%3C/path%3E%3Cpath d='M0,430 C390,300 830,455 1600,130' fill='none' stroke='url(%23lbPulse)' stroke-width='3' stroke-linecap='round'%3E%3Canimate attributeName='d' dur='19s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,430 C390,300 830,455 1600,130;M0,375 C420,445 920,245 1600,195;M0,430 C390,300 830,455 1600,130'/%3E%3C/path%3E%3Cpath d='M0,540 L0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270 L1600,540 Z' fill='url(%23lf3)'%3E%3Canimate attributeName='d' dur='14s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,540 L0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270 L1600,540 Z;M0,540 L0,435 C410,335 790,395 1220,220 C1400,150 1505,245 1600,210 L1600,540 Z;M0,540 L0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270 L1600,540 Z'/%3E%3C/path%3E%3Cpath d='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270' fill='none' stroke='url(%23lgBase)' stroke-width='2.2'%3E%3Canimate attributeName='d' dur='14s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270;M0,435 C410,335 790,395 1220,220 C1400,150 1505,245 1600,210;M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270'/%3E%3C/path%3E%3Cpath d='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270' fill='none' stroke='url(%23lgPulse)' stroke-width='3.2' stroke-linecap='round'%3E%3Canimate attributeName='d' dur='14s' repeatCount='indefinite' calcMode='spline' keyTimes='0;0.5;1' keySplines='0.45 0 0.55 1;0.45 0 0.55 1' values='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270;M0,435 C410,335 790,395 1220,220 C1400,150 1505,245 1600,210;M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270'/%3E%3C/path%3E%3C/svg%3E"),
-      radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.22) 0%, rgba(251, 191, 36, 0.08) 34%, transparent 62%),
-      radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.24) 0%, rgba(147, 197, 253, 0.14) 38%, transparent 66%),
-      linear-gradient(128deg, #e4eefb 0%, #c8dcf7 48%, #a9c9f2 100%) !important;
-    background-size: 320% 100%, 100% 100%, 170% 170%, 165% 165%, 145% 145% !important;
-    background-position: 100% 0%, center center, 20% 76%, 86% 14%, 0% 0% !important;
-    background-repeat: no-repeat !important;
-    animation: rsHeroDrift 18s ease-in-out infinite !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.88) !important;
-    border-bottom: 1px solid rgba(217, 119, 6, 0.42) !important;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.92),
-      inset 0 -1px 0 rgba(30, 58, 138, 0.16) !important;
+  html.dark .rs-fx-orb-a {
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(37, 99, 235, 0.13) 38%, transparent 70%);
+  }
+  html.dark .rs-fx-orb-b {
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.24) 0%, rgba(217, 119, 6, 0.08) 40%, transparent 70%);
+  }
+  html.dark .rs-fx-sheen {
+    background: linear-gradient(108deg, transparent 36%, rgba(125, 211, 252, 0.08) 47%, rgba(254, 243, 199, 0.10) 50%, rgba(125, 211, 252, 0.06) 53%, transparent 64%);
   }
 
-  /* Respect users with OS reduced-motion preference */
+  /* LIGHT MODE: Frosted Sky-Ivory Fold + High-Contrast Brand Text */
+  html:not(.dark) #view-home .hero-section {
+    background-color: #eaf2fc !important;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 540' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='lf1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2360a5fa' stop-opacity='0.20'/%3E%3Cstop offset='52%25' stop-color='%233b82f6' stop-opacity='0.14'/%3E%3Cstop offset='100%25' stop-color='%232563eb' stop-opacity='0.20'/%3E%3C/linearGradient%3E%3ClinearGradient id='lf2' x1='15%25' y1='0%25' x2='95%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ffffff' stop-opacity='0.78'/%3E%3Cstop offset='52%25' stop-color='%23bfdbfe' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%2393c5fd' stop-opacity='0.06'/%3E%3C/linearGradient%3E%3ClinearGradient id='lf3' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%231e40af' stop-opacity='0.09'/%3E%3Cstop offset='52%25' stop-color='%233b82f6' stop-opacity='0.10'/%3E%3Cstop offset='100%25' stop-color='%231d4ed8' stop-opacity='0.14'/%3E%3C/linearGradient%3E%3ClinearGradient id='lg' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23d97706' stop-opacity='0'/%3E%3Cstop offset='38%25' stop-color='%23d97706' stop-opacity='0.20'/%3E%3Cstop offset='66%25' stop-color='%23d97706' stop-opacity='0.52'/%3E%3Cstop offset='90%25' stop-color='%23f59e0b' stop-opacity='0.24'/%3E%3Cstop offset='100%25' stop-color='%23d97706' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='lb' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23ffffff' stop-opacity='0'/%3E%3Cstop offset='52%25' stop-color='%23ffffff' stop-opacity='0.92'/%3E%3Cstop offset='100%25' stop-color='%23e0f2fe' stop-opacity='0.44'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M680,0 C820,210 1120,300 1600,220 L1600,0 Z' fill='url(%23lf2)'/%3E%3Cpath d='M680,0 C820,210 1120,300 1600,220' fill='none' stroke='url(%23lb)' stroke-width='2'/%3E%3Cpath d='M0,430 C390,300 830,455 1600,130 L1600,540 L0,540 Z' fill='url(%23lf1)'/%3E%3Cpath d='M0,430 C390,300 830,455 1600,130' fill='none' stroke='url(%23lb)' stroke-width='1.8' opacity='0.9'/%3E%3Cpath d='M0,540 L0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270 L1600,540 Z' fill='url(%23lf3)'/%3E%3Cpath d='M0,385 C390,475 760,235 1210,270 C1390,284 1500,335 1600,270' fill='none' stroke='url(%23lg)' stroke-width='2.1'/%3E%3C/svg%3E"),
+      linear-gradient(128deg, #f3f7fd 0%, #e4eefb 50%, #d2e4fa 100%) !important;
+    background-size: 100% 100% !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.92) !important;
+    border-bottom: 1px solid rgba(217, 119, 6, 0.36) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.94),
+      inset 0 -1px 0 rgba(30, 58, 138, 0.14) !important;
+  }
+  html:not(.dark) .rs-fx-orb-a {
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.22) 0%, rgba(147, 197, 253, 0.11) 40%, transparent 70%);
+  }
+  html:not(.dark) .rs-fx-orb-b {
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.20) 0%, rgba(253, 224, 71, 0.08) 40%, transparent 70%);
+  }
+  html:not(.dark) .rs-fx-sheen {
+    background: linear-gradient(108deg, transparent 36%, rgba(255, 255, 255, 0.38) 47%, rgba(255, 255, 255, 0.56) 50%, rgba(254, 243, 199, 0.26) 53%, transparent 64%);
+  }
+
+  /* Light Mode text-contrast repairs inside the hero */
+  html:not(.dark) #view-home .hero-section #hero-member-greeting {
+    color: #0b1a36 !important;
+  }
+  html:not(.dark) #view-home .hero-section #hero-member-copy > p,
+  html:not(.dark) #view-home .hero-section .rs-hero-subcopy {
+    color: #1e293b !important;
+  }
+  html:not(.dark) #view-home .hero-section .rs-hero-eyebrow {
+    color: #92400e !important;
+    background: rgba(255, 251, 235, 0.92) !important;
+    border-color: rgba(217, 119, 6, 0.48) !important;
+  }
+  html:not(.dark) #view-home .hero-section .rs-hero-dice-caption,
+  html:not(.dark) #view-home .hero-section .rs-hero-dice-caption * {
+    color: #1e293b !important;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    html.dark #view-home .hero-section,
-    html:not(.dark) #view-home .hero-section {
+    .rs-fx-orb-a,
+    .rs-fx-orb-b,
+    .rs-fx-sheen {
       animation: none !important;
     }
   }
 </style>
+<script id="3rs-hero-win-fold-js">
+  (function () {
+    function mountHeroFx() {
+      const hero = document.querySelector('#view-home .hero-section');
+      if (!hero) return;
+
+      if (!hero.querySelector('.rs-hero-fx')) {
+        const fx = document.createElement('div');
+        fx.className = 'rs-hero-fx';
+        fx.setAttribute('aria-hidden', 'true');
+        fx.innerHTML =
+          '<span class="rs-fx-orb rs-fx-orb-a"></span>' +
+          '<span class="rs-fx-orb rs-fx-orb-b"></span>' +
+          '<span class="rs-fx-sheen"></span>';
+        hero.insertBefore(fx, hero.firstChild);
+      }
+
+      const eyebrow = Array.from(hero.querySelectorAll('span, div')).find(el =>
+        el.children.length === 0 &&
+        /^interactive\s+lept\s+review\s+portal$/i.test((el.textContent || '').trim())
+      );
+      if (eyebrow) eyebrow.classList.add('rs-hero-eyebrow');
+
+      const subcopy = Array.from(hero.querySelectorAll('p, div, span')).find(el =>
+        el.children.length === 0 &&
+        /^ready to continue/i.test((el.textContent || '').trim())
+      );
+      if (subcopy) subcopy.classList.add('rs-hero-subcopy');
+
+      const diceProg = document.getElementById('dice-bottom-prog');
+      if (diceProg && hero.contains(diceProg)) {
+        const cap = diceProg.parentElement;
+        if (cap && cap !== hero && !cap.querySelector('button, a, input')) {
+          cap.classList.add('rs-hero-dice-caption');
+        } else {
+          diceProg.classList.add('rs-hero-dice-caption');
+          const diceTimer = document.getElementById('dice-bottom-timer');
+          if (diceTimer && hero.contains(diceTimer)) diceTimer.classList.add('rs-hero-dice-caption');
+        }
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountHeroFx, { once: true });
+    } else {
+      mountHeroFx();
+    }
+  })();
+</script>
 </body>
 </html>
