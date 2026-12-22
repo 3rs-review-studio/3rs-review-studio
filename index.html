@@ -10717,17 +10717,7 @@ renderStudioHub('mocks');
     }
     listEl.innerHTML = `<div style="font-size:0.8rem;opacity:.7;padding:8px 0;">Reload page to initialize upgraded Mock Boards panel.</div>`;
   }
-    listEl.innerHTML = mockBoardsCache.map(r => `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid rgba(148,163,184,0.22);border-radius:9px;margin-bottom:6px;background:rgba(15,23,42,0.5);">
-        <div>
-          <div style="font-size:0.72rem;font-weight:700;color:#fbbf24;">${r.subject} • ${r.accessTier}</div>
-          <div style="font-size:0.86rem;font-weight:600;">${r.title}</div>
-        </div>
-        <button type="button" onclick="window.__deleteMockBoard('${r.id}')" style="background:transparent;border:1px solid rgba(248,113,113,0.5);color:#f87171;border-radius:7px;padding:3px 9px;font-size:0.72rem;cursor:pointer;">Delete</button>
-      </div>
-    `).join('');
-  }
-
+    
   async function postAdmin(payload) {
     const res = await fetch(STUDIO_API_URL, {
       method: 'POST',
