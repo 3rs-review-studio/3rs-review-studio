@@ -24580,6 +24580,74 @@ renderStudioHub('mocks');
   html:not(.dark) .r3-top-scorer span {
     color: #92400e !important;
   }
+  /* 12. Study Community Chat Panel (Light Mode) */
+  html:not(.dark) #studio-community-panel [style*="background:#111c2e"],
+  html:not(.dark) #studio-community-panel [style*="background: #111c2e"],
+  html:not(.dark) #studio-community-panel [style*="rgb(17, 28, 46)"],
+  html:not(.dark) #studio-community-panel #sc-tabs,
+  html:not(.dark) #studio-community-panel #sc-form,
+  html:not(.dark) #studio-community-panel #sc-note {
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+
+  /* Tabs (Chat / Online / Weekly Top) */
+  html:not(.dark) #studio-community-panel #sc-tabs button {
+    background: transparent !important;
+    color: #475569 !important;
+  }
+  html:not(.dark) #studio-community-panel #sc-tabs button[style*="background:#1e293b"],
+  html:not(.dark) #studio-community-panel #sc-tabs button[style*="background: #1e293b"],
+  html:not(.dark) #studio-community-panel #sc-tabs button[style*="rgb(30, 41, 59)"] {
+    background: #ffffff !important;
+    color: #b45309 !important;
+    border-bottom-color: #d97706 !important;
+  }
+
+  /* Message bubbles, avatars & dark text overrides */
+  html:not(.dark) #studio-community-panel [style*="background:#1e293b"],
+  html:not(.dark) #studio-community-panel [style*="background: #1e293b"],
+  html:not(.dark) #studio-community-panel [style*="rgb(30, 41, 59)"] {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  html:not(.dark) #studio-community-panel [style*="color:#f8fafc"],
+  html:not(.dark) #studio-community-panel [style*="color: #f8fafc"],
+  html:not(.dark) #studio-community-panel [style*="color:#e2e8f0"],
+  html:not(.dark) #studio-community-panel [style*="color: #e2e8f0"],
+  html:not(.dark) #studio-community-panel [style*="color:#cbd5e1"],
+  html:not(.dark) #studio-community-panel [style*="color: #cbd5e1"] {
+    color: #0f172a !important;
+  }
+
+  /* Reply quotes, reaction buttons & Reply pill */
+  html:not(.dark) #studio-community-panel [style*="background:#0f172a"],
+  html:not(.dark) #studio-community-panel [style*="background: #0f172a"],
+  html:not(.dark) #studio-community-panel [style*="rgb(15, 23, 42)"] {
+    background: #e2e8f0 !important;
+    border-color: #cbd5e1 !important;
+    color: #1e293b !important;
+  }
+
+  /* Active reaction pill & #3 Active rank badge (fixes brown-on-brown) */
+  html:not(.dark) #studio-community-panel [style*="background:#78350f"],
+  html:not(.dark) #studio-community-panel [style*="background: #78350f"],
+  html:not(.dark) #studio-community-panel [style*="rgb(120, 53, 15)"] {
+    background: #fef3c7 !important;
+    border-color: #f59e0b !important;
+    color: #78350f !important;
+  }
+
+  /* Reply cancel button & note banner */
+  html:not(.dark) #studio-community-panel #sc-reply-cancel {
+    color: #b91c1c !important;
+  }
+  html:not(.dark) #studio-community-panel #sc-note {
+    color: #78350f !important;
+    background: #fffbeb !important;
+  }
 </style>
 </body>
 </html>
