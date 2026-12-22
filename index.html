@@ -24648,6 +24648,21 @@ renderStudioHub('mocks');
     color: #78350f !important;
     background: #fffbeb !important;
   }
+  /* 13. Sidebar XP badge (leaves top-header dark button untouched) */
+  html:not(.dark) #xp-sidebar-sub,
+  html:not(.dark) #xp-sidebar-sub * {
+    color: #92400e !important;
+  }
+  html:not(.dark) #xp-sidebar-sub {
+    background: #fef3c7 !important;
+    border-color: #fcd34d !important;
+  }
+
+  /* 14. Clean light surface for Mock Board / Test "Top (1st)" strip */
+  html:not(.dark) .r3-top-scorer {
+    background: #fffbeb !important;
+    border: 1px solid #fde68a !important;
+  }
 </style>
 </body>
 </html>
