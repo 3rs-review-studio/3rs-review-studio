@@ -6499,20 +6499,24 @@ window.updateReadinessUI = updateReadinessUI;
             $('hm-tq-list').textContent = 'Loading...';
             const d = await api({ action: 'adminListTimedQuizzes', token });
             if (!d.ok) throw new Error(d.error || 'Could not load timed quizzes.');
-            $('hm-tq-list').innerHTML = (d.quizzes || []).map(q =>
-              '<div style="border:1px solid #334155;border-radius:10px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
-                '<div><strong>' + esc(q.title) + '</strong>' +
-                '<div style="color:#9ca3af;font-size:12px">' + esc(q.subject) + (q.moduleCode ? ' · ' + esc(q.moduleCode) : '') + ' · ' + q.itemCount + ' items · ' + q.durationMin + ' min · ' + esc(q.accessTier) + '</div></div>' +
-                '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
-                  '<label style="font-size:12px"><input type="checkbox" data-tq-pub="' + esc(q.id) + '" ' + (q.published ? 'checked' : '') + '> Published</label>' +
-                  '<select data-tq-tier="' + esc(q.id) + '" style="padding:5px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;font-size:12px">' +
-                    '<option value="FREE"' + (q.accessTier === 'FREE' ? ' selected' : '') + '>FREE</option>' +
-                    '<option value="ENROLLED"' + (q.accessTier === 'ENROLLED' ? ' selected' : '') + '>ENROLLED</option>' +
-                  '</select>' +
-                  '<button type="button" data-tq-del="' + esc(q.id) + '" style="padding:5px 10px;border-radius:6px;cursor:pointer;background:#be123c;color:#fff;border:0;font-size:12px">Delete</button>' +
-                '</div>' +
-              '</div>'
-            ).join('') || '<p style="color:#9ca3af">No timed quizzes uploaded yet.</p>';
+            if (window.__3rsExamAdmin && typeof window.__3rsExamAdmin.renderBoard === 'function') {
+              window.__3rsExamAdmin.renderBoard({
+                kind: 'test',
+                container: $('hm-tq-list'),
+                items: d.quizzes || [],
+                getToken: () => token || window.__ADMIN_TOKEN || '',
+                apiPost: payload => api(payload),
+                onOrderSaved: () => {
+                  if (typeof window.fetchServerTimedQuizzes === 'function') window.fetchServerTimedQuizzes();
+                },
+                onEditSaved: async () => {
+                  await loadTimedQuizzesAdmin();
+                  if (typeof window.fetchServerTimedQuizzes === 'function') window.fetchServerTimedQuizzes();
+                }
+              });
+              return;
+            }
+            $('hm-tq-list').textContent = 'Reload page to initialize upgraded Tests panel.';
           } catch (e) { $('hm-tq-list').innerHTML = '<p style="color:#fda4af">' + esc(e.message) + '</p>'; }
         }
 
@@ -10693,10 +10697,26 @@ renderStudioHub('mocks');
   function renderAdminMockList() {
     const listEl = document.getElementById('admin-mb-list');
     if (!listEl) return;
-    if (!mockBoardsCache.length) {
-      listEl.innerHTML = `<div style="font-size:0.8rem;opacity:.7;padding:8px 0;">No mock boards uploaded yet.</div>`;
+    if (window.__3rsExamAdmin && typeof window.__3rsExamAdmin.renderBoard === 'function') {
+      window.__3rsExamAdmin.renderBoard({
+        kind: 'mock',
+        container: listEl,
+        items: mockBoardsCache,
+        getToken: () => window.__ADMIN_TOKEN || '',
+        apiPost: postAdmin,
+        onOrderSaved: res => {
+          syncHubState(res.mockBoards || []);
+        },
+        onEditSaved: res => {
+          syncHubState(res.mockBoards || []);
+          renderAdminMockList();
+        },
+        onDelete: id => window.__deleteMockBoard(id)
+      });
       return;
     }
+    listEl.innerHTML = `<div style="font-size:0.8rem;opacity:.7;padding:8px 0;">Reload page to initialize upgraded Mock Boards panel.</div>`;
+  }
     listEl.innerHTML = mockBoardsCache.map(r => `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid rgba(148,163,184,0.22);border-radius:9px;margin-bottom:6px;background:rgba(15,23,42,0.5);">
         <div>
@@ -22776,6 +22796,1308 @@ renderStudioHub('mocks');
       e.preventDefault();
     }
   });
+})();
+</script>
+  <script id="3rs-exam-admin-upgrade">
+(function () {
+  if (window.__3rsExamAdmin) return;
+
+  const AREAS = [
+    { key: 'General Education', short: 'GED · General Education' },
+    { key: 'Professional Education', short: 'PED · Professional Education' },
+    { key: 'Major in English', short: 'MAJOR · Major in English' }
+  ];
+
+  const boards = {};
+
+  function escHtml(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function normArea(subject) {
+    const s = String(subject || '').trim().toLowerCase();
+    if (/gen\s*ed|general\s*ed|\bged\b/.test(s)) return 'General Education';
+    if (/prof\s*ed|professional\s*ed|\bped\b/.test(s)) return 'Professional Education';
+    if (/major|english/.test(s)) return 'Major in English';
+    return 'Other';
+  }
+
+  function naturalCmp(a, b) {
+    return String(a || '').localeCompare(String(b || ''), undefined, {
+      numeric: true,
+      sensitivity: 'base'
+    });
+  }
+
+  function parseAnsLetter(raw) {
+    if (typeof raw === 'number' && raw >= 0 && raw <= 3) return ['A', 'B', 'C', 'D'][raw];
+    const s = String(raw == null ? '' : raw).trim().toUpperCase();
+    if (s === '0' || s === '1' || s === '2' || s === '3') return ['A', 'B', 'C', 'D'][Number(s)];
+    const m = s.match(/^([ABCD])(?:[\.\)\:\s]|$)/);
+    return m ? m[1] : '';
+  }
+
+  function parseCsvRows(text) {
+    const src = String(text || '').replace(/^\uFEFF/, '');
+    const rows = [];
+    let row = [], cell = '', inQuotes = false;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i], next = src[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQuotes = false;
+        else cell += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+        else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+          if (ch === '\r') i++;
+          row.push(cell.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = []; cell = '';
+        } else if (ch !== '\r') cell += ch;
+      }
+    }
+    if (cell.length || row.length) {
+      row.push(cell.trim());
+      if (row.some(c => c !== '')) rows.push(row);
+    }
+    return rows;
+  }
+
+  function normalizeItemForEditor(it) {
+    const obj = (it && typeof it === 'object') ? it : {};
+    const ch = (obj.choices && typeof obj.choices === 'object') ? obj.choices : {};
+    return {
+      question: String(obj.question || ''),
+      A: String(ch.A !== undefined ? ch.A : (obj.A || '')),
+      B: String(ch.B !== undefined ? ch.B : (obj.B || '')),
+      C: String(ch.C !== undefined ? ch.C : (obj.C || '')),
+      D: String(ch.D !== undefined ? ch.D : (obj.D || '')),
+      answer: parseAnsLetter(
+        obj.answer !== undefined ? obj.answer :
+        (obj.correctAnswer !== undefined ? obj.correctAnswer : obj.correct)
+      ),
+      rationale: String(
+        obj.rationale !== undefined ? obj.rationale :
+        (obj.rationalization !== undefined ? obj.rationalization : (obj.explanation || ''))
+      )
+    };
+  }
+
+  function isItemInvalid(it) {
+    return !it.question.trim() || !it.A.trim() || !it.B.trim() || !it.C.trim() || !it.D.trim() ||
+      ['A', 'B', 'C', 'D'].indexOf(it.answer) === -1;
+  }
+
+  function defaultPost(payload) {
+    return fetch(STUDIO_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(r => r.json());
+  }
+
+  function injectStyles() {
+    if (document.getElementById('exa-admin-styles')) return;
+    const st = document.createElement('style');
+    st.id = 'exa-admin-styles';
+    st.textContent = `
+      .exa-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.72);
+      }
+      .exa-toolbar-left, .exa-toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .exa-status {
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+      .exa-status.is-dirty { color: #fbbf24; font-weight: 700; }
+      .exa-status.is-ok { color: #86efac; font-weight: 600; }
+      .exa-status.is-err { color: #fda4af; font-weight: 600; }
+      .exa-btn {
+        padding: 6px 11px;
+        border-radius: 7px;
+        border: 1px solid #475569;
+        background: #1e293b;
+        color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        line-height: 1.2;
+      }
+      .exa-btn:hover:not(:disabled) { border-color: #94a3b8; background: #334155; }
+      .exa-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .exa-btn-save {
+        background: #059669;
+        border-color: #10b981;
+        color: #fff;
+      }
+      .exa-btn-save.is-dirty {
+        background: #d97706;
+        border-color: #fbbf24;
+        color: #0f172a;
+      }
+      .exa-btn-amber {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: #f59e0b;
+        color: #fde68a;
+      }
+      .exa-btn-del {
+        background: #be123c;
+        border-color: #e11d48;
+        color: #fff;
+      }
+      .exa-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        align-items: start;
+      }
+      @media (max-width: 960px) {
+        .exa-grid { grid-template-columns: 1fr; }
+      }
+      .exa-col {
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid #334155;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .exa-col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 10px 10px;
+        border-bottom: 1px solid #334155;
+        background: rgba(30, 41, 59, 0.85);
+        border-radius: 12px 12px 0 0;
+      }
+      .exa-col-title {
+        font-size: 12px;
+        font-weight: 800;
+        color: #fbbf24;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .exa-col-tools {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .exa-count {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: #0f172a;
+        color: #93c5fd;
+        border: 1px solid #334155;
+      }
+      .exa-col-body {
+        padding: 8px;
+        max-height: 600px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .exa-empty {
+        font-size: 12px;
+        color: #64748b;
+        font-style: italic;
+        padding: 14px 6px;
+        text-align: center;
+      }
+      .exa-card {
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 9px;
+        background: rgba(30, 41, 59, 0.55);
+        padding: 8px 9px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .exa-card.is-flash {
+        border-color: #fbbf24;
+        box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+      }
+      .exa-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .exa-pos-wrap {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .exa-pos-input {
+        width: 44px;
+        padding: 3px 4px;
+        border-radius: 6px;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #f8fafc;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        box-sizing: border-box;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      .exa-mini-btn {
+        padding: 3px 6px;
+        border-radius: 5px;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #e2e8f0;
+        font-size: 11px;
+        cursor: pointer;
+        line-height: 1.1;
+      }
+      .exa-mini-btn:hover:not(:disabled) { border-color: #fbbf24; color: #fde68a; }
+      .exa-mini-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+      .exa-card-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #f8fafc;
+        word-break: break-word;
+        line-height: 1.3;
+      }
+      .exa-card-meta {
+        font-size: 11px;
+        color: #94a3b8;
+        line-height: 1.3;
+      }
+      .exa-badge-tier {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: rgba(251, 191, 36, 0.14);
+        color: #fbbf24;
+        border: 1px solid rgba(251, 191, 36, 0.35);
+      }
+      .exa-badge-code {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: rgba(56, 189, 248, 0.14);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+      }
+      .exa-card-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+        padding-top: 4px;
+        border-top: 1px solid rgba(51, 65, 85, 0.65);
+      }
+      .exa-action-grp {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .exa-other-wrap { margin-top: 12px; }
+
+      /* Editor Modal */
+      body.exa-modal-open { overflow: hidden; }
+      .exa-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: rgba(2, 6, 23, 0.82);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        box-sizing: border-box;
+      }
+      .exa-modal {
+        width: min(1040px, 100%);
+        max-height: 92vh;
+        background: #0f172a;
+        border: 1px solid #475569;
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        color: #f8fafc;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      }
+      .exa-modal-head {
+        padding: 12px 16px;
+        border-bottom: 1px solid #334155;
+        background: #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .exa-modal-body {
+        padding: 14px 16px;
+        overflow-y: auto;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .exa-modal-foot {
+        padding: 11px 16px;
+        border-top: 1px solid #334155;
+        background: #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .exa-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 10px;
+      }
+      .exa-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #cbd5e1;
+      }
+      .exa-input, .exa-select, .exa-textarea {
+        width: 100%;
+        padding: 8px 9px;
+        border-radius: 7px;
+        border: 1px solid #475569;
+        background: #020617;
+        color: #f8fafc;
+        font-size: 13px;
+        font-family: inherit;
+        box-sizing: border-box;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      .exa-textarea { resize: vertical; min-height: 54px; line-height: 1.4; }
+      .exa-item-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 9px 10px;
+        border: 1px solid #334155;
+        border-radius: 9px;
+        background: rgba(30, 41, 59, 0.7);
+      }
+      .exa-item-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .exa-item-card {
+        border: 1px solid #334155;
+        border-radius: 10px;
+        background: rgba(30, 41, 59, 0.45);
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .exa-item-card.is-invalid {
+        border-color: #f43f5e;
+        background: rgba(190, 18, 60, 0.12);
+      }
+      .exa-item-card.is-flash {
+        border-color: #fbbf24;
+        box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+      }
+      .exa-item-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .exa-choices-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      @media (max-width: 720px) {
+        .exa-choices-grid { grid-template-columns: 1fr; }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function groupItems(items) {
+    const groups = {
+      'General Education': [],
+      'Professional Education': [],
+      'Major in English': [],
+      'Other': []
+    };
+    (items || []).forEach(it => {
+      const k = normArea(it.subject);
+      groups[k].push(it);
+    });
+    return groups;
+  }
+
+  function flattenGroups(groups) {
+    return []
+      .concat(groups['General Education'])
+      .concat(groups['Professional Education'])
+      .concat(groups['Major in English'])
+      .concat(groups['Other']);
+  }
+
+  function bindBoardEvents(container) {
+    if (container.dataset.exaBound === '1') return;
+    container.dataset.exaBound = '1';
+
+    container.addEventListener('click', async e => {
+      const btn = e.target.closest('[data-exa-action]');
+      if (!btn) return;
+      const st = boards[container.id];
+      if (!st) return;
+
+      const action = btn.dataset.exaAction;
+      const id = btn.dataset.exaId || '';
+      const area = btn.dataset.exaArea || '';
+
+      if (action === 'up' || action === 'down') {
+        const groups = groupItems(st.items);
+        const list = groups[area];
+        if (!list) return;
+        const idx = list.findIndex(x => x.id === id);
+        const target = action === 'up' ? idx - 1 : idx + 1;
+        if (idx === -1 || target < 0 || target >= list.length) return;
+        const moved = list.splice(idx, 1)[0];
+        list.splice(target, 0, moved);
+        st.items = flattenGroups(groups);
+        st.dirty = true;
+        st.flashId = id;
+        st.status = 'Unsaved order changes — click Save Order when ready.';
+        st.tone = 'dirty';
+        renderBoardInner(st);
+        return;
+      }
+
+      if (action === 'sort-az') {
+        const groups = groupItems(st.items);
+        const list = groups[area];
+        if (!list || list.length < 2) return;
+        list.sort((a, b) => {
+          if (st.cfg.kind === 'test') {
+            const ac = String(a.moduleCode || '').trim();
+            const bc = String(b.moduleCode || '').trim();
+            if (ac && bc) {
+              const cc = naturalCmp(ac, bc);
+              if (cc !== 0) return cc;
+            } else if (ac && !bc) return -1;
+            else if (!ac && bc) return 1;
+          }
+          return naturalCmp(a.title, b.title);
+        });
+        st.items = flattenGroups(groups);
+        st.dirty = true;
+        st.status = 'Sorted ' + area + ' — click Save Order to keep it permanently.';
+        st.tone = 'dirty';
+        renderBoardInner(st);
+        return;
+      }
+
+      if (action === 'save-order') {
+        if (!st.items.length) return;
+        const token = st.cfg.getToken();
+        const apiPost = st.cfg.apiPost || defaultPost;
+        const orderedIds = st.items.map(x => x.id);
+        btn.disabled = true;
+        st.status = 'Saving order...';
+        st.tone = '';
+        renderBoardInner(st);
+        try {
+          const res = await apiPost({
+            action: st.cfg.kind === 'mock' ? 'adminReorderMockBoards' : 'adminReorderTimedQuizzes',
+            token,
+            orderedIds
+          });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Could not save order.');
+          st.dirty = false;
+          st.status = 'Order saved! Student view is now synced.';
+          st.tone = 'ok';
+          const fresh = st.cfg.kind === 'mock' ? res.mockBoards : res.quizzes;
+          if (Array.isArray(fresh)) st.items = fresh.slice();
+          if (typeof st.cfg.onOrderSaved === 'function') st.cfg.onOrderSaved(res);
+          renderBoardInner(st);
+        } catch (err) {
+          st.status = err.message || 'Save failed.';
+          st.tone = 'err';
+          renderBoardInner(st);
+        }
+        return;
+      }
+
+      if (action === 'organize-folders') {
+        if (!confirm('Move all existing Mock Boards and Tests into Gen Ed / Prof Ed / Major subfolders in Google Drive?\n\nFile IDs stay identical, so Daily Dice and student records will NOT break.')) return;
+        const token = st.cfg.getToken();
+        const apiPost = st.cfg.apiPost || defaultPost;
+        st.status = 'Organizing Drive folders...';
+        st.tone = '';
+        st.organizing = true;
+        renderBoardInner(st);
+        try {
+          const res = await apiPost({ action: 'adminOrganizeExamFolders', token });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Folder organize failed.');
+          const warnTxt = (res.warnings && res.warnings.length)
+            ? ' (' + res.warnings.length + ' warning(s))'
+            : '';
+          st.status = 'Drive organized in "' + (res.rootFolder || 'Handouts') + '": moved ' +
+            res.mockMoved + ' Mock Board(s) & ' + res.testMoved + ' Test(s)' + warnTxt + '.';
+          st.tone = res.warnings && res.warnings.length ? 'dirty' : 'ok';
+          if (res.warnings && res.warnings.length) {
+            alert(st.status + '\n\nWarnings:\n- ' + res.warnings.join('\n- '));
+          }
+        } catch (err) {
+          st.status = err.message || 'Could not organize folders.';
+          st.tone = 'err';
+        } finally {
+          st.organizing = false;
+          renderBoardInner(st);
+        }
+        return;
+      }
+
+      if (action === 'edit') {
+        if (st.dirty && !confirm('You have unsaved order changes. Edit anyway?\n(Click Cancel and hit Save Order first if you want to keep the new order.)')) {
+          return;
+        }
+        openEditor({
+          kind: st.cfg.kind,
+          id,
+          getToken: st.cfg.getToken,
+          apiPost: st.cfg.apiPost || defaultPost,
+          onSaved: res => {
+            if (typeof st.cfg.onEditSaved === 'function') st.cfg.onEditSaved(res);
+          }
+        });
+        return;
+      }
+
+      if (action === 'delete-mock') {
+        if (!confirm('Delete this mock board?')) return;
+        if (typeof st.cfg.onDelete === 'function') st.cfg.onDelete(id);
+      }
+    });
+
+    container.addEventListener('change', e => {
+      const st = boards[container.id];
+      if (!st) return;
+
+      if (e.target.matches('[data-exa-order]')) {
+        const id = e.target.dataset.exaId;
+        const area = e.target.dataset.exaArea;
+        const groups = groupItems(st.items);
+        const list = groups[area];
+        if (!list) return;
+        const idx = list.findIndex(x => x.id === id);
+        if (idx === -1) return;
+        let pos = parseInt(e.target.value, 10);
+        if (isNaN(pos)) { renderBoardInner(st); return; }
+        pos = Math.max(1, Math.min(list.length, pos));
+        const moved = list.splice(idx, 1)[0];
+        list.splice(pos - 1, 0, moved);
+        st.items = flattenGroups(groups);
+        st.dirty = true;
+        st.flashId = id;
+        st.status = 'Moved to #' + pos + ' in ' + area + ' — click Save Order to save.';
+        st.tone = 'dirty';
+        renderBoardInner(st);
+        return;
+      }
+
+      // Keep local Test state in sync with existing Published/Tier listeners
+      if (e.target.dataset && e.target.dataset.tqPub) {
+        const item = st.items.find(x => x.id === e.target.dataset.tqPub);
+        if (item) item.published = !!e.target.checked;
+      } else if (e.target.dataset && e.target.dataset.tqTier) {
+        const item = st.items.find(x => x.id === e.target.dataset.tqTier);
+        if (item) item.accessTier = e.target.value;
+      }
+    });
+
+    container.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.matches('[data-exa-order]')) {
+        e.preventDefault();
+        e.target.blur();
+      }
+    });
+  }
+
+  function renderColumnHtml(areaKey, label, list, kind) {
+    const sortTitle = kind === 'test'
+      ? 'Sort naturally by Module Code, then Title'
+      : 'Sort naturally by Title (A–Z, 1–10)';
+    const cards = list.length ? list.map((item, i) => {
+      const idEsc = escHtml(item.id);
+      const areaEsc = escHtml(areaKey);
+      const pos = i + 1;
+      const isMock = kind === 'mock';
+      const metaText = isMock
+        ? ((String(item.mode || '').toUpperCase() === 'LINK' && !item.itemCount)
+            ? ('External URL · ' + (Number(item.durationMin) || 60) + ' min')
+            : ((Number(item.itemCount) || 0) + ' items · ' + (Number(item.durationMin) || 60) + ' min'))
+        : ((Number(item.itemCount) || 0) + ' items · ' + (Number(item.durationMin) || 60) + ' min');
+
+      const topBadge = isMock
+        ? '<span class="exa-badge-tier">' + escHtml(item.accessTier || 'FREE') + '</span>'
+        : (item.moduleCode
+            ? '<span class="exa-badge-code">' + escHtml(item.moduleCode) + '</span>'
+            : '<span class="exa-badge-tier">' + escHtml(item.accessTier || 'FREE') + '</span>');
+
+      const actionsHtml = isMock
+        ? (
+          '<div class="exa-action-grp"></div>' +
+          '<div class="exa-action-grp">' +
+            '<button type="button" class="exa-btn exa-btn-amber" data-exa-action="edit" data-exa-id="' + idEsc + '">Edit</button>' +
+            '<button type="button" class="exa-btn exa-btn-del" data-exa-action="delete-mock" data-exa-id="' + idEsc + '">Delete</button>' +
+          '</div>'
+        )
+        : (
+          '<div class="exa-action-grp">' +
+            '<label style="font-size:11px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">' +
+              '<input type="checkbox" data-tq-pub="' + idEsc + '"' + (item.published ? ' checked' : '') + '> Pub' +
+            '</label>' +
+            '<select data-tq-tier="' + idEsc + '" style="padding:3px 5px;border-radius:5px;background:#0f172a;color:#f8fafc;border:1px solid #475569;font-size:11px;">' +
+              '<option value="FREE"' + (item.accessTier === 'FREE' ? ' selected' : '') + '>FREE</option>' +
+              '<option value="ENROLLED"' + (item.accessTier === 'ENROLLED' ? ' selected' : '') + '>ENROLLED</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="exa-action-grp">' +
+            '<button type="button" class="exa-btn exa-btn-amber" data-exa-action="edit" data-exa-id="' + idEsc + '">Edit</button>' +
+            '<button type="button" class="exa-btn exa-btn-del" data-tq-del="' + idEsc + '">Delete</button>' +
+          '</div>'
+        );
+
+      return (
+        '<div class="exa-card" data-exa-card-id="' + idEsc + '">' +
+          '<div class="exa-card-top">' +
+            '<div class="exa-pos-wrap">' +
+              '<button type="button" class="exa-mini-btn" title="Move up" data-exa-action="up" data-exa-area="' + areaEsc + '" data-exa-id="' + idEsc + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+              '<button type="button" class="exa-mini-btn" title="Move down" data-exa-action="down" data-exa-area="' + areaEsc + '" data-exa-id="' + idEsc + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+              '<input type="number" min="1" max="' + list.length + '" value="' + pos + '" class="exa-pos-input" title="Position in column (1–' + list.length + ')" data-exa-order="1" data-exa-area="' + areaEsc + '" data-exa-id="' + idEsc + '">' +
+            '</div>' +
+            topBadge +
+          '</div>' +
+          '<div class="exa-card-title">' + escHtml(item.title || '(Untitled)') + '</div>' +
+          '<div class="exa-card-meta">' + escHtml(metaText) + '</div>' +
+          '<div class="exa-card-actions">' + actionsHtml + '</div>' +
+        '</div>'
+      );
+    }).join('') : '<div class="exa-empty">No items uploaded yet.</div>';
+
+    return (
+      '<div class="exa-col">' +
+        '<div class="exa-col-head">' +
+          '<div class="exa-col-title">' + escHtml(label) + '</div>' +
+          '<div class="exa-col-tools">' +
+            '<span class="exa-count">' + list.length + '</span>' +
+            '<button type="button" class="exa-mini-btn" title="' + escHtml(sortTitle) + '" data-exa-action="sort-az" data-exa-area="' + escHtml(areaKey) + '"' + (list.length < 2 ? ' disabled' : '') + '>Sort A–Z</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="exa-col-body" data-exa-scroll-area="' + escHtml(areaKey) + '">' + cards + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderBoardInner(st) {
+    injectStyles();
+    const container = st.container;
+    bindBoardEvents(container);
+
+    const prevScroll = {};
+    container.querySelectorAll('[data-exa-scroll-area]').forEach(el => {
+      prevScroll[el.dataset.exaScrollArea] = el.scrollTop;
+    });
+
+    const groups = groupItems(st.items);
+    const statusCls = st.tone === 'dirty' ? 'is-dirty' : (st.tone === 'ok' ? 'is-ok' : (st.tone === 'err' ? 'is-err' : ''));
+    const statusText = st.status || (st.items.length + ' total · Use ▲ ▼ or # to reorder, then click Save Order.');
+
+    const colsHtml = AREAS.map(a => renderColumnHtml(a.key, a.short, groups[a.key], st.cfg.kind)).join('');
+    const otherHtml = groups.Other.length
+      ? '<div class="exa-other-wrap">' + renderColumnHtml('Other', 'Other / Unclassified Area', groups.Other, st.cfg.kind) + '</div>'
+      : '';
+
+    container.innerHTML =
+      '<div class="exa-toolbar">' +
+        '<div class="exa-toolbar-left">' +
+          '<span class="exa-status ' + statusCls + '">' + escHtml(statusText) + '</span>' +
+        '</div>' +
+        '<div class="exa-toolbar-right">' +
+          '<button type="button" class="exa-btn" data-exa-action="organize-folders"' + (st.organizing ? ' disabled' : '') + '>' +
+            (st.organizing ? 'Organizing...' : 'Organize Drive Folders') +
+          '</button>' +
+          '<button type="button" class="exa-btn exa-btn-save' + (st.dirty ? ' is-dirty' : '') + '" data-exa-action="save-order"' + (!st.items.length ? ' disabled' : '') + '>' +
+            (st.dirty ? 'Save Order *' : 'Save Order') +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="exa-grid">' + colsHtml + '</div>' +
+      otherHtml;
+
+    container.querySelectorAll('[data-exa-scroll-area]').forEach(el => {
+      const k = el.dataset.exaScrollArea;
+      if (prevScroll[k] !== undefined) el.scrollTop = prevScroll[k];
+    });
+
+    if (st.flashId) {
+      const card = Array.from(container.querySelectorAll('[data-exa-card-id]'))
+        .find(el => el.dataset.exaCardId === st.flashId);
+      if (card) {
+        card.classList.add('is-flash');
+        if (typeof card.scrollIntoView === 'function') {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        setTimeout(() => card.classList.remove('is-flash'), 900);
+      }
+      st.flashId = '';
+    }
+  }
+
+  function renderBoard(cfg) {
+    if (!cfg || !cfg.container) return;
+    const prev = boards[cfg.container.id];
+    const st = {
+      container: cfg.container,
+      cfg: cfg,
+      items: Array.isArray(cfg.items) ? cfg.items.slice() : [],
+      dirty: false,
+      organizing: false,
+      status: '',
+      tone: '',
+      flashId: ''
+    };
+    if (prev && prev.tone === 'ok' && prev.status) {
+      st.status = prev.status;
+      st.tone = 'ok';
+    }
+    boards[cfg.container.id] = st;
+    renderBoardInner(st);
+  }
+
+  function downloadCsvBackup(title, items) {
+    const csvCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = ['Question,A,B,C,D,Answer,Rationalization'];
+    items.forEach(it => {
+      lines.push([
+        csvCell(it.question),
+        csvCell(it.A),
+        csvCell(it.B),
+        csvCell(it.C),
+        csvCell(it.D),
+        csvCell(it.answer),
+        csvCell(it.rationale)
+      ].join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    const slug = String(title || 'exam').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'exam';
+    a.href = URL.createObjectURL(blob);
+    a.download = slug + '_backup.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  async function openEditor(opts) {
+    injectStyles();
+    const isMock = opts.kind === 'mock';
+    const apiPost = opts.apiPost || defaultPost;
+    const token = opts.getToken();
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'exa-backdrop';
+    backdrop.innerHTML =
+      '<div class="exa-modal" role="dialog" aria-modal="true">' +
+        '<div class="exa-modal-head">' +
+          '<strong style="font-size:15px;">Loading ' + (isMock ? 'Mock Board' : 'Test') + '...</strong>' +
+          '<button type="button" class="exa-btn" data-ed-close="1">Close</button>' +
+        '</div>' +
+        '<div class="exa-modal-body"><div class="exa-empty">Fetching item data from Google Drive...</div></div>' +
+      '</div>';
+
+    document.body.appendChild(backdrop);
+    document.body.classList.add('exa-modal-open');
+
+    let isDirty = false;
+    let isSaving = false;
+    let meta = null;
+    let items = [];
+    let filterMode = 'all';
+    let searchTerm = '';
+    let flashIdx = -1;
+
+    const cleanup = () => {
+      document.removeEventListener('keydown', onEsc);
+      document.body.classList.remove('exa-modal-open');
+      backdrop.remove();
+    };
+    const tryClose = () => {
+      if (isSaving) return;
+      if (isDirty && !confirm('Discard unsaved edits?')) return;
+      cleanup();
+    };
+    const onEsc = e => {
+      if (e.key === 'Escape') tryClose();
+    };
+    document.addEventListener('keydown', onEsc);
+    backdrop.addEventListener('click', e => {
+      if (e.target === backdrop || e.target.closest('[data-ed-close]')) tryClose();
+    });
+
+    try {
+      const res = await apiPost({
+        action: isMock ? 'adminGetMockBoard' : 'adminGetTimedQuiz',
+        token,
+        id: opts.id
+      });
+      if (!res || !res.ok) throw new Error((res && res.error) || 'Could not load item.');
+      meta = isMock ? res.mockBoard : res.quiz;
+      items = (Array.isArray(res.items) ? res.items : []).map(normalizeItemForEditor);
+    } catch (err) {
+      const body = backdrop.querySelector('.exa-modal-body');
+      if (body) body.innerHTML = '<div style="color:#fda4af;padding:12px;">' + escHtml(err.message || 'Load failed.') + '</div>';
+      return;
+    }
+
+    const isLinkOnly = isMock && String(meta.mode || '').toUpperCase() === 'LINK' && !items.length;
+
+    backdrop.innerHTML =
+      '<div class="exa-modal" role="dialog" aria-modal="true">' +
+        '<div class="exa-modal-head">' +
+          '<div>' +
+            '<div style="font-size:15px;font-weight:800;">Edit ' + (isMock ? 'Mock Board' : 'Test') + ': <span style="color:#fbbf24;">' + escHtml(meta.title) + '</span></div>' +
+            '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">Saves in place — keeps same ID, Drive file ID, position, and student checkmarks intact.</div>' +
+          '</div>' +
+          '<button type="button" class="exa-btn" data-ed-close="1">Close</button>' +
+        '</div>' +
+        '<div class="exa-modal-body">' +
+          '<div class="exa-meta-grid">' +
+            '<label class="exa-field">Title' +
+              '<input id="ed-title" class="exa-input" type="text" maxlength="' + (isMock ? '200' : '180') + '" value="' + escHtml(meta.title || '') + '">' +
+            '</label>' +
+            '<label class="exa-field">Area' +
+              '<select id="ed-subject" class="exa-select">' +
+                AREAS.map(a => '<option value="' + escHtml(a.key) + '"' + (normArea(meta.subject) === a.key ? ' selected' : '') + '>' + escHtml(a.key) + '</option>').join('') +
+              '</select>' +
+            '</label>' +
+            (isMock ? '' : (
+              '<label class="exa-field">Module Code (keeps card link)' +
+                '<input id="ed-code" class="exa-input" type="text" maxlength="40" placeholder="e.g., GED 9" value="' + escHtml(meta.moduleCode || '') + '">' +
+              '</label>'
+            )) +
+            '<label class="exa-field">Timer (Minutes)' +
+              '<input id="ed-duration" class="exa-input" type="number" min="1" max="300" value="' + (Number(meta.durationMin) || 60) + '">' +
+            '</label>' +
+            '<label class="exa-field">Who Can Open' +
+              '<select id="ed-tier" class="exa-select">' +
+                '<option value="FREE"' + (meta.accessTier === 'FREE' ? ' selected' : '') + '>FREE (Everyone)</option>' +
+                '<option value="ENROLLED"' + (meta.accessTier === 'ENROLLED' ? ' selected' : '') + '>ENROLLED (Code Only)</option>' +
+              '</select>' +
+            '</label>' +
+          '</div>' +
+          '<label class="exa-field">Description (optional)' +
+            '<input id="ed-desc" class="exa-input" type="text" maxlength="700" value="' + escHtml(meta.description || '') + '">' +
+          '</label>' +
+          (isMock ? (
+            '<label class="exa-field" id="ed-url-wrap" style="' + (isLinkOnly ? '' : 'display:none;') + '">External URL' +
+              '<input id="ed-url" class="exa-input" type="url" maxlength="500" value="' + escHtml(meta.url || '') + '">' +
+            '</label>'
+          ) : '') +
+          '<div class="exa-item-toolbar">' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+              '<input id="ed-search" class="exa-input" type="search" placeholder="Search question, choice, rationale, or #..." style="width:230px;padding:6px 8px;font-size:12px;">' +
+              '<select id="ed-filter" class="exa-select" style="width:auto;padding:6px 8px;font-size:12px;">' +
+                '<option value="all">All items</option>' +
+                '<option value="no-rat">Missing rationale</option>' +
+                '<option value="invalid">Invalid / blank fields</option>' +
+                '<option value="ans-A">Answer: A</option>' +
+                '<option value="ans-B">Answer: B</option>' +
+                '<option value="ans-C">Answer: C</option>' +
+                '<option value="ans-D">Answer: D</option>' +
+              '</select>' +
+              '<input id="ed-jump-num" class="exa-pos-input" type="number" min="1" placeholder="#" style="width:52px;padding:5px;">' +
+              '<button type="button" id="ed-jump-btn" class="exa-btn">Jump</button>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+              '<label class="exa-btn" style="display:inline-flex;align-items:center;gap:4px;">Replace CSV/JSON' +
+                '<input id="ed-replace-file" type="file" accept=".csv,.json,.txt" style="display:none;">' +
+              '</label>' +
+              '<button type="button" id="ed-export-btn" class="exa-btn">Export CSV</button>' +
+              '<button type="button" id="ed-add-btn" class="exa-btn exa-btn-amber">+ Add Item</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="ed-counts" style="font-size:12px;color:#94a3b8;"></div>' +
+          '<div id="ed-items-wrap" class="exa-item-list"></div>' +
+        '</div>' +
+        '<div class="exa-modal-foot">' +
+          '<span id="ed-save-msg" class="exa-status">Ready</span>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<button type="button" class="exa-btn" data-ed-close="1">Cancel</button>' +
+            '<button type="button" id="ed-save-btn" class="exa-btn exa-btn-save">Save Changes</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    const itemsWrap = backdrop.querySelector('#ed-items-wrap');
+    const countsEl = backdrop.querySelector('#ed-counts');
+    const saveMsg = backdrop.querySelector('#ed-save-msg');
+    const saveBtn = backdrop.querySelector('#ed-save-btn');
+    const urlWrap = backdrop.querySelector('#ed-url-wrap');
+
+    function updateCounts() {
+      let invalid = 0, noRat = 0;
+      items.forEach(it => {
+        if (isItemInvalid(it)) invalid++;
+        if (!it.rationale.trim()) noRat++;
+      });
+      const shown = itemsWrap.querySelectorAll('.exa-item-card').length;
+      if (!items.length && isMock) {
+        countsEl.innerHTML = 'External URL Mock Board — upload a CSV/JSON or click <b>+ Add Item</b> to switch to built-in exam mode.';
+      } else {
+        countsEl.innerHTML =
+          'Showing <b>' + shown + '</b> of <b>' + items.length + '</b> items' +
+          (noRat ? ' · <span style="color:#fde68a;">' + noRat + ' without rationale</span>' : '') +
+          (invalid ? ' · <span style="color:#fda4af;font-weight:700;">' + invalid + ' incomplete/invalid</span>' : ' · <span style="color:#86efac;">All valid</span>');
+      }
+    }
+
+    function renderItemsList() {
+      const q = searchTerm.trim().toLowerCase();
+      const matched = [];
+      items.forEach((it, idx) => {
+        if (filterMode === 'no-rat' && it.rationale.trim()) return;
+        if (filterMode === 'invalid' && !isItemInvalid(it)) return;
+        if (filterMode.startsWith('ans-') && it.answer !== filterMode.slice(4)) return;
+        if (q) {
+          const hay = ('#' + (idx + 1) + ' ' + (idx + 1) + ' ' + it.question + ' ' + it.A + ' ' + it.B + ' ' + it.C + ' ' + it.D + ' ' + it.rationale).toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+        matched.push({ it, idx });
+      });
+
+      if (!matched.length) {
+        itemsWrap.innerHTML = '<div class="exa-empty">' + (items.length ? 'No items match your search/filter.' : 'No items loaded yet.') + '</div>';
+        updateCounts();
+        return;
+      }
+
+      itemsWrap.innerHTML = matched.map(({ it, idx }) => {
+        const inv = isItemInvalid(it);
+        return (
+          '<div class="exa-item-card' + (inv ? ' is-invalid' : '') + '" data-ed-idx="' + idx + '">' +
+            '<div class="exa-item-head">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<strong style="color:#fbbf24;font-size:13px;">Item #' + (idx + 1) + '</strong>' +
+                '<label style="font-size:11px;color:#cbd5e1;display:inline-flex;align-items:center;gap:5px;">Correct Answer:' +
+                  '<select class="exa-select" data-ed-field="answer" data-ed-idx="' + idx + '" style="width:auto;padding:4px 8px;font-weight:800;">' +
+                    '<option value=""' + (!it.answer ? ' selected' : '') + '>--</option>' +
+                    ['A', 'B', 'C', 'D'].map(ltr => '<option value="' + ltr + '"' + (it.answer === ltr ? ' selected' : '') + '>' + ltr + '</option>').join('') +
+                  '</select>' +
+                '</label>' +
+              '</div>' +
+              '<button type="button" class="exa-mini-btn" style="color:#fda4af;border-color:#9f1239;" data-ed-del-item="' + idx + '">Remove Item</button>' +
+            '</div>' +
+            '<label class="exa-field">Question' +
+              '<textarea class="exa-textarea" maxlength="2000" data-ed-field="question" data-ed-idx="' + idx + '">' + escHtml(it.question) + '</textarea>' +
+            '</label>' +
+            '<div class="exa-choices-grid">' +
+              ['A', 'B', 'C', 'D'].map(ltr => (
+                '<label class="exa-field">Choice ' + ltr +
+                  '<input class="exa-input" type="text" maxlength="800" data-ed-field="' + ltr + '" data-ed-idx="' + idx + '" value="' + escHtml(it[ltr]) + '">' +
+                '</label>'
+              )).join('') +
+            '</div>' +
+            '<label class="exa-field">Rationalization' +
+              '<textarea class="exa-textarea" maxlength="3000" data-ed-field="rationale" data-ed-idx="' + idx + '">' + escHtml(it.rationale) + '</textarea>' +
+            '</label>' +
+          '</div>'
+        );
+      }).join('');
+
+      updateCounts();
+      if (urlWrap) urlWrap.style.display = items.length ? 'none' : '';
+
+      if (flashIdx >= 0) {
+        const card = itemsWrap.querySelector('.exa-item-card[data-ed-idx="' + flashIdx + '"]');
+        if (card) {
+          card.classList.add('is-flash');
+          if (typeof card.scrollIntoView === 'function') {
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          setTimeout(() => card.classList.remove('is-flash'), 1100);
+        }
+        flashIdx = -1;
+      }
+    }
+
+    function markDirty() {
+      isDirty = true;
+      saveMsg.className = 'exa-status is-dirty';
+      saveMsg.textContent = 'Unsaved edits';
+    }
+
+    backdrop.querySelector('#ed-title').addEventListener('input', markDirty);
+    backdrop.querySelector('#ed-subject').addEventListener('change', markDirty);
+    backdrop.querySelector('#ed-duration').addEventListener('input', markDirty);
+    backdrop.querySelector('#ed-tier').addEventListener('change', markDirty);
+    backdrop.querySelector('#ed-desc').addEventListener('input', markDirty);
+    const codeEl = backdrop.querySelector('#ed-code');
+    if (codeEl) codeEl.addEventListener('input', markDirty);
+    const urlEl = backdrop.querySelector('#ed-url');
+    if (urlEl) urlEl.addEventListener('input', markDirty);
+
+    // Update model in place without re-rendering (keeps cursor focus smooth)
+    itemsWrap.addEventListener('input', e => {
+      const fld = e.target.dataset && e.target.dataset.edField;
+      if (!fld || fld === 'answer') return;
+      const idx = Number(e.target.dataset.edIdx);
+      if (!items[idx]) return;
+      items[idx][fld] = e.target.value;
+      const card = e.target.closest('.exa-item-card');
+      if (card) card.classList.toggle('is-invalid', isItemInvalid(items[idx]));
+      markDirty();
+      updateCounts();
+    });
+
+    itemsWrap.addEventListener('change', e => {
+      const fld = e.target.dataset && e.target.dataset.edField;
+      if (fld !== 'answer') return;
+      const idx = Number(e.target.dataset.edIdx);
+      if (!items[idx]) return;
+      items[idx].answer = e.target.value;
+      const card = e.target.closest('.exa-item-card');
+      if (card) card.classList.toggle('is-invalid', isItemInvalid(items[idx]));
+      markDirty();
+      updateCounts();
+    });
+
+    itemsWrap.addEventListener('click', e => {
+      const delBtn = e.target.closest('[data-ed-del-item]');
+      if (!delBtn) return;
+      const idx = Number(delBtn.dataset.edDelItem);
+      if (!items[idx]) return;
+      if (!confirm('Remove Item #' + (idx + 1) + '? (Remaining items will shift up by 1 after saving.)')) return;
+      items.splice(idx, 1);
+      markDirty();
+      renderItemsList();
+    });
+
+    backdrop.querySelector('#ed-search').addEventListener('input', e => {
+      searchTerm = e.target.value;
+      renderItemsList();
+    });
+    backdrop.querySelector('#ed-filter').addEventListener('change', e => {
+      filterMode = e.target.value;
+      renderItemsList();
+    });
+    backdrop.querySelector('#ed-jump-btn').addEventListener('click', () => {
+      const raw = parseInt(backdrop.querySelector('#ed-jump-num').value, 10);
+      if (!items.length || isNaN(raw)) return;
+      const target = Math.max(1, Math.min(items.length, raw)) - 1;
+      searchTerm = '';
+      filterMode = 'all';
+      backdrop.querySelector('#ed-search').value = '';
+      backdrop.querySelector('#ed-filter').value = 'all';
+      flashIdx = target;
+      renderItemsList();
+    });
+    backdrop.querySelector('#ed-jump-num').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        backdrop.querySelector('#ed-jump-btn').click();
+      }
+    });
+
+    backdrop.querySelector('#ed-add-btn').addEventListener('click', () => {
+      if (items.length >= 250) { alert('Maximum 250 items per file.'); return; }
+      items.push({ question: '', A: '', B: '', C: '', D: '', answer: 'A', rationale: '' });
+      searchTerm = '';
+      filterMode = 'all';
+      backdrop.querySelector('#ed-search').value = '';
+      backdrop.querySelector('#ed-filter').value = 'all';
+      flashIdx = items.length - 1;
+      markDirty();
+      renderItemsList();
+    });
+
+    backdrop.querySelector('#ed-export-btn').addEventListener('click', () => {
+      if (!items.length) { alert('No items to export.'); return; }
+      downloadCsvBackup(backdrop.querySelector('#ed-title').value || meta.title, items);
+    });
+
+    backdrop.querySelector('#ed-replace-file').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        let parsed = [];
+        if (/\.json$/i.test(file.name)) {
+          const data = JSON.parse(text);
+          if (!Array.isArray(data)) throw new Error('JSON must be an array of items.');
+          parsed = data.map(normalizeItemForEditor);
+        } else {
+          const rows = parseCsvRows(text);
+          if (!rows.length) throw new Error('CSV file is empty.');
+          const start = /question/i.test(String(rows[0][0] || '')) ? 1 : 0;
+          parsed = rows.slice(start).map(r => normalizeItemForEditor({
+            question: r[0] || '', A: r[1] || '', B: r[2] || '', C: r[3] || '', D: r[4] || '',
+            answer: r[5] || '', rationale: r[6] || ''
+          })).filter(x => x.question.trim() || x.A.trim());
+        }
+        if (!parsed.length) throw new Error('No question rows found in file.');
+        if (parsed.length > 250) throw new Error('File has ' + parsed.length + ' items (max 250).');
+        if (!confirm('Replace current ' + items.length + ' item(s) in this editor with ' + parsed.length + ' item(s) from "' + file.name + '"?\n\nNothing is saved to Drive until you click Save Changes.')) return;
+        items = parsed;
+        searchTerm = '';
+        filterMode = 'all';
+        backdrop.querySelector('#ed-search').value = '';
+        backdrop.querySelector('#ed-filter').value = 'all';
+        markDirty();
+        renderItemsList();
+      } catch (err) {
+        alert('Could not read file: ' + (err.message || err));
+      }
+    });
+
+    saveBtn.addEventListener('click', async () => {
+      const title = backdrop.querySelector('#ed-title').value.trim();
+      const subject = backdrop.querySelector('#ed-subject').value;
+      const durationMin = Math.max(1, Math.min(300, Number(backdrop.querySelector('#ed-duration').value) || 60));
+      const accessTier = backdrop.querySelector('#ed-tier').value;
+      const description = backdrop.querySelector('#ed-desc').value.trim();
+
+      if (!title) { alert('Title cannot be empty.'); return; }
+
+      if (items.length > 0) {
+        const badIdx = items.findIndex(isItemInvalid);
+        if (badIdx !== -1) {
+          searchTerm = '';
+          filterMode = 'invalid';
+          backdrop.querySelector('#ed-search').value = '';
+          backdrop.querySelector('#ed-filter').value = 'invalid';
+          flashIdx = badIdx;
+          renderItemsList();
+          alert('Item #' + (badIdx + 1) + ' is incomplete (needs Question, choices A–D, and Answer A/B/C/D).');
+          return;
+        }
+      } else if (!isMock) {
+        alert('A Test must have at least 1 item.');
+        return;
+      } else if (!urlEl || !/^https?:\/\/\S+/i.test(urlEl.value.trim())) {
+        alert('Please enter a valid External URL (https://...) or add/import items.');
+        return;
+      }
+
+      const payload = isMock
+        ? {
+            action: 'adminEditMockBoard',
+            token,
+            id: opts.id,
+            title, subject, durationMin, accessTier, description
+          }
+        : {
+            action: 'adminEditTimedQuiz',
+            token,
+            id: opts.id,
+            title, subject,
+            moduleCode: codeEl ? codeEl.value.trim() : '',
+            durationMin, accessTier, description
+          };
+
+      if (items.length > 0) {
+        payload.items = items.map(it => isMock
+          ? {
+              question: it.question.trim(),
+              A: it.A.trim(),
+              B: it.B.trim(),
+              C: it.C.trim(),
+              D: it.D.trim(),
+              answer: it.answer,
+              rationalization: it.rationale.trim()
+            }
+          : {
+              question: it.question.trim(),
+              choices: { A: it.A.trim(), B: it.B.trim(), C: it.C.trim(), D: it.D.trim() },
+              answer: it.answer,
+              rationale: it.rationale.trim()
+            }
+        );
+      } else if (isMock && urlEl) {
+        payload.url = urlEl.value.trim();
+      }
+
+      isSaving = true;
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      saveMsg.className = 'exa-status';
+      saveMsg.textContent = 'Saving in place to Google Drive...';
+
+      try {
+        const res = await apiPost(payload);
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Could not save changes.');
+        isDirty = false;
+        isSaving = false;
+        if (typeof opts.onSaved === 'function') opts.onSaved(res);
+        cleanup();
+      } catch (err) {
+        isSaving = false;
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Changes';
+        saveMsg.className = 'exa-status is-err';
+        saveMsg.textContent = err.message || 'Save failed.';
+        alert(err.message || 'Could not save changes.');
+      }
+    });
+
+    renderItemsList();
+  }
+
+  window.__3rsExamAdmin = { renderBoard, openEditor, parseCsvRows };
 })();
 </script>
 </body>
