@@ -24100,5 +24100,53 @@ renderStudioHub('mocks');
   window.__3rsExamAdmin = { renderBoard, openEditor, parseCsvRows };
 })();
 </script>
+<style id="3rs-hero-win-fold">
+  /* 3Rs Signature Windows 365 Fold + Mica Alt Hairline
+     - Pure CSS + inline SVG (0 external requests, instant theme swap)
+     - Leaves position, padding, overflow, z-index, and child cards untouched */
+
+  .hero-section {
+    transition: border-color 0.2s ease;
+  }
+
+  /* DARK MODE: Midnight Obsidian Fold + Warm Amber-Gold Rim */
+  html.dark .hero-section {
+    background-color: #060d1c;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 540' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='df1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232563eb' stop-opacity='0.24'/%3E%3Cstop offset='55%25' stop-color='%231d4ed8' stop-opacity='0.14'/%3E%3Cstop offset='100%25' stop-color='%230b1933' stop-opacity='0.34'/%3E%3C/linearGradient%3E%3ClinearGradient id='df2' x1='15%25' y1='0%25' x2='95%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0.16'/%3E%3Cstop offset='50%25' stop-color='%231e40af' stop-opacity='0.18'/%3E%3Cstop offset='100%25' stop-color='%230f172a' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='df3' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23081226' stop-opacity='0.52'/%3E%3Cstop offset='52%25' stop-color='%231e3a8a' stop-opacity='0.28'/%3E%3Cstop offset='100%25' stop-color='%230c1f40' stop-opacity='0.44'/%3E%3C/linearGradient%3E%3ClinearGradient id='dg' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23fbbf24' stop-opacity='0'/%3E%3Cstop offset='34%25' stop-color='%23fbbf24' stop-opacity='0.06'/%3E%3Cstop offset='64%25' stop-color='%23f59e0b' stop-opacity='0.44'/%3E%3Cstop offset='88%25' stop-color='%23fde68a' stop-opacity='0.24'/%3E%3Cstop offset='100%25' stop-color='%23fbbf24' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='db' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%237dd3fc' stop-opacity='0'/%3E%3Cstop offset='55%25' stop-color='%237dd3fc' stop-opacity='0.24'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd' stop-opacity='0.06'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M720,0 C830,220 1120,310 1600,250 L1600,0 Z' fill='url(%23df2)'/%3E%3Cpath d='M720,0 C830,220 1120,310 1600,250' fill='none' stroke='url(%23db)' stroke-width='1.6'/%3E%3Cpath d='M0,455 C390,340 820,465 1600,155 L1600,540 L0,540 Z' fill='url(%23df1)'/%3E%3Cpath d='M0,540 L0,395 C380,475 760,260 1210,275 C1385,280 1500,325 1600,285 L1600,540 Z' fill='url(%23df3)'/%3E%3Cpath d='M0,395 C380,475 760,260 1210,275 C1385,280 1500,325 1600,285' fill='none' stroke='url(%23dg)' stroke-width='1.8'/%3E%3Cpath d='M0,455 C390,340 820,465 1600,155' fill='none' stroke='url(%23db)' stroke-width='1.2' opacity='0.72'/%3E%3C/svg%3E"),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, transparent 36%),
+      radial-gradient(ellipse 35% 60% at 59% 52%, rgba(245, 158, 11, 0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 46% 70% at 88% 12%, rgba(56, 189, 248, 0.14) 0%, transparent 66%),
+      linear-gradient(132deg, #060d1c 0%, #0d1e3d 52%, #132952 100%);
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-top: 1px solid rgba(148, 197, 255, 0.10);
+    border-bottom: 1px solid rgba(251, 191, 36, 0.24);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 -1px 0 rgba(6, 13, 28, 0.65);
+  }
+
+  /* LIGHT MODE: Daylight Royal-Azure Fold + Champagne-Gold Rim
+     (Preserves strong AA contrast for existing white & amber hero text) */
+  html:not(.dark) .hero-section {
+    background-color: #163a70;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 540' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='lf1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2360a5fa' stop-opacity='0.28'/%3E%3Cstop offset='55%25' stop-color='%233b82f6' stop-opacity='0.20'/%3E%3Cstop offset='100%25' stop-color='%231e40af' stop-opacity='0.26'/%3E%3C/linearGradient%3E%3ClinearGradient id='lf2' x1='15%25' y1='0%25' x2='95%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23dbeafe' stop-opacity='0.22'/%3E%3Cstop offset='50%25' stop-color='%2393c5fd' stop-opacity='0.18'/%3E%3Cstop offset='100%25' stop-color='%233b82f6' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='lf3' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23143568' stop-opacity='0.38'/%3E%3Cstop offset='52%25' stop-color='%231e4b8f' stop-opacity='0.22'/%3E%3Cstop offset='100%25' stop-color='%231b4685' stop-opacity='0.34'/%3E%3C/linearGradient%3E%3ClinearGradient id='lg' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23fde68a' stop-opacity='0'/%3E%3Cstop offset='34%25' stop-color='%23fde68a' stop-opacity='0.14'/%3E%3Cstop offset='64%25' stop-color='%23fbbf24' stop-opacity='0.62'/%3E%3Cstop offset='88%25' stop-color='%23fef08a' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%23fde68a' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='lb' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23f0f9ff' stop-opacity='0'/%3E%3Cstop offset='55%25' stop-color='%23f0f9ff' stop-opacity='0.42'/%3E%3Cstop offset='100%25' stop-color='%23e0f2fe' stop-opacity='0.18'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M720,0 C830,220 1120,310 1600,250 L1600,0 Z' fill='url(%23lf2)'/%3E%3Cpath d='M720,0 C830,220 1120,310 1600,250' fill='none' stroke='url(%23lb)' stroke-width='1.8'/%3E%3Cpath d='M0,455 C390,340 820,465 1600,155 L1600,540 L0,540 Z' fill='url(%23lf1)'/%3E%3Cpath d='M0,540 L0,395 C380,475 760,260 1210,275 C1385,280 1500,325 1600,285 L1600,540 Z' fill='url(%23lf3)'/%3E%3Cpath d='M0,395 C380,475 760,260 1210,275 C1385,280 1500,325 1600,285' fill='none' stroke='url(%23lg)' stroke-width='1.9'/%3E%3Cpath d='M0,455 C390,340 820,465 1600,155' fill='none' stroke='url(%23lb)' stroke-width='1.3' opacity='0.8'/%3E%3C/svg%3E"),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, transparent 38%),
+      radial-gradient(ellipse 34% 58% at 58% 54%, rgba(253, 224, 71, 0.13) 0%, transparent 68%),
+      radial-gradient(ellipse 46% 72% at 86% 14%, rgba(147, 197, 253, 0.32) 0%, transparent 66%),
+      linear-gradient(128deg, #16386e 0%, #1d4d8f 50%, #245ea6 100%);
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-top: 1px solid rgba(255, 255, 255, 0.24);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -1px 0 rgba(15, 38, 76, 0.28);
+  }
+</style>
 </body>
 </html>
