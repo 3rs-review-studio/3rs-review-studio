@@ -6872,7 +6872,11 @@ window.updateReadinessUI = updateReadinessUI;
 const catSubjEl = $('hm-cat-subject');
        const catCodeEl = $('hm-cat-code');
        if (catSubjEl && catCodeEl) {
-         const updateCatModules = () => syncAdminFlashcardSubjectDropdown('hm-cat-subject', 'hm-cat-code');
+         const updateCatModules = () => {
+           if (typeof syncAdminFlashcardSubjectDropdown === 'function') {
+             syncAdminFlashcardSubjectDropdown('hm-cat-subject', 'hm-cat-code');
+           }
+         };
          catSubjEl.addEventListener('change', updateCatModules);
          catCodeEl.addEventListener('change', () => {
            const opt = catCodeEl.options[catCodeEl.selectedIndex];
@@ -6880,7 +6884,13 @@ const catSubjEl = $('hm-cat-subject');
            const cleanTitle = opt.text.includes('—') ? opt.text.split('—').slice(1).join('—').trim() : opt.text.trim();
            if ($('hm-cat-title')) $('hm-cat-title').value = cleanTitle;
          });
-         updateCatModules();
+         if (typeof syncAdminFlashcardSubjectDropdown === 'function') {
+           updateCatModules();
+         } else if (document.readyState === 'loading') {
+           document.addEventListener('DOMContentLoaded', updateCatModules, { once: true });
+         } else {
+           window.addEventListener('load', updateCatModules, { once: true });
+         }
        }
        $('hm-cat-save-btn').onclick = async () => {
           try {
