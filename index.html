@@ -12005,43 +12005,123 @@ renderStudioHub('mocks');
     return Object.keys(seen).length;
   }
 
+  function getActiveGmail() {
+    let fromStorage = '';
+    try {
+      fromStorage = localStorage.getItem('3rs_active_gmail_v4') || localStorage.getItem('3rs_active_gmail') || '';
+    } catch (_) {}
+    let fromXP = '';
+    try {
+      if (window.StudioXP && typeof window.StudioXP.getActiveUser === 'function') {
+        const u = window.StudioXP.getActiveUser();
+        fromXP = (u && u.userKey) || '';
+      }
+    } catch (_) {}
+    return String(fromStorage || fromXP || '').trim().toLowerCase();
+  }
+
+  function parseRawDate(raw) {
+    if (raw === null || raw === undefined || raw === '') return null;
+    if (typeof raw === 'number') return isFinite(raw) ? raw : null;
+    const s = String(raw).trim();
+    if (!s) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      const ms = Date.parse(s + 'T12:00:00Z');
+      return isNaN(ms) ? null : ms;
+    }
+    const num = Number(s);
+    if (!isNaN(num) && num > 1000000000) return num;
+    const parsed = Date.parse(s);
+    return isNaN(parsed) ? null : parsed;
+  }
+
+  function loadReviewRecords(gmail) {
+    const key = gmail ? ('3rs_review_records_v1_' + gmail) : '3rs_review_records_v1_guest';
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   function getAllAttempts(profiles) {
     const out = [];
     const seen = new Set();
+
+    const pushUnique = att => {
+      if (!att || typeof att !== 'object') return;
+      const rawDate = att.date || att.timestamp || att.completedAt || att.createdAt || att.at || att.dateStr || '';
+      const normDate = parseRawDate(rawDate);
+      const pctVal = att.pct ?? att.percentage ?? att.accuracy ?? att.score ?? '';
+      const sig = JSON.stringify([
+        att.quizId || att.examId || att.id || att.title || '',
+        normDate !== null ? Math.floor(normDate / 1000) : String(rawDate),
+        pctVal
+      ]);
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        out.push(att);
+      }
+    };
+
     profiles.forEach(p => {
       if (!p || !Array.isArray(p.attempts)) return;
-      p.attempts.forEach(att => {
-        if (!att || typeof att !== 'object') return;
-        const sig = JSON.stringify([
-          att.quizId || att.id || att.title || '',
-          att.date || att.timestamp || att.completedAt || att.createdAt || att.at || '',
-          att.pct ?? att.percentage ?? att.accuracy ?? att.score ?? ''
-        ]);
-        if (!seen.has(sig)) {
-          seen.add(sig);
-          out.push(att);
-        }
+      p.attempts.forEach(pushUnique);
+    });
+
+    loadReviewRecords(getActiveGmail()).forEach(rec => {
+      if (!rec || typeof rec !== 'object') return;
+      pushUnique({
+        id: rec.reviewId || rec.examId || '',
+        quizId: rec.examId || rec.reviewId || '',
+        kind: rec.kind || '',
+        title: rec.title || '',
+        subject: rec.subject || '',
+        score: rec.score,
+        total: rec.total,
+        pct: rec.pct,
+        date: rec.date || rec.timestamp || rec.completedAt || rec.createdAt || rec.at || rec.dateStr || '',
+        dateStr: rec.dateStr || ''
       });
     });
+
     return out;
   }
 
   function getFcMasteredAndDates() {
     const fc = loadJson(FC_KEY);
-    let masteredCount = 0;
+    const ap = loadJson(AUTO_KEY);
+    const deckMax = {};
     const dates = [];
-    Object.keys(fc).forEach(deckId => {
-      const entry = fc[deckId];
-      if (!entry || typeof entry !== 'object') return;
-      if (Array.isArray(entry.mastered)) masteredCount += entry.mastered.length;
-      if (entry.updatedAt) {
-        const key = pstDateKey(entry.updatedAt);
-        if (key) dates.push(key);
-      }
-    });
+
+    const scanMap = map => {
+      if (!map || typeof map !== 'object') return;
+      Object.keys(map).forEach(deckId => {
+        const entry = map[deckId];
+        if (!entry || typeof entry !== 'object') return;
+        const m = Array.isArray(entry.mastered)
+          ? entry.mastered.length
+          : (Number(entry.mastered) || 0);
+        if (deckMax[deckId] === undefined || m > deckMax[deckId]) {
+          deckMax[deckId] = m;
+        }
+        if (entry.updatedAt) {
+          const parsedDate = parseRawDate(entry.updatedAt);
+          if (parsedDate !== null) {
+            const key = pstDateKey(parsedDate);
+            if (key) dates.push(key);
+          }
+        }
+      });
+    };
+
+    scanMap(fc);
+    if (ap && ap.fcProgress) scanMap(ap.fcProgress);
+
+    const masteredCount = Object.values(deckMax).reduce((a, b) => a + b, 0);
     return { masteredCount, dates };
   }
-
   function extractAttemptPct(att) {
     const raw = att.pct ?? att.percentage ?? att.accuracy ?? att.scorePct;
     if (raw !== undefined && raw !== null && !isNaN(Number(raw))) {
@@ -12267,9 +12347,12 @@ renderStudioHub('mocks');
         pb.bestQuizPct = pct;
         pbChanged = true;
       }
-      const rawDate = att.date || att.timestamp || att.completedAt || att.createdAt || att.at;
-      const key = pstDateKey(rawDate);
-      if (key) activityDates.push(key);
+      const rawDate = att.date || att.timestamp || att.completedAt || att.createdAt || att.at || att.dateStr;
+      const parsedDate = parseRawDate(rawDate);
+      if (parsedDate !== null) {
+        const key = pstDateKey(parsedDate);
+        if (key) activityDates.push(key);
+      }
     });
 
     if (streak.lastDate) activityDates.push(streak.lastDate);
@@ -12281,11 +12364,22 @@ renderStudioHub('mocks');
           streakChanged = true;
         }
         if (!streak.lastDate || computed.lastDate > streak.lastDate) {
+          const prevMs = streak.lastDate ? Date.parse(streak.lastDate + 'T00:00:00Z') : NaN;
+          const nextMs = Date.parse(computed.lastDate + 'T00:00:00Z');
+          const dayDiff = (!isNaN(prevMs) && !isNaN(nextMs)) ? Math.round((nextMs - prevMs) / 86400000) : 0;
           streak.lastDate = computed.lastDate;
-          streak.current = computed.current;
+          streak.current = dayDiff === 1
+            ? Math.max(computed.current, (Number(streak.current) || 0) + 1)
+            : computed.current;
+          if (streak.current > (Number(streak.longest) || 0)) {
+            streak.longest = streak.current;
+          }
           streakChanged = true;
         } else if (computed.lastDate === streak.lastDate && computed.current > (Number(streak.current) || 0)) {
           streak.current = computed.current;
+          if (streak.current > (Number(streak.longest) || 0)) {
+            streak.longest = streak.current;
+          }
           streakChanged = true;
         }
       }
@@ -12319,7 +12413,6 @@ renderStudioHub('mocks');
     if (streakChanged) saveJson(STREAK_KEY, streak);
     refreshStreakPillsUI(profiles, attempts);
   }
-
   window.addEventListener('3rs:progressUpdated', () => syncFromAllProgress(true));
   document.addEventListener('click', e => {
     if (e.target && e.target.closest && e.target.closest('.streak-pill-btn')) {
