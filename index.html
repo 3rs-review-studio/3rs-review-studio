@@ -13770,7 +13770,13 @@ renderStudioHub('mocks');
       const sb = getHeaderStreakButton();
       if (sb) sb.click();
     };
-    document.getElementById('hlp-go-continue').onclick = () => navigateToHub(/Flashcards/i);
+    document.getElementById('hlp-go-continue').onclick = () => {
+  if (typeof window.__3rsContinueStudying === 'function') {
+    window.__3rsContinueStudying();
+  } else {
+    navigateToHub(/Flashcards/i);
+  }
+};
 
     const aiInput = document.getElementById('hlp-ai-input');
     const sendPrompt = () => openRodyWithPrompt((aiInput.value || '').trim());
@@ -24281,6 +24287,103 @@ renderStudioHub('mocks');
       mountHeroFx();
     }
   })();
+</script>
+  <script id="3rs-last-study-tracker">
+(function () {
+  const LAST_KEY = '3rs_last_study_hub_v1';
+  const VIEW_MAP = {
+    'handouts':      { view: 'handouts',      hub: 'handouts', label: 'Handouts',    re: /Handouts/i },
+    'timed-quizzes': { view: 'timed-quizzes', hub: 'tests',    label: 'Tests',       re: /Tests/i },
+    'mock-boards':   { view: 'mock-boards',   hub: 'mocks',    label: 'Mock Boards', re: /Mock Boards/i },
+    'flashcards':    { view: 'flashcards',    hub: null,       label: 'Flashcards',  re: /Flashcards/i }
+  };
+
+  function saveLastHub(viewKey, area) {
+    const meta = VIEW_MAP[viewKey];
+    if (!meta) return;
+    try {
+      const payload = { view: meta.view, label: meta.label, area: area || 'ALL', ts: Date.now() };
+      localStorage.setItem(LAST_KEY, JSON.stringify(payload));
+      const btn = document.getElementById('hlp-go-continue');
+      if (btn) btn.title = 'Resume ' + meta.label;
+    } catch (_) {}
+  }
+
+  function readLastHub() {
+    try {
+      const raw = localStorage.getItem(LAST_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && VIEW_MAP[parsed.view]) return parsed;
+      }
+    } catch (_) {}
+
+    // Fallback before first click: compare newest saved Mock/Test review vs Flashcards timestamp
+    try {
+      const gm = (localStorage.getItem('3rs_active_gmail_v4') || localStorage.getItem('3rs_active_gmail') || '').trim().toLowerCase();
+      const recKey = gm ? ('3rs_review_records_v1_' + gm) : '3rs_review_records_v1_guest';
+      const recs = JSON.parse(localStorage.getItem(recKey) || '[]');
+      let latestRec = null, latestRecTs = 0;
+      if (Array.isArray(recs)) {
+        recs.forEach(r => {
+          const t = Date.parse(r && (r.dateStr || r.date || r.completedAt || r.createdAt || '')) || 0;
+          if (t > latestRecTs) { latestRecTs = t; latestRec = r; }
+        });
+      }
+      const fc = JSON.parse(localStorage.getItem('3rs_fc_state_v2') || '{}');
+      let latestFcTs = 0;
+      Object.values(fc || {}).forEach(d => {
+        const t = Number(d && d.updatedAt) || 0;
+        if (t > latestFcTs) latestFcTs = t;
+      });
+      if (latestRec && latestRecTs >= latestFcTs) {
+        const isMock = /mock/i.test(String(latestRec.kind || ''));
+        return { view: isMock ? 'mock-boards' : 'timed-quizzes', area: latestRec.subject || 'ALL' };
+      }
+    } catch (_) {}
+
+    return { view: 'flashcards', area: 'ALL' };
+  }
+
+  // Record sidebar clicks on Handouts, Tests, Flashcards, Mock Boards
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-nav-view]');
+    if (!btn) return;
+    const v = btn.getAttribute('data-nav-view');
+    if (VIEW_MAP[v]) saveLastHub(v, 'ALL');
+  }, true);
+
+  // Record direct domain/exam opens
+  const wrapOpen = (fnName, viewKey) => {
+    const orig = window[fnName];
+    if (typeof orig !== 'function' || orig.__3rsWrapped) return;
+    const wrapped = function () {
+      saveLastHub(viewKey, 'ALL');
+      return orig.apply(this, arguments);
+    };
+    wrapped.__3rsWrapped = true;
+    window[fnName] = wrapped;
+  };
+  wrapOpen('openMockBoardExam', 'mock-boards');
+  wrapOpen('openTimedQuizExam', 'timed-quizzes');
+
+  window.__3rsContinueStudying = function () {
+    const last = readLastHub();
+    const meta = VIEW_MAP[last.view] || VIEW_MAP['flashcards'];
+    if (meta.hub && typeof window.openHubDomain === 'function') {
+      window.openHubDomain(meta.hub, last.area || 'ALL');
+      return;
+    }
+    const navBtn = Array.from(document.querySelectorAll('.sb-nav-btn, [data-nav-view]'))
+      .find(b => b.getAttribute('data-nav-view') === meta.view || meta.re.test(b.textContent || ''));
+    if (navBtn) navBtn.click();
+  };
+
+  // Update tooltip on load
+  const initial = readLastHub();
+  const btn = document.getElementById('hlp-go-continue');
+  if (btn && VIEW_MAP[initial.view]) btn.title = 'Resume ' + VIEW_MAP[initial.view].label;
+})();
 </script>
 </body>
 </html>
