@@ -19276,8 +19276,8 @@ renderStudioHub('mocks');
 
         try {
           let correct = 0;
-          const compactEntries = [];
           const reviewItems = [];
+          const compactEntries = [];
 
           displayItems.forEach((dIt, dIdx) => {
             const pickedEl = overlay.querySelector(`input[name="mb_q_${dIdx}"]:checked`);
@@ -19346,7 +19346,7 @@ renderStudioHub('mocks');
           };
           let savedOk = false;
           try {
-            reviewRecord = addRecord(reviewRecord) || reviewRecord;
+            reviewRecord = (window.StudioReview && window.StudioReview.addRecord ? window.StudioReview.addRecord : addRecord)(reviewRecord) || reviewRecord;
             savedOk = typeof getAttemptsForExam === 'function'
               ? getAttemptsForExam('mock', examId).some(r => r.reviewId === reviewRecord.reviewId)
               : true;
@@ -19363,7 +19363,7 @@ renderStudioHub('mocks');
             console.error('[gradeMock topic summary]', topicErr);
           }
 
-          const evalPayload = { ...reviewRecord, items: reviewItems };
+          const evalPayload = { ...reviewRecord, compact: compactEntries };
           if (resBox) {
             resBox.hidden = false;
             resBox.innerHTML = `
@@ -20189,11 +20189,11 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
             durationStr: fmtSec(elapsedSec),
             dateStr: new Date().toLocaleString(),
             isRetest,
-            items: reviewItems
+            compact: compactEntries
           };
           let savedOk = false;
           try {
-            reviewRecord = addRecord(reviewRecord) || reviewRecord;
+            reviewRecord = (window.StudioReview && window.StudioReview.addRecord ? window.StudioReview.addRecord : addRecord)(reviewRecord) || reviewRecord;
             savedOk = typeof getAttemptsForExam === 'function'
               ? getAttemptsForExam('test', examId).some(r => r.reviewId === reviewRecord.reviewId)
               : true;
@@ -25553,11 +25553,15 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     }
   }
 
-  window.StudioCloudSync = { pull, pushState, pushRecord };
+  window.StudioCloudSync = { pull, pushState, pushRecord, wrapAddRecord };
 
   wrapAddRecord();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wrapAddRecord, { once: true });
+  }
+  window.addEventListener('load', wrapAddRecord, { once: true });
   setTimeout(() => { wrapAddRecord(); pull(true); }, 1200);
-  window.addEventListener('focus', () => pull(false));
+  window.addEventListener('focus', () => { wrapAddRecord(); pull(false); });
 })();
 </script>
 </body>
