@@ -22375,6 +22375,7 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
       }
       return out;
     };
+    Object.assign(wrapped, origAdd);
     wrapped.__r3SfxWrapped = true;
     R.addRecord = wrapped;
   }
@@ -25548,6 +25549,7 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
         schedulePush();
         return out;
       };
+      Object.assign(wrapped, origAdd);
       wrapped.__cloudWrapped = true;
       window.StudioReview.addRecord = wrapped;
     }
