@@ -21948,13 +21948,31 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     animation: r3CardFlipPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 </style>
-<script>
-(function init3RsPhase5AudioEngineV3() {
+<script id="3rs-phase5-audio-v4">
+(function init3RsUnifiedAudioAndSeasonalV2() {
   if (window.__3rsPhase5AudioInstalled) return;
   window.__3rsPhase5AudioInstalled = true;
 
   const STORE_KEY = '3rs_audio_settings_v1';
-  const DEFAULT_CFG = { musicOn: true, sfxOn: true, musicVol: 0.35, sfxVol: 0.55, homeTheme: 'upbeat' };
+  try { localStorage.removeItem('3rs_seasonal_prefs_v1'); } catch (_) {}
+
+  const osReducedMotion = Boolean(
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  const DEFAULT_CFG = {
+    musicOn: true,
+    sfxOn: true,
+    musicVol: 0.42,
+    sfxVol: 0.65,
+    homeTheme: 'cozy',
+    seasonMode: 'auto',          // 'auto' | 'pastoral' | 'christmas' | 'newyear' | 'valentines' | 'heritage' | 'halloween'
+    seasonalVisuals: true,
+    seasonalMotion: !osReducedMotion,
+    updatedAt: 0
+  };
+
+  const VALID_SEASONS = ['auto', 'pastoral', 'christmas', 'newyear', 'valentines', 'heritage', 'halloween'];
 
   function loadCfg() {
     try {
@@ -21965,7 +21983,11 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
         sfxOn: raw.sfxOn !== false,
         musicVol: Math.min(1, Math.max(0, Number(raw.musicVol ?? DEFAULT_CFG.musicVol))),
         sfxVol: Math.min(1, Math.max(0, Number(raw.sfxVol ?? DEFAULT_CFG.sfxVol))),
-        homeTheme: raw.homeTheme === 'cozy' ? 'cozy' : 'upbeat'
+        homeTheme: 'cozy',
+        seasonMode: VALID_SEASONS.includes(raw.seasonMode) ? raw.seasonMode : 'auto',
+        seasonalVisuals: raw.seasonalVisuals !== false,
+        seasonalMotion: typeof raw.seasonalMotion === 'boolean' ? raw.seasonalMotion : !osReducedMotion,
+        updatedAt: Number(raw.updatedAt) || 0
       };
     } catch (_) {
       return Object.assign({}, DEFAULT_CFG);
@@ -21973,235 +21995,568 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
   }
 
   let cfg = loadCfg();
-  let ctx = null;
+
+  // ---- 1. PHT Calendar Detection ----
+  function getPhtMonthDay() {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Manila', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    return {
+      m: Number((parts.find(x => x.type === 'month') || {}).value) || 1,
+      d: Number((parts.find(x => x.type === 'day') || {}).value) || 1
+    };
+  }
+
+  function detectSeasonByDate() {
+    const { m, d } = getPhtMonthDay();
+    if (m === 12 && d >= 1 && d <= 26) return 'christmas';
+    if ((m === 12 && d >= 27) || (m === 1 && d <= 5)) return 'newyear';
+    if (m === 2 && d >= 10 && d <= 16) return 'valentines';
+    if ((m === 6 && d >= 10 && d <= 14) || m === 8) return 'heritage';
+    if ((m === 10 && d >= 28) || (m === 11 && d <= 2)) return 'halloween';
+    return 'pastoral';
+  }
+
+  function getActiveSeasonId() {
+    return cfg.seasonMode === 'auto' ? detectSeasonByDate() : cfg.seasonMode;
+  }
+
+  // ---- 2. Minimal Editorial Inline SVGs (Zero Emojis) ----
+  const ICO = {
+    spark: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>',
+    calendar: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    sound: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    leaf: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+    pine: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l5 7h-3l4 6h-4l4 5H6l4-5H6l4-6H7l5-7z"/><line x1="12" y1="20" x2="12" y2="23"/></svg>',
+    burst: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>',
+    heart: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+    sun: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>',
+    lantern: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c0-1.5.8-2.5 2-3"/><ellipse cx="12" cy="13.5" rx="8.5" ry="6.5"/><path d="M9 12l1.5 1.5L9 13.5M15 12l-1.5 1.5 1.5 0M9 16.5c1.5 1 4.5 1 6 0"/></svg>'
+  };
+
+  const SEASON_META = {
+    pastoral:   { label: 'Studio',      full: 'Studio Pastoral', icon: ICO.leaf,    track: 'Studio Pastoral' },
+    christmas:  { label: 'Christmas',   full: 'Christmas',       icon: ICO.pine,    track: 'Jingle Bells' },
+    newyear:    { label: 'New Year',    full: 'New Year',        icon: ICO.burst,   track: 'Auld Lang Syne' },
+    valentines: { label: "Valentine's", full: "Valentine's Day", icon: ICO.heart,   track: 'Nocturne Waltz' },
+    heritage:   { label: 'Heritage',    full: 'PH Heritage',     icon: ICO.sun,     track: 'Rondalla Waltz' },
+    halloween:  { label: 'Halloween',   full: 'Halloween',       icon: ICO.lantern, track: 'Twilight Waltz' }
+  };
+
+  // Bespoke SVG Logo Ornaments (tailored editorial style, NO emojis)
+  const ORNAMENT_SVG = {
+    christmas: `<svg viewBox="0 0 64 52" fill="none" aria-hidden="true">
+      <path d="M10 35C12 19 25 9 43 11c5 0.6 10 3 12 7-7-2-12 0-15 5l-4 12H10z" fill="#b91c1c"/>
+      <path d="M16 33C19 20 29 12 43 12.5c-8 2-15 9-19 20.5H16z" fill="#dc2626" opacity="0.65"/>
+      <path d="M43 11c7 1 13 6 14 14l-7 2c-1-6-5-11-11-13l4-3z" fill="#991b1b"/>
+      <rect x="6" y="31" width="33" height="10" rx="5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <circle cx="53.5" cy="27.5" r="5.5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      <path d="M12 34.5h21" stroke="#fbbf24" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>
+    </svg>`,
+    newyear: `<svg viewBox="0 0 56 56" fill="none" aria-hidden="true">
+      <path d="M28 4l3.5 16.5L48 24l-16.5 3.5L28 44l-3.5-16.5L8 24l16.5-3.5L28 4z" fill="#f59e0b"/>
+      <path d="M28 11l2 9.5L39.5 24 30 26l-2 9.5L26 26l-9.5-2L26 20.5 28 11z" fill="#fef3c7"/>
+      <circle cx="46" cy="10" r="2.6" fill="#fbbf24"/>
+      <path d="M11 9v6M8 12h6" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>`,
+    valentines: `<svg viewBox="0 0 56 50" fill="none" aria-hidden="true">
+      <path d="M28 43S10 31.6 10 18.8C10 12.6 14.9 8 20.8 8c3.2 0 5.9 1.6 7.2 4 1.3-2.4 4-4 7.2-4 5.9 0 10.8 4.6 10.8 10.8C46 31.6 28 43 28 43z" fill="#be123c" stroke="#fda4af" stroke-width="1.2"/>
+      <path d="M17 16c1.5-2.6 4.8-3.2 6.8-1.4" stroke="#fecdd3" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
+      <path d="M40 7l1.3 3.2L44.5 11.5l-3.2 1.3L40 16l-1.3-3.2L35.5 11.5l3.2-1.3L40 7z" fill="#fbbf24"/>
+    </svg>`,
+    heritage: `<svg viewBox="0 0 60 44" fill="none" aria-hidden="true">
+      <path d="M30 26l-4-16h8l-4 16z" fill="#f59e0b"/>
+      <path d="M30 26L17 11l5-3 8 18z" fill="#fbbf24"/>
+      <path d="M30 26l13-15-5-3-8 18z" fill="#fbbf24"/>
+      <path d="M30 26L11 22l2-5 17 9z" fill="#d97706"/>
+      <path d="M30 26l19-4-2-5-17 9z" fill="#d97706"/>
+      <circle cx="30" cy="27" r="9.5" fill="#fbbf24" stroke="#fef3c7" stroke-width="1.2"/>
+      <path d="M12 37h18v3.5H12z" fill="#1d4ed8"/>
+      <path d="M30 37h18v3.5H30z" fill="#b91c1c"/>
+      <circle cx="15" cy="14" r="1.8" fill="#fef3c7"/>
+      <circle cx="45" cy="14" r="1.8" fill="#fef3c7"/>
+    </svg>`,
+    halloween: `<svg viewBox="0 0 58 54" fill="none" aria-hidden="true">
+      <path d="M29 14c0-4 2.2-7.2 5.2-8.5" stroke="#5b3a24" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M32 10c4-.5 7 1.2 8 3.6-3.2.8-6 .2-8-3.6z" fill="#166534"/>
+      <ellipse cx="19" cy="31" rx="11" ry="15" fill="#c2410c"/>
+      <ellipse cx="39" cy="31" rx="11" ry="15" fill="#c2410c"/>
+      <ellipse cx="29" cy="31.5" rx="12.5" ry="16" fill="#ea580c"/>
+      <path d="M19 28l4.5-4.2L26 28h-7zM39 28l-4.5-4.2L32 28h7z" fill="#fde047"/>
+      <polygon points="29,29 27,32.5 31,32.5" fill="#fde047"/>
+      <path d="M18.5 36.5l3 2.8 3-2.4 4.5 2.6 4.5-2.6 3 2.4 3-2.8c-1.8 4.2-6 6.2-10.5 6.2s-8.7-2-10.5-6.2z" fill="#fef08a"/>
+    </svg>`
+  };
+
+  // Vector particle glyphs (minimal, tasteful, zero emojis)
+  const PARTICLE_SVG = {
+    christmas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="4.9" y2="19.1"/></svg>',
+    newyear: '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1l1.8 6.2L18 10l-6.2 1.8L10 18l-1.8-6.2L2 10l6.2-1.8L10 1z"/></svg>',
+    valentines: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C7 5.5 4 10 6 15.5 7.5 19.5 11 21 12 21s4.5-1.5 6-5.5C20 10 17 5.5 12 2z"/></svg>',
+    heritage: '<svg viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="4"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    halloween: '<svg viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="4.5" opacity="0.9"/></svg>'
+  };
+
+  // ---- 3. Unified Web Audio Engine (Lookahead Sequencer + Mobile Compressor) ----
+  const NOTE = {
+    C3:130.81, D3:146.83, E3:164.81, F3:174.61, Fs3:185.00, G3:196.00, Gs3:207.65, A3:220.00, Bb3:233.08, B3:246.94,
+    C4:261.63, Cs4:277.18, D4:293.66, Eb4:311.13, E4:329.63, F4:349.23, Fs4:369.99, G4:392.00, Gs4:415.30, A4:440.00, Bb4:466.16, B4:493.88,
+    C5:523.25, Cs5:554.37, D5:587.33, Eb5:622.25, E5:659.25, F5:698.46, Fs5:739.99, G5:783.99, Gs5:830.61, A5:880.00, Bb5:932.33, B5:987.77,
+    C6:1046.50, R:0
+  };
+
+  // Complete, exact, bar-aligned musical arrangements (lead + chord arp + warm bass)
+  const SCORES = {
+    christmas: {
+      bpm: 128, bpb: 4, sleigh: true,
+      bars: [
+        // Jingle Bells Chorus (16 bars)
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['E5',1],['E5',1],['E5',2]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['E5',1],['E5',1],['E5',2]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['E5',1],['G5',1],['C5',1.5],['D5',0.5]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['E5',4]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['F5',1],['F5',1],['F5',1.5],['F5',0.5]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['F5',1],['E5',1],['E5',1],['E5',0.5],['E5',0.5]] },
+        { bass: 'D3', fifth: 'A3', chord: ['D4','Fs4','A4'], mel: [['E5',1],['D5',1],['D5',1],['E5',1]] },
+        { bass: 'G3', fifth: 'D4', chord: ['G4','B4','D5'], mel: [['D5',2],['G5',2]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['E5',1],['E5',1],['E5',2]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['E5',1],['E5',1],['E5',2]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['E5',1],['G5',1],['C5',1.5],['D5',0.5]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['E5',4]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['F5',1],['F5',1],['F5',1.5],['F5',0.5]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['F5',1],['E5',1],['E5',1],['E5',0.5],['E5',0.5]] },
+        { bass: 'G3', fifth: 'D4', chord: ['G4','B4','F5'], mel: [['G5',1],['G5',1],['F5',1],['D5',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['C5',4]] },
+        // Jingle Bells Verse ("Dashing through the snow", 16 bars)
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['G4',1],['E5',1],['D5',1],['C5',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['G4',3],['G4',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['G4',1],['E5',1],['D5',1],['C5',1]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['A4',4]] },
+        { bass: 'D3', fifth: 'A3', chord: ['D4','F4','A4'], mel: [['A4',1],['F5',1],['E5',1],['D5',1]] },
+        { bass: 'G3', fifth: 'D4', chord: ['G4','B4','D5'], mel: [['B4',4]] },
+        { bass: 'G3', fifth: 'D4', chord: ['G4','B4','F4'], mel: [['G5',1],['G5',1],['F5',1],['D5',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['E5',4]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['G4',1],['E5',1],['D5',1],['C5',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['G4',4]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['G4',1],['E5',1],['D5',1],['C5',1]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['A4',4]] },
+        { bass: 'D3', fifth: 'A3', chord: ['D4','F4','A4'], mel: [['A4',1],['F5',1],['E5',1],['D5',1]] },
+        { bass: 'G3', fifth: 'D4', chord: ['G4','B4','D5'], mel: [['G5',1],['G5',1],['G5',1],['G5',1]] },
+        { bass: 'D3', fifth: 'A3', chord: ['F4','A4','C5'], mel: [['A5',1],['G5',1],['F5',1],['D5',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['C4','E4','G4'], mel: [['C5',3],['R',1]] }
+      ]
+    },
+    newyear: {
+      bpm: 96, bpb: 4,
+      bars: [
+        // Auld Lang Syne (Key of F major, 16 bars)
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['F4',1.5],['E4',0.5],['F4',1],['A4',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['E4','G4','Bb4'], mel: [['G4',1.5],['F4',0.5],['G4',1],['A4',1]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['F4',1.5],['F4',0.5],['A4',1],['C5',1]] },
+        { bass: 'Bb3', fifth: 'F4', chord: ['D4','F4','Bb4'], mel: [['D5',3],['D5',1]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['C5',1.5],['A4',0.5],['A4',1],['F4',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['E4','G4','Bb4'], mel: [['G4',1.5],['F4',0.5],['G4',1],['A4',0.5],['G4',0.5]] },
+        { bass: 'D3', fifth: 'A3', chord: ['D4','F4','A4'], mel: [['F4',1.5],['D4',0.5],['D4',1],['C4',1]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['F4',3],['D5',1]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['C5',1.5],['A4',0.5],['A4',1],['F4',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['E4','G4','Bb4'], mel: [['G4',1.5],['F4',0.5],['G4',1],['D5',1]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['C5',1.5],['A4',0.5],['A4',1],['C5',1]] },
+        { bass: 'Bb3', fifth: 'F4', chord: ['D4','F4','Bb4'], mel: [['D5',3],['F5',1]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['C5',1.5],['A4',0.5],['A4',1],['F4',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['E4','G4','Bb4'], mel: [['G4',1.5],['F4',0.5],['G4',1],['A4',0.5],['G4',0.5]] },
+        { bass: 'D3', fifth: 'A3', chord: ['D4','F4','A4'], mel: [['F4',1.5],['D4',0.5],['D4',1],['C4',1]] },
+        { bass: 'F3', fifth: 'C4', chord: ['F4','A4','C5'], mel: [['F4',3],['C4',1]] }
+      ]
+    },
+    valentines: {
+      bpm: 102, bpb: 3,
+      bars: [
+        // Warm Classical Nocturne Waltz (3/4, F major, 16 bars)
+        { bass: 'F3', chord: ['A4','C5'], mel: [['C5',2],['D5',1]] },
+        { bass: 'E3', chord: ['G4','Bb4'], mel: [['C5',1.5],['A4',0.5],['G4',1]] },
+        { bass: 'D3', chord: ['F4','A4'], mel: [['A4',2],['F4',1]] },
+        { bass: 'Bb3', chord: ['D4','F4'], mel: [['G4',1.5],['F4',0.5],['D4',1]] },
+        { bass: 'G3', chord: ['Bb4','D5'], mel: [['Bb4',2],['C5',1]] },
+        { bass: 'C3', chord: ['E4','Bb4'], mel: [['A4',1.5],['G4',0.5],['E4',1]] },
+        { bass: 'F3', chord: ['A4','C5'], mel: [['F4',3]] },
+        { bass: 'F3', chord: ['A4','C5'], mel: [['A4',1],['C5',1],['F5',1]] },
+        { bass: 'Bb3', chord: ['D4','F4'], mel: [['E5',1.5],['D5',0.5],['C5',1]] },
+        { bass: 'F3', chord: ['A4','C5'], mel: [['C5',2],['A4',1]] },
+        { bass: 'G3', chord: ['Bb4','D5'], mel: [['D5',1.5],['C5',0.5],['Bb4',1]] },
+        { bass: 'C3', chord: ['E4','G4'], mel: [['C5',2],['G4',1]] },
+        { bass: 'D3', chord: ['F4','A4'], mel: [['A4',1.5],['Bb4',0.5],['C5',1]] },
+        { bass: 'Bb3', chord: ['D4','F4'], mel: [['D5',2],['Bb4',1]] },
+        { bass: 'C3', chord: ['E4','Bb4'], mel: [['A4',1.5],['G4',0.5],['E4',1]] },
+        { bass: 'F3', chord: ['A4','C5'], mel: [['F4',3]] }
+      ]
+    },
+    heritage: {
+      bpm: 118, bpb: 3,
+      bars: [
+        // Warm Rondalla Folk Waltz (3/4, G major, 16 bars)
+        { bass: 'G3', chord: ['B4','D5'], mel: [['D5',1.5],['B4',0.5],['G4',1]] },
+        { bass: 'G3', chord: ['B4','D5'], mel: [['A4',1],['B4',1],['C5',1]] },
+        { bass: 'C3', chord: ['E4','G4'], mel: [['E5',2],['D5',1]] },
+        { bass: 'G3', chord: ['B4','D5'], mel: [['B4',3]] },
+        { bass: 'D3', chord: ['Fs4','A4'], mel: [['A4',1.5],['B4',0.5],['C5',1]] },
+        { bass: 'D3', chord: ['Fs4','A4'], mel: [['D5',2],['A4',1]] },
+        { bass: 'G3', chord: ['B4','D5'], mel: [['B4',1.5],['A4',0.5],['G4',1]] },
+        { bass: 'G3', chord: ['B4','D5'], mel: [['G4',2],['R',1]] },
+        { bass: 'E3', chord: ['G4','B4'], mel: [['B4',1.5],['C5',0.5],['D5',1]] },
+        { bass: 'E3', chord: ['G4','B4'], mel: [['E5',2],['B4',1]] },
+        { bass: 'C3', chord: ['E4','G4'], mel: [['C5',1.5],['D5',0.5],['E5',1]] },
+        { bass: 'A3', chord: ['C4','E4'], mel: [['C5',2],['A4',1]] },
+        { bass: 'D3', chord: ['Fs4','A4'], mel: [['D5',1.5],['C5',0.5],['B4',1]] },
+        { bass: 'D3', chord: ['Fs4','A4'], mel: [['A4',2],['Fs4',1]] },
+        { bass: 'G3', chord: ['B4','D5'], mel: [['G4',1.5],['A4',0.5],['B4',1]] },
+        { bass: 'G3', chord: ['B4','D5'], mel: [['G4',3]] }
+      ]
+    },
+    halloween: {
+      bpm: 122, bpb: 3, staccato: true,
+      bars: [
+        // Playful Classical Pizzicato Waltz (3/4, D minor, 16 bars)
+        { bass: 'D3', chord: ['F4','A4'], mel: [['D5',1],['F4',1],['A4',1]] },
+        { bass: 'D3', chord: ['F4','A4'], mel: [['Bb4',1],['A4',1],['Gs4',1]] },
+        { bass: 'A3', chord: ['E4','Gs4'], mel: [['A4',2],['E4',1]] },
+        { bass: 'D3', chord: ['F4','A4'], mel: [['F4',2],['R',1]] },
+        { bass: 'G3', chord: ['Bb4','D5'], mel: [['G4',1],['Bb4',1],['D5',1]] },
+        { bass: 'G3', chord: ['Bb4','D5'], mel: [['Cs5',1],['D5',1],['Bb4',1]] },
+        { bass: 'A3', chord: ['Cs4','E4'], mel: [['A4',2],['G4',1]] },
+        { bass: 'A3', chord: ['E4','G4'], mel: [['F4',1],['E4',1],['Cs4',1]] },
+        { bass: 'D3', chord: ['F4','A4'], mel: [['D4',1],['F4',1],['A4',1]] },
+        { bass: 'D3', chord: ['F4','A4'], mel: [['D5',1.5],['Cs5',0.5],['D5',1]] },
+        { bass: 'Bb3', chord: ['D4','F4'], mel: [['F5',1],['E5',1],['D5',1]] },
+        { bass: 'G3', chord: ['Bb4','D5'], mel: [['Bb4',2],['D5',1]] },
+        { bass: 'A3', chord: ['E4','G4'], mel: [['Cs5',1],['A4',1],['E4',1]] },
+        { bass: 'A3', chord: ['Cs4','G4'], mel: [['A4',1],['G4',1],['E4',1]] },
+        { bass: 'D3', chord: ['F4','A4'], mel: [['F4',1],['E4',1],['D4',1]] },
+        { bass: 'D3', chord: ['F4','A4'], mel: [['D4',2],['R',1]] }
+      ]
+    },
+    pastoral: {
+      bpm: 92, bpb: 4,
+      bars: [
+        // Warm RPG Studio Pastoral Theme (4/4, G major, 16 bars)
+        { bass: 'G3', fifth: 'D4', chord: ['B4','D5','G5'], mel: [['G4',1],['A4',1],['B4',1.5],['D5',0.5]] },
+        { bass: 'C3', fifth: 'G3', chord: ['E4','G4','C5'], mel: [['C5',2],['G4',2]] },
+        { bass: 'D3', fifth: 'A3', chord: ['Fs4','A4','D5'], mel: [['A4',1],['B4',1],['C5',1],['A4',1]] },
+        { bass: 'G3', fifth: 'D4', chord: ['B4','D5','G5'], mel: [['B4',3],['R',1]] },
+        { bass: 'E3', fifth: 'B3', chord: ['G4','B4','E5'], mel: [['E5',1.5],['D5',0.5],['B4',1],['G4',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['E4','G4','C5'], mel: [['A4',1.5],['B4',0.5],['C5',2]] },
+        { bass: 'A3', fifth: 'E4', chord: ['C4','E4','A4'], mel: [['B4',1],['A4',1],['G4',1],['Fs4',1]] },
+        { bass: 'D3', fifth: 'A3', chord: ['Fs4','A4','D5'], mel: [['A4',3],['R',1]] },
+        { bass: 'G3', fifth: 'D4', chord: ['B4','D5','G5'], mel: [['B4',1],['C5',1],['D5',1.5],['E5',0.5]] },
+        { bass: 'C3', fifth: 'G3', chord: ['E4','G4','C5'], mel: [['E5',2],['C5',2]] },
+        { bass: 'D3', fifth: 'A3', chord: ['Fs4','A4','D5'], mel: [['D5',1],['C5',1],['B4',1],['A4',1]] },
+        { bass: 'G3', fifth: 'D4', chord: ['B4','D5','G5'], mel: [['G4',3],['R',1]] },
+        { bass: 'C3', fifth: 'G3', chord: ['E4','G4','C5'], mel: [['E5',1],['D5',1],['C5',1],['B4',1]] },
+        { bass: 'G3', fifth: 'D4', chord: ['B4','D5','G5'], mel: [['D5',2],['B4',2]] },
+        { bass: 'D3', fifth: 'A3', chord: ['Fs4','A4','D5'], mel: [['C5',1],['B4',1],['A4',1],['Fs4',1]] },
+        { bass: 'G3', fifth: 'D4', chord: ['B4','D5','G5'], mel: [['G4',4]] }
+      ]
+    },
+    focus: {
+      bpm: 64, bpb: 4, handpan: true,
+      bars: [
+        { bass: 'D3', chord: ['A3','F4'], mel: [['A4',2],['F4',2]] },
+        { bass: 'C3', chord: ['G3','E4'], mel: [['G4',2],['E4',2]] },
+        { bass: 'Bb3', chord: ['F3','D4'], mel: [['F4',2],['D4',2]] },
+        { bass: 'A3', chord: ['E3','C4'], mel: [['E4',4]] },
+        { bass: 'D3', chord: ['A3','F4'], mel: [['C5',2],['A4',2]] },
+        { bass: 'G3', chord: ['D4','Bb4'], mel: [['A4',2],['F4',2]] },
+        { bass: 'A3', chord: ['E3','G4'], mel: [['G4',2],['E4',2]] },
+        { bass: 'D3', chord: ['A3','F4'], mel: [['D4',4]] }
+      ]
+    }
+  };
+
+  let ac = null;
+  let musicBus = null;
+  let musicFilter = null;
+  let musicComp = null;
   let musicGain = null;
   let sfxGain = null;
-  let noiseBuf = null;
-  let hatBuf = null;
+  let pinkBuf = null;
+  let clapBuf = null;
+  let diceBuf = null;
+  let sleighBuf = null;
+
   let currentMode = 'home';
   let forcedPreview = null;
-  let seqTimer = null;
-  let stepIdx = 0;
   let unlocked = false;
+
+  // Lookahead scheduler state
+  let schedTimer = null;
+  let barIdx = 0;
+  let nextBarTime = 0;
+  let activeTrackId = null;
 
   let lastDiceSfxAt = 0;
   let lastCheerAt = 0;
   let lastDeckText = '';
   let lastRodySeen = false;
 
-  const ICO_SOUND = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
-
-  function saveCfg() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (_) {}
-    applyGains();
-    syncAllCardsUI();
-  }
-
   function ensureCtx() {
-    if (!ctx) {
+    if (!ac) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      ctx = new AC();
-      musicGain = ctx.createGain();
-      sfxGain = ctx.createGain();
-      musicGain.connect(ctx.destination);
-      sfxGain.connect(ctx.destination);
+      ac = new AC();
+
+      musicBus = ac.createGain();
+      musicFilter = ac.createBiquadFilter();
+      musicFilter.type = 'lowpass';
+      musicFilter.frequency.value = 3400;
+      musicFilter.Q.value = 0.7;
+
+      musicComp = ac.createDynamicsCompressor();
+      musicComp.threshold.value = -16;
+      musicComp.knee.value = 18;
+      musicComp.ratio.value = 3.5;
+      musicComp.attack.value = 0.008;
+      musicComp.release.value = 0.16;
+
+      musicGain = ac.createGain();
+      sfxGain = ac.createGain();
+
+      musicBus.connect(musicFilter);
+      musicFilter.connect(musicComp);
+      musicComp.connect(musicGain);
+      musicGain.connect(ac.destination);
+      sfxGain.connect(ac.destination);
+
       applyGains();
 
-      noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.14), ctx.sampleRate);
-      const nd = noiseBuf.getChannelData(0);
-      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      const sr = ac.sampleRate;
 
-      hatBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.045), ctx.sampleRate);
-      const hd = hatBuf.getChannelData(0);
-      for (let i = 0; i < hd.length; i++) hd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.012));
+      // 1. Pink noise crowd swell buffer (2.2s, Paul Kellet filter)
+      const pLen = Math.floor(sr * 2.2);
+      pinkBuf = ac.createBuffer(1, pLen, sr);
+      const pd = pinkBuf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < pLen; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        pd[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+        b6 = white * 0.115926;
+      }
+
+      // 2. Short natural clap transient buffer (42ms)
+      const cLen = Math.floor(sr * 0.042);
+      clapBuf = ac.createBuffer(1, cLen, sr);
+      const cd = clapBuf.getChannelData(0);
+      for (let i = 0; i < cLen; i++) {
+        cd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (cLen * 0.28));
+      }
+
+      // 3. Dice knock noise buffer (140ms)
+      const dLen = Math.floor(sr * 0.14);
+      diceBuf = ac.createBuffer(1, dLen, sr);
+      const dd = diceBuf.getChannelData(0);
+      for (let i = 0; i < dLen; i++) dd[i] = Math.random() * 2 - 1;
+
+      // 4. Soft sleigh bell shimmer buffer (180ms)
+      const sLen = Math.floor(sr * 0.18);
+      sleighBuf = ac.createBuffer(1, sLen, sr);
+      const sd = sleighBuf.getChannelData(0);
+      for (let i = 0; i < sLen; i++) {
+        sd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sLen * 0.24));
+      }
     }
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+    if (ac.state === 'suspended') {
+      ac.resume().catch(() => {});
     }
-    return ctx;
+    return ac;
   }
 
   function applyGains() {
-    if (!ctx || !musicGain || !sfxGain) return;
-    const now = ctx.currentTime;
-    const targetM = cfg.musicOn ? cfg.musicVol * 0.25 : 0.0001;
-    const targetS = cfg.sfxOn ? cfg.sfxVol * 0.58 : 0.0001;
-    musicGain.gain.cancelScheduledValues(now);
-    musicGain.gain.setTargetAtTime(targetM, now, 0.16);
-    sfxGain.gain.cancelScheduledValues(now);
-    sfxGain.gain.setTargetAtTime(targetS, now, 0.05);
+    if (!ac || !musicGain || !sfxGain) return;
+    const t = ac.currentTime;
+    musicGain.gain.setTargetAtTime(cfg.musicOn ? cfg.musicVol * 0.55 : 0, t, 0.06);
+    sfxGain.gain.setTargetAtTime(cfg.sfxOn ? cfg.sfxVol * 0.85 : 0, t, 0.04);
   }
 
-  function playTone(targetGain, freq, type, startOffset, dur, peak, filterFreq, attack) {
-    if (!ctx || !targetGain || !freq) return;
-    const t = ctx.currentTime + startOffset;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
+  function playToneAt(dest, freq, type, startTime, dur, peak, attack = 0.012, lpFreq = 0) {
+    if (!freq || !ac || !dest) return;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-
-    if (filterFreq) {
-      const flt = ctx.createBiquadFilter();
-      flt.type = 'lowpass';
-      flt.frequency.setValueAtTime(filterFreq, t);
-      osc.connect(flt);
-      flt.connect(g);
+    osc.frequency.setValueAtTime(freq, startTime);
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.linearRampToValueAtTime(peak, startTime + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.max(0.06, dur));
+    if (lpFreq > 0) {
+      const f = ac.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(lpFreq, startTime);
+      osc.connect(f);
+      f.connect(g);
     } else {
       osc.connect(g);
     }
-    g.connect(targetGain);
-
-    const atk = attack || 0.016;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(peak, t + atk);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-    osc.start(t);
-    osc.stop(t + dur + 0.05);
+    g.connect(dest);
+    osc.start(startTime);
+    osc.stop(startTime + Math.max(0.08, dur + 0.04));
   }
 
-  function playMusicTone(freq, type, startOffset, dur, peak, filterFreq, attack) {
-    if (!cfg.musicOn) return;
-    playTone(musicGain, freq, type, startOffset, dur, peak, filterFreq, attack);
-  }
-
-  function playSoftShaker(peak) {
-    if (!ctx || !cfg.musicOn || !musicGain || !hatBuf) return;
-    const t = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = hatBuf;
-    const flt = ctx.createBiquadFilter();
-    flt.type = 'highpass';
-    flt.frequency.setValueAtTime(5200, t);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(peak, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
+  function playSleighAt(startTime, vol) {
+    if (!ac || !musicBus || !sleighBuf) return;
+    const src = ac.createBufferSource();
+    src.buffer = sleighBuf;
+    const flt = ac.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(6400, startTime);
+    flt.Q.setValueAtTime(2.0, startTime);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.linearRampToValueAtTime(vol, startTime + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.16);
     src.connect(flt);
     flt.connect(g);
-    g.connect(musicGain);
-    src.start(t);
+    g.connect(musicBus);
+    src.start(startTime);
+    src.stop(startTime + 0.18);
   }
 
-  function playHandpanNote(freq, dur, peak) {
-    playMusicTone(freq, 'sine', 0, dur, peak, 1300, 0.025);
-    playMusicTone(freq * 2, 'triangle', 0, dur * 0.48, peak * 0.2, 1800, 0.02);
-  }
-
-  // === LIVELY VIDEO-GAME HOME THEME (8-bar A/B progression, ~116 BPM) ===
-  const N = {
-    _: 0,
-    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
-    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
-  };
-  const HOME_BARS = [
-    { bass: N.C3, chord: [N.C4, N.E4, N.G4] },
-    { bass: N.G3, chord: [N.B3, N.D4, N.G4] },
-    { bass: N.A3, chord: [N.C4, N.E4, N.A4] },
-    { bass: N.F3, chord: [N.A3, N.C4, N.F4] },
-    { bass: N.D3, chord: [N.F3, N.A3, N.D4] },
-    { bass: N.G3, chord: [N.B3, N.D4, N.G4] },
-    { bass: N.E3, chord: [N.G3, N.B3, N.E4] },
-    { bass: N.A3, chord: [N.C4, N.E4, N.A4] }
-  ];
-  const HOME_LEAD = [
-    N.E5, N._, N.G5, N.E5, N.D5, N._, N.C5, N._,
-    N.D5, N._, N.G5, N.F5, N.E5, N._, N.D5, N._,
-    N.C5, N._, N.E5, N.A5, N.G5, N._, N.E5, N._,
-    N.F5, N.E5, N.D5, N.C5, N.A4, N._, N.C5, N.D5,
-    N.F5, N._, N.A5, N.F5, N.E5, N._, N.D5, N._,
-    N.G5, N._, N.F5, N.E5, N.D5, N._, N.B4, N._,
-    N.E5, N._, N.G5, N.A5, N.G5, N._, N.E5, N._,
-    N.C5, N.D5, N.E5, N.G5, N.A5, N._, N.G5, N._
-  ];
-// === COZY PASTORAL THEME (Stardew-inspired, G Major, warm & calming) ===
-  const COZY_BARS = [
-    { bass: 196.00, pad: [246.94, 293.66, 392.00], arp: [392.00, 493.88, 587.33, 493.88, 659.25, 587.33] },
-    { bass: 164.81, pad: [246.94, 329.63, 392.00], arp: [329.63, 392.00, 493.88, 392.00, 587.33, 493.88] },
-    { bass: 130.81, pad: [246.94, 261.63, 329.63], arp: [261.63, 329.63, 392.00, 493.88, 523.25, 392.00] },
-    { bass: 146.83, pad: [220.00, 293.66, 369.99], arp: [293.66, 369.99, 440.00, 587.33, 523.25, 440.00] }
-  ];
-  const COZY_FLUTE = [587.33, 0, 0, 659.25, 587.33, 493.88, 440.00, 0, 0, 493.88, 587.33, 0];
-  // === CALM HANDPAN FOCUS THEME (D Dorian) ===
-  const FOCUS_SCALE = [293.66, 329.63, 349.23, 392.00, 440.00, 523.25, 587.33];
-  const FOCUS_PATTERN = [0, 3, 4, 2, 5, 4, 3, 1, 0, 2, 4, 6, 4, 3, 2, 1];
-
-  function scheduleStep() {
-    clearTimeout(seqTimer);
-    if (!unlocked || !ctx || !cfg.musicOn) return;
-
+  function getTargetTrackId() {
     const mode = forcedPreview || currentMode;
-    if (mode === 'home' && cfg.homeTheme === 'cozy') {
-      const bar = COZY_BARS[Math.floor(stepIdx / 6) % COZY_BARS.length];
-      const sub = stepIdx % 6;
-      if (sub === 0) {
-        playMusicTone(bar.bass, 'sine', 0, 2.5, 0.22, 420, 0.04);
-        bar.pad.forEach(f => playMusicTone(f, 'sine', 0, 2.4, 0.065, 860, 0.08));
-      }
-      const arp = bar.arp[sub];
-      if (arp) playMusicTone(arp, 'triangle', 0, 0.95, 0.13, 1450, 0.015);
-      const fl = COZY_FLUTE[stepIdx % COZY_FLUTE.length];
-      if (fl) playMusicTone(fl, 'sine', 0.02, 1.35, 0.10, 1200, 0.12);
-      stepIdx++;
-      seqTimer = setTimeout(scheduleStep, 390);
-    } else if (mode === 'home') {
-      const s = stepIdx % 64;
-      const bar = HOME_BARS[Math.floor(s / 8)];
-      const beat = s % 8;
+    if (mode === 'focus') return 'focus';
+    const season = getActiveSeasonId();
+    return SCORES[season] ? season : 'pastoral';
+  }
 
-      if (beat === 0) playMusicTone(bar.bass, 'triangle', 0, 0.36, 0.28, 480, 0.01);
-      if (beat === 4) playMusicTone(bar.bass * 1.5, 'triangle', 0, 0.26, 0.20, 520, 0.01);
-      if (beat === 6) playMusicTone(bar.bass, 'triangle', 0, 0.18, 0.16, 480, 0.01);
-      if (beat === 2 || beat === 6) {
-        bar.chord.forEach(f => playMusicTone(f, 'sine', 0, 0.22, 0.075, 1600, 0.012));
-      }
-      if (beat % 2 === 1) playSoftShaker(beat === 3 || beat === 7 ? 0.09 : 0.05);
+  function scheduleBar(score, bar, barStart) {
+    const spb = 60 / score.bpm; // exact seconds per beat
+    const barDur = score.bpb * spb;
 
-      const note = HOME_LEAD[s];
-      if (note) {
-        playMusicTone(note, 'triangle', 0, 0.30, 0.19, 2200, 0.01);
-        playMusicTone(note * 0.5, 'sine', 0, 0.24, 0.07, 1400, 0.015);
+    if (score.handpan) {
+      // Calm acoustic focus drone
+      if (NOTE[bar.bass]) {
+        playToneAt(musicBus, NOTE[bar.bass], 'triangle', barStart, barDur * 0.95, 0.16, 0.03, 720);
+        playToneAt(musicBus, NOTE[bar.bass] * 2, 'sine', barStart, barDur * 0.7, 0.06, 0.05);
       }
-
-      stepIdx++;
-      seqTimer = setTimeout(scheduleStep, 258);
+      (bar.chord || []).forEach((n, i) => {
+        if (NOTE[n]) playToneAt(musicBus, NOTE[n], 'sine', barStart + (i + 1) * spb * 0.5, spb * 2.1, 0.07, 0.04);
+      });
     } else {
-      const idx = FOCUS_PATTERN[stepIdx % FOCUS_PATTERN.length];
-      const freq = FOCUS_SCALE[idx];
-      if (stepIdx % 4 === 0) playHandpanNote(146.83, 3.1, 0.24);
-      if (stepIdx % 2 === 0 || (stepIdx % 7 === 1)) playHandpanNote(freq, 2.3, 0.15);
-      stepIdx++;
-      seqTimer = setTimeout(scheduleStep, 820);
+      // Warm mobile-audible bass (triangle + gentle octave rolloff)
+      if (NOTE[bar.bass]) {
+        playToneAt(musicBus, NOTE[bar.bass], 'triangle', barStart, spb * 1.85, 0.20, 0.018, 650);
+      }
+      if (bar.fifth && NOTE[bar.fifth] && score.bpb === 4) {
+        playToneAt(musicBus, NOTE[bar.fifth], 'triangle', barStart + 2 * spb, spb * 1.75, 0.14, 0.018, 700);
+      }
+
+      // Soft chord accompaniment (steady arpeggio — keeps beat alive with zero dead air)
+      const ch = bar.chord || [];
+      if (ch.length) {
+        if (score.bpb === 3) {
+          // Classical waltz "oom-pah-pah"
+          for (let b = 1; b < 3; b++) {
+            ch.forEach(n => {
+              if (NOTE[n]) playToneAt(musicBus, NOTE[n], 'triangle', barStart + b * spb, spb * 0.72, 0.055, 0.014, 1500);
+            });
+          }
+        } else {
+          // Gentle 4-beat music-box arpeggio
+          for (let b = 0; b < score.bpb; b++) {
+            const n = ch[b % ch.length];
+            if (NOTE[n]) {
+              playToneAt(musicBus, NOTE[n], 'triangle', barStart + b * spb, spb * 0.92, 0.058, 0.016, 1650);
+            }
+          }
+        }
+      }
+
+      // Subtle sleigh bells on beats 2 & 4 (Christmas)
+      if (score.sleigh) {
+        playSleighAt(barStart + spb * 1, 0.05);
+        playSleighAt(barStart + spb * 3, 0.05);
+      }
+    }
+
+    // Lead melody (layered triangle fundamental + delicate sine octave shimmer for mobile speakers)
+    let cursor = barStart;
+    (bar.mel || []).forEach(([name, beats]) => {
+      const f = NOTE[name];
+      const dur = beats * spb;
+      if (f) {
+        const playDur = score.staccato ? Math.min(dur * 0.55, 0.24) : dur * 0.94;
+        playToneAt(musicBus, f, 'triangle', cursor, playDur, score.handpan ? 0.14 : 0.21, 0.012, 2900);
+        // Subtle harmonic shimmer (helps phone speakers clearly read the melody)
+        playToneAt(musicBus, f * 2, 'sine', cursor, Math.min(playDur * 0.72, 0.65), score.handpan ? 0.03 : 0.045, 0.015);
+      }
+      cursor += dur;
+    });
+  }
+
+  function runScheduler() {
+    if (!unlocked || !cfg.musicOn || document.hidden || !ac || ac.state !== 'running') return;
+    const targetId = getTargetTrackId();
+    if (targetId !== activeTrackId) {
+      activeTrackId = targetId;
+      barIdx = 0;
+      nextBarTime = ac.currentTime + 0.08;
+    }
+    const score = SCORES[activeTrackId];
+    if (!score) return;
+
+    // If tab froze or mobile slept, resync cleanly instead of bursting old bars
+    if (nextBarTime < ac.currentTime - 0.15) {
+      nextBarTime = ac.currentTime + 0.06;
+    }
+
+    const lookAhead = 0.22; // 220ms hardware pre-schedule = rock-solid tempo on phone & desktop
+    while (nextBarTime < ac.currentTime + lookAhead) {
+      const bar = score.bars[barIdx % score.bars.length];
+      scheduleBar(score, bar, nextBarTime);
+      nextBarTime += score.bpb * (60 / score.bpm);
+      barIdx = (barIdx + 1) % score.bars.length;
     }
   }
 
   function startMusicLoop() {
-    if (!unlocked || !cfg.musicOn) return;
-    ensureCtx();
+    if (!unlocked || !cfg.musicOn || document.hidden) return;
+    const ctx = ensureCtx();
+    if (!ctx) return;
     applyGains();
-    clearTimeout(seqTimer);
-    scheduleStep();
+    if (activeTrackId !== getTargetTrackId() || nextBarTime < ctx.currentTime - 0.1) {
+      activeTrackId = getTargetTrackId();
+      barIdx = 0;
+      nextBarTime = ctx.currentTime + 0.08;
+    }
+    if (!schedTimer) {
+      schedTimer = setInterval(runScheduler, 30);
+    }
+    runScheduler();
   }
 
   function stopMusicLoop() {
-    clearTimeout(seqTimer);
-    seqTimer = null;
+    if (schedTimer) {
+      clearInterval(schedTimer);
+      schedTimer = null;
+    }
+    activeTrackId = null;
   }
 
-  // === SFX: Crisp UI Click ===
+  // ---- 4. Sound Effects (Kept Crisp + Upgraded Natural Crowd Applause) ----
   function playClickSfx() {
     if (!cfg.sfxOn) return;
-    const ac = ensureCtx();
-    if (!ac || !sfxGain) return;
-    const t = ac.currentTime;
-    const osc = ac.createOscillator();
-    const g = ac.createGain();
+    const ctx = ensureCtx();
+    if (!ctx || !sfxGain) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(640, t);
     osc.frequency.exponentialRampToValueAtTime(340, t + 0.048);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.16, t + 0.006);
+    g.gain.linearRampToValueAtTime(0.15, t + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
     osc.connect(g);
     g.connect(sfxGain);
@@ -22209,36 +22564,31 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     osc.stop(t + 0.06);
   }
 
-  // === SFX: Wooden Dice Roll ===
   function playDiceRollSfx() {
     if (!cfg.sfxOn) return;
-    const ac = ensureCtx();
-    if (!ac || !sfxGain || !noiseBuf) return;
-
-    const hits = [0, 0.06, 0.125, 0.20, 0.285, 0.38, 0.49, 0.62, 0.77];
-    hits.forEach((offset, i) => {
-      const t = ac.currentTime + offset;
-      const src = ac.createBufferSource();
-      src.buffer = noiseBuf;
-      const flt = ac.createBiquadFilter();
+    const ctx = ensureCtx();
+    if (!ctx || !sfxGain || !diceBuf) return;
+    [0, 0.06, 0.125, 0.20, 0.285, 0.38, 0.49, 0.62, 0.77].forEach((offset, i) => {
+      const t = ctx.currentTime + offset;
+      const src = ctx.createBufferSource();
+      src.buffer = diceBuf;
+      const flt = ctx.createBiquadFilter();
       flt.type = 'bandpass';
       flt.frequency.setValueAtTime(900 + Math.random() * 650, t);
       flt.Q.setValueAtTime(2.6, t);
-
-      const g = ac.createGain();
+      const g = ctx.createGain();
       const vol = 0.22 * (1 - i * 0.07);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(vol, t + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-
       src.connect(flt);
       flt.connect(g);
       g.connect(sfxGain);
       src.start(t);
       src.stop(t + 0.055);
 
-      const knock = ac.createOscillator();
-      const kg = ac.createGain();
+      const knock = ctx.createOscillator();
+      const kg = ctx.createGain();
       knock.type = 'triangle';
       knock.frequency.setValueAtTime(230 + Math.random() * 90, t);
       knock.frequency.exponentialRampToValueAtTime(110, t + 0.032);
@@ -22251,86 +22601,740 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     });
   }
 
-  // === SFX: Daily Dice Correct Answer (bright, joyful chime) ===
   function playCorrectSfx() {
     if (!cfg.sfxOn) return;
-    const ac = ensureCtx();
-    if (!ac || !sfxGain) return;
+    const ctx = ensureCtx();
+    if (!ctx || !sfxGain) return;
     const now = Date.now();
     if (now - lastDiceSfxAt < 350) return;
     lastDiceSfxAt = now;
-
-    playTone(sfxGain, 523.25, 'triangle', 0.00, 0.26, 0.24, 2400, 0.01); // C5
-    playTone(sfxGain, 659.25, 'triangle', 0.08, 0.28, 0.24, 2600, 0.01); // E5
-    playTone(sfxGain, 783.99, 'triangle', 0.16, 0.42, 0.26, 2800, 0.01); // G5
-    playTone(sfxGain, 1046.5, 'sine',     0.22, 0.55, 0.18, 3200, 0.01); // C6 sparkle
+    const t = ctx.currentTime;
+    playToneAt(sfxGain, NOTE.C5, 'triangle', t + 0.00, 0.26, 0.22, 0.01, 2400);
+    playToneAt(sfxGain, NOTE.E5, 'triangle', t + 0.08, 0.28, 0.22, 0.01, 2600);
+    playToneAt(sfxGain, NOTE.G5, 'triangle', t + 0.16, 0.42, 0.24, 0.01, 2800);
+    playToneAt(sfxGain, NOTE.C6, 'sine',     t + 0.22, 0.55, 0.16, 0.01);
   }
 
-  // === SFX: Daily Dice Wrong Answer (gentle, warm, non-discouraging) ===
   function playTryAgainSfx() {
     if (!cfg.sfxOn) return;
-    const ac = ensureCtx();
-    if (!ac || !sfxGain) return;
+    const ctx = ensureCtx();
+    if (!ctx || !sfxGain) return;
     const now = Date.now();
     if (now - lastDiceSfxAt < 350) return;
     lastDiceSfxAt = now;
-
-    playTone(sfxGain, 329.63, 'sine', 0.00, 0.22, 0.22, 900, 0.015); // E4 soft
-    playTone(sfxGain, 293.66, 'sine', 0.14, 0.34, 0.20, 820, 0.02);  // D4 warm settle
+    const t = ctx.currentTime;
+    playToneAt(sfxGain, NOTE.E4, 'sine', t + 0.00, 0.22, 0.20, 0.015, 900);
+    playToneAt(sfxGain, NOTE.D4, 'sine', t + 0.14, 0.34, 0.18, 0.02, 820);
   }
 
-  // === SFX: Subtle Rody AI Entrance Chirp ===
   function playMentorChimeSfx() {
     if (!cfg.sfxOn) return;
-    const ac = ensureCtx();
-    if (!ac || !sfxGain) return;
-    playTone(sfxGain, 440.00, 'sine', 0.00, 0.22, 0.16, 1800, 0.015);
-    playTone(sfxGain, 659.25, 'sine', 0.09, 0.34, 0.16, 2000, 0.015);
+    const ctx = ensureCtx();
+    if (!ctx || !sfxGain) return;
+    const t = ctx.currentTime;
+    playToneAt(sfxGain, NOTE.A4, 'sine', t + 0.00, 0.24, 0.15, 0.015, 1800);
+    playToneAt(sfxGain, NOTE.E5, 'sine', t + 0.09, 0.36, 0.15, 0.015, 2000);
   }
 
-  // === SFX: Celebration (Clapping + Cheer Swell + Victory Fanfare) ===
+  // Realistic crowd applause (pink noise room bed + 48 low-Q double-transient claps) + warm victory chime
   function playCelebrationSfx() {
     if (!cfg.sfxOn) return;
-    const ac = ensureCtx();
-    if (!ac || !sfxGain || !noiseBuf) return;
-    const now = Date.now();
-    if (now - lastCheerAt < 1200) return;
-    lastCheerAt = now;
+    const ctx = ensureCtx();
+    if (!ctx || !sfxGain || !pinkBuf || !clapBuf) return;
+    const nowMs = Date.now();
+    if (nowMs - lastCheerAt < 1200) return;
+    lastCheerAt = nowMs;
 
-    // 1. Victory brass-like fanfare (C5 - E5 - G5 - C6)
-    playTone(sfxGain, 523.25, 'triangle', 0.00, 0.22, 0.20, 2400, 0.01);
-    playTone(sfxGain, 659.25, 'triangle', 0.10, 0.22, 0.20, 2600, 0.01);
-    playTone(sfxGain, 783.99, 'triangle', 0.20, 0.26, 0.22, 2800, 0.01);
-    playTone(sfxGain, 1046.5, 'triangle', 0.32, 0.72, 0.24, 3000, 0.012);
-    playTone(sfxGain, 523.25, 'sine',     0.32, 0.72, 0.14, 1600, 0.02);
-    playTone(sfxGain, 783.99, 'sine',     0.32, 0.72, 0.14, 1800, 0.02);
+    const t0 = ctx.currentTime;
 
-    // 2. Layered applause / clapping bursts
-    for (let i = 0; i < 18; i++) {
-      const delay = 0.08 + i * 0.075 + Math.random() * 0.055;
-      const t = ac.currentTime + delay;
-      const src = ac.createBufferSource();
-      src.buffer = noiseBuf;
-      const flt = ac.createBiquadFilter();
-      flt.type = 'bandpass';
-      flt.frequency.setValueAtTime(1150 + Math.random() * 900, t);
-      flt.Q.setValueAtTime(1.4, t);
+    // 1. Warm triumphant harp/bell arpeggio (C5 - E5 - G5 - B5 - C6)
+    [
+      [NOTE.C5, 0.00, 0.55, 0.16],
+      [NOTE.E5, 0.07, 0.58, 0.16],
+      [NOTE.G5, 0.14, 0.65, 0.17],
+      [NOTE.B5, 0.21, 0.72, 0.13],
+      [NOTE.C6, 0.28, 0.95, 0.19],
+      [NOTE.G5, 0.28, 0.90, 0.10]
+    ].forEach(([f, off, dur, peak]) => {
+      playToneAt(sfxGain, f, 'triangle', t0 + off, dur, peak, 0.012, 2900);
+      playToneAt(sfxGain, f * 2, 'sine', t0 + off, dur * 0.6, peak * 0.22, 0.015);
+    });
 
-      const g = ac.createGain();
-      const env = Math.sin((i / 18) * Math.PI); // swell up then fade
-      const peak = 0.06 + env * 0.13;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(peak, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07 + Math.random() * 0.03);
+    // 2. Ambient crowd wash (eliminates silence between claps so it NEVER sounds like bottles)
+    const wash = ctx.createBufferSource();
+    wash.buffer = pinkBuf;
+    const wf = ctx.createBiquadFilter();
+    wf.type = 'bandpass';
+    wf.frequency.setValueAtTime(1250, t0);
+    wf.Q.setValueAtTime(0.42, t0);
+    const wg = ctx.createGain();
+    wg.gain.setValueAtTime(0.0001, t0 + 0.06);
+    wg.gain.linearRampToValueAtTime(0.28, t0 + 0.34);
+    wg.gain.setValueAtTime(0.26, t0 + 1.05);
+    wg.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.15);
+    wash.connect(wf);
+    wf.connect(wg);
+    wg.connect(sfxGain);
+    wash.start(t0 + 0.06);
+    wash.stop(t0 + 2.2);
 
-      src.connect(flt);
-      flt.connect(g);
-      g.connect(sfxGain);
-      src.start(t);
-      src.stop(t + 0.12);
+    // 3. 48 natural overlapping double-transient palm claps (low Q = skin, NOT glass!)
+    for (let i = 0; i < 48; i++) {
+      const progress = i / 48;
+      // Natural density swell: slower start, dense middle, tapering end
+      const baseTime = 0.08 + Math.pow(progress, 0.92) * 1.78 + (Math.random() - 0.5) * 0.09;
+      const swell = Math.sin(progress * Math.PI);
+      const amp = (0.045 + swell * 0.095) * (0.75 + Math.random() * 0.5);
+      const freq = 900 + Math.random() * 1450;
+
+      // Single palm strike + tiny 8ms secondary micro-flap
+      [0, 0.007 + Math.random() * 0.008].forEach((subOff, idx) => {
+        const ts = t0 + Math.max(0.04, baseTime + subOff);
+        const src = ctx.createBufferSource();
+        src.buffer = clapBuf;
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(freq * (idx === 0 ? 1 : 1.18), ts);
+        flt.Q.setValueAtTime(0.62 + Math.random() * 0.25, ts);
+
+        const g = ctx.createGain();
+        const peak = idx === 0 ? amp : amp * 0.45;
+        g.gain.setValueAtTime(0.0001, ts);
+        g.gain.linearRampToValueAtTime(peak, ts + 0.0025);
+        g.gain.exponentialRampToValueAtTime(0.0001, ts + 0.028 + Math.random() * 0.014);
+
+        src.connect(flt);
+        flt.connect(g);
+        g.connect(sfxGain);
+        src.start(ts);
+        src.stop(ts + 0.045);
+      });
     }
   }
 
+  // ---- 5. Editorial Whole-Site Seasonal CSS & Hero Re-Skinning ----
+  function injectSeasonalStyles() {
+    if (document.getElementById('r3-seasonal-v2-css')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-seasonal-v2-css';
+    st.textContent = `
+      /* Remove legacy separate Sound tab completely */
+      [data-r3-sound-tab="1"] { display: none !important; }
+
+      /* Clean Preferences card styling (both Dark & Light mode) */
+      #p2-pane-prefs {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      #p2-pane-prefs > label {
+        border-radius: 12px !important;
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      html:not(.dark) #p2-pane-prefs > label {
+        background: #f8fafc !important;
+        border-color: #dbe3ee !important;
+        color: #0f172a !important;
+      }
+      html:not(.dark) #p2-pane-prefs > label span {
+        color: #475569 !important;
+      }
+
+      .r3-pref-card {
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        background: rgba(30, 41, 59, 0.72);
+        padding: 13px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        color: #e2e8f0;
+      }
+      html:not(.dark) .r3-pref-card {
+        background: #f8fafc;
+        border-color: #dbe3ee;
+        color: #0f172a;
+      }
+      .r3-pref-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      }
+      .r3-pref-head strong {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--gold, #fbbf24);
+      }
+      html:not(.dark) .r3-pref-head strong { color: #b45309; }
+      .r3-pref-head svg.ui-ico, .r3-season-chip svg.ui-ico {
+        width: 14px; height: 14px; flex-shrink: 0;
+      }
+      .r3-pref-pill {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: rgba(251, 191, 36, 0.14);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        color: #fde68a;
+        white-space: nowrap;
+      }
+      html:not(.dark) .r3-pref-pill {
+        background: #fffbeb;
+        border-color: #fcd34d;
+        color: #92400e;
+      }
+      .r3-season-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+        gap: 6px;
+      }
+      .r3-season-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 8px;
+        border-radius: 9px;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        background: rgba(15, 23, 42, 0.55);
+        color: #cbd5e1;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+      }
+      html:not(.dark) .r3-season-chip {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        color: #334155;
+      }
+      .r3-season-chip:hover {
+        border-color: rgba(251, 191, 36, 0.65);
+        color: #f8fafc;
+      }
+      html:not(.dark) .r3-season-chip:hover { color: #0f172a; }
+      .r3-season-chip.is-active {
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.14));
+        border-color: #f59e0b;
+        color: #fde68a;
+        box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.28);
+      }
+      html:not(.dark) .r3-season-chip.is-active {
+        background: #fffbeb;
+        border-color: #d97706;
+        color: #92400e;
+        box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.22);
+      }
+      .r3-pref-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12.5px;
+      }
+      .r3-pref-row label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+      .r3-pref-row input[type="checkbox"] {
+        width: 15px; height: 15px; accent-color: #f59e0b; cursor: pointer;
+      }
+      .r3-pref-slider-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .r3-pref-slider-wrap span {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        opacity: 0.78;
+      }
+      .r3-pref-slider-wrap input[type="range"] {
+        width: 100%;
+        accent-color: #f59e0b;
+        cursor: pointer;
+      }
+      .r3-pref-sub {
+        font-size: 11px;
+        opacity: 0.72;
+        margin-top: -4px;
+      }
+      @media (max-width: 520px) {
+        .r3-season-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      /* Safe overflow unlock for logo ornaments (never clips hats/lanterns) */
+      html[data-r3-season]:not([data-r3-season="pastoral"]) .logo-box,
+      html[data-r3-season]:not([data-r3-season="pastoral"]) .sb-logo-frame,
+      html[data-r3-season]:not([data-r3-season="pastoral"]) .hero-logo-frame {
+        position: relative !important;
+        overflow: visible !important;
+      }
+      html[data-r3-season]:not([data-r3-season="pastoral"]) .logo-box > img,
+      html[data-r3-season]:not([data-r3-season="pastoral"]) .sb-logo-frame > img,
+      html[data-r3-season]:not([data-r3-season="pastoral"]) .hero-logo-frame > img {
+        border-radius: inherit;
+      }
+
+      .r3-logo-ornament {
+        position: absolute;
+        pointer-events: none;
+        z-index: 5;
+        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
+      }
+      /* Header logo (82x46) */
+      .logo-box .r3-logo-ornament { width: 32px; height: 28px; top: -12px; right: -10px; transform: rotate(12deg); }
+      /* Sidebar logo (54x36) */
+      .sb-logo-frame .r3-logo-ornament { width: 24px; height: 21px; top: -9px; right: -8px; transform: rotate(12deg); }
+      /* Hero 3D cube logo (296x145) */
+      .hero-logo-frame .r3-logo-ornament { width: 66px; height: 56px; top: -24px; right: -18px; transform: rotate(10deg); }
+      /* Halloween Jack-o'-lantern sits neatly at bottom-right of each frame */
+      html[data-r3-season="halloween"] .logo-box .r3-logo-ornament { top: auto; bottom: -8px; right: -10px; width: 27px; height: 25px; transform: rotate(4deg); }
+      html[data-r3-season="halloween"] .sb-logo-frame .r3-logo-ornament { top: auto; bottom: -6px; right: -8px; width: 21px; height: 20px; transform: rotate(4deg); }
+      html[data-r3-season="halloween"] .hero-logo-frame .r3-logo-ornament { top: auto; bottom: -16px; right: -16px; width: 58px; height: 54px; transform: rotate(4deg); }
+      /* Heritage sun arc sits gracefully top-right */
+      html[data-r3-season="heritage"] .logo-box .r3-logo-ornament { top: -13px; right: -8px; transform: rotate(0deg); }
+      html[data-r3-season="heritage"] .sb-logo-frame .r3-logo-ornament { top: -10px; right: -6px; transform: rotate(0deg); }
+      html[data-r3-season="heritage"] .hero-logo-frame .r3-logo-ornament { top: -22px; right: -10px; transform: rotate(0deg); }
+
+      /* Ultra-thin champagne fairy-light filament across top edge (Christmas & New Year) */
+      .r3-top-strand {
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        height: 18px;
+        pointer-events: none;
+        z-index: 41;
+        overflow: hidden;
+      }
+      .r3-top-strand svg { width: 100%; height: 18px; display: block; }
+      .r3-bulb-glow {
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      html[data-r3-motion="on"] .r3-bulb-glow {
+        animation: r3SoftTwinkle 2.8s ease-in-out infinite alternate;
+      }
+      @keyframes r3SoftTwinkle {
+        0%   { opacity: 0.42; transform: scale(0.92); }
+        100% { opacity: 1;    transform: scale(1.12); }
+      }
+
+      /* Sparse, GPU-only ambient vector particles (BELOW modals at z-index 70) */
+      .r3-ambient-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 40;
+        overflow: hidden;
+        transition: opacity 0.35s ease;
+      }
+      body.r3-exam-calm .r3-ambient-layer { opacity: 0.14; }
+      .r3-vparticle {
+        position: absolute;
+        top: -22px;
+        will-change: transform, opacity;
+        opacity: 0.32;
+      }
+      .r3-vparticle svg { width: 100%; height: 100%; display: block; }
+      html[data-r3-motion="on"] .r3-vparticle {
+        animation: r3DriftDown linear infinite;
+      }
+      html[data-r3-motion="on"][data-r3-season="newyear"] .r3-vparticle,
+      html[data-r3-motion="on"][data-r3-season="halloween"] .r3-vparticle {
+        top: auto;
+        bottom: -22px;
+        animation-name: r3FloatUp;
+      }
+      html[data-r3-motion="off"] .r3-vparticle {
+        top: var(--sy, 20vh);
+        opacity: 0.18;
+      }
+      @keyframes r3DriftDown {
+        0%   { transform: translate3d(0, -4vh, 0) rotate(0deg); }
+        100% { transform: translate3d(var(--dx, 26px), 108vh, 0) rotate(220deg); }
+      }
+      @keyframes r3FloatUp {
+        0%   { transform: translate3d(0, 4vh, 0) scale(0.85); opacity: 0; }
+        20%  { opacity: 0.42; }
+        85%  { opacity: 0.25; }
+        100% { transform: translate3d(var(--dx, 18px), -106vh, 0) scale(1.1); opacity: 0; }
+      }
+
+      /* ===== Seasonal Re-Skinning of EXISTING Moving Home Backdrop (.rs-hero-fx) + Site Accents ===== */
+      /* CHRISTMAS (Dark & Light) */
+      html.dark[data-r3-season="christmas"] #view-home .hero-section {
+        background: linear-gradient(135deg, #061412 0%, #0d2420 55%, #1d151e 100%) !important;
+        border-bottom-color: rgba(251, 191, 36, 0.28) !important;
+      }
+      html.dark[data-r3-season="christmas"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(5, 150, 105, 0.12) 40%, rgba(0,0,0,0) 72%) !important;
+      }
+      html.dark[data-r3-season="christmas"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(220, 38, 38, 0.24) 0%, rgba(251, 191, 36, 0.14) 42%, rgba(0,0,0,0) 72%) !important;
+      }
+      html.dark[data-r3-season="christmas"] .header-main,
+      html.dark[data-r3-season="christmas"] aside {
+        border-color: rgba(251, 191, 36, 0.22) !important;
+      }
+      html:not(.dark)[data-r3-season="christmas"] #view-home .hero-section {
+        background: linear-gradient(135deg, #f1f7f5 0%, #e7f0ee 55%, #fdf7f0 100%) !important;
+        border-bottom-color: rgba(185, 28, 28, 0.18) !important;
+      }
+      html:not(.dark)[data-r3-season="christmas"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(255,255,255,0) 70%) !important;
+      }
+      html:not(.dark)[data-r3-season="christmas"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(220, 38, 38, 0.12) 0%, rgba(245, 158, 11, 0.10) 42%, rgba(255,255,255,0) 70%) !important;
+      }
+
+      /* NEW YEAR (Dark & Light) */
+      html.dark[data-r3-season="newyear"] #view-home .hero-section {
+        background: linear-gradient(135deg, #07080f 0%, #14172b 58%, #241b0f 100%) !important;
+        border-bottom-color: rgba(251, 191, 36, 0.34) !important;
+      }
+      html.dark[data-r3-season="newyear"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(251, 191, 36, 0.28) 0%, rgba(217, 119, 6, 0.12) 42%, rgba(0,0,0,0) 72%) !important;
+      }
+      html.dark[data-r3-season="newyear"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(129, 140, 248, 0.22) 0%, rgba(245, 158, 11, 0.10) 44%, rgba(0,0,0,0) 72%) !important;
+      }
+      html:not(.dark)[data-r3-season="newyear"] #view-home .hero-section {
+        background: linear-gradient(135deg, #fbf8f1 0%, #f4edda 55%, #eef0f9 100%) !important;
+        border-bottom-color: rgba(217, 119, 6, 0.28) !important;
+      }
+      html:not(.dark)[data-r3-season="newyear"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.20) 0%, rgba(255,255,255,0) 70%) !important;
+      }
+      html:not(.dark)[data-r3-season="newyear"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(99, 102, 241, 0.13) 0%, rgba(255,255,255,0) 70%) !important;
+      }
+
+      /* VALENTINE'S (Dark & Light) */
+      html.dark[data-r3-season="valentines"] #view-home .hero-section {
+        background: linear-gradient(135deg, #160a13 0%, #2a1122 58%, #1e1227 100%) !important;
+        border-bottom-color: rgba(251, 113, 133, 0.28) !important;
+      }
+      html.dark[data-r3-season="valentines"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(225, 29, 72, 0.26) 0%, rgba(190, 18, 60, 0.11) 42%, rgba(0,0,0,0) 72%) !important;
+      }
+      html.dark[data-r3-season="valentines"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(251, 191, 168, 0.20) 0%, rgba(244, 114, 182, 0.10) 42%, rgba(0,0,0,0) 72%) !important;
+      }
+      html:not(.dark)[data-r3-season="valentines"] #view-home .hero-section {
+        background: linear-gradient(135deg, #fdf3f5 0%, #fae6ec 58%, #f8eff6 100%) !important;
+        border-bottom-color: rgba(190, 18, 60, 0.18) !important;
+      }
+      html:not(.dark)[data-r3-season="valentines"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(244, 63, 94, 0.15) 0%, rgba(255,255,255,0) 70%) !important;
+      }
+      html:not(.dark)[data-r3-season="valentines"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(251, 146, 60, 0.10) 0%, rgba(255,255,255,0) 70%) !important;
+      }
+
+      /* PH HERITAGE (Dark & Light) */
+      html.dark[data-r3-season="heritage"] #view-home .hero-section {
+        background: linear-gradient(135deg, #061028 0%, #102657 55%, #2b141c 100%) !important;
+        border-bottom-color: rgba(251, 191, 36, 0.30) !important;
+      }
+      html.dark[data-r3-season="heritage"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(37, 99, 235, 0.28) 0%, rgba(29, 78, 216, 0.12) 40%, rgba(0,0,0,0) 72%) !important;
+      }
+      html.dark[data-r3-season="heritage"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(251, 191, 36, 0.26) 0%, rgba(185, 28, 28, 0.14) 45%, rgba(0,0,0,0) 72%) !important;
+      }
+      html:not(.dark)[data-r3-season="heritage"] #view-home .hero-section {
+        background: linear-gradient(135deg, #f3f7fd 0%, #ebf1fb 55%, #fdf7ec 100%) !important;
+        border-bottom-color: rgba(29, 78, 216, 0.20) !important;
+      }
+      html:not(.dark)[data-r3-season="heritage"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(29, 78, 216, 0.13) 0%, rgba(255,255,255,0) 70%) !important;
+      }
+      html:not(.dark)[data-r3-season="heritage"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.16) 0%, rgba(185, 28, 28, 0.08) 45%, rgba(255,255,255,0) 70%) !important;
+      }
+
+      /* HALLOWEEN / UNDAS (Dark & Light) */
+      html.dark[data-r3-season="halloween"] #view-home .hero-section {
+        background: linear-gradient(135deg, #0d0914 0%, #1d122b 58%, #2a170c 100%) !important;
+        border-bottom-color: rgba(234, 88, 12, 0.30) !important;
+      }
+      html.dark[data-r3-season="halloween"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(234, 88, 12, 0.26) 0%, rgba(194, 65, 12, 0.10) 42%, rgba(0,0,0,0) 72%) !important;
+      }
+      html.dark[data-r3-season="halloween"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(139, 92, 246, 0.22) 0%, rgba(88, 28, 135, 0.10) 42%, rgba(0,0,0,0) 72%) !important;
+      }
+      html:not(.dark)[data-r3-season="halloween"] #view-home .hero-section {
+        background: linear-gradient(135deg, #faf4ec 0%, #f5e9da 55%, #f1ebf6 100%) !important;
+        border-bottom-color: rgba(194, 65, 12, 0.20) !important;
+      }
+      html:not(.dark)[data-r3-season="halloween"] .rs-fx-orb-a {
+        background: radial-gradient(circle, rgba(234, 88, 12, 0.15) 0%, rgba(255,255,255,0) 70%) !important;
+      }
+      html:not(.dark)[data-r3-season="halloween"] .rs-fx-orb-b {
+        background: radial-gradient(circle, rgba(124, 58, 237, 0.11) 0%, rgba(255,255,255,0) 70%) !important;
+      }
+
+      /* Particle color harmony for Dark & Light mode */
+      html.dark[data-r3-season="christmas"] .r3-vparticle { color: #e2e8f0; }
+      html:not(.dark)[data-r3-season="christmas"] .r3-vparticle { color: #64748b; }
+      html.dark[data-r3-season="newyear"] .r3-vparticle { color: #fbbf24; }
+      html:not(.dark)[data-r3-season="newyear"] .r3-vparticle { color: #b45309; }
+      html.dark[data-r3-season="valentines"] .r3-vparticle { color: #fb7185; }
+      html:not(.dark)[data-r3-season="valentines"] .r3-vparticle { color: #be123c; }
+      html.dark[data-r3-season="heritage"] .r3-vparticle { color: #fbbf24; }
+      html:not(.dark)[data-r3-season="heritage"] .r3-vparticle { color: #b45309; }
+      html.dark[data-r3-season="halloween"] .r3-vparticle { color: #fb923c; }
+      html:not(.dark)[data-r3-season="halloween"] .r3-vparticle { color: #c2410c; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function clearSeasonalDOM() {
+    document.querySelectorAll('.r3-logo-ornament, .r3-top-strand, .r3-ambient-layer').forEach(el => el.remove());
+  }
+
+  function renderTopFilament(season) {
+    if (season !== 'christmas' && season !== 'newyear') return;
+    const strand = document.createElement('div');
+    strand.className = 'r3-top-strand';
+    strand.setAttribute('aria-hidden', 'true');
+    const count = window.innerWidth < 640 ? 9 : 18;
+    const colors = season === 'christmas'
+      ? ['#fde68a', '#fbbf24', '#ef4444', '#10b981', '#fef3c7']
+      : ['#fde68a', '#fbbf24', '#f59e0b', '#fef3c7'];
+    let wirePath = 'M 0 3';
+    let bulbs = '';
+    const step = 1000 / count;
+    for (let i = 0; i < count; i++) {
+      const x1 = i * step;
+      const mid = x1 + step * 0.5;
+      const x2 = x1 + step;
+      wirePath += ` Q ${mid.toFixed(1)} 10 ${x2.toFixed(1)} 3`;
+      const c = colors[i % colors.length];
+      const delay = (i * 0.22).toFixed(2);
+      bulbs += `<circle class="r3-bulb-glow" cx="${mid.toFixed(1)}" cy="8.2" r="2.7" fill="${c}" style="animation-delay:${delay}s;filter:drop-shadow(0 0 3px ${c})"/>`;
+    }
+    strand.innerHTML = `<svg viewBox="0 0 1000 18" preserveAspectRatio="none">
+      <path d="${wirePath}" stroke="rgba(251,191,36,0.28)" stroke-width="0.9" fill="none"/>
+      ${bulbs}
+    </svg>`;
+    document.body.appendChild(strand);
+  }
+
+  function applyVisuals() {
+    injectSeasonalStyles();
+    clearSeasonalDOM();
+
+    const season = getActiveSeasonId();
+    const showVis = cfg.seasonalVisuals && season !== 'pastoral';
+    document.documentElement.setAttribute('data-r3-season', showVis ? season : 'pastoral');
+    document.documentElement.setAttribute('data-r3-motion', cfg.seasonalMotion ? 'on' : 'off');
+
+    if (!showVis) return;
+
+    // 1. Minimal filament lights (Christmas & New Year)
+    renderTopFilament(season);
+
+    // 2. Custom SVG logo ornaments on header, sidebar, and hero 3D cube logos
+    const orn = ORNAMENT_SVG[season];
+    if (orn) {
+      document.querySelectorAll('.logo-box, .sb-logo-frame, .hero-logo-frame').forEach(frame => {
+        if (frame.querySelector('.r3-logo-ornament')) return;
+        const wrap = document.createElement('span');
+        wrap.className = 'r3-logo-ornament';
+        wrap.setAttribute('aria-hidden', 'true');
+        wrap.innerHTML = orn;
+        frame.appendChild(wrap);
+      });
+    }
+
+    // 3. Sparse GPU-only vector particle layer (z-index 40, behind all modals)
+    const glyph = PARTICLE_SVG[season];
+    if (glyph) {
+      const layer = document.createElement('div');
+      layer.className = 'r3-ambient-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      const total = window.innerWidth < 640 ? 11 : 18;
+      for (let i = 0; i < total; i++) {
+        const p = document.createElement('span');
+        p.className = 'r3-vparticle';
+        const size = (season === 'christmas' ? 10 : 8) + (i % 4) * 3;
+        p.style.width = size + 'px';
+        p.style.height = size + 'px';
+        p.style.left = ((i * (100 / total)) + Math.random() * 4).toFixed(1) + 'vw';
+        p.style.setProperty('--dx', (Math.random() * 44 - 22).toFixed(0) + 'px');
+        p.style.setProperty('--sy', (10 + Math.random() * 78).toFixed(0) + 'vh');
+        p.style.animationDuration = (11 + Math.random() * 11).toFixed(1) + 's';
+        p.style.animationDelay = (-Math.random() * 18).toFixed(1) + 's';
+        p.innerHTML = glyph;
+        layer.appendChild(p);
+      }
+      document.body.appendChild(layer);
+    }
+  }
+
+  // ---- 6. Save, Sync & Unified Preferences Panel (Inside #p2-pane-prefs!) ----
+  function saveCfg(touchTimestamp = true) {
+    if (touchTimestamp) cfg.updatedAt = Date.now();
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (_) {}
+    applyGains();
+    applyVisuals();
+    syncPrefsUI();
+    if (unlocked) {
+      if (cfg.musicOn) startMusicLoop();
+      else stopMusicLoop();
+    }
+  }
+
+  function syncPrefsUI() {
+    const card = document.querySelector('[data-r3-unified-prefs="1"]');
+    if (!card) return;
+    const activeId = getActiveSeasonId();
+    const meta = SEASON_META[activeId] || SEASON_META.pastoral;
+    const modePill = card.querySelector('[data-r3-active-pill]');
+    if (modePill) {
+      modePill.textContent = cfg.seasonMode === 'auto'
+        ? `Auto · ${meta.label}`
+        : meta.label;
+    }
+    const trackEl = card.querySelector('[data-r3-track-name]');
+    if (trackEl) {
+      trackEl.textContent = currentMode === 'focus'
+        ? 'Focus Study Handpan'
+        : meta.track;
+    }
+    card.querySelectorAll('.r3-season-chip').forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.season === cfg.seasonMode);
+    });
+    const setCheck = (sel, val) => { const el = card.querySelector(sel); if (el) el.checked = Boolean(val); };
+    setCheck('#r3-pref-visuals', cfg.seasonalVisuals);
+    setCheck('#r3-pref-motion', cfg.seasonalMotion);
+    setCheck('#r3-pref-music', cfg.musicOn);
+    setCheck('#r3-pref-sfx', cfg.sfxOn);
+
+    const mVol = card.querySelector('#r3-pref-mvol');
+    const sVol = card.querySelector('#r3-pref-svol');
+    if (mVol) mVol.value = String(Math.round(cfg.musicVol * 100));
+    if (sVol) sVol.value = String(Math.round(cfg.sfxVol * 100));
+    const mLbl = card.querySelector('[data-r3-mvol-lbl]');
+    const sLbl = card.querySelector('[data-r3-svol-lbl]');
+    if (mLbl) mLbl.textContent = Math.round(cfg.musicVol * 100) + '%';
+    if (sLbl) sLbl.textContent = Math.round(cfg.sfxVol * 100) + '%';
+  }
+
+  function mountPreferencesPanel() {
+    // Clean up any legacy separate Sound tab or floating card
+    document.querySelectorAll('[data-r3-sound-tab="1"], [data-r3-audio-card="1"]').forEach(el => el.remove());
+
+    const pane = document.getElementById('p2-pane-prefs');
+    if (!pane || pane.querySelector('[data-r3-unified-prefs="1"]')) return;
+
+    const card = document.createElement('div');
+    card.className = 'r3-pref-card';
+    card.setAttribute('data-r3-unified-prefs', '1');
+    card.innerHTML = `
+      <div class="r3-pref-head">
+        <strong>${ICO.spark}<span>Theme &amp; Atmosphere</span></strong>
+        <span class="r3-pref-pill" data-r3-active-pill>Auto</span>
+      </div>
+      <div class="r3-season-grid">
+        <button type="button" class="r3-season-chip" data-season="auto">${ICO.calendar}<span>Auto</span></button>
+        <button type="button" class="r3-season-chip" data-season="pastoral">${ICO.leaf}<span>Studio</span></button>
+        <button type="button" class="r3-season-chip" data-season="christmas">${ICO.pine}<span>Christmas</span></button>
+        <button type="button" class="r3-season-chip" data-season="newyear">${ICO.burst}<span>New Year</span></button>
+        <button type="button" class="r3-season-chip" data-season="valentines">${ICO.heart}<span>Valentine's</span></button>
+        <button type="button" class="r3-season-chip" data-season="heritage">${ICO.sun}<span>Heritage</span></button>
+        <button type="button" class="r3-season-chip" data-season="halloween">${ICO.lantern}<span>Halloween</span></button>
+      </div>
+      <div class="r3-pref-row">
+        <label><input type="checkbox" id="r3-pref-visuals"><span>Seasonal visuals &amp; logo accents</span></label>
+      </div>
+      <div class="r3-pref-row">
+        <label><input type="checkbox" id="r3-pref-motion"><span>Gentle ambient motion</span></label>
+      </div>
+      <div class="r3-pref-head" style="margin-top:4px;">
+        <strong>${ICO.sound}<span>Sound &amp; Music</span></strong>
+        <span class="r3-pref-pill" data-r3-track-name>Studio Pastoral</span>
+      </div>
+      <div class="r3-pref-row">
+        <label><input type="checkbox" id="r3-pref-music"><span>Background Music</span></label>
+      </div>
+      <div class="r3-pref-slider-wrap">
+        <span><span>Music Volume</span><strong data-r3-mvol-lbl>42%</strong></span>
+        <input type="range" id="r3-pref-mvol" min="0" max="100" step="1">
+      </div>
+      <div class="r3-pref-row">
+        <label><input type="checkbox" id="r3-pref-sfx"><span>Sound Effects &amp; Applause</span></label>
+      </div>
+      <div class="r3-pref-slider-wrap">
+        <span><span>SFX Volume</span><strong data-r3-svol-lbl>65%</strong></span>
+        <input type="range" id="r3-pref-svol" min="0" max="100" step="1">
+      </div>
+      <div class="r3-pref-sub">Auto matches Philippine calendar dates. Choosing a theme pins it immediately on this device (and syncs when signed in).</div>
+    `;
+
+    pane.appendChild(card);
+
+    card.querySelectorAll('.r3-season-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cfg.seasonMode = btn.dataset.season;
+        unlocked = true;
+        saveCfg(true);
+        playClickSfx();
+      });
+    });
+
+    card.querySelector('#r3-pref-visuals').addEventListener('change', e => {
+      cfg.seasonalVisuals = e.target.checked;
+      saveCfg(true);
+    });
+    card.querySelector('#r3-pref-motion').addEventListener('change', e => {
+      cfg.seasonalMotion = e.target.checked;
+      saveCfg(true);
+    });
+    card.querySelector('#r3-pref-music').addEventListener('change', e => {
+      cfg.musicOn = e.target.checked;
+      unlocked = true;
+      saveCfg(true);
+    });
+    card.querySelector('#r3-pref-sfx').addEventListener('change', e => {
+      cfg.sfxOn = e.target.checked;
+      saveCfg(true);
+      if (cfg.sfxOn) { unlocked = true; playClickSfx(); }
+    });
+    card.querySelector('#r3-pref-mvol').addEventListener('input', e => {
+      cfg.musicVol = Math.min(1, Math.max(0, Number(e.target.value) / 100));
+      cfg.updatedAt = Date.now();
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (_) {}
+      applyGains();
+      const lbl = card.querySelector('[data-r3-mvol-lbl]');
+      if (lbl) lbl.textContent = e.target.value + '%';
+    });
+    card.querySelector('#r3-pref-svol').addEventListener('input', e => {
+      cfg.sfxVol = Math.min(1, Math.max(0, Number(e.target.value) / 100));
+      cfg.updatedAt = Date.now();
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (_) {}
+      applyGains();
+      const lbl = card.querySelector('[data-r3-svol-lbl]');
+      if (lbl) lbl.textContent = e.target.value + '%';
+    });
+
+    syncPrefsUI();
+  }
+
+  // ---- 7. Mode, Completion Hooks & Cloud Sync Compatibility ----
   function isVisibleFixed(el) {
     if (!el) return false;
     if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
@@ -22342,230 +23346,29 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
   }
 
   function detectMode() {
-    const inExam = ['mb-exam-overlay', 'tq-exam-overlay', 'srv-quiz-overlay'].some(id => {
-      return isVisibleFixed(document.getElementById(id));
-    });
+    const inExam = ['mb-exam-overlay', 'tq-exam-overlay', 'srv-quiz-overlay'].some(id =>
+      isVisibleFixed(document.getElementById(id))
+    );
+    document.body.classList.toggle('r3-exam-calm', inExam);
+
     const next = inExam ? 'focus' : 'home';
     if (next !== currentMode) {
-   currentMode = next;
-   forcedPreview = null;
-   stepIdx = 0;
-   if (unlocked && cfg.musicOn) startMusicLoop();
-   syncAllCardsUI();
- }
-
-    // Play gentle chirp when Rody AI post-exam dialogue opens
-    const rodyOpen = isVisibleFixed(document.getElementById('r3-rody-dialogue'));
-    if (rodyOpen && !lastRodySeen && unlocked) {
-      playMentorChimeSfx();
+      currentMode = next;
+      forcedPreview = null;
+      barIdx = 0;
+      if (unlocked && cfg.musicOn) startMusicLoop();
+      syncPrefsUI();
     }
+
+    const rodyOpen = isVisibleFixed(document.getElementById('r3-rody-dialogue'));
+    if (rodyOpen && !lastRodySeen && unlocked) playMentorChimeSfx();
     lastRodySeen = rodyOpen;
   }
 
-  // Hook exam submission (Mock Boards & Tests) for automatic cheering/clapping
-  function installReviewHook() {
-    const R = window.StudioReview;
-    if (!R || typeof R.addRecord !== 'function' || R.addRecord.__r3SfxWrapped) return;
-    const origAdd = R.addRecord;
-    const wrapped = function(rec) {
-      const out = origAdd.apply(this, arguments);
-      if (rec && (rec.kind === 'mock' || rec.kind === 'test')) {
-        unlocked = true;
-        playCelebrationSfx();
-      }
-      return out;
-    };
-    Object.assign(wrapped, origAdd);
-    wrapped.__r3SfxWrapped = true;
-    R.addRecord = wrapped;
-  }
-
-  // Build Sound & Music panel for the new Settings tab
-  function buildSettingsPanel() {
-    const card = document.createElement('div');
-    card.className = 'r3-audio-settings-card';
-    card.setAttribute('data-r3-audio-card', '1');
-    card.innerHTML = `
-      <div class="r3-audio-head">
-        <strong>${ICO_SOUND}<span>Sound &amp; Music</span></strong>
-        <span class="r3-audio-mode" data-r3-mode>Home Theme</span>
-      </div>
-      <div class="r3-audio-row">
-        <label><input type="checkbox" data-r3-music class="r3-audio-toggle" style="vertical-align:middle;margin-right:7px;">Background Music</label>
-      </div>
-      <div class="r3-audio-slider-wrap">
-        <span><span>Music Volume</span><strong data-r3-mvol>35%</strong></span>
-        <input type="range" data-r3-rng-music class="r3-audio-slider" min="0" max="100" step="5" />
-      </div>
-      <div class="r3-audio-row">
-        <label for="r3-sel-theme">Home Theme Style</label>
-        <select id="r3-sel-theme" data-r3-home-theme style="background:#172033;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;">
-          <option value="upbeat">Upbeat Game</option>
-          <option value="cozy">Cozy Pastoral</option>
-        </select>
-      </div>
-      <div class="r3-audio-row">
-        <label><input type="checkbox" data-r3-sfx class="r3-audio-toggle" style="vertical-align:middle;margin-right:7px;">Click, Dice &amp; Celebration SFX</label>
-      </div>
-      <div class="r3-audio-slider-wrap">
-        <span><span>SFX Volume</span><strong data-r3-svol>55%</strong></span>
-        <input type="range" data-r3-rng-sfx class="r3-audio-slider" min="0" max="100" step="5" />
-      </div>
-      <div class="r3-audio-actions">
-        <button type="button" class="r3-audio-btn" data-r3-preview="home">Home</button>
-        <button type="button" class="r3-audio-btn" data-r3-preview="focus">Handpan</button>
-        <button type="button" class="r3-audio-btn" data-r3-test="dice">Dice</button>
-        <button type="button" class="r3-audio-btn" data-r3-test="correct">Correct</button>
-        <button type="button" class="r3-audio-btn" data-r3-test="wrong">Try Again</button>
-        <button type="button" class="r3-audio-btn" data-r3-test="cheer">Cheer</button>
-      </div>
-    `;
-
-    card.querySelector('[data-r3-music]').addEventListener('change', e => {
-      cfg.musicOn = e.target.checked;
-      saveCfg();
-      if (cfg.musicOn && unlocked) startMusicLoop();
-      else stopMusicLoop();
-    });
-    card.querySelector('[data-r3-sfx]').addEventListener('change', e => {
-      cfg.sfxOn = e.target.checked;
-      saveCfg();
-      if (cfg.sfxOn) playClickSfx();
-    });
-    card.querySelector('[data-r3-rng-music]').addEventListener('input', e => {
-      cfg.musicVol = Number(e.target.value) / 100;
-      saveCfg();
-    });
-    card.querySelector('[data-r3-rng-sfx]').addEventListener('input', e => {
-      cfg.sfxVol = Number(e.target.value) / 100;
-      saveCfg();
-    });
-    card.querySelector('[data-r3-home-theme]').addEventListener('change', e => {
-   cfg.homeTheme = e.target.value === 'cozy' ? 'cozy' : 'upbeat';
-   stepIdx = 0;
-   saveCfg();
-   if (cfg.musicOn && unlocked && currentMode === 'home') startMusicLoop();
- });
-    card.querySelectorAll('[data-r3-preview]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        unlocked = true;
-        const m = btn.getAttribute('data-r3-preview');
-        forcedPreview = forcedPreview === m ? null : m;
-        stepIdx = 0;
-        if (cfg.musicOn) startMusicLoop();
-        syncAllCardsUI();
-      });
-    });
-    card.querySelectorAll('[data-r3-test]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        unlocked = true;
-        const kind = btn.getAttribute('data-r3-test');
-        if (kind === 'dice') playDiceRollSfx();
-        else if (kind === 'correct') playCorrectSfx();
-        else if (kind === 'wrong') playTryAgainSfx();
-        else if (kind === 'cheer') playCelebrationSfx();
-      });
-    });
-
-    return card;
-  }
-
-  function syncAllCardsUI() {
-    const activeMode = forcedPreview || currentMode;
-    document.querySelectorAll('[data-r3-audio-card]').forEach(card => {
-      card.querySelector('[data-r3-music]').checked = cfg.musicOn;
-      card.querySelector('[data-r3-sfx]').checked = cfg.sfxOn;
-      card.querySelector('[data-r3-rng-music]').value = Math.round(cfg.musicVol * 100);
-      card.querySelector('[data-r3-rng-sfx]').value = Math.round(cfg.sfxVol * 100);
-      card.querySelector('[data-r3-mvol]').textContent = `${Math.round(cfg.musicVol * 100)}%`;
-      card.querySelector('[data-r3-svol]').textContent = `${Math.round(cfg.sfxVol * 100)}%`;
-      card.querySelector('[data-r3-mode]').textContent = activeMode === 'focus' ? 'Handpan Focus' : 'Home Theme';
-      const sel = card.querySelector('[data-r3-home-theme]');
-   if (sel) sel.value = cfg.homeTheme;
-      card.querySelectorAll('[data-r3-preview]').forEach(btn => {
-        btn.classList.toggle('is-active', btn.getAttribute('data-r3-preview') === activeMode);
-      });
-    });
-  }
-
-  // Inject a matching "Sound" tab right next to "Feedback" inside Settings & Help
-  function tryInjectSettingsTab() {
-    const allBtns = Array.from(document.querySelectorAll('button'));
-    const fbBtn = allBtns.find(b => /^feedback$/i.test((b.textContent || '').trim()));
-    if (!fbBtn || !fbBtn.parentElement) return;
-
-    const tabBar = fbBtn.parentElement;
-    if (tabBar.querySelector('[data-r3-sound-tab]')) return;
-
-    const tabText = (tabBar.textContent || '');
-    if (!/preferences/i.test(tabText) || !/how to use/i.test(tabText)) return;
-
-    const soundTab = document.createElement('button');
-    soundTab.type = 'button';
-    soundTab.setAttribute('data-r3-sound-tab', '1');
-    soundTab.className = fbBtn.className.replace(/\bactive\b|\bis-active\b/gi, '').trim();
-    soundTab.style.display = 'inline-flex';
-    soundTab.style.alignItems = 'center';
-    soundTab.style.gap = '6px';
-    soundTab.innerHTML = `${ICO_SOUND}<span>Sound</span>`;
-    fbBtn.insertAdjacentElement('afterend', soundTab);
-
-    const panelWrap = buildSettingsPanel();
-    panelWrap.style.display = 'none';
-    tabBar.insertAdjacentElement('afterend', panelWrap);
-    syncAllCardsUI();
-
-    function getOtherContentSiblings() {
-      const parent = tabBar.parentElement;
-      if (!parent) return [];
-      return Array.from(parent.children).filter(ch => ch !== tabBar && ch !== panelWrap);
-    }
-
-    function showSoundTab() {
-      getOtherContentSiblings().forEach(ch => {
-        if (ch.dataset.r3PrevDisplay === undefined) {
-          ch.dataset.r3PrevDisplay = ch.style.display || '';
-        }
-        ch.style.display = 'none';
-      });
-      Array.from(tabBar.children).forEach(b => {
-        if (b !== soundTab) b.classList.remove('active', 'is-active');
-      });
-      soundTab.classList.add('r3-sound-tab-active');
-      panelWrap.style.display = 'flex';
-      syncAllCardsUI();
-      if (unlocked) playClickSfx();
-    }
-
-    function hideSoundTab() {
-      panelWrap.style.display = 'none';
-      soundTab.classList.remove('r3-sound-tab-active');
-      getOtherContentSiblings().forEach(ch => {
-        if (ch.dataset.r3PrevDisplay !== undefined) {
-          ch.style.display = ch.dataset.r3PrevDisplay;
-          delete ch.dataset.r3PrevDisplay;
-        }
-      });
-    }
-
-    soundTab.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      showSoundTab();
-    });
-
-    Array.from(tabBar.querySelectorAll('button')).forEach(btn => {
-      if (btn === soundTab) return;
-      btn.addEventListener('click', hideSoundTab);
-    });
-  }
-
-  // Watch for flashcard deck completion & Daily Dice result badges
   function watchCompletionSignals() {
-    // 1. Flashcard deck complete toast/banner
-    const fcEl = document.querySelector('#fc-viewer, .fc-viewer, .fc-modal, [id*="flashcard"]');
+    const fcEl = document.querySelector('#p2-fc-modal, #fc-viewer, .fc-viewer, .fc-modal');
     if (fcEl && isVisibleFixed(fcEl)) {
-      const txt = (fcEl.textContent || '');
+      const txt = fcEl.textContent || '';
       if (/(deck complete|all cards mastered|100%\s*mastered|completed this deck|finished all cards)/i.test(txt)) {
         if (lastDeckText !== 'done') {
           lastDeckText = 'done';
@@ -22580,88 +23383,77 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     }
   }
 
-  // Unlock audio on first user interaction
-  function unlockOnce() {
-    if (unlocked) return;
+  function installReviewHook() {
+    const R = window.StudioReview;
+    if (!R || typeof R.addRecord !== 'function' || R.addRecord.__r3SfxWrapped) return;
+    const origAdd = R.addRecord;
+    const wrapped = function (rec) {
+      const out = origAdd.apply(this, arguments);
+      if (rec && (rec.kind === 'mock' || rec.kind === 'test')) {
+        unlocked = true;
+        playCelebrationSfx();
+      }
+      return out;
+    };
+    Object.assign(wrapped, origAdd);
+    wrapped.__r3SfxWrapped = true;
+    R.addRecord = wrapped;
+  }
+
+  function unlock() {
     unlocked = true;
     ensureCtx();
-    if (cfg.musicOn) startMusicLoop();
-    document.removeEventListener('pointerdown', unlockOnce, true);
-    document.removeEventListener('keydown', unlockOnce, true);
+    if (cfg.musicOn && !document.hidden) startMusicLoop();
   }
-  document.addEventListener('pointerdown', unlockOnce, true);
-  document.addEventListener('keydown', unlockOnce, true);
 
-  // Delegated SFX listener (Dice roll, Dice correct/wrong feedback, UI clicks)
-  document.addEventListener('click', e => {
-    const target = e.target && e.target.closest('button, a, [role="button"], .fc-subject-card, .quiz-card');
-    if (!target) return;
-    if (target.hasAttribute('data-r3-test') || target.hasAttribute('data-r3-preview')) return;
+  function resume() {
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+    if (unlocked && cfg.musicOn && !document.hidden) startMusicLoop();
+  }
 
-    const hint = `${target.id || ''} ${target.className || ''} ${(target.textContent || '').slice(0, 80)}`.toLowerCase();
-    const inDiceArea = !!target.closest('[id*="dice"], [class*="dice"]');
-
-    if (/\bdice\b|\broll\b/.test(hint)) {
-      playDiceRollSfx();
-    } else if (inDiceArea) {
-      // Wait one tick for the app to mark the clicked dice option correct/wrong
-      setTimeout(() => {
-        const cls = `${target.className || ''} ${(target.parentElement && target.parentElement.className) || ''}`.toLowerCase();
-        const boxTxt = ((target.closest('[id*="dice"], [class*="dice"]') || target).textContent || '').slice(-220).toLowerCase();
-        if (/\bcorrect\b|\bright\b|is-ok|bg-green|emerald/.test(cls) || /\bcorrect!?\b|\bnice job\b|\bgreat job\b/.test(boxTxt)) {
-          playCorrectSfx();
-        } else if (/\bwrong\b|\bincorrect\b|is-bad|is-wrong|bg-red|rose/.test(cls) || /\bincorrect\b|\bwrong\b|\bnot quite\b|\btry again\b/.test(boxTxt)) {
-          playTryAgainSfx();
-        } else {
-          playClickSfx();
-        }
-      }, 120);
-    } else {
-      playClickSfx();
-    }
-
-    setTimeout(() => {
-      detectMode();
-      tryInjectSettingsTab();
-      watchCompletionSignals();
-    }, 180);
-  }, true);
-
-  // Observe DOM changes for mode switch, Settings tab injection & completion banners
-  let queued = false;
-  const obs = new MutationObserver(() => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      installReviewHook();
-      detectMode();
-      tryInjectSettingsTab();
-      watchCompletionSignals();
-    });
-  });
-  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+  const unlockOnce = () => {
+    unlock();
+    document.removeEventListener('pointerdown', unlockOnce);
+    document.removeEventListener('keydown', unlockOnce);
+  };
+  document.addEventListener('pointerdown', unlockOnce, { passive: true });
+  document.addEventListener('keydown', unlockOnce, { passive: true });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') stopMusicLoop();
+    if (document.hidden) stopMusicLoop();
     else if (unlocked && cfg.musicOn) startMusicLoop();
   });
 
+  // Expose full API (preserves script 25 & 27 calls + Console preview)
   window.StudioAudio = {
+    unlock,
+    resume,
     playClick: playClickSfx,
     playDiceRoll: playDiceRollSfx,
     playCorrect: playCorrectSfx,
     playTryAgain: playTryAgainSfx,
-    playCelebration: playCelebrationSfx,
+    playCelebration: () => { unlocked = true; playCelebrationSfx(); },
     playMentorChime: playMentorChimeSfx,
-    setMode: m => { forcedPreview = m; stepIdx = 0; if (unlocked && cfg.musicOn) startMusicLoop(); syncAllCardsUI(); },
+    setMode: m => { forcedPreview = m; barIdx = 0; if (unlocked && cfg.musicOn) startMusicLoop(); syncPrefsUI(); },
+    setSeason: s => {
+      if (!VALID_SEASONS.includes(s)) return;
+      cfg.seasonMode = s;
+      saveCfg(true);
+    },
+    getActiveSeason: getActiveSeasonId,
+    reloadFromStorage: () => { cfg = loadCfg(); applyGains(); applyVisuals(); syncPrefsUI(); },
     getSettings: () => Object.assign({}, cfg)
   };
 
+  applyVisuals();
   installReviewHook();
   detectMode();
-  setTimeout(() => { installReviewHook(); tryInjectSettingsTab(); }, 450);
-  setTimeout(() => { installReviewHook(); tryInjectSettingsTab(); }, 1200);
+  mountPreferencesPanel();
+
+  document.addEventListener('click', () => setTimeout(mountPreferencesPanel, 60), { passive: true });
+  setInterval(() => { detectMode(); watchCompletionSignals(); }, 900);
+  setTimeout(() => { installReviewHook(); mountPreferencesPanel(); applyVisuals(); }, 500);
+  setTimeout(() => { installReviewHook(); mountPreferencesPanel(); applyVisuals(); }, 1300);
 })();
 </script>
   <!-- === 3RS PHASE 5.1: FLASHCARD FLIP, XP/STREAK MILESTONE & 5-MIN TIMER SFX === -->
@@ -25178,7 +25970,8 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     '3rs_xp_pb_v1',
     '3rs_personal_best_v1',
     '3rs_fc_state_v2',
-    '3rs_dice_state_v1'
+    '3rs_dice_state_v1',
+    '3rs_audio_settings_v1'
   ];
 
   const isTrackedKey = k => SYNC_KEYS.includes(k) || /^3rs_pb_test_/.test(k);
@@ -25419,7 +26212,18 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
         changed = true;
       }
     }
-
+// 6. Audio & Seasonal Theme Preferences (last-write-wins by updatedAt)
+    if (remote['3rs_audio_settings_v1'] && typeof remote['3rs_audio_settings_v1'] === 'object') {
+      const loc = readJson('3rs_audio_settings_v1', null) || {};
+      const rem = remote['3rs_audio_settings_v1'];
+      if ((Number(rem.updatedAt) || 0) > (Number(loc.updatedAt) || 0)) {
+        setLocalQuiet('3rs_audio_settings_v1', JSON.stringify(rem));
+        if (window.StudioAudio && typeof window.StudioAudio.reloadFromStorage === 'function') {
+          window.StudioAudio.reloadFromStorage();
+        }
+        changed = true;
+      }
+    }
     return changed;
   }
 
