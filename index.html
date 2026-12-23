@@ -25198,6 +25198,15 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     const d = new Date(s);
     return isNaN(d.getTime()) ? '' : phtFmt.format(d);
   }
+  function currentWeekKeyPHT() {
+    const phtStr = normDate(new Date()); // YYYY-MM-DD in Asia/Manila
+    const d = new Date(phtStr + 'T00:00:00Z');
+    const day = d.getUTCDay() || 7; // Mon=1..Sun=7
+    d.setUTCDate(d.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+  }
 
   function getApiUrl() {
     return (typeof STUDIO_API_URL !== 'undefined' && STUDIO_API_URL) || window.STUDIO_API_URL || '';
@@ -25249,6 +25258,9 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     }
     if (state['3rs_auto_progress_v1'] && typeof state['3rs_auto_progress_v1'] === 'object') {
       state['3rs_auto_progress_v1'].lastStudyDate = normDate(state['3rs_auto_progress_v1'].lastStudyDate);
+    }
+    if (state['3rs_xp_state_v1'] && typeof state['3rs_xp_state_v1'] === 'object') {
+      state['3rs_xp_state_v1'].weekKey = state['3rs_xp_state_v1'].weekKey || currentWeekKeyPHT();
     }
     return state;
   }
@@ -25324,13 +25336,25 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
       }
     }
 
-    // 3. XP State
+    // 3. XP State (week-aware so old weekly XP never overwrites a fresh week)
     if (remote['3rs_xp_state_v1'] && typeof remote['3rs_xp_state_v1'] === 'object') {
       const loc = readJson('3rs_xp_state_v1', {}) || {};
       const rem = remote['3rs_xp_state_v1'];
+      const curWk = currentWeekKeyPHT();
+      const lWk = loc.weekKey || curWk;
+      const rWk = rem.weekKey || curWk;
+
+      let mergedWeekly = 0;
+      if (lWk === rWk) {
+        mergedWeekly = Math.max(Number(loc.weekly) || 0, Number(rem.weekly) || 0);
+      } else {
+        mergedWeekly = rWk > lWk ? (Number(rem.weekly) || 0) : (Number(loc.weekly) || 0);
+      }
+
       const merged = {
         total: Math.max(Number(loc.total) || 0, Number(rem.total) || 0),
-        weekly: Math.max(Number(loc.weekly) || 0, Number(rem.weekly) || 0)
+        weekly: mergedWeekly,
+        weekKey: lWk >= rWk ? lWk : rWk
       };
       if (JSON.stringify(loc) !== JSON.stringify(merged)) {
         setLocalQuiet('3rs_xp_state_v1', JSON.stringify(merged));
@@ -25432,6 +25456,16 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     const creds = getCreds();
     const url = getApiUrl();
     if (!creds || !url) return { ok: false, skipped: true };
+    // Shared-browser guard: reset un-prefixed local keys if a different user signs in
+    const OWNER_KEY = '3rs_sync_owner_gmail_v1';
+    const prevOwner = String(localStorage.getItem(OWNER_KEY) || '').trim().toLowerCase();
+    if (prevOwner && prevOwner !== creds.gmail) {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && isTrackedKey(k)) localStorage.removeItem(k);
+      }
+    }
+    setLocalQuiet(OWNER_KEY, creds.gmail);
     try {
       const res = await fetch(url, {
         method: 'POST',
