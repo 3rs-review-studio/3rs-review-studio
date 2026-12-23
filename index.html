@@ -24664,5 +24664,284 @@ renderStudioHub('mocks');
     border: 1px solid #fde68a !important;
   }
 </style>
+<style id="3rs-guest-hero-fix">
+  /* =====================================================================
+     3Rs LOGGED-OUT (GUEST) HERO LAYOUT & LIGHT MODE FIX
+     - Layout rules apply ONLY while .rs-guest-layout is active (logged out)
+     - Color rules are strictly scoped to html:not(.dark) (Dark Mode untouched)
+     - Zero changes to logged-in layout, 3D cube, modals, or .rs-hero-fx
+     ===================================================================== */
+
+  /* 1. Side-by-side arrangement (matches logged-in hero on desktop & laptop) */
+  #view-home .hero-section.rs-guest-layout .rs-guest-hero-row,
+  #view-home .hero-section.rs-guest-layout .rs-guest-inline-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 28px 20px !important;
+    width: 100% !important;
+    margin-top: 8px !important;
+    overflow: visible !important;
+  }
+
+  #view-home .hero-section.rs-guest-layout .rs-guest-hero-row > #hero-guest-copy,
+  #view-home .hero-section.rs-guest-layout .rs-guest-inline-row > #hero-guest-copy,
+  #view-home .hero-section.rs-guest-layout .rs-guest-inline-row > .hero-greeting-left {
+    flex: 1 1 300px !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+
+  #view-home .hero-section.rs-guest-layout .royal-spotlight-wrap {
+    flex: 0 0 188px !important;
+    width: 188px !important;
+    margin: 0 auto !important;
+  }
+
+  #view-home .hero-section.rs-guest-layout .rs-guest-empty-row {
+    display: none !important;
+  }
+
+  /* Compact proportions so the hero & cube buttons fit cleanly above the fold */
+  #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-title {
+    margin: 0 0 10px !important;
+    font-size: clamp(1.3rem, 1.85vw, 1.68rem) !important;
+    line-height: 1.22 !important;
+  }
+  #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-tagline-box {
+    margin: 0 0 10px !important;
+    padding: 8px 12px !important;
+    font-size: clamp(0.84rem, 1.1vw, 0.96rem) !important;
+    line-height: 1.38 !important;
+  }
+  #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-desc {
+    margin: 0 0 10px !important;
+    max-width: none !important;
+    font-size: 0.86rem !important;
+    line-height: 1.5 !important;
+  }
+  #view-home .hero-section.rs-guest-layout #hero-guest-copy > p:not(.hero-desc) {
+    margin: 8px 0 0 !important;
+    font-size: 0.88rem !important;
+    line-height: 1.45 !important;
+  }
+  #view-home .hero-section.rs-guest-layout #hero-guest-copy * {
+    overflow-wrap: break-word;
+  }
+
+  /* 2. Mobile stacking (<= 640px): clean vertical flow, no squished Royal card */
+  @media (max-width: 640px) {
+    #view-home .hero-section.rs-guest-layout {
+      padding: 20px 0 28px !important;
+    }
+    #view-home .hero-section.rs-guest-layout .rs-guest-hero-row,
+    #view-home .hero-section.rs-guest-layout .rs-guest-inline-row {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 26px !important;
+    }
+    #view-home .hero-section.rs-guest-layout .rs-guest-hero-row > #hero-guest-copy,
+    #view-home .hero-section.rs-guest-layout .rs-guest-inline-row > #hero-guest-copy,
+    #view-home .hero-section.rs-guest-layout .rs-guest-inline-row > .hero-greeting-left {
+      flex: 0 0 auto !important;
+      width: 100% !important;
+    }
+    #view-home .hero-section.rs-guest-layout .royal-spotlight-wrap {
+      flex: 0 0 auto !important;
+      width: 188px !important;
+      max-width: 100% !important;
+      margin: 0 auto !important;
+    }
+    #view-home .hero-section.rs-guest-layout .hero-cube-scene {
+      max-width: 330px !important;
+      width: 100% !important;
+      margin: 0 auto !important;
+    }
+    #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-title {
+      font-size: clamp(1.22rem, 5.2vw, 1.48rem) !important;
+    }
+  }
+
+  /* 3. Light Mode text contrast for guest hero (Dark Mode untouched) */
+  html:not(.dark) #view-home .hero-section .hero-kicker {
+    color: #92400e !important;
+    background: rgba(255, 251, 235, 0.94) !important;
+    border-color: rgba(217, 119, 6, 0.48) !important;
+  }
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-title {
+    color: #0b1a36 !important;
+  }
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-title span,
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-title strong {
+    color: #b45309 !important;
+  }
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-tagline-box {
+    background: rgba(255, 255, 255, 0.72) !important;
+    border-left-color: #d97706 !important;
+    color: #0f172a !important;
+  }
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-tagline-box div,
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-tagline-box p {
+    color: #0f172a !important;
+  }
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-tagline-box span,
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-tagline-box strong {
+    color: #b45309 !important;
+  }
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-desc {
+    color: #1e293b !important;
+  }
+  html:not(.dark) #view-home .hero-section #hero-guest-copy .hero-desc strong {
+    color: #0b1a36 !important;
+  }
+  html:not(.dark) #view-home .hero-section #hero-guest-copy > p:not(.hero-desc) {
+    color: #0f172a !important;
+  }
+
+  /* 4. Sidebar inactive submenu buttons (Gen Ed / Prof Ed / Major in English) */
+  html:not(.dark) .fc-submenu button:not(.sb-sub-active) {
+    color: #334155 !important;
+  }
+  html:not(.dark) .fc-submenu button:not(.sb-sub-active):hover {
+    color: #0f172a !important;
+  }
+</style>
+<script id="3rs-guest-hero-fix-js">
+  (function () {
+    let royalAnchor = null;
+    let guestAnchor = null;
+    let observer = null;
+    let rafId = null;
+
+    function isVisible(el) {
+      if (!el || !el.isConnected || el.hidden) return false;
+      const cs = getComputedStyle(el);
+      return cs.display !== 'none' && cs.visibility !== 'hidden';
+    }
+
+    function observeHero(hero) {
+      if (!observer) {
+        observer = new MutationObserver(() => {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(syncGuestHero);
+        });
+      }
+      observer.observe(hero, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'class', 'hidden']
+      });
+    }
+
+    function restoreGuestHero(hero) {
+      hero.classList.remove('rs-guest-layout');
+      hero.querySelectorAll('.rs-guest-empty-row').forEach(el => el.classList.remove('rs-guest-empty-row'));
+      hero.querySelectorAll('.rs-guest-inline-row').forEach(el => el.classList.remove('rs-guest-inline-row'));
+
+      const wrapper = hero.querySelector('.rs-guest-hero-row');
+      if (!wrapper) return;
+
+      const guest = document.getElementById('hero-guest-copy');
+      const royal = hero.querySelector('.royal-spotlight-wrap');
+
+      if (royal && royal.parentElement === wrapper) {
+        if (royalAnchor && royalAnchor.parentNode) {
+          royalAnchor.parentNode.insertBefore(royal, royalAnchor);
+          royalAnchor.remove();
+        } else {
+          const greetRow = hero.querySelector('.hero-greeting-row');
+          if (greetRow) greetRow.appendChild(royal);
+        }
+        royalAnchor = null;
+      }
+
+      if (guest && guest.parentElement === wrapper) {
+        if (guestAnchor && guestAnchor.parentNode) {
+          guestAnchor.parentNode.insertBefore(guest, guestAnchor);
+          guestAnchor.remove();
+        } else if (wrapper.parentNode) {
+          wrapper.parentNode.insertBefore(guest, wrapper);
+        }
+        guestAnchor = null;
+      }
+
+      if (wrapper.children.length === 0) wrapper.remove();
+    }
+
+    function syncGuestHero() {
+      const hero = document.querySelector('#view-home .hero-section');
+      if (!hero) return;
+
+      const guest = document.getElementById('hero-guest-copy');
+      const member = document.getElementById('hero-member-copy') || document.getElementById('hero-launchpad');
+      const royal = hero.querySelector('.royal-spotlight-wrap');
+
+      // Strictly only active when guest copy is visible AND member copy is hidden
+      const activeGuest = isVisible(guest) && !isVisible(member);
+
+      if (observer) observer.disconnect();
+      try {
+        if (!activeGuest) {
+          restoreGuestHero(hero);
+          return;
+        }
+
+        hero.classList.add('rs-guest-layout');
+
+        // If #hero-guest-copy is already inside .hero-greeting-row, style it in place
+        const existingGreetRow = guest.closest('.hero-greeting-row');
+        if (existingGreetRow) {
+          existingGreetRow.classList.add('rs-guest-inline-row');
+          return;
+        }
+
+        // Otherwise pair #hero-guest-copy + .royal-spotlight-wrap inside .rs-guest-hero-row
+        if (!royal) return;
+
+        let wrapper = hero.querySelector('.rs-guest-hero-row');
+        if (!wrapper) {
+          wrapper = document.createElement('div');
+          wrapper.className = 'rs-guest-hero-row';
+          guestAnchor = document.createComment('rs-guest-anchor');
+          guest.parentNode.insertBefore(guestAnchor, guest);
+          guest.parentNode.insertBefore(wrapper, guestAnchor);
+        }
+
+        if (guest.parentElement !== wrapper) {
+          wrapper.appendChild(guest);
+        }
+
+        const oldRoyalParent = royal.parentElement;
+        if (oldRoyalParent !== wrapper) {
+          if (!royalAnchor || !royalAnchor.parentNode) {
+            royalAnchor = document.createComment('rs-royal-anchor');
+            oldRoyalParent.insertBefore(royalAnchor, royal);
+          }
+          wrapper.appendChild(royal);
+
+          if (oldRoyalParent.classList.contains('hero-greeting-row')) {
+            const hasVisibleHeight = Array.from(oldRoyalParent.children).some(c =>
+              isVisible(c) && c.getBoundingClientRect().height > 4
+            );
+            if (!hasVisibleHeight) oldRoyalParent.classList.add('rs-guest-empty-row');
+          }
+        }
+      } finally {
+        observeHero(hero);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', syncGuestHero, { once: true });
+    } else {
+      syncGuestHero();
+    }
+    setTimeout(syncGuestHero, 450);
+    setTimeout(syncGuestHero, 1200);
+  })();
+</script>
 </body>
 </html>
