@@ -25600,5 +25600,500 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
   window.addEventListener('focus', () => { wrapAddRecord(); pull(false); });
 })();
 </script>
+<script id="3rs-seasonal-engine">
+(function () {
+  if (window.__3rsSeasonalEngineInstalled) return;
+  window.__3rsSeasonalEngineInstalled = true;
+
+  const PREF_KEY = '3rs_seasonal_prefs_v1';
+  const defaultPrefs = { mode: 'auto', visuals: true, music: true, volume: 0.35 };
+
+  function loadPrefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+      return Object.assign({}, defaultPrefs, p && typeof p === 'object' ? p : {});
+    } catch (_) {
+      return Object.assign({}, defaultPrefs);
+    }
+  }
+  function savePrefs(p) {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (_) {}
+  }
+
+  let prefs = loadPrefs();
+
+  // ---- 1. PHT Date Detection ----
+  function getPhtMonthDay() {
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Manila', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    const m = Number((fmt.find(x => x.type === 'month') || {}).value) || 1;
+    const d = Number((fmt.find(x => x.type === 'day') || {}).value) || 1;
+    return { m, d };
+  }
+
+  const EVENTS = {
+    christmas: {
+      id: 'christmas', label: 'Christmas', icon: '🎄', badge: '🎅',
+      accent: '#dc2626', accent2: '#16a34a', particle: ['❄', '❅', '✦'],
+      particleCount: { mobile: 16, desktop: 28 }, lights: ['#ef4444', '#22c55e', '#facc15', '#3b82f6']
+    },
+    newyear: {
+      id: 'newyear', label: 'New Year', icon: '🎆', badge: '🎉',
+      accent: '#d97706', accent2: '#7c3aed', particle: ['✨', '★', '◆'],
+      particleCount: { mobile: 14, desktop: 24 }, lights: ['#fbbf24', '#f472b6', '#a78bfa', '#38bdf8']
+    },
+    valentines: {
+      id: 'valentines', label: "Valentine's Day", icon: '💘', badge: '💖',
+      accent: '#e11d48', accent2: '#fb7185', particle: ['♥', '🌸', '❤'],
+      particleCount: { mobile: 12, desktop: 22 }, lights: ['#fb7185', '#f43f5e', '#fda4af', '#f9a8d4']
+    },
+    halloween: {
+      id: 'halloween', label: 'Halloween', icon: '🎃', badge: '🦇',
+      accent: '#ea580c', accent2: '#7e22ce', particle: ['🍂', '✦', '☾'],
+      particleCount: { mobile: 12, desktop: 20 }, lights: ['#f97316', '#a855f7', '#facc15', '#fb923c']
+    },
+    pastoral: {
+      id: 'pastoral', label: 'Pastoral (Default)', icon: '🌿', badge: '',
+      accent: '', accent2: '', particle: [], particleCount: { mobile: 0, desktop: 0 }, lights: []
+    },
+    off: {
+      id: 'off', label: 'Off (No Theme)', icon: '⏸️', badge: '',
+      accent: '', accent2: '', particle: [], particleCount: { mobile: 0, desktop: 0 }, lights: []
+    }
+  };
+
+  function detectEventId() {
+    const { m, d } = getPhtMonthDay();
+    if ((m === 12 && d >= 1 && d <= 26)) return 'christmas';
+    if ((m === 12 && d >= 27) || (m === 1 && d <= 5)) return 'newyear';
+    if (m === 2 && d >= 10 && d <= 16) return 'valentines';
+    if ((m === 10 && d >= 28) || (m === 11 && d <= 2)) return 'halloween';
+    return 'pastoral';
+  }
+
+  function getActiveEvent() {
+    if (prefs.mode === 'auto') return EVENTS[detectEventId()];
+    return EVENTS[prefs.mode] || EVENTS.pastoral;
+  }
+
+  // ---- 2. Mobile-Safe Multi-Voice Web Audio Synthesizer ----
+  const NOTE = {
+    C3:130.81, D3:146.83, E3:164.81, F3:174.61, G3:196.00, A3:220.00, Bb3:233.08, B3:246.94,
+    C4:261.63, Cs4:277.18, D4:293.66, Eb4:311.13, E4:329.63, F4:349.23, Fs4:369.99, G4:392.00, Gs4:415.30, A4:440.00, Bb4:466.16, B4:493.88,
+    C5:523.25, D5:587.33, Eb5:622.25, E5:659.25, F5:698.46, Fs5:739.99, G5:783.99, A5:880.00, B5:987.77, C6:1046.50,
+    R: 0
+  };
+
+  // Multi-beat game-style arrangements: [leadNote, bassNote, beats]
+  const SCORES = {
+    christmas: {
+      bpm: 132, // Jingle Bells (full chorus + verse feel)
+      seq: [
+        ['E5','C3',1],['E5','G3',1],['E5','C3',2],
+        ['E5','C3',1],['E5','G3',1],['E5','C3',2],
+        ['E5','C3',1],['G5','E3',1],['C5','G3',1.5],['D5','G3',0.5],['E5','C3',4],
+        ['F5','F3',1],['F5','A3',1],['F5','F3',1.5],['F5','F3',0.5],
+        ['F5','C3',1],['E5','E3',1],['E5','G3',1],['E5','C3',0.5],['E5','C3',0.5],
+        ['E5','G3',1],['D5','G3',1],['D5','B3',1],['E5','G3',1],['D5','G3',2],['G5','G3',2],
+        ['E5','C3',1],['E5','G3',1],['E5','C3',2],
+        ['E5','C3',1],['E5','G3',1],['E5','C3',2],
+        ['E5','C3',1],['G5','E3',1],['C5','G3',1.5],['D5','G3',0.5],['E5','C3',4],
+        ['F5','F3',1],['F5','A3',1],['F5','F3',1.5],['F5','F3',0.5],
+        ['F5','C3',1],['E5','E3',1],['E5','G3',1],['E5','C3',0.5],['E5','C3',0.5],
+        ['G5','G3',1],['G5','B3',1],['F5','D3',1],['D5','G3',1],['C5','C3',4]
+      ]
+    },
+    newyear: {
+      bpm: 100, // Auld Lang Syne (warm waltz celebration)
+      seq: [
+        ['C4','C3',1],['F4','F3',1.5],['E4','F3',0.5],['F4','F3',1],['A4','A3',1],
+        ['G4','C3',1.5],['F4','C3',0.5],['G4','C3',1],['A4','A3',1],
+        ['F4','F3',1.5],['F4','F3',0.5],['A4','A3',1],['C5','F3',1],
+        ['D5','Bb3',3],['D5','Bb3',1],
+        ['C5','F3',1.5],['A4','F3',0.5],['A4','A3',1],['F4','F3',1],
+        ['G4','C3',1.5],['F4','C3',0.5],['G4','C3',1],['A4','C3',0.5],['G4','C3',0.5],
+        ['F4','D3',1.5],['D4','Bb3',0.5],['D4','Bb3',1],['C4','C3',1],
+        ['F4','F3',3],['R','C3',1]
+      ]
+    },
+    valentines: {
+      bpm: 84, // Romantic classical waltz in F major
+      seq: [
+        ['A4','F3',1.5],['C5','A3',0.5],['F5','C4',1],['E5','C4',1],['D5','Bb3',2],
+        ['C5','F3',1.5],['A4','A3',0.5],['G4','C3',2],['E4','C3',1],['G4','G3',1],
+        ['Bb4','G3',1.5],['D5','Bb3',0.5],['C5','C4',1],['Bb4','G3',1],['A4','F3',2],
+        ['G4','C3',1.5],['F4','A3',0.5],['F4','F3',2],['R','C3',2]
+      ]
+    },
+    halloween: {
+      bpm: 112, // Playful spooky pizzicato waltz in D minor
+      seq: [
+        ['D4','D3',1],['F4','D3',1],['A4','F3',1],['Gs4','E3',1],['A4','D3',2],
+        ['Bb4','G3',1],['A4','G3',1],['G4','E3',1],['F4','D3',1],['E4','A3',2],
+        ['D4','D3',1],['F4','F3',1],['A4','A3',1],['D5','D3',1],['Cs5','A3',2],
+        ['A4','A3',1],['G4','G3',1],['F4','F3',1],['E4','A3',1],['D4','D3',2]
+      ]
+    },
+    pastoral: {
+      bpm: 96, // Cozy RPG town theme (warm, complete, mobile-clear)
+      seq: [
+        ['G4','G3',1],['A4','G3',1],['B4','B3',1.5],['D5','G3',0.5],['C5','C3',2],
+        ['A4','F3',1],['B4','G3',1],['G4','G3',2],['R','D3',2],
+        ['E4','C3',1],['G4','E3',1],['A4','F3',1.5],['B4','G3',0.5],['C5','C3',2],
+        ['D5','D3',1],['B4','G3',1],['A4','D3',2],['R','D3',2],
+        ['B4','G3',1],['C5','C3',1],['D5','B3',1.5],['E5','C3',0.5],['D5','G3',2],
+        ['C5','C3',1],['B4','G3',1],['A4','D3',1.5],['G4','G3',0.5],['G4','G3',2]
+      ]
+    }
+  };
+
+  let audioCtx = null;
+  let masterGain = null;
+  let compressor = null;
+  let musicTimer = null;
+  let stepIdx = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = prefs.music ? prefs.volume : 0;
+      compressor.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playNote(freq, durSec, type, vol, startDelay = 0) {
+    if (!freq || !audioCtx || !compressor) return;
+    const t0 = audioCtx.currentTime + startDelay;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(0.08, durSec));
+    osc.connect(g);
+    g.connect(compressor);
+    osc.start(t0);
+    osc.stop(t0 + Math.max(0.1, durSec + 0.04));
+  }
+
+  function stopMusic() {
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+  }
+
+  function startMusic() {
+    stopMusic();
+    const ev = getActiveEvent();
+    if (!prefs.music || ev.id === 'off' || document.hidden) return;
+    if (!SCORES[ev.id]) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    masterGain.gain.setTargetAtTime(prefs.volume, ctx.currentTime, 0.08);
+
+    const score = SCORES[ev.id];
+    const beatMs = 60000 / score.bpm;
+    stepIdx = stepIdx % score.seq.length;
+
+    const tick = () => {
+      if (!prefs.music || document.hidden) { stopMusic(); return; }
+      const evNow = getActiveEvent();
+      if (evNow.id !== ev.id) { startMusic(); return; }
+
+      const [lead, bass, beats] = score.seq[stepIdx];
+      const durSec = (beats * beatMs) / 1000;
+
+      // Mobile-safe layered lead (triangle + soft sine harmonic = clear on tiny phone speakers)
+      if (NOTE[lead]) {
+        playNote(NOTE[lead], durSec * 0.95, 'triangle', 0.22);
+        playNote(NOTE[lead] * 0.5, durSec * 0.85, 'sine', 0.09);
+      }
+      // Warm bass accompaniment
+      if (NOTE[bass]) {
+        playNote(NOTE[bass], durSec * 0.9, 'sine', 0.14);
+      }
+
+      stepIdx = (stepIdx + 1) % score.seq.length;
+      musicTimer = setTimeout(tick, beats * beatMs);
+    };
+    tick();
+  }
+
+  // ---- 3. Real Crowd Applause + Fanfare SFX (no bottle-hit sound!) ----
+  function playBetterApplause() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+
+    // Generate short burst of pink-ish noise buffer
+    const sr = ctx.sampleRate;
+    const bufLen = Math.floor(sr * 0.045);
+    const noiseBuf = ctx.createBuffer(1, bufLen, sr);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.32));
+    }
+
+    // 32 staggered hand-claps with natural pitch/pan feel
+    const now = ctx.currentTime;
+    for (let i = 0; i < 32; i++) {
+      const delay = 0.04 + (i * 0.048) + Math.random() * 0.035;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 950 + Math.random() * 1150;
+      filter.Q.value = 0.85; // Low Q = natural skin clap, NOT hollow bottle hit
+
+      const g = ctx.createGain();
+      const env = 0.14 + Math.random() * 0.14;
+      g.gain.setValueAtTime(0.0001, now + delay);
+      g.gain.linearRampToValueAtTime(env, now + delay + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.065);
+
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(ctx.destination);
+      src.start(now + delay);
+    }
+
+    // Bright celebratory fanfare chord (C5 - E5 - G5 - C6)
+    [NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6].forEach((f, idx) => {
+      playNote(f, 0.45 + idx * 0.08, 'triangle', 0.16, idx * 0.08);
+    });
+  }
+  window.play3RsApplause = playBetterApplause;
+
+  // Replace StudioReview celebration trigger smoothly (preserving CloudSync + SFX flags)
+  function patchApplauseHook() {
+    const R = window.StudioReview;
+    if (!R || typeof R.addRecord !== 'function' || R.addRecord.__r3SeasonalApplause) return;
+    const origAdd = R.addRecord;
+    const wrapped = function (rec) {
+      const out = origAdd.apply(this, arguments);
+      if (rec && (rec.kind === 'mock' || rec.kind === 'test')) playBetterApplause();
+      return out;
+    };
+    Object.assign(wrapped, origAdd);
+    wrapped.__r3SeasonalApplause = true;
+    R.addRecord = wrapped;
+  }
+
+  // ---- 4. Lightweight GPU-Accelerated Seasonal Visuals ----
+  function injectStyles() {
+    if (document.getElementById('r3-seasonal-css')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-seasonal-css';
+    st.textContent = `
+      .r3-seasonal-lights {
+        position: fixed; top: 0; left: 0; right: 0; height: 14px;
+        display: flex; justify-content: space-around; align-items: flex-start;
+        pointer-events: none; z-index: 9998; overflow: hidden;
+      }
+      .r3-light-bulb {
+        width: 8px; height: 11px; border-radius: 50%; margin-top: 2px;
+        opacity: 0.9; animation: r3Twinkle 1.9s ease-in-out infinite alternate;
+      }
+      @keyframes r3Twinkle {
+        from { opacity: 0.35; transform: scale(0.88); }
+        to   { opacity: 1;    transform: scale(1.12); box-shadow: 0 0 8px currentColor; }
+      }
+      .r3-seasonal-layer {
+        position: fixed; inset: 0; pointer-events: none; z-index: 9997; overflow: hidden;
+      }
+      .r3-particle {
+        position: absolute; top: -24px; user-select: none; will-change: transform;
+        animation: r3Fall linear infinite; opacity: 0.72;
+      }
+      @keyframes r3Fall {
+        0%   { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+        100% { transform: translate3d(var(--drift, 24px), 108vh, 0) rotate(360deg); }
+      }
+      .r3-logo-badge {
+        display: inline-block; margin-left: 5px; font-size: 1.05em;
+        animation: r3Bob 2.4s ease-in-out infinite;
+        vertical-align: middle; pointer-events: none;
+      }
+      @keyframes r3Bob {
+        0%, 100% { transform: translateY(0) rotate(-6deg); }
+        50%      { transform: translateY(-2px) rotate(6deg); }
+      }
+      .r3-seasonal-card {
+        margin-top: 12px; padding: 14px 16px; border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(148, 163, 184, 0.08);
+      }
+      .r3-seasonal-row {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 10px; margin-top: 10px; font-size: 0.92rem;
+      }
+      .r3-seasonal-btn {
+        padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.45);
+        background: transparent; color: inherit; cursor: pointer; font-weight: 600;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function clearVisuals() {
+    document.querySelectorAll('.r3-seasonal-lights, .r3-seasonal-layer, .r3-logo-badge').forEach(el => el.remove());
+  }
+
+  function renderVisuals() {
+    clearVisuals();
+    const ev = getActiveEvent();
+    if (!prefs.visuals || ev.id === 'off' || ev.id === 'pastoral') return;
+
+    injectStyles();
+
+    // Twinkling top lights
+    if (ev.lights.length) {
+      const bar = document.createElement('div');
+      bar.className = 'r3-seasonal-lights';
+      const count = window.innerWidth < 640 ? 12 : 24;
+      for (let i = 0; i < count; i++) {
+        const b = document.createElement('span');
+        b.className = 'r3-light-bulb';
+        const c = ev.lights[i % ev.lights.length];
+        b.style.background = c;
+        b.style.color = c;
+        b.style.animationDelay = (i * 0.16) + 's';
+        bar.appendChild(b);
+      }
+      document.body.appendChild(bar);
+    }
+
+    // Drifting snow / confetti / petals
+    if (ev.particle.length) {
+      const layer = document.createElement('div');
+      layer.className = 'r3-seasonal-layer';
+      const total = window.innerWidth < 640 ? ev.particleCount.mobile : ev.particleCount.desktop;
+      for (let i = 0; i < total; i++) {
+        const p = document.createElement('span');
+        p.className = 'r3-particle';
+        p.textContent = ev.particle[i % ev.particle.length];
+        p.style.left = (Math.random() * 100).toFixed(1) + 'vw';
+        p.style.fontSize = (11 + Math.random() * 11).toFixed(0) + 'px';
+        p.style.setProperty('--drift', (Math.random() * 60 - 30).toFixed(0) + 'px');
+        p.style.animationDuration = (7 + Math.random() * 8).toFixed(1) + 's';
+        p.style.animationDelay = (-Math.random() * 10).toFixed(1) + 's';
+        layer.appendChild(p);
+      }
+      document.body.appendChild(layer);
+    }
+
+    // Attach seasonal badge icon right next to the site logo/brand text (like Google Doodles!)
+    if (ev.badge) {
+      const brand = document.querySelector('.brand-title, .logo-text, header h1, .nav-brand, .sidebar-brand');
+      if (brand && !brand.querySelector('.r3-logo-badge')) {
+        const badge = document.createElement('span');
+        badge.className = 'r3-logo-badge';
+        badge.textContent = ev.badge;
+        badge.title = ev.label;
+        brand.appendChild(badge);
+      }
+    }
+  }
+
+  // ---- 5. Settings Panel Integration ----
+  function mountSettingsCard() {
+    if (document.querySelector('[data-r3-seasonal-card]')) return;
+    const anchor = document.querySelector('[data-r3-audio-card]');
+    if (!anchor || !anchor.parentNode) return;
+
+    const ev = getActiveEvent();
+    const card = document.createElement('div');
+    card.className = 'r3-seasonal-card';
+    card.setAttribute('data-r3-seasonal-card', '1');
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <strong>${ev.icon} Seasonal Theme &amp; Music</strong>
+        <span style="font-size:0.82rem;opacity:0.8;" data-r3-ev-label>Active: ${ev.label}</span>
+      </div>
+      <div class="r3-seasonal-row">
+        <label for="r3-season-mode">Event Theme</label>
+        <select id="r3-season-mode" class="r3-seasonal-btn">
+          <option value="auto">Auto (by Date)</option>
+          <option value="christmas">🎄 Christmas (Jingle Bells)</option>
+          <option value="newyear">🎆 New Year (Auld Lang Syne)</option>
+          <option value="valentines">💘 Valentine's (Waltz)</option>
+          <option value="halloween">🎃 Halloween (Spooky Waltz)</option>
+          <option value="pastoral">🌿 Pastoral (Default)</option>
+          <option value="off">⏸️ Off</option>
+        </select>
+      </div>
+      <div class="r3-seasonal-row">
+        <label><input type="checkbox" id="r3-season-visuals"> Show falling snow, lights &amp; logo icon</label>
+        <label><input type="checkbox" id="r3-season-music"> Seasonal Music</label>
+      </div>
+      <div class="r3-seasonal-row">
+        <label>Volume <input type="range" id="r3-season-vol" min="0" max="0.8" step="0.05"></label>
+        <button type="button" id="r3-test-applause" class="r3-seasonal-btn">👏 Test Applause</button>
+      </div>
+    `;
+
+    anchor.parentNode.insertBefore(card, anchor.nextSibling);
+
+    const sel = card.querySelector('#r3-season-mode');
+    const vis = card.querySelector('#r3-season-visuals');
+    const mus = card.querySelector('#r3-season-music');
+    const vol = card.querySelector('#r3-season-vol');
+    const lbl = card.querySelector('[data-r3-ev-label]');
+
+    sel.value = prefs.mode;
+    vis.checked = Boolean(prefs.visuals);
+    mus.checked = Boolean(prefs.music);
+    vol.value = String(prefs.volume);
+
+    const refresh = () => {
+      savePrefs(prefs);
+      lbl.textContent = 'Active: ' + getActiveEvent().label;
+      renderVisuals();
+      startMusic();
+    };
+
+    sel.addEventListener('change', () => { prefs.mode = sel.value; refresh(); });
+    vis.addEventListener('change', () => { prefs.visuals = vis.checked; refresh(); });
+    mus.addEventListener('change', () => { prefs.music = mus.checked; refresh(); });
+    vol.addEventListener('input', () => {
+      prefs.volume = Number(vol.value);
+      savePrefs(prefs);
+      if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(prefs.volume, audioCtx.currentTime, 0.05);
+    });
+    card.querySelector('#r3-test-applause').addEventListener('click', playBetterApplause);
+  }
+
+  // First user interaction unlocks audio reliably on both iOS/Android and desktop
+  const unlockOnce = () => {
+    if (prefs.music) startMusic();
+    document.removeEventListener('pointerdown', unlockOnce);
+    document.removeEventListener('keydown', unlockOnce);
+  };
+  document.addEventListener('pointerdown', unlockOnce, { passive: true });
+  document.addEventListener('keydown', unlockOnce, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopMusic();
+    else if (prefs.music) startMusic();
+  });
+
+  window.StudioSeasonal = { getActiveEvent, renderVisuals, startMusic, stopMusic, playBetterApplause };
+
+  renderVisuals();
+  patchApplauseHook();
+  setInterval(mountSettingsCard, 1200);
+})();
+</script>
 </body>
 </html>
