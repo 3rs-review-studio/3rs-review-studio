@@ -20691,6 +20691,7 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
         }
         return out;
       };
+      Object.assign(wrappedAdd, origAdd);
       wrappedAdd.__r3FaWrapped = true;
       R.addRecord = wrappedAdd;
     }
@@ -22277,9 +22278,12 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
   let musicFilter = null;
   let musicComp = null;
   let musicGain = null;
+  let sessionBus = null;
   let sfxGain = null;
-  let pinkBuf = null;
-  let clapBuf = null;
+  let sfxComp = null;
+  let sfxVerb = null;
+  let sfxVerbGain = null;
+  let reverbBuf = null;
   let diceBuf = null;
   let sleighBuf = null;
 
@@ -22287,7 +22291,7 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
   let forcedPreview = null;
   let unlocked = false;
 
-  // Lookahead scheduler state
+  // Lookahead scheduler state (4s pre-schedule survives mobile & tab timer stalls)
   let schedTimer = null;
   let barIdx = 0;
   let nextBarTime = 0;
@@ -22303,7 +22307,19 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ac = new AC();
+      const sr = ac.sampleRate;
 
+      // Subtle stereo room reverb impulse (0.9s warm decay, built BEFORE ConvolverNode)
+      const rLen = Math.floor(sr * 0.9);
+      reverbBuf = ac.createBuffer(2, rLen, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const rd = reverbBuf.getChannelData(ch);
+        for (let i = 0; i < rLen; i++) {
+          rd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / rLen, 2.8) * 0.42;
+        }
+      }
+
+      // Music chain: sessionBus -> musicBus -> warm LP -> compressor -> musicGain -> destination
       musicBus = ac.createGain();
       musicFilter = ac.createBiquadFilter();
       musicFilter.type = 'lowpass';
@@ -22318,50 +22334,38 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
       musicComp.release.value = 0.16;
 
       musicGain = ac.createGain();
-      sfxGain = ac.createGain();
-
       musicBus.connect(musicFilter);
       musicFilter.connect(musicComp);
       musicComp.connect(musicGain);
       musicGain.connect(ac.destination);
-      sfxGain.connect(ac.destination);
+
+      // SFX chain: sfxGain -> dry + subtle room reverb -> hard-safe limiter -> destination
+      sfxGain = ac.createGain();
+      sfxComp = ac.createDynamicsCompressor();
+      sfxComp.threshold.value = -14;
+      sfxComp.knee.value = 10;
+      sfxComp.ratio.value = 8;
+      sfxComp.attack.value = 0.004;
+      sfxComp.release.value = 0.14;
+
+      sfxVerb = ac.createConvolver();
+      sfxVerb.buffer = reverbBuf;
+      sfxVerbGain = ac.createGain();
+      sfxVerbGain.gain.value = 0.22;
+
+      sfxGain.connect(sfxComp);
+      sfxGain.connect(sfxVerb);
+      sfxVerb.connect(sfxVerbGain);
+      sfxVerbGain.connect(sfxComp);
+      sfxComp.connect(ac.destination);
 
       applyGains();
 
-      const sr = ac.sampleRate;
-
-      // 1. Pink noise crowd swell buffer (2.2s, Paul Kellet filter)
-      const pLen = Math.floor(sr * 2.2);
-      pinkBuf = ac.createBuffer(1, pLen, sr);
-      const pd = pinkBuf.getChannelData(0);
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < pLen; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        b3 = 0.86650 * b3 + white * 0.3104856;
-        b4 = 0.55000 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.0168980;
-        pd[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
-        b6 = white * 0.115926;
-      }
-
-      // 2. Short natural clap transient buffer (42ms)
-      const cLen = Math.floor(sr * 0.042);
-      clapBuf = ac.createBuffer(1, cLen, sr);
-      const cd = clapBuf.getChannelData(0);
-      for (let i = 0; i < cLen; i++) {
-        cd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (cLen * 0.28));
-      }
-
-      // 3. Dice knock noise buffer (140ms)
       const dLen = Math.floor(sr * 0.14);
       diceBuf = ac.createBuffer(1, dLen, sr);
       const dd = diceBuf.getChannelData(0);
       for (let i = 0; i < dLen; i++) dd[i] = Math.random() * 2 - 1;
 
-      // 4. Soft sleigh bell shimmer buffer (180ms)
       const sLen = Math.floor(sr * 0.18);
       sleighBuf = ac.createBuffer(1, sLen, sr);
       const sd = sleighBuf.getChannelData(0);
@@ -22375,13 +22379,35 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     return ac;
   }
 
+  function killSessionBus() {
+    if (sessionBus && ac) {
+      const old = sessionBus;
+      sessionBus = null;
+      try {
+        old.gain.cancelScheduledValues(ac.currentTime);
+        old.gain.setTargetAtTime(0.0001, ac.currentTime, 0.025);
+        setTimeout(() => { try { old.disconnect(); } catch (_) {} }, 160);
+      } catch (_) {
+        try { old.disconnect(); } catch (__) {}
+      }
+    }
+  }
+
+  function ensureSessionBus() {
+    if (!sessionBus && ac && musicBus) {
+      sessionBus = ac.createGain();
+      sessionBus.gain.value = 1;
+      sessionBus.connect(musicBus);
+    }
+    return sessionBus;
+  }
+
   function applyGains() {
     if (!ac || !musicGain || !sfxGain) return;
     const t = ac.currentTime;
-    musicGain.gain.setTargetAtTime(cfg.musicOn ? cfg.musicVol * 0.55 : 0, t, 0.06);
-    sfxGain.gain.setTargetAtTime(cfg.sfxOn ? cfg.sfxVol * 0.85 : 0, t, 0.04);
+    musicGain.gain.setTargetAtTime(cfg.musicOn ? cfg.musicVol * 0.45 : 0, t, 0.06);
+    sfxGain.gain.setTargetAtTime(cfg.sfxOn ? cfg.sfxVol * 0.65 : 0, t, 0.04);
   }
-
   function playToneAt(dest, freq, type, startTime, dur, peak, attack = 0.012, lpFreq = 0) {
     if (!freq || !ac || !dest) return;
     const osc = ac.createOscillator();
@@ -22419,7 +22445,7 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.16);
     src.connect(flt);
     flt.connect(g);
-    g.connect(musicBus);
+    g.connect(ensureSessionBus() || musicBus);
     src.start(startTime);
     src.stop(startTime + 0.18);
   }
@@ -22434,6 +22460,7 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
   function scheduleBar(score, bar, barStart) {
     const spb = 60 / score.bpm; // exact seconds per beat
     const barDur = score.bpb * spb;
+    const out = ensureSessionBus() || out;
 
     if (score.handpan) {
       // Calm acoustic focus drone
@@ -22500,6 +22527,7 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     if (!unlocked || !cfg.musicOn || document.hidden || !ac || ac.state !== 'running') return;
     const targetId = getTargetTrackId();
     if (targetId !== activeTrackId) {
+      killSessionBus();
       activeTrackId = targetId;
       barIdx = 0;
       nextBarTime = ac.currentTime + 0.08;
@@ -22507,12 +22535,12 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     const score = SCORES[activeTrackId];
     if (!score) return;
 
-    // If tab froze or mobile slept, resync cleanly instead of bursting old bars
-    if (nextBarTime < ac.currentTime - 0.15) {
-      nextBarTime = ac.currentTime + 0.06;
+    // Catch up smoothly from current barIdx — NEVER reset back to bar 0 on stalls
+    if (nextBarTime < ac.currentTime - 0.1) {
+      nextBarTime = ac.currentTime + 0.08;
     }
 
-    const lookAhead = 0.22; // 220ms hardware pre-schedule = rock-solid tempo on phone & desktop
+    const lookAhead = 4.0; // Pre-schedule 4s ahead so 1.2s timer stalls never drop a beat
     while (nextBarTime < ac.currentTime + lookAhead) {
       const bar = score.bars[barIdx % score.bars.length];
       scheduleBar(score, bar, nextBarTime);
@@ -22526,13 +22554,17 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     const ctx = ensureCtx();
     if (!ctx) return;
     applyGains();
-    if (activeTrackId !== getTargetTrackId() || nextBarTime < ctx.currentTime - 0.1) {
-      activeTrackId = getTargetTrackId();
+    const targetId = getTargetTrackId();
+    if (activeTrackId !== targetId) {
+      killSessionBus();
+      activeTrackId = targetId;
       barIdx = 0;
+      nextBarTime = ctx.currentTime + 0.08;
+    } else if (nextBarTime < ctx.currentTime - 0.1) {
       nextBarTime = ctx.currentTime + 0.08;
     }
     if (!schedTimer) {
-      schedTimer = setInterval(runScheduler, 30);
+      schedTimer = setInterval(runScheduler, 250);
     }
     runScheduler();
   }
@@ -22542,9 +22574,9 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
       clearInterval(schedTimer);
       schedTimer = null;
     }
-    activeTrackId = null;
+    killSessionBus();
+    nextBarTime = 0;
   }
-
   // ---- 4. Sound Effects (Kept Crisp + Upgraded Natural Crowd Applause) ----
   function playClickSfx() {
     if (!cfg.sfxOn) return;
@@ -22641,78 +22673,39 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
   function playCelebrationSfx() {
     if (!cfg.sfxOn) return;
     const ctx = ensureCtx();
-    if (!ctx || !sfxGain || !pinkBuf || !clapBuf) return;
+    if (!ctx || !sfxGain) return;
     const nowMs = Date.now();
     if (nowMs - lastCheerAt < 1200) return;
     lastCheerAt = nowMs;
 
-    const t0 = ctx.currentTime;
+    const t0 = ctx.currentTime + 0.02;
 
-    // 1. Warm triumphant harp/bell arpeggio (C5 - E5 - G5 - B5 - C6)
-    [
-      [NOTE.C5, 0.00, 0.55, 0.16],
-      [NOTE.E5, 0.07, 0.58, 0.16],
-      [NOTE.G5, 0.14, 0.65, 0.17],
-      [NOTE.B5, 0.21, 0.72, 0.13],
-      [NOTE.C6, 0.28, 0.95, 0.19],
-      [NOTE.G5, 0.28, 0.90, 0.10]
-    ].forEach(([f, off, dur, peak]) => {
-      playToneAt(sfxGain, f, 'triangle', t0 + off, dur, peak, 0.012, 2900);
-      playToneAt(sfxGain, f * 2, 'sine', t0 + off, dur * 0.6, peak * 0.22, 0.015);
+    // Warm bass foundation (C3 -> G3 -> C4)
+    playToneAt(sfxGain, NOTE.C3, 'triangle', t0 + 0.00, 0.36, 0.18, 0.015, 620);
+    playToneAt(sfxGain, NOTE.G3, 'triangle', t0 + 0.18, 0.34, 0.16, 0.015, 680);
+    playToneAt(sfxGain, NOTE.C4, 'triangle', t0 + 0.34, 0.95, 0.20, 0.018, 860);
+
+    // Classic video-game brass/harp ascending fanfare (G4 - C5 - E5 - G5 - C6)
+    const phrase = [
+      [NOTE.G4, 0.00, 0.14, 0.16],
+      [NOTE.C5, 0.11, 0.14, 0.18],
+      [NOTE.E5, 0.22, 0.14, 0.19],
+      [NOTE.G5, 0.33, 0.22, 0.22],
+      [NOTE.E5, 0.50, 0.14, 0.17],
+      [NOTE.G5, 0.62, 0.95, 0.20],
+      [NOTE.C6, 0.62, 1.05, 0.24],
+      [NOTE.E5, 0.62, 0.92, 0.14]
+    ];
+    phrase.forEach(([f, off, dur, peak]) => {
+      playToneAt(sfxGain, f, 'triangle', t0 + off, dur, peak, 0.01, 2800);
+      playToneAt(sfxGain, f * 2, 'sine', t0 + off, dur * 0.6, peak * 0.18, 0.015);
     });
 
-    // 2. Ambient crowd wash (eliminates silence between claps so it NEVER sounds like bottles)
-    const wash = ctx.createBufferSource();
-    wash.buffer = pinkBuf;
-    const wf = ctx.createBiquadFilter();
-    wf.type = 'bandpass';
-    wf.frequency.setValueAtTime(1250, t0);
-    wf.Q.setValueAtTime(0.42, t0);
-    const wg = ctx.createGain();
-    wg.gain.setValueAtTime(0.0001, t0 + 0.06);
-    wg.gain.linearRampToValueAtTime(0.28, t0 + 0.34);
-    wg.gain.setValueAtTime(0.26, t0 + 1.05);
-    wg.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.15);
-    wash.connect(wf);
-    wf.connect(wg);
-    wg.connect(sfxGain);
-    wash.start(t0 + 0.06);
-    wash.stop(t0 + 2.2);
-
-    // 3. 48 natural overlapping double-transient palm claps (low Q = skin, NOT glass!)
-    for (let i = 0; i < 48; i++) {
-      const progress = i / 48;
-      // Natural density swell: slower start, dense middle, tapering end
-      const baseTime = 0.08 + Math.pow(progress, 0.92) * 1.78 + (Math.random() - 0.5) * 0.09;
-      const swell = Math.sin(progress * Math.PI);
-      const amp = (0.045 + swell * 0.095) * (0.75 + Math.random() * 0.5);
-      const freq = 900 + Math.random() * 1450;
-
-      // Single palm strike + tiny 8ms secondary micro-flap
-      [0, 0.007 + Math.random() * 0.008].forEach((subOff, idx) => {
-        const ts = t0 + Math.max(0.04, baseTime + subOff);
-        const src = ctx.createBufferSource();
-        src.buffer = clapBuf;
-        const flt = ctx.createBiquadFilter();
-        flt.type = 'bandpass';
-        flt.frequency.setValueAtTime(freq * (idx === 0 ? 1 : 1.18), ts);
-        flt.Q.setValueAtTime(0.62 + Math.random() * 0.25, ts);
-
-        const g = ctx.createGain();
-        const peak = idx === 0 ? amp : amp * 0.45;
-        g.gain.setValueAtTime(0.0001, ts);
-        g.gain.linearRampToValueAtTime(peak, ts + 0.0025);
-        g.gain.exponentialRampToValueAtTime(0.0001, ts + 0.028 + Math.random() * 0.014);
-
-        src.connect(flt);
-        flt.connect(g);
-        g.connect(sfxGain);
-        src.start(ts);
-        src.stop(ts + 0.045);
-      });
-    }
+    // Subtle glockenspiel sparkle tail
+    [NOTE.E6, NOTE.G6, NOTE.C6].forEach((f, idx) => {
+      if (f) playToneAt(sfxGain, f, 'sine', t0 + 0.78 + idx * 0.075, 0.55, 0.07, 0.008);
+    });
   }
-
   // ---- 5. Editorial Whole-Site Seasonal CSS & Hero Re-Skinning ----
   function injectSeasonalStyles() {
     if (document.getElementById('r3-seasonal-v2-css')) return;
@@ -22895,21 +22888,21 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
         filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
       }
       /* Header logo (82x46) */
-      .logo-box .r3-logo-ornament { width: 32px; height: 28px; top: -12px; right: -10px; transform: rotate(12deg); }
-      /* Sidebar logo (54x36) */
-      .sb-logo-frame .r3-logo-ornament { width: 24px; height: 21px; top: -9px; right: -8px; transform: rotate(12deg); }
-      /* Hero 3D cube logo (296x145) */
-      .hero-logo-frame .r3-logo-ornament { width: 66px; height: 56px; top: -24px; right: -18px; transform: rotate(10deg); }
-      /* Halloween Jack-o'-lantern sits neatly at bottom-right of each frame */
-      html[data-r3-season="halloween"] .logo-box .r3-logo-ornament { top: auto; bottom: -8px; right: -10px; width: 27px; height: 25px; transform: rotate(4deg); }
-      html[data-r3-season="halloween"] .sb-logo-frame .r3-logo-ornament { top: auto; bottom: -6px; right: -8px; width: 21px; height: 20px; transform: rotate(4deg); }
-      html[data-r3-season="halloween"] .hero-logo-frame .r3-logo-ornament { top: auto; bottom: -16px; right: -16px; width: 58px; height: 54px; transform: rotate(4deg); }
-      /* Heritage sun arc sits gracefully top-right */
-      html[data-r3-season="heritage"] .logo-box .r3-logo-ornament { top: -13px; right: -8px; transform: rotate(0deg); }
-      html[data-r3-season="heritage"] .sb-logo-frame .r3-logo-ornament { top: -10px; right: -6px; transform: rotate(0deg); }
-      html[data-r3-season="heritage"] .hero-logo-frame .r3-logo-ornament { top: -22px; right: -10px; transform: rotate(0deg); }
+      html[data-r3-season]:not([data-r3-season="pastoral"]) .cube-face--front {
+        overflow: visible !important;
+      }
+      .r3-logo-ornament {
+        position: absolute;
+        pointer-events: none;
+        z-index: 5;
+        transform: rotate(12deg);
+        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
+      }
+      html[data-r3-season="halloween"] .r3-logo-ornament { transform: rotate(4deg); }
+      html[data-r3-season="heritage"] .r3-logo-ornament  { transform: rotate(0deg); }
+      .hero-logo-frame .r3-logo-ornament { transform: rotate(10deg); }
 
-      /* Ultra-thin champagne fairy-light filament across top edge (Christmas & New Year) */
+      /* Ultra-thin champagne fairy-light filament */
       .r3-top-strand {
         position: fixed;
         top: 0; left: 0; right: 0;
@@ -23133,7 +23126,51 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     </svg>`;
     document.body.appendChild(strand);
   }
+function positionLogoOrnament(frame) {
+    const orn = frame && frame.querySelector('.r3-logo-ornament');
+    const img = frame && frame.querySelector('img');
+    if (!orn || !img) return;
+    const fr = frame.getBoundingClientRect();
+    const ir = img.getBoundingClientRect();
+    if (!ir.width || !ir.height) return;
 
+    const natRatio = (img.naturalWidth && img.naturalHeight)
+      ? (img.naturalWidth / img.naturalHeight)
+      : (1026 / 715);
+    const boxRatio = ir.width / ir.height;
+    const paintedW = boxRatio > natRatio ? ir.height * natRatio : ir.width;
+    const paintedH = boxRatio > natRatio ? ir.height : ir.width / natRatio;
+
+    const offsetRight = (fr.right - ir.right) + (ir.width - paintedW) / 2;
+    const offsetTop = (ir.top - fr.top) + (ir.height - paintedH) / 2;
+    const season = getActiveSeasonId();
+    const isHero = frame.classList.contains('hero-logo-frame');
+    const isSb = frame.classList.contains('sb-logo-frame');
+
+    const ow = Math.round(paintedH * (isHero ? 0.44 : isSb ? 0.72 : 0.68));
+    const oh = Math.round(ow * 0.85);
+    orn.style.width = ow + 'px';
+    orn.style.height = oh + 'px';
+
+    if (season === 'halloween') {
+      const offsetBottom = (fr.bottom - ir.bottom) + (ir.height - paintedH) / 2;
+      orn.style.top = 'auto';
+      orn.style.bottom = Math.round(offsetBottom - oh * 0.16) + 'px';
+      orn.style.right = Math.round(offsetRight - ow * 0.24) + 'px';
+    } else if (season === 'heritage') {
+      orn.style.bottom = 'auto';
+      orn.style.top = Math.round(offsetTop - oh * 0.32) + 'px';
+      orn.style.right = Math.round(offsetRight - ow * 0.14) + 'px';
+    } else {
+      orn.style.bottom = 'auto';
+      orn.style.top = Math.round(offsetTop - oh * 0.34) + 'px';
+      orn.style.right = Math.round(offsetRight - ow * 0.26) + 'px';
+    }
+  }
+
+  function repositionAllOrnaments() {
+    document.querySelectorAll('.logo-box, .sb-logo-frame, .hero-logo-frame').forEach(positionLogoOrnament);
+  }
   function applyVisuals() {
     injectSeasonalStyles();
     clearSeasonalDOM();
@@ -23158,6 +23195,9 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
         wrap.setAttribute('aria-hidden', 'true');
         wrap.innerHTML = orn;
         frame.appendChild(wrap);
+        positionLogoOrnament(frame);
+        const img = frame.querySelector('img');
+        if (img && !img.complete) img.addEventListener('load', () => positionLogoOrnament(frame), { once: true });
       });
     }
 
@@ -23404,12 +23444,12 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
   function unlock() {
     unlocked = true;
     ensureCtx();
-    if (cfg.musicOn && !document.hidden) startMusicLoop();
+    if (cfg.musicOn && !document.hidden && !schedTimer) startMusicLoop();
   }
 
   function resume() {
     if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
-    if (unlocked && cfg.musicOn && !document.hidden) startMusicLoop();
+    if (unlocked && cfg.musicOn && !document.hidden && !schedTimer) startMusicLoop();
   }
 
   const unlockOnce = () => {
@@ -23455,6 +23495,11 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
   setInterval(() => { detectMode(); watchCompletionSignals(); }, 900);
   setTimeout(() => { installReviewHook(); mountPreferencesPanel(); applyVisuals(); }, 500);
   setTimeout(() => { installReviewHook(); mountPreferencesPanel(); applyVisuals(); }, 1300);
+  let r3ResizeT = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(r3ResizeT);
+    r3ResizeT = setTimeout(repositionAllOrnaments, 120);
+  }, { passive: true });
 })();
 </script>
   <!-- === 3RS PHASE 5.1: FLASHCARD FLIP, XP/STREAK MILESTONE & 5-MIN TIMER SFX === -->
@@ -26053,8 +26098,9 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     if (state['3rs_auto_progress_v1'] && typeof state['3rs_auto_progress_v1'] === 'object') {
       state['3rs_auto_progress_v1'].lastStudyDate = normDate(state['3rs_auto_progress_v1'].lastStudyDate);
     }
-    if (state['3rs_xp_state_v1'] && typeof state['3rs_xp_state_v1'] === 'object') {
-      state['3rs_xp_state_v1'].weekKey = state['3rs_xp_state_v1'].weekKey || currentWeekKeyPHT();
+    if (state['3rs_xp_state_v1'] && typeof state['3rs_xp_state_v1'] === 'object' && !state['3rs_xp_state_v1'].weekKey) {
+      state['3rs_xp_state_v1'].weekKey = currentWeekKeyPHT();
+      setLocalQuiet('3rs_xp_state_v1', JSON.stringify(state['3rs_xp_state_v1']));
     }
     return state;
   }
