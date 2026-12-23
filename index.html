@@ -20727,6 +20727,7 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
         }
         return orig.call(this, id, nextOpts);
       };
+      Object.assign(wrapped, orig);
       wrapped.__r3FaWrapped = true;
       window[fnName] = wrapped;
     });
