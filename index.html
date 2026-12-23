@@ -10220,6 +10220,68 @@ if (!section) {
 
     
 </script>
+  <script id="3rs-streak-date-guard">
+(function () {
+  if (window.__3rsStreakDateGuard) return;
+  window.__3rsStreakDateGuard = true;
+
+  const phtFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+
+  function normDateKey(val) {
+    if (!val) return '';
+    const s = String(val).trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return '';
+    return phtFmt.format(d);
+  }
+  window.norm3RsDateKey = normDateKey;
+
+  function sanitizeValue(key, rawValue) {
+    if (key !== '3rs_streak_v1' && key !== '3rs_auto_progress_v1') return rawValue;
+    try {
+      const obj = JSON.parse(rawValue);
+      if (!obj || typeof obj !== 'object') return rawValue;
+      let changed = false;
+      if (key === '3rs_streak_v1' && obj.lastDate !== undefined) {
+        const clean = normDateKey(obj.lastDate);
+        if (clean !== obj.lastDate) { obj.lastDate = clean; changed = true; }
+      }
+      if (key === '3rs_auto_progress_v1' && obj.lastStudyDate !== undefined) {
+        const clean = normDateKey(obj.lastStudyDate);
+        if (clean !== obj.lastStudyDate) { obj.lastStudyDate = clean; changed = true; }
+      }
+      return changed ? JSON.stringify(obj) : rawValue;
+    } catch (_) {
+      return rawValue;
+    }
+  }
+
+  const origSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (this === window.localStorage && (key === '3rs_streak_v1' || key === '3rs_auto_progress_v1')) {
+      return origSetItem.call(this, key, sanitizeValue(key, value));
+    }
+    return origSetItem.call(this, key, value);
+  };
+
+  // Clean existing values immediately on load
+  ['3rs_streak_v1', '3rs_auto_progress_v1'].forEach(k => {
+    try {
+      const raw = window.localStorage.getItem(k);
+      if (!raw) return;
+      const clean = sanitizeValue(k, raw);
+      if (clean !== raw) origSetItem.call(window.localStorage, k, clean);
+    } catch (_) {}
+  });
+})();
+</script>
 <script>
 window.FC_FOCUS_DOMAIN = 'ALL';
 window.FC_FILTER_MODE = {
@@ -18830,8 +18892,9 @@ renderStudioHub('mocks');
     if (Array.isArray(rec.items) && rec.items.length) {
       return rec.items;
     }
-    if (rec.kind === 'mock' && Array.isArray(rec.compact) && rec.compact.length && typeof STUDIO_API_URL !== 'undefined') {
-      const res = await fetch(`${STUDIO_API_URL}?action=getMockBoard&id=${encodeURIComponent(rec.examId)}`).then(r => r.json());
+   if ((rec.kind === 'mock' || rec.kind === 'test') && Array.isArray(rec.compact) && rec.compact.length && typeof STUDIO_API_URL !== 'undefined') {
+  const act = rec.kind === 'mock' ? 'getMockBoard' : 'getTimedQuiz';
+  const res = await fetch(`${STUDIO_API_URL}?action=${act}&id=${encodeURIComponent(rec.examId)}`).then(r => r.json());
       if (res && res.ok && Array.isArray(res.items)) {
         return rec.compact.map((entry, idx) => {
           // entry: [rawIdx, choicePermStr, pickedDisp, correctDisp, isRight]
@@ -20049,6 +20112,7 @@ renderStudioHub('mocks');
         try {
           let correct = 0;
           const reviewItems = [];
+          const compactEntries = [];
 
           displayItems.forEach((dIt, dIdx) => {
             const pickedEl = overlay.querySelector(`input[name="tq_d_${dIdx}"]:checked`);
@@ -20087,7 +20151,7 @@ renderStudioHub('mocks');
                 <div style="margin-top:5px;">${esc(rationale)}</div>
               `;
             }
-
+compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDisp, isRight ? 1 : 0]);
             reviewItems.push({
               num: dIt.displayNumber,
               question: dIt.question,
@@ -25100,6 +25164,401 @@ renderStudioHub('mocks');
     setTimeout(syncGuestHero, 450);
     setTimeout(syncGuestHero, 1200);
   })();
+</script>
+  <script id="3rs-cloud-sync">
+(function () {
+  if (window.__3rsCloudSyncInstalled) return;
+  window.__3rsCloudSyncInstalled = true;
+
+  const SYNC_KEYS = [
+    '3rs_streak_v1',
+    '3rs_auto_progress_v1',
+    '3rs_xp_state_v1',
+    '3rs_xp_pb_v1',
+    '3rs_personal_best_v1',
+    '3rs_fc_state_v2',
+    '3rs_dice_state_v1'
+  ];
+
+  const isTrackedKey = k => SYNC_KEYS.includes(k) || /^3rs_pb_test_/.test(k);
+
+  const phtFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+
+  function normDate(val) {
+    if (typeof window.norm3RsDateKey === 'function') return window.norm3RsDateKey(val);
+    if (!val) return '';
+    const s = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? '' : phtFmt.format(d);
+  }
+
+  function getApiUrl() {
+    return (typeof STUDIO_API_URL !== 'undefined' && STUDIO_API_URL) || window.STUDIO_API_URL || '';
+  }
+
+  function getCreds() {
+    const auth = typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
+    const gmail = String(
+      (auth && auth.gmail) ||
+      localStorage.getItem('3rs_active_gmail_v4') ||
+      localStorage.getItem('3rs_active_gmail') ||
+      ''
+    ).trim().toLowerCase();
+    if (!gmail || gmail === 'guest') return null;
+
+    const passcodeHash = String(
+      (auth && auth.passcodeHash) ||
+      localStorage.getItem('3rs_passhash_' + gmail) ||
+      ''
+    ).trim();
+    if (!passcodeHash) return null;
+
+    return { gmail, passcodeHash };
+  }
+
+  function readJson(k, fb) {
+    try {
+      const raw = localStorage.getItem(k);
+      return raw ? JSON.parse(raw) : fb;
+    } catch (_) {
+      return fb;
+    }
+  }
+
+  function collectState() {
+    const state = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!isTrackedKey(k)) continue;
+      if (/^3rs_pb_test_/.test(k)) {
+        state[k] = Number(localStorage.getItem(k) || 0) || 0;
+      } else {
+        const parsed = readJson(k, null);
+        if (parsed !== null) state[k] = parsed;
+      }
+    }
+    if (state['3rs_streak_v1'] && typeof state['3rs_streak_v1'] === 'object') {
+      state['3rs_streak_v1'].lastDate = normDate(state['3rs_streak_v1'].lastDate);
+    }
+    if (state['3rs_auto_progress_v1'] && typeof state['3rs_auto_progress_v1'] === 'object') {
+      state['3rs_auto_progress_v1'].lastStudyDate = normDate(state['3rs_auto_progress_v1'].lastStudyDate);
+    }
+    return state;
+  }
+
+  const origSetItem = Storage.prototype.setItem;
+  let applyingRemote = false;
+  let pushTimer = null;
+  let lastPullAt = 0;
+
+  function setLocalQuiet(k, v) {
+    applyingRemote = true;
+    try {
+      origSetItem.call(window.localStorage, k, v);
+    } finally {
+      applyingRemote = false;
+    }
+  }
+
+  function mergeAndApplyState(remote) {
+    if (!remote || typeof remote !== 'object') return false;
+    let changed = false;
+
+    // 1. Streak
+    if (remote['3rs_streak_v1'] && typeof remote['3rs_streak_v1'] === 'object') {
+      const loc = readJson('3rs_streak_v1', {}) || {};
+      const rem = remote['3rs_streak_v1'];
+      const lDate = normDate(loc.lastDate);
+      const rDate = normDate(rem.lastDate);
+      const mergedDate = lDate >= rDate ? lDate : rDate;
+      const mergedCurrent = lDate === rDate
+        ? Math.max(Number(loc.current) || 0, Number(rem.current) || 0)
+        : (rDate > lDate ? (Number(rem.current) || 0) : (Number(loc.current) || 0));
+      const merged = {
+        current: mergedCurrent,
+        longest: Math.max(Number(loc.longest) || 0, Number(rem.longest) || 0, mergedCurrent),
+        lastDate: mergedDate
+      };
+      if (JSON.stringify(loc) !== JSON.stringify(merged)) {
+        setLocalQuiet('3rs_streak_v1', JSON.stringify(merged));
+        changed = true;
+      }
+    }
+
+    // 2. Auto Progress (done keys, areaHistory, scores, personalBest, streakDays)
+    if (remote['3rs_auto_progress_v1'] && typeof remote['3rs_auto_progress_v1'] === 'object') {
+      const loc = readJson('3rs_auto_progress_v1', {}) || {};
+      const rem = remote['3rs_auto_progress_v1'];
+      const lDate = normDate(loc.lastStudyDate);
+      const rDate = normDate(rem.lastStudyDate);
+      const done = Object.assign({}, rem.done || {}, loc.done || {});
+      const areaHistory = Object.assign({}, rem.areaHistory || {}, loc.areaHistory || {});
+      ['gened', 'profed', 'major'].forEach(a => {
+        const lh = Array.isArray(loc.areaHistory && loc.areaHistory[a]) ? loc.areaHistory[a] : [];
+        const rh = Array.isArray(rem.areaHistory && rem.areaHistory[a]) ? rem.areaHistory[a] : [];
+        areaHistory[a] = rh.length > lh.length ? rh : lh;
+      });
+      const scores = {
+        gened: Math.max(Number(loc.scores && loc.scores.gened) || 0, Number(rem.scores && rem.scores.gened) || 0),
+        profed: Math.max(Number(loc.scores && loc.scores.profed) || 0, Number(rem.scores && rem.scores.profed) || 0),
+        major: Math.max(Number(loc.scores && loc.scores.major) || 0, Number(rem.scores && rem.scores.major) || 0)
+      };
+      const merged = Object.assign({}, rem, loc, {
+        done,
+        areaHistory,
+        scores,
+        personalBest: Math.max(Number(loc.personalBest) || 0, Number(rem.personalBest) || 0),
+        streakDays: Math.max(Number(loc.streakDays) || 0, Number(rem.streakDays) || 0),
+        lastStudyDate: lDate >= rDate ? lDate : rDate
+      });
+      if (JSON.stringify(loc) !== JSON.stringify(merged)) {
+        setLocalQuiet('3rs_auto_progress_v1', JSON.stringify(merged));
+        changed = true;
+      }
+    }
+
+    // 3. XP State
+    if (remote['3rs_xp_state_v1'] && typeof remote['3rs_xp_state_v1'] === 'object') {
+      const loc = readJson('3rs_xp_state_v1', {}) || {};
+      const rem = remote['3rs_xp_state_v1'];
+      const merged = {
+        total: Math.max(Number(loc.total) || 0, Number(rem.total) || 0),
+        weekly: Math.max(Number(loc.weekly) || 0, Number(rem.weekly) || 0)
+      };
+      if (JSON.stringify(loc) !== JSON.stringify(merged)) {
+        setLocalQuiet('3rs_xp_state_v1', JSON.stringify(merged));
+        changed = true;
+      }
+    }
+
+    // 4. XP Personal Bests & Test Personal Bests
+    if (remote['3rs_xp_pb_v1'] && typeof remote['3rs_xp_pb_v1'] === 'object') {
+      const loc = readJson('3rs_xp_pb_v1', {}) || {};
+      const rem = remote['3rs_xp_pb_v1'];
+      const merged = Object.assign({}, rem);
+      Object.keys(loc).forEach(k => {
+        merged[k] = Math.max(Number(loc[k]) || 0, Number(merged[k]) || 0);
+      });
+      if (JSON.stringify(loc) !== JSON.stringify(merged)) {
+        setLocalQuiet('3rs_xp_pb_v1', JSON.stringify(merged));
+        changed = true;
+      }
+    }
+
+    Object.keys(remote).forEach(k => {
+      if (!/^3rs_pb_test_/.test(k)) return;
+      const locVal = Number(localStorage.getItem(k) || 0) || 0;
+      const remVal = Number(remote[k] || 0) || 0;
+      if (remVal > locVal) {
+        setLocalQuiet(k, String(remVal));
+        changed = true;
+      }
+    });
+
+    // 5. Personal Best, Flashcards & Daily Dice
+    if (remote['3rs_personal_best_v1'] && typeof remote['3rs_personal_best_v1'] === 'object') {
+      const loc = readJson('3rs_personal_best_v1', {}) || {};
+      const rem = remote['3rs_personal_best_v1'];
+      const merged = Object.assign({}, rem, loc);
+      merged.bestReadiness = Math.max(Number(loc.bestReadiness) || 0, Number(rem.bestReadiness) || 0);
+      merged.bestQuizPct = Math.max(Number(loc.bestQuizPct) || 0, Number(rem.bestQuizPct) || 0);
+      merged.quizBests = Object.assign({}, rem.quizBests || {});
+      Object.keys(loc.quizBests || {}).forEach(q => {
+        merged.quizBests[q] = Math.max(Number(loc.quizBests[q]) || 0, Number(merged.quizBests[q]) || 0);
+      });
+      if (JSON.stringify(loc) !== JSON.stringify(merged)) {
+        setLocalQuiet('3rs_personal_best_v1', JSON.stringify(merged));
+        changed = true;
+      }
+    }
+
+    if (remote['3rs_fc_state_v2'] && typeof remote['3rs_fc_state_v2'] === 'object') {
+      const loc = readJson('3rs_fc_state_v2', {}) || {};
+      const merged = Object.assign({}, remote['3rs_fc_state_v2'], loc);
+      if (JSON.stringify(loc) !== JSON.stringify(merged)) {
+        setLocalQuiet('3rs_fc_state_v2', JSON.stringify(merged));
+        changed = true;
+      }
+    }
+
+    if (remote['3rs_dice_state_v1'] && typeof remote['3rs_dice_state_v1'] === 'object') {
+      const loc = readJson('3rs_dice_state_v1', null);
+      if (!loc) {
+        setLocalQuiet('3rs_dice_state_v1', JSON.stringify(remote['3rs_dice_state_v1']));
+        changed = true;
+      }
+    }
+
+    return changed;
+  }
+
+  function mergeAndApplyRecords(gmail, remoteRecords) {
+    if (!Array.isArray(remoteRecords) || !remoteRecords.length) return false;
+    const key = '3rs_review_records_v1_' + gmail;
+    const localRecords = readJson(key, []);
+    const byId = new Map();
+
+    (Array.isArray(localRecords) ? localRecords : []).forEach(r => {
+      if (r && r.reviewId) byId.set(String(r.reviewId), r);
+    });
+
+    let added = false;
+    remoteRecords.forEach(r => {
+      if (!r || !r.reviewId) return;
+      const id = String(r.reviewId);
+      if (!byId.has(id)) {
+        byId.set(id, r);
+        added = true;
+      }
+    });
+
+    if (!added) return false;
+    const merged = Array.from(byId.values())
+      .sort((a, b) => (Date.parse(b.dateStr || '') || 0) - (Date.parse(a.dateStr || '') || 0))
+      .slice(0, 60);
+
+    setLocalQuiet(key, JSON.stringify(merged));
+    return true;
+  }
+
+  async function pushState() {
+    const creds = getCreds();
+    const url = getApiUrl();
+    if (!creds || !url) return { ok: false, skipped: true };
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveUserSyncState',
+          gmail: creds.gmail,
+          passcodeHash: creds.passcodeHash,
+          state: collectState()
+        })
+      }).then(r => r.json());
+      return res;
+    } catch (e) {
+      console.warn('[CloudSync pushState]', e);
+      return { ok: false, error: e.message };
+    }
+  }
+
+  function schedulePush() {
+    if (applyingRemote || !getCreds()) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => {
+      pushTimer = null;
+      pushState();
+    }, 2500);
+  }
+
+  async function pushRecord(rec) {
+    const creds = getCreds();
+    const url = getApiUrl();
+    if (!creds || !url || !rec || !rec.reviewId) return { ok: false, skipped: true };
+    try {
+      return await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveReviewRecord',
+          gmail: creds.gmail,
+          passcodeHash: creds.passcodeHash,
+          record: {
+            reviewId: rec.reviewId,
+            kind: rec.kind,
+            examId: rec.examId,
+            title: rec.title,
+            subject: rec.subject,
+            score: rec.score,
+            total: rec.total,
+            pct: rec.pct,
+            elapsedSec: rec.elapsedSec,
+            dateStr: rec.dateStr,
+            isRetest: rec.isRetest,
+            compact: Array.isArray(rec.compact) ? rec.compact : []
+          }
+        })
+      }).then(r => r.json());
+    } catch (e) {
+      console.warn('[CloudSync pushRecord]', e);
+      return { ok: false, error: e.message };
+    }
+  }
+
+  async function pull(force) {
+    const creds = getCreds();
+    const url = getApiUrl();
+    if (!creds || !url) return { ok: false, skipped: true };
+    if (!force && Date.now() - lastPullAt < 15000) return { ok: false, throttled: true };
+    lastPullAt = Date.now();
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'getUserSyncState',
+          gmail: creds.gmail,
+          passcodeHash: creds.passcodeHash
+        })
+      }).then(r => r.json());
+
+      if (!res || !res.ok) return res;
+
+      const stateChanged = mergeAndApplyState(res.state);
+      const recsChanged = mergeAndApplyRecords(creds.gmail, res.records);
+
+      if (stateChanged || recsChanged) {
+        if (typeof window.refresh3RsCardBadges === 'function') window.refresh3RsCardBadges();
+        if (window.StudioXP && typeof window.StudioXP.refresh === 'function') window.StudioXP.refresh();
+      } else if (!res.state) {
+        // First time this user connects: seed the cloud sheet with their current local state
+        pushState();
+      }
+
+      return { ok: true, stateChanged, recsChanged };
+    } catch (e) {
+      console.warn('[CloudSync pull]', e);
+      return { ok: false, error: e.message };
+    }
+  }
+
+  // Watch localStorage writes for tracked keys
+  Storage.prototype.setItem = function (key, value) {
+    origSetItem.call(this, key, value);
+    if (this === window.localStorage && isTrackedKey(key)) {
+      schedulePush();
+    }
+  };
+
+  // Hook StudioReview.addRecord to immediately push new Test/Mock records
+  function wrapAddRecord() {
+    if (window.StudioReview && typeof window.StudioReview.addRecord === 'function' && !window.StudioReview.addRecord.__cloudWrapped) {
+      const origAdd = window.StudioReview.addRecord;
+      const wrapped = function (rec) {
+        const out = origAdd.apply(this, arguments);
+        pushRecord(out || rec);
+        schedulePush();
+        return out;
+      };
+      wrapped.__cloudWrapped = true;
+      window.StudioReview.addRecord = wrapped;
+    }
+  }
+
+  window.StudioCloudSync = { pull, pushState, pushRecord };
+
+  wrapAddRecord();
+  setTimeout(() => { wrapAddRecord(); pull(true); }, 1200);
+  window.addEventListener('focus', () => pull(false));
+})();
 </script>
 </body>
 </html>
