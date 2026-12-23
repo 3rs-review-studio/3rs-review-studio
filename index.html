@@ -22660,8 +22660,11 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     playToneAt(sfxGain, NOTE.D4, 'sine', t + 0.14, 0.34, 0.18, 0.02, 820);
   }
 
-  function playMentorChimeSfx() {
+function playMentorChimeSfx() {
     if (!cfg.sfxOn) return;
+    const nowMs = Date.now();
+    if (nowMs - (playMentorChimeSfx._last || 0) < 1500) return;
+    playMentorChimeSfx._last = nowMs;
     const ctx = ensureCtx();
     if (!ctx || !sfxGain) return;
     const t = ctx.currentTime;
@@ -23464,7 +23467,85 @@ function positionLogoOrnament(frame) {
     if (document.hidden) stopMusicLoop();
     else if (unlocked && cfg.musicOn) startMusicLoop();
   });
+// ---- Global Click, Daily Dice, Dice Result & Instant Rody Evaluation Hook ----
+  let lastDiceRollAt = 0;
 
+  document.addEventListener('click', function (e) {
+    const t = e.target;
+    if (!t || typeof t.closest !== 'function') return;
+
+    // 1. Daily Dice roll (#dice-roll-btn calls e.stopPropagation(), so capture phase is required)
+    const rollBtn = t.closest('#dice-roll-btn');
+    if (rollBtn && !rollBtn.disabled) {
+      const now = Date.now();
+      if (now - lastDiceRollAt > 600) {
+        lastDiceRollAt = now;
+        unlocked = true;
+        playDiceRollSfx();
+      }
+      return;
+    }
+
+    // 2. Daily Dice answer options -> right / wrong chime
+    const diceOpt = t.closest('.dice-opt');
+    if (diceOpt) {
+      if (diceOpt.disabled || diceOpt.getAttribute('aria-disabled') === 'true') return;
+      const scope = diceOpt.closest('.cube-face, .dice-card') ||
+                    (diceOpt.parentElement && diceOpt.parentElement.parentElement) ||
+                    document;
+      setTimeout(function () {
+        if (!cfg.sfxOn) return;
+        const cls = String(diceOpt.className || '');
+        if (/(^|\s|[-_])(wrong|incorrect|miss|error)(\s|[-_]|$)/i.test(cls)) {
+          unlocked = true;
+          playTryAgainSfx();
+          return;
+        }
+        if (/(^|\s|[-_])(correct|right|win)(\s|[-_]|$)/i.test(cls)) {
+          unlocked = true;
+          playCorrectSfx();
+          return;
+        }
+        const fbEl = scope.querySelector && scope.querySelector('.dice-feedback');
+        const fb = fbEl ? (fbEl.textContent || '') : '';
+        if (/\b(try again|incorrect|wrong|not quite|oops|almost|better luck)\b/i.test(fb)) {
+          unlocked = true;
+          playTryAgainSfx();
+        } else if (/\b(correct|well done|nice|great|awesome|nailed|mastered)\b|\+\s*\d+\s*xp/i.test(fb)) {
+          unlocked = true;
+          playCorrectSfx();
+        }
+      }, 75);
+      return;
+    }
+
+    // 3. Soft click for regular buttons (skips season chips, flip surface/button, & Rody eval buttons)
+    const btn = t.closest('button, [role="button"], .nav-btn, .tab-btn, .chip');
+    if (!btn) return;
+    if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
+    if (btn.closest('.r3-season-chip, #p2-fc-box, .fc-card, #srv-res-rody, #r3-rev-rody, #tq-res-rody, #mb-res-rody')) return;
+    if (btn.closest('#p2-fc-modal') && /\bflip\b/i.test(btn.textContent || '')) return;
+    unlocked = true;
+    playClickSfx();
+  }, true);
+
+  function installRodyEvalHook() {
+    const D = window.StudioRodyDialogue;
+    if (!D || typeof D.open !== 'function' || D.open.__r3SfxWrapped) return;
+    const origOpen = D.open;
+    const wrappedOpen = function () {
+      unlocked = true;
+      playMentorChimeSfx();
+      return origOpen.apply(this, arguments);
+    };
+    Object.assign(wrappedOpen, origOpen);
+    wrappedOpen.__r3SfxWrapped = true;
+    D.open = wrappedOpen;
+  }
+
+  installRodyEvalHook();
+  setTimeout(installRodyEvalHook, 700);
+  setTimeout(installRodyEvalHook, 1500);
   // Expose full API (preserves script 25 & 27 calls + Console preview)
   window.StudioAudio = {
     unlock,
