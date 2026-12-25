@@ -33022,5 +33022,684 @@ let pubFetchInFlight = false;
     color: #94a3b8 !important;
   }
 </style>
+  <style id="3rs-guest-upgrade-css">
+  /* =====================================================================
+     3RS GUEST VIEW LUXURY POLISH (Strictly scoped to logged-out state)
+     - Preserves all 3 tagline lines, 3D cube drag/flip & seasonal themes
+     - Zero effect once logged in (.rs-guest-layout removed)
+     - Zero infinite animations / zero SVG blur filters
+     ===================================================================== */
+
+  /* 1. Blended official 3Rs logo plaques (header, sidebar & hero card) */
+  body:has(#view-home .hero-section.rs-guest-layout) .logo-box,
+  body:has(#view-home .hero-section.rs-guest-layout) .sb-logo-frame {
+    background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%) !important;
+    border: 1px solid rgba(251, 191, 36, 0.5) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    padding: 3px 6px !important;
+    overflow: hidden !important;
+  }
+  body:has(#view-home .hero-section.rs-guest-layout) .logo-box img,
+  body:has(#view-home .hero-section.rs-guest-layout) .sb-logo-frame img {
+    background: transparent !important;
+    object-fit: contain !important;
+  }
+  #view-home .hero-section.rs-guest-layout .hero-logo-frame {
+    background: linear-gradient(150deg, #ffffff 0%, #f8fafc 60%, #fef9ee 100%) !important;
+    border: 1.5px solid rgba(251, 191, 36, 0.52) !important;
+    border-radius: 16px !important;
+    padding: 12px 16px !important;
+    box-shadow:
+      0 14px 30px rgba(2, 6, 23, 0.38),
+      0 0 0 1px rgba(255, 255, 255, 0.85) inset !important;
+  }
+  #view-home .hero-section.rs-guest-layout .hero-logo-frame img {
+    background: transparent !important;
+    border-radius: 10px !important;
+    object-fit: contain !important;
+  }
+  html:not(.dark) #view-home .hero-section.rs-guest-layout .hero-logo-frame {
+    border-color: rgba(180, 83, 9, 0.38) !important;
+    box-shadow:
+      0 10px 24px rgba(15, 23, 42, 0.12),
+      0 0 0 1px rgba(255, 255, 255, 0.95) inset !important;
+  }
+
+  /* 2. Modernize header flame & login icon (reverts cleanly when logged in) */
+  body:has(#view-home .hero-section.rs-guest-layout) .streak-pill-btn .flame-ico {
+    font-size: 0 !important;
+    line-height: 0 !important;
+    display: inline-block !important;
+    width: 15px !important;
+    height: 15px !important;
+    vertical-align: -2px !important;
+    background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2.5c2.8 3.2 5.8 6.1 5.8 10.1a5.8 5.8 0 1 1-11.6 0c0-2.2 1-4.1 2.5-5.7.1 1.7.8 2.8 1.9 3.4-.3-2.9.2-5.4 1.4-7.8z' fill='%23f59e0b' stroke='%23d97706' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M12 11.4c1.5 1.5 2.7 2.8 2.7 4.7a2.7 2.7 0 1 1-5.4 0c0-1.6 1.1-3.1 2.7-4.7z' fill='%23fef08a'/%3E%3C/svg%3E") !important;
+  }
+  body:has(#view-home .hero-section.rs-guest-layout) button.btn-login-primary {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28) !important;
+  }
+  body:has(#view-home .hero-section.rs-guest-layout) button.btn-login-primary .r3-mod-ico {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  /* 3. Keep sidebar & header tidy without hiding any tagline text */
+  body:has(#view-home .hero-section.rs-guest-layout) header.site-header input[type="search"],
+  body:has(#view-home .hero-section.rs-guest-layout) header.site-header input[type="text"] {
+    min-width: 0 !important;
+    text-overflow: ellipsis !important;
+  }
+  body:has(#view-home .hero-section.rs-guest-layout) aside#app-sidebar .sb-nav-item,
+  body:has(#view-home .hero-section.rs-guest-layout) aside#app-sidebar button,
+  body:has(#view-home .hero-section.rs-guest-layout) aside#app-sidebar a {
+    gap: 6px !important;
+  }
+  body:has(#view-home .hero-section.rs-guest-layout) aside#app-sidebar span {
+    overflow-wrap: normal !important;
+  }
+  /* Give Mock Boards label crisp single-line room on 274px sidebar */
+  body:has(#view-home .hero-section.rs-guest-layout) aside#app-sidebar [class*="label"],
+  body:has(#view-home .hero-section.rs-guest-layout) aside#app-sidebar .sb-label {
+    white-space: nowrap !important;
+  }
+
+  /* 4. Hero left column polish (preserves seasonal gradients & 3-line tagline) */
+  #view-home .hero-section.rs-guest-layout .hero-kicker.rs-hero-eyebrow {
+    letter-spacing: 0.08em !important;
+    font-weight: 800 !important;
+    padding: 5px 12px !important;
+    border-radius: 999px !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16) !important;
+  }
+  html.dark #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-title {
+    letter-spacing: -0.02em !important;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  }
+  html.dark #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-title span {
+    color: #fcd34d !important;
+  }
+
+  /* Elevated 3-line tagline card (ALL 3 lines intact & showcased) */
+  #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-tagline-box {
+    position: relative !important;
+    border-radius: 14px !important;
+    padding: 12px 16px 12px 18px !important;
+    margin: 12px 0 12px !important;
+    border-width: 1px !important;
+    border-style: solid !important;
+    border-left-width: 4px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    box-shadow: 0 8px 22px rgba(2, 6, 23, 0.22) !important;
+  }
+  html.dark #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-tagline-box {
+    background: linear-gradient(100deg, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.48) 100%) !important;
+    border-color: rgba(251, 191, 36, 0.22) !important;
+    border-left-color: #f59e0b !important;
+    color: #f8fafc !important;
+  }
+  html:not(.dark) #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-tagline-box {
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 251, 235, 0.92) 100%) !important;
+    border-color: rgba(180, 83, 9, 0.22) !important;
+    border-left-color: #b45309 !important;
+    color: #0f172a !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+  }
+  #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-tagline-box > div {
+    font-weight: 700 !important;
+    letter-spacing: -0.005em !important;
+    line-height: 1.4 !important;
+  }
+  html.dark #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-tagline-box .r-big {
+    color: #fbbf24 !important;
+    font-size: 1.15em !important;
+    font-weight: 900 !important;
+  }
+  html:not(.dark) #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-tagline-box .r-big {
+    color: #b45309 !important;
+    font-size: 1.15em !important;
+    font-weight: 900 !important;
+  }
+
+  html.dark #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-desc {
+    color: #e2e8f0 !important;
+  }
+  html.dark #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-desc strong {
+    color: #fde68a !important;
+  }
+  html:not(.dark) #view-home .hero-section.rs-guest-layout #hero-guest-copy .hero-desc strong {
+    color: #92400e !important;
+  }
+
+  /* 5. Hero CTA Buttons & Value Chips (injected only while logged out) */
+  #r3-guest-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 12px;
+  }
+  .r3-guest-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    text-decoration: none;
+    line-height: 1.2;
+  }
+  .r3-guest-cta-btn svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .r3-guest-cta-btn:hover {
+    transform: translateY(-1px);
+  }
+  .r3-guest-cta-btn:active {
+    transform: translateY(0);
+  }
+  html.dark #r3-guest-cta-login {
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+    color: #0b1220;
+    border-color: rgba(254, 240, 138, 0.45);
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  html.dark #r3-guest-cta-login:hover {
+    filter: brightness(1.06);
+    box-shadow: 0 10px 24px rgba(245, 158, 11, 0.42);
+  }
+  html:not(.dark) #r3-guest-cta-login {
+    background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+    color: #ffffff;
+    border-color: rgba(146, 64, 14, 0.4);
+    box-shadow: 0 8px 18px rgba(180, 83, 9, 0.25);
+  }
+  html:not(.dark) #r3-guest-cta-login:hover {
+    filter: brightness(1.06);
+  }
+  html.dark #r3-guest-cta-guide {
+    background: rgba(15, 23, 42, 0.68);
+    color: #f8fafc;
+    border-color: rgba(251, 191, 36, 0.36);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  }
+  html.dark #r3-guest-cta-guide:hover {
+    background: rgba(30, 41, 59, 0.85);
+    border-color: rgba(251, 191, 36, 0.62);
+  }
+  html:not(.dark) #r3-guest-cta-guide {
+    background: rgba(255, 255, 255, 0.92);
+    color: #0f172a;
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+  }
+  html:not(.dark) #r3-guest-cta-guide:hover {
+    background: #ffffff;
+    border-color: #94a3b8;
+  }
+
+  #r3-guest-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .r3-gf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .r3-gf-chip svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+  }
+  html.dark .r3-gf-chip {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: #e2e8f0;
+  }
+  html.dark .r3-gf-chip svg {
+    color: #fbbf24;
+  }
+  html:not(.dark) .r3-gf-chip {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    color: #1e293b;
+  }
+  html:not(.dark) .r3-gf-chip svg {
+    color: #b45309;
+  }
+
+  /* 6. Elevate the 3D Hero Brand Card surface without touching transforms/pseudo-elements */
+  html.dark #view-home .hero-section.rs-guest-layout .hero-brand-card {
+    border-color: rgba(251, 191, 36, 0.34) !important;
+    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  }
+  html:not(.dark) #view-home .hero-section.rs-guest-layout .hero-brand-card {
+    border-color: rgba(180, 83, 9, 0.28) !important;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12) !important;
+  }
+
+  /* 7. Below-the-fold #view-home .main-wrap cards & FAB clearance */
+  #view-home:has(.hero-section.rs-guest-layout) .main-wrap {
+    padding-top: 26px !important;
+    padding-bottom: 112px !important;
+  }
+  #view-home:has(.hero-section.rs-guest-layout) .main-wrap h2 {
+    letter-spacing: -0.015em !important;
+  }
+  #view-home:has(.hero-section.rs-guest-layout) .main-wrap details,
+  #view-home:has(.hero-section.rs-guest-layout) .main-wrap article {
+    border-radius: 14px !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  html.dark #view-home:has(.hero-section.rs-guest-layout) .main-wrap details,
+  html.dark #view-home:has(.hero-section.rs-guest-layout) .main-wrap article {
+    border-color: rgba(148, 163, 184, 0.2) !important;
+    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.28);
+  }
+  html.dark #view-home:has(.hero-section.rs-guest-layout) .main-wrap details:hover,
+  html.dark #view-home:has(.hero-section.rs-guest-layout) .main-wrap article:hover {
+    border-color: rgba(251, 191, 36, 0.36) !important;
+  }
+  html:not(.dark) #view-home:has(.hero-section.rs-guest-layout) .main-wrap details,
+  html:not(.dark) #view-home:has(.hero-section.rs-guest-layout) .main-wrap article {
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+  @media (min-width: 960px) {
+    #view-home:has(.hero-section.rs-guest-layout) .main-wrap > div:first-child > p {
+      max-width: 72ch;
+    }
+  }
+
+  /* Inline SVG icon replacement polish */
+  .r3-mod-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: -3px;
+    margin-right: 5px;
+    flex-shrink: 0;
+  }
+  .r3-mod-ico svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+  }
+  html.dark .r3-mod-ico--amber { color: #fbbf24; }
+  html:not(.dark) .r3-mod-ico--amber { color: #b45309; }
+  html.dark .r3-mod-ico--sky { color: #38bdf8; }
+  html:not(.dark) .r3-mod-ico--sky { color: #0369a1; }
+  html.dark .r3-mod-ico--emerald { color: #34d399; }
+  html:not(.dark) .r3-mod-ico--emerald { color: #047857; }
+  html.dark .r3-mod-ico--rose { color: #fb7185; }
+  html:not(.dark) .r3-mod-ico--rose { color: #be123c; }
+  html.dark .r3-mod-ico--indigo { color: #a5b4fc; }
+  html:not(.dark) .r3-mod-ico--indigo { color: #4338ca; }
+
+  @media (max-width: 640px) {
+    #r3-guest-cta-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .r3-guest-cta-btn {
+      width: 100%;
+    }
+  }
+</style>
+
+<script id="3rs-guest-upgrade-js">
+(function init3RsGuestUpgrade() {
+  if (window.__3rsGuestUpgradeInstalled) return;
+  window.__3rsGuestUpgradeInstalled = true;
+
+  const ICONS = {
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    login: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>',
+    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    award: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><circle cx="8" cy="16" r="1"/><circle cx="16" cy="16" r="1"/></svg>'
+  };
+
+  const EMOJI_SVG = {
+    '⚡': { tone: 'amber', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' },
+    '📘': { tone: 'sky', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' },
+    '📖': { tone: 'sky', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>' },
+    '🎯': { tone: 'emerald', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>' },
+    '🛡': { tone: 'indigo', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' },
+    '⚠': { tone: 'amber', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' },
+    '💡': { tone: 'amber', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-1.3A7 7 0 0 0 12 2z"/></svg>' },
+    '📋': { tone: 'indigo', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>' },
+    '🏆': { tone: 'amber', svg: ICONS.award },
+    '🔐': { tone: 'rose', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' },
+    '🔒': { tone: 'rose', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' },
+    '🎓': { tone: 'amber', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>' },
+    '✅': { tone: 'emerald', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' },
+    '📊': { tone: 'sky', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>' },
+    '🤖': { tone: 'indigo', svg: ICONS.bot },
+    '✨': { tone: 'amber', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>' },
+    '📜': { tone: 'amber', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>' }
+  };
+
+  function isGuestActive() {
+    return !!document.querySelector('#view-home .hero-section.rs-guest-layout');
+  }
+
+  function removeGuestInjections() {
+    const cta = document.getElementById('r3-guest-cta-row');
+    if (cta) cta.remove();
+    const feats = document.getElementById('r3-guest-features');
+    if (feats) feats.remove();
+  }
+
+  function modernizeLoginIcon() {
+    document.querySelectorAll('button.btn-login-primary.open-auth-btn span').forEach(sp => {
+      if (sp.getAttribute('data-r3-ico-ok') === '1') return;
+      if ((sp.textContent || '').trim() === '👤') {
+        sp.setAttribute('data-r3-ico-ok', '1');
+        sp.classList.add('r3-mod-ico');
+        sp.setAttribute('aria-hidden', 'true');
+        sp.innerHTML = ICONS.user;
+      }
+    });
+  }
+
+  function modernizeHomeHeadings() {
+    const mainWrap = document.querySelector('#view-home .main-wrap');
+    if (!mainWrap) return;
+    const targets = mainWrap.querySelectorAll('h2, h3, h4, summary, strong, .section-title, p > span');
+    const leadRe = /^(\s*)([⚡📘📖🎯🛡⚠💡📋🏆🔐🔒🎓✅📊🤖✨📜])\uFE0F?\s*/u;
+    targets.forEach(el => {
+      if (el.getAttribute('data-r3-ico-ok') === '1' || el.closest('.r3-mod-ico')) return;
+      const first = el.firstChild;
+      if (!first || first.nodeType !== 3) return;
+      const m = first.nodeValue.match(leadRe);
+      if (!m) return;
+      const def = EMOJI_SVG[m[2]];
+      if (!def) return;
+      const frag = document.createDocumentFragment();
+      if (m[1]) frag.appendChild(document.createTextNode(m[1]));
+      const ico = document.createElement('span');
+      ico.className = 'r3-mod-ico r3-mod-ico--' + def.tone;
+      ico.setAttribute('aria-hidden', 'true');
+      ico.innerHTML = def.svg;
+      frag.appendChild(ico);
+      const rest = first.nodeValue.slice(m[0].length);
+      if (rest) frag.appendChild(document.createTextNode(rest));
+      el.replaceChild(frag, first);
+      el.setAttribute('data-r3-ico-ok', '1');
+    });
+  }
+
+  function injectHeroCta() {
+    const copy = document.getElementById('hero-guest-copy');
+    if (!copy) return;
+    if (!document.getElementById('r3-guest-cta-row')) {
+      const row = document.createElement('div');
+      row.id = 'r3-guest-cta-row';
+
+      const loginCta = document.createElement('button');
+      loginCta.type = 'button';
+      loginCta.id = 'r3-guest-cta-login';
+      loginCta.className = 'r3-guest-cta-btn';
+      loginCta.innerHTML = ICONS.login + '<span>Get Started — Log In / Sign Up</span>';
+      loginCta.addEventListener('click', () => {
+        const trigger = document.querySelector('button.btn-header.btn-login-primary.open-auth-btn, .open-auth-btn');
+        if (trigger) trigger.click();
+      });
+
+      const guideCta = document.createElement('button');
+      guideCta.type = 'button';
+      guideCta.id = 'r3-guest-cta-guide';
+      guideCta.className = 'r3-guest-cta-btn';
+      guideCta.innerHTML = ICONS.down + '<span>Preview Studio Guide</span>';
+      guideCta.addEventListener('click', () => {
+        const guide = document.querySelector('#view-home .main-wrap');
+        if (guide) guide.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      row.appendChild(loginCta);
+      row.appendChild(guideCta);
+      copy.appendChild(row);
+    }
+
+    if (!document.getElementById('r3-guest-features')) {
+      const feats = document.createElement('div');
+      feats.id = 'r3-guest-features';
+      [
+        [ICONS.layers, 'Gen Ed • Prof Ed • English'],
+        [ICONS.award, 'Timed Tests & Mock Boards'],
+        [ICONS.bot, '24/7 Rody AI Tutor']
+      ].forEach(([svg, text]) => {
+        const chip = document.createElement('span');
+        chip.className = 'r3-gf-chip';
+        chip.innerHTML = svg + '<span>' + text + '</span>';
+        feats.appendChild(chip);
+      });
+      copy.appendChild(feats);
+    }
+  }
+
+  function syncGuestUpgrade() {
+    if (!isGuestActive()) {
+      removeGuestInjections();
+      return;
+    }
+    modernizeLoginIcon();
+    injectHeroCta();
+    modernizeHomeHeadings();
+  }
+
+  syncGuestUpgrade();
+
+  // Lightweight observer strictly on .hero-section class toggles (guest <-> logged-in)
+  const hero = document.querySelector('#view-home .hero-section');
+  if (hero) {
+    new MutationObserver(syncGuestUpgrade).observe(hero, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+  }
+})();
+</script>
+  <style id="3rs-guest-mask-css">
+  /* Mute active streak glow & hide cached unread badge while logged out */
+  html.r3-guest-masked span.notif-badge {
+    display: none !important;
+  }
+  html.r3-guest-masked button.streak-pill-btn.is-lit {
+    box-shadow: none !important;
+    border-color: rgba(148, 163, 184, 0.28) !important;
+    background: rgba(30, 41, 59, 0.55) !important;
+    color: #94a3b8 !important;
+  }
+  html:not(.dark).r3-guest-masked button.streak-pill-btn.is-lit {
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+    color: #475569 !important;
+  }
+  html.r3-guest-masked button.streak-pill-btn .flame-ico {
+    filter: grayscale(1) opacity(0.55) !important;
+  }
+</style>
+
+<script id="3rs-guest-mask-js">
+(function init3RsGuestMask() {
+  if (window.__3rsGuestMaskInstalled) return;
+  window.__3rsGuestMaskInstalled = true;
+
+  // Stores original values strictly in memory (never modifies localStorage)
+  const tracked = new Map();
+
+  function isGuestActive() {
+    return !!document.querySelector('#view-home .hero-section.rs-guest-layout');
+  }
+
+  function rememberAndSet(node, kind, origNum, nextVal) {
+    const cur = node.nodeValue || '';
+    if (cur === nextVal) return;
+    if (!tracked.has(node)) {
+      tracked.set(node, { kind, origNum });
+    }
+    node.nodeValue = nextVal;
+  }
+
+  function maskStreak() {
+    const btn = document.querySelector('button.streak-pill-btn');
+    if (!btn) return;
+    const w = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const p = n.parentElement;
+      if (!p || p.closest('.flame-ico, svg')) continue;
+      const m = (n.nodeValue || '').match(/^(\s*)([\d,]+)(\s*)$/);
+      if (!m) continue;
+      if (m[2].replace(/,/g, '') === '0') continue;
+      rememberAndSet(n, 'num', m[2], m[1] + '0' + m[3]);
+    }
+  }
+
+  function maskCoins() {
+    const btn = document.getElementById('r3-sb-style-shop-btn');
+    if (!btn) return;
+    const w = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const p = n.parentElement;
+      if (!p || p.closest('svg')) continue;
+      const m = (n.nodeValue || '').match(/^(\s*)([\d,]+)(\s*)$/);
+      if (!m) continue;
+      if (m[2].replace(/,/g, '') === '0') continue;
+      rememberAndSet(n, 'num', m[2], m[1] + '0' + m[3]);
+    }
+  }
+
+  function maskSidebarRatios() {
+    const sb = document.getElementById('app-sidebar');
+    if (!sb) return;
+    const w = document.createTreeWalker(sb, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const p = n.parentElement;
+      if (!p || p.closest('svg, #r3-sb-style-shop-btn')) continue;
+      const raw = n.nodeValue || '';
+      const trimmed = raw.replace(/\s+/g, '');
+      // Preserve Rody AI's "24/7" badge
+      if (trimmed === '24/7') continue;
+      const owner = p.closest('a, button');
+      if (owner && /rody\s*ai/i.test(owner.textContent || '')) continue;
+
+      const m = raw.match(/^(\s*)(\d+)(\s*\/\s*\d+\s*)$/);
+      if (!m || m[2] === '0') continue;
+      rememberAndSet(n, 'ratio', m[2], m[1] + '0' + m[3]);
+    }
+  }
+
+  function maskHeroDailySolved() {
+    const scene = document.querySelector('.hero-cube-scene');
+    if (!scene) return;
+    const w = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const p = n.parentElement;
+      if (!p || p.closest('svg')) continue;
+      const cur = n.nodeValue || '';
+      const m = cur.match(/\b([1-9]\d*)(\s*\/\s*\d+\s*solved\b)/i);
+      if (!m) continue;
+      const next = cur.replace(/\b([1-9]\d*)(\s*\/\s*\d+\s*solved\b)/i, '0$2');
+      rememberAndSet(n, 'solved', m[1], next);
+    }
+  }
+
+  function restoreAll() {
+    document.documentElement.classList.remove('r3-guest-masked');
+    tracked.forEach((rec, node) => {
+      if (!node || !node.isConnected) return;
+      const cur = node.nodeValue || '';
+      // Only restore if the app hasn't already written a new account's real value
+      if (rec.kind === 'num') {
+        const m = cur.match(/^(\s*)0(\s*)$/);
+        if (m) node.nodeValue = m[1] + rec.origNum + m[2];
+      } else if (rec.kind === 'ratio') {
+        const m = cur.match(/^(\s*)0(\s*\/\s*\d+\s*)$/);
+        if (m) node.nodeValue = m[1] + rec.origNum + m[2];
+      } else if (rec.kind === 'solved') {
+        if (/\b0(\s*\/\s*\d+\s*solved\b)/i.test(cur)) {
+          node.nodeValue = cur.replace(/\b0(\s*\/\s*\d+\s*solved\b)/i, rec.origNum + '$1');
+        }
+      }
+    });
+    tracked.clear();
+  }
+
+  const targetObs = new MutationObserver(() => syncMask());
+  const observedEls = new Set();
+
+  function attachTargets() {
+    const targets = [
+      document.querySelector('button.streak-pill-btn'),
+      document.getElementById('r3-sb-style-shop-btn'),
+      document.getElementById('app-sidebar'),
+      document.querySelector('.hero-cube-scene')
+    ];
+    targets.forEach(el => {
+      if (el && !observedEls.has(el)) {
+        observedEls.add(el);
+        targetObs.observe(el, { childList: true, characterData: true, subtree: true });
+      }
+    });
+  }
+
+  function syncMask() {
+    attachTargets();
+    if (!isGuestActive()) {
+      restoreAll();
+      targetObs.takeRecords();
+      return;
+    }
+    document.documentElement.classList.add('r3-guest-masked');
+    maskStreak();
+    maskCoins();
+    maskSidebarRatios();
+    maskHeroDailySolved();
+    // Drop mutation records created by our own writes to avoid self-trigger loops
+    targetObs.takeRecords();
+  }
+
+  syncMask();
+
+  const hero = document.querySelector('#view-home .hero-section');
+  if (hero) {
+    new MutationObserver(syncMask).observe(hero, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+  }
+})();
+</script>
 </body>
 </html>
