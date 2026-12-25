@@ -32730,5 +32730,295 @@ let pubFetchInFlight = false;
   setInterval(() => { if (!document.hidden) syncPins(); }, 6000);
 })();
 </script>
+<style id="3rs-theme-master-v1">
+  /* 1. Sync native form controls, dropdowns & scrollbars with the site toggle (not OS dark mode) */
+  html.dark { color-scheme: dark; }
+  html:not(.dark) { color-scheme: light; }
+
+  /* 2. Placeholders — all 8 audited inputs/textareas (>= 4.5:1 in both modes) */
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #94a3b8 !important;
+    opacity: 1 !important;
+  }
+  html:not(.dark) input::placeholder,
+  html:not(.dark) textarea::placeholder {
+    color: #475569 !important;
+    opacity: 1 !important;
+  }
+
+  /* 3. Style Shop — rarity pills, Equipped tags, Stage button & 3Rs Coins Guide */
+  html:not(.dark) #r3-style-shop-modal .r3-rarity--rare {
+    color: #075985 !important;
+    background: #e0f2fe !important;
+    border-color: rgba(3,105,161,.35) !important;
+  }
+  html:not(.dark) #r3-style-shop-modal .r3-rarity--epic {
+    color: #6b21a8 !important;
+    background: #f3e8ff !important;
+    border-color: rgba(107,33,168,.35) !important;
+  }
+  html:not(.dark) #r3-style-shop-modal .r3-rarity--legend {
+    color: #78350f !important;
+    background: #fef3c7 !important;
+    border-color: rgba(180,83,9,.45) !important;
+  }
+  html.dark #r3-style-shop-modal .r3-rarity--epic {
+    color: #e9d5ff !important;
+    background: #3b2f64 !important;
+  }
+  html:not(.dark) #r3-style-shop-modal .r3-item-tag.is-eq {
+    color: #166534 !important;
+  }
+  #r3-style-shop-modal #r3-stage-action.r3-stage-btn.is-eq {
+    background: #15803d !important;
+    border-color: #15803d !important;
+    color: #ffffff !important;
+  }
+  html:not(.dark) #r3-style-shop-modal td[style*="facc15" i],
+  html:not(.dark) #r3-style-shop-modal td[style*="250, 204, 21"] {
+    color: #92400e !important;
+  }
+  html:not(.dark) #r3-style-shop-modal td[style*="fb7185" i],
+  html:not(.dark) #r3-style-shop-modal td[style*="251, 113, 133"],
+  html:not(.dark) #r3-style-shop-modal [style*="color:#fb7185" i],
+  html:not(.dark) #r3-style-shop-modal [style*="color: rgb(251, 113, 133)"] {
+    color: #be123c !important;
+  }
+
+  /* 4. Header, Sidebar, Streak Flame, Notifications, Quiz & Mock Board Bar */
+  html:not(.dark) button#hamburger-toggle-btn {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  html:not(.dark) #r3-sb-style-shop-btn span {
+    color: #78350f !important;
+  }
+  html.dark span.sb-count-pill[style*="var(--gold)"] {
+    color: #0f172a !important;
+  }
+  html.dark .flame-ico,
+  html.dark .flame-ico + span,
+  html.dark span:has(+ .flame-ico) {
+    color: #fde68a !important;
+  }
+  span.notif-badge {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+  }
+  html:not(.dark) button.dice-opt.is-wrong {
+    background: #fee2e2 !important;
+    color: #991b1b !important;
+    border-color: #fca5a5 !important;
+  }
+  html:not(.dark) .r3-mb-reviews-bar-note {
+    background: rgba(255,255,255,.9) !important;
+    color: #0f172a !important;
+    padding: 2px 8px !important;
+    border-radius: 6px !important;
+  }
+  html:not(.dark) #p2-chat-bubble-close {
+    color: #475569 !important;
+  }
+
+  /* 5. Action Buttons & Leaderboard Muted Marker (WCAG AA in both modes) */
+  html.dark #logout-btn,
+  html.dark #confirm-reset-btn {
+    background: #be123c !important;
+    border-color: #be123c !important;
+    color: #ffffff !important;
+  }
+  #print-copy-btn,
+  #p2-fc-gotit {
+    background: #047857 !important;
+    border-color: #047857 !important;
+    color: #ffffff !important;
+  }
+  button.res-btn.res-test,
+  #download-copy-btn {
+    background: #0369a1 !important;
+    border-color: #0369a1 !important;
+    color: #ffffff !important;
+  }
+  html.dark #leaderboard-tbody span[style*="color:#64748b" i],
+  html.dark #leaderboard-tbody span[style*="100, 116, 139"] {
+    color: #94a3b8 !important;
+  }
+
+  /* 6. Royal Reviewee Spotlight Card (Light Mode) */
+  html:not(.dark) .royal-spotlight-card .rs-kicker {
+    color: #92400e !important;
+  }
+  html:not(.dark) .royal-spotlight-card .rs-rank-pill,
+  html:not(.dark) .royal-spotlight-card .rs-rank-pill span,
+  html:not(.dark) .royal-spotlight-card span[style*="fef08a" i],
+  html:not(.dark) .royal-spotlight-card span[style*="254, 240, 138"] {
+    color: #78350f !important;
+  }
+  html:not(.dark) .royal-spotlight-card .rs-note {
+    color: #334155 !important;
+  }
+
+  /* 7. AI Drawer Chips, Study Chat Active Pill & Muted Pills */
+  html:not(.dark) #ai-drawer .ai-chip {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  html:not(.dark) #ai-drawer .ai-chip:hover {
+    background: #e2e8f0 !important;
+  }
+  html:not(.dark) #sc-idle-pill {
+    color: #166534 !important;
+    background: #dcfce7 !important;
+    border: 1px solid rgba(22,101,52,.28) !important;
+    padding: 1px 7px !important;
+    border-radius: 999px !important;
+  }
+  html:not(.dark) .r3-pill.r3-pill-muted {
+    background: #e2e8f0 !important;
+    color: #334155 !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  /* 8. Paired Inline-Style Fixes in Light Mode (fixes dark-bg + dark-ink collisions site-wide) */
+  html:not(.dark) :is(
+    [style*="background:#0f172a" i],
+    [style*="background: #0f172a" i],
+    [style*="background: rgb(15, 23, 42)"],
+    [style*="background:rgb(15,23,42)"]
+  ):not(#r3-style-shop-modal *, #p2-fc-modal *, .r3-frame, .r3-pin-crest) {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  html:not(.dark) :is(
+    [style*="background:#111c2e" i],
+    [style*="background: #111c2e" i],
+    [style*="background: rgb(17, 28, 46)"],
+    [style*="background:rgb(17,28,46)"]
+  ):not(#r3-style-shop-modal *, #p2-fc-modal *, .r3-frame, .r3-pin-crest) {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  html:not(.dark) :is(
+    [style*="background:#1e293b" i],
+    [style*="background: #1e293b" i],
+    [style*="background: rgb(30, 41, 59)"],
+    [style*="background:rgb(30,41,59)"]
+  ):not(#r3-style-shop-modal *, #p2-fc-modal *, .r3-frame, .r3-pin-crest) {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  html:not(.dark) :is(
+    [style*="background:#78350f" i],
+    [style*="background: #78350f" i],
+    [style*="background: rgb(120, 53, 15)"],
+    [style*="background:rgb(120,53,15)"]
+  ):not(#r3-style-shop-modal *, .r3-pin-crest) {
+    background: #fef3c7 !important;
+    color: #78350f !important;
+    border: 1px solid rgba(180,83,9,.38) !important;
+  }
+  html:not(.dark) :is(
+    [style*="background:#064e3b" i],
+    [style*="background: #064e3b" i],
+    [style*="background: rgb(6, 78, 59)"],
+    [style*="background:rgba(6,78,59" i],
+    [style*="background: rgba(6, 78, 59" i]
+  ):not(#r3-style-shop-modal *, .r3-pin-crest) {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+    border-color: rgba(22,101,52,.3) !important;
+  }
+
+  /* Keep text readable inside lightened inline cards (Admin Panel, Study Chat, Profile, Settings, Streak) */
+  html:not(.dark) :is(
+    #sc-body [style*="background:#1e293b" i],
+    #sc-body [style*="background: rgb(30, 41, 59)"],
+    [style*="background:#0f172a" i],
+    [style*="background:#111c2e" i],
+    [style*="background:#1e293b" i],
+    [style*="background: rgb(15, 23, 42)"],
+    [style*="background: rgb(17, 28, 46)"],
+    [style*="background: rgb(30, 41, 59)"]
+  ) :is(
+    [style*="color:#f8fafc" i], [style*="color: rgb(248, 250, 252)"],
+    [style*="color:#e2e8f0" i], [style*="color: rgb(226, 232, 240)"],
+    [style*="color:#e5e7eb" i], [style*="color: rgb(229, 231, 235)"],
+    [style*="color:#cbd5e1" i], [style*="color: rgb(203, 213, 225)"],
+    [style*="color:#fff" i],    [style*="color: rgb(255, 255, 255)"]
+  ):not(button, .r3-stk-txt, .r3-pin-crest, [style*="background:"]) {
+    color: #0f172a !important;
+  }
+  html:not(.dark) :is(
+    [style*="background:#0f172a" i], [style*="background:#111c2e" i], [style*="background:#1e293b" i],
+    [style*="background: rgb(15, 23, 42)"], [style*="background: rgb(17, 28, 46)"], [style*="background: rgb(30, 41, 59)"]
+  ) :is(
+    [style*="color:#94a3b8" i], [style*="color: rgb(148, 163, 184)"],
+    [style*="color:#9ca3af" i], [style*="color: rgb(156, 163, 175)"]
+  ):not(.r3-stk-txt, .r3-pin-crest, [style*="background:"]) {
+    color: #475569 !important;
+  }
+  html:not(.dark) :is(
+    #p2-auth-profile-section, #p2-settings-modal, #streak-popover-modal, #sc-body
+  ) :is([style*="color:#fde68a" i], [style*="color:#fbbf24" i], [style*="color:#fcd34d" i]):not(.r3-stk-txt, .r3-pin-crest, [style*="background:"]) {
+    color: #78350f !important;
+  }
+  html:not(.dark) :is(
+    #p2-auth-profile-section, #p2-settings-modal, #streak-popover-modal, #sc-body
+  ) :is([style*="color:#86efac" i], [style*="color:#a7f3d0" i]):not(.r3-stk-txt, .r3-pin-crest, [style*="background:"]) {
+    color: #166534 !important;
+  }
+  html:not(.dark) :is(
+    #p2-auth-profile-section, #p2-settings-modal, #streak-popover-modal, #sc-body
+  ) :is([style*="color:#fda4af" i], [style*="color:#fb7185" i]):not(.r3-stk-txt, .r3-pin-crest, [style*="background:"]) {
+    color: #be123c !important;
+  }
+  html:not(.dark) :is(
+    #p2-auth-profile-section, #p2-settings-modal, #streak-popover-modal, #sc-body
+  ) [style*="color:#93c5fd" i]:not(.r3-stk-txt, .r3-pin-crest, [style*="background:"]) {
+    color: #1d4ed8 !important;
+  }
+
+  /* 9. Targeted Profile, Settings, Drawer & Dark-Card Flashcard Overrides (placed last to win) */
+  html:not(.dark) #p2-auth-profile-section label[style*="1e293b" i],
+  html:not(.dark) #p2-auth-profile-section label[style*="30, 41, 59"] {
+    background: #fef3c7 !important;
+    color: #78350f !important;
+    border-color: #b45309 !important;
+  }
+  html:not(.dark) #p2-settings-modal #p2-set-close,
+  html:not(.dark) #p2-drawer-close {
+    color: #475569 !important;
+  }
+  /* Flashcard deck list & modal intentionally use dark slate surfaces — give crisp light ink */
+  html:not(.dark) .fc-domain-title {
+    color: #f1f5f9 !important;
+  }
+  html:not(.dark) .fc-subject-name {
+    color: #cbd5e1 !important;
+  }
+  html:not(.dark) #p2-fc-modal #p2-fc-close,
+  html:not(.dark) #p2-fc-modal span:not(#p2-fc-gotit *) {
+    color: #cbd5e1 !important;
+  }
+  html:not(.dark) #p2-fc-modal #p2-fc-jump-btn {
+    background: #1e293b !important;
+    color: #fde68a !important;
+    border-color: #fbbf24 !important;
+  }
+  html:not(.dark) #p2-fc-modal #p2-fc-jump-input {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #475569 !important;
+  }
+  html:not(.dark) #p2-fc-modal #p2-fc-jump-input::placeholder {
+    color: #94a3b8 !important;
+  }
+</style>
 </body>
 </html>
