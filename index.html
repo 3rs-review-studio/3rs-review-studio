@@ -4140,9 +4140,6 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         if (!container) return;
         const allQuizzes = BUILTIN_QUIZZES.concat(customQuizzes);
 
-        const sbQuizPill = document.getElementById('sb-pill-quizzes');
-        if (sbQuizPill) sbQuizPill.textContent = String(allQuizzes.length);
-
         const attemptsEl = document.getElementById('quiz-attempts-count');
         if (attemptsEl) attemptsEl.textContent = String((state.attempts || []).length);
 
@@ -26645,8 +26642,8 @@ function positionLogoOrnament(frame) {
     }
 
     const quizPill = document.getElementById('dash-quizzes-pill');
-    setText(quizPill, `${s.hoDone} Handouts • ${s.tsDone} Tests • ${s.fcDone} Decks • ${s.mbDone} Mocks`);
-
+    const pl = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${pl(s.fcDone, 'Deck')} • ${pl(s.mbDone, 'Mock')}`);
     // 2. Global top bar & hero progress bar
     const fillW = (s.totalDone > 0 ? Math.max(s.pct, 2) : 0) + '%';
     const topFill = document.getElementById('global-progress-fill');
