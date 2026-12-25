@@ -28558,7 +28558,39 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
       syncAll();
     });
   }
+let pubFetchInFlight = false;
+  let pubLastFetchAt = 0;
 
+  function resolveStudioApiUrl() {
+    if (window.STUDIO_API_URL) return String(window.STUDIO_API_URL);
+    const s0 = Array.from(document.querySelectorAll('script:not([src])'))[0]?.textContent || '';
+    const m = s0.match(/STUDIO_API_URL\s*=\s*['"](https:\/\/script\.google\.com\/[^'"]+)['"]/);
+    return m ? m[1] : '';
+  }
+
+  function ensurePublicProfilesLoaded(force) {
+    const now = Date.now();
+    const hasProfiles = Object.keys(getPublicProfilesMap()).length > 0;
+    if (pubFetchInFlight) return;
+    if (!force && hasProfiles && (now - pubLastFetchAt) < 120000) return;
+    if (!force && !hasProfiles && (now - pubLastFetchAt) < 15000) return;
+    const url = resolveStudioApiUrl();
+    if (!url) return;
+    pubFetchInFlight = true;
+    pubLastFetchAt = now;
+    const sep = url.includes('?') ? '&' : '?';
+    fetch(url + sep + 'action=studentProfilesPublic&_t=' + now)
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.ok && d.profiles && typeof d.profiles === 'object') {
+          window.__3rsPublicProfiles = Object.assign({}, window.__3rsPublicProfiles || {}, d.profiles);
+          window.__scProfiles = window.__3rsPublicProfiles;
+          schedule();
+        }
+      })
+      .catch(() => {})
+      .finally(() => { pubFetchInFlight = false; });
+  }
   window.StudioStyleSocial = {
     refresh: syncAll,
     getPublicStyleCode: () => {
@@ -28574,7 +28606,8 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
   window.addEventListener('3rs:styleUpdated', schedule);
   window.addEventListener('3rs:progressUpdated', schedule);
   window.addEventListener('storage', schedule);
-  setInterval(schedule, 2500);
+  ensurePublicProfilesLoaded(false);
+  setInterval(() => { ensurePublicProfilesLoaded(false); schedule(); }, 2500);
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
