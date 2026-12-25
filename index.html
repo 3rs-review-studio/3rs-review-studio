@@ -33822,5 +33822,169 @@ let pubFetchInFlight = false;
   window.addEventListener('load', install, { once: true });
 })();
 </script>
+  <style id="3rs-perf-finish-css">
+  /* 1. Kill the 18 animated SVG drop-shadows causing the Intel UHD repaint bottleneck */
+  .r3-top-strand .r3-bulb-glow {
+    filter: none !important;
+    animation: none !important;
+    opacity: 0.92 !important;
+  }
+
+  /* 2. Pause ambient drifting particles while Style Shop or any modal is open */
+  body:has(#r3-style-shop-modal:not(.hidden)) .r3-ambient-layer .r3-vparticle,
+  body:has(#p2-settings-modal:not(.hidden)) .r3-ambient-layer .r3-vparticle,
+  body:has(#p2-fc-modal:not(.hidden)) .r3-ambient-layer .r3-vparticle {
+    animation-play-state: paused !important;
+  }
+
+  /* 3. Respect low-motion / battery-saver preferences */
+  @media (prefers-reduced-motion: reduce) {
+    .r3-ambient-layer .r3-vparticle {
+      animation: none !important;
+    }
+  }
+</style>
+  <style id="3rs-responsive-master-css">
+  /* =====================================================================
+     3RS RESPONSIVE MASTER POLISH (CSS-only, zero JS/data changes)
+     - Keeps 3-line tagline, 3D cube, Dark/Light mode & seasonal themes intact
+     - Fixes cramped logged-in header button wrapping & tall mobile/tablet header
+     - Guarantees zero horizontal overflow across phones, tablets & desktops
+     ===================================================================== */
+
+  /* 1. Global overflow safety rail (does not break sticky/fixed elements) */
+  html, body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  /* 2. Header button wrapping fix (prevents 3 lines crammed into 34px height) */
+  header.site-header .btn-header.btn-login-primary.open-auth-btn {
+    white-space: nowrap !important;
+    min-height: 36px !important;
+    height: auto !important;
+    padding: 5px 12px !important;
+    line-height: 1.2 !important;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  header.site-header .logo-box img {
+    display: block;
+  }
+
+  /* 3. Small phones & portrait mobile (<= 600px) */
+  @media (max-width: 600px) {
+    header.site-header {
+      padding-top: 8px !important;
+      padding-bottom: 8px !important;
+    }
+    header.site-header .container {
+      gap: 8px !important;
+    }
+    header.site-header .brand-title,
+    header.site-header [class*="brand"] h1,
+    header.site-header [class*="brand"] a {
+      font-size: clamp(0.88rem, 4vw, 1.05rem) !important;
+      line-height: 1.2 !important;
+    }
+    header.site-header .btn-header.btn-login-primary.open-auth-btn {
+      font-size: 0.78rem !important;
+      padding: 5px 10px !important;
+      max-width: 190px;
+    }
+    header.site-header input[type="search"],
+    header.site-header input[type="text"] {
+      width: 100% !important;
+      min-width: 0 !important;
+      font-size: 16px !important; /* Prevents iOS auto-zoom on focus */
+    }
+    #view-home .main-wrap {
+      padding-bottom: 96px !important; /* Keeps bottom cards clear of Ask Rody AI */
+    }
+    #ai-fab-btn.ai-fab {
+      right: 12px !important;
+      bottom: 12px !important;
+      transform: scale(0.92);
+      transform-origin: bottom right;
+    }
+    #r3-style-shop-modal .r3-shop-card,
+    .p2-modal .p2-card,
+    .streak-card {
+      width: min(96vw, 520px) !important;
+      max-height: 90dvh !important;
+      overflow-y: auto !important;
+    }
+  }
+
+  /* 4. Extra-narrow phones (<= 380px, e.g. iPhone SE 320px / compact Android) */
+  @media (max-width: 380px) {
+    header.site-header .btn-header.btn-login-primary.open-auth-btn {
+      max-width: 155px;
+      padding: 4px 8px !important;
+      font-size: 0.74rem !important;
+    }
+    header.site-header .streak-pill-btn {
+      padding: 4px 8px !important;
+      font-size: 0.76rem !important;
+    }
+    .hero-cube-scene {
+      max-width: 280px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+    }
+  }
+
+  /* 5. Tablets & compact landscape (601px - 1024px: iPad portrait & landscape) */
+  @media (min-width: 601px) and (max-width: 1024px) {
+    header.site-header {
+      padding-top: 8px !important;
+      padding-bottom: 8px !important;
+    }
+    header.site-header input[type="search"],
+    header.site-header input[type="text"] {
+      min-width: 180px !important;
+      max-width: 100% !important;
+    }
+    header.site-header .btn-header.btn-login-primary.open-auth-btn {
+      font-size: 0.82rem !important;
+      max-width: 240px;
+    }
+    #view-home .hero-section .hero-grid {
+      gap: 20px !important;
+    }
+    #view-home .main-wrap {
+      padding-bottom: 88px !important;
+    }
+    #r3-style-shop-modal .r3-shop-card,
+    .p2-modal .p2-card {
+      max-width: min(92vw, 760px) !important;
+      max-height: 88dvh !important;
+      overflow-y: auto !important;
+    }
+  }
+
+  /* 6. Short landscape viewports (phones turned sideways, h <= 500px) */
+  @media (max-height: 500px) and (orientation: landscape) {
+    #view-home .hero-section {
+      padding-top: 14px !important;
+      padding-bottom: 18px !important;
+    }
+    #ai-fab-btn.ai-fab {
+      bottom: 10px !important;
+      right: 12px !important;
+      transform: scale(0.88);
+      transform-origin: bottom right;
+    }
+  }
+
+  /* 7. Wide desktops (>= 1440px): clean breathing room without stretching text too wide */
+  @media (min-width: 1440px) {
+    #view-home .main-wrap {
+      padding-left: 24px !important;
+      padding-right: 24px !important;
+    }
+  }
+</style>
 </body>
 </html>
