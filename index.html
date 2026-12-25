@@ -5257,16 +5257,13 @@ window.updateReadinessUI = updateReadinessUI;
 
       function switchView(viewName) {
         const allPanels = document.querySelectorAll('.view-panel');
-        if (viewName === 'all') {
-          allPanels.forEach(p => {
-            if (p.id !== 'view-home') p.classList.add('active');
-            else p.classList.remove('active');
-          });
-        } else {
-          allPanels.forEach(p => {
-            p.classList.toggle('active', p.id === 'view-' + viewName);
-          });
-        }
+       if (viewName === 'all') {
+  const legacyRemoved = new Set(['view-prof-ed', 'view-gen-ed', 'view-majorship']);
+  allPanels.forEach(p => {
+    if (p.id !== 'view-home' && !legacyRemoved.has(p.id)) p.classList.add('active');
+    else p.classList.remove('active');
+  });
+}
 
         document.querySelectorAll('.sb-nav-btn[data-nav-view]').forEach(btn => {
           btn.classList.toggle('active', btn.getAttribute('data-nav-view') === viewName);
@@ -26530,6 +26527,142 @@ function positionLogoOrnament(frame) {
   window.addEventListener('load', wrapAddRecord, { once: true });
   setTimeout(() => { wrapAddRecord(); pull(true); }, 1200);
   window.addEventListener('focus', () => { wrapAddRecord(); pull(false); });
+})();
+</script>
+  <script id="3rs-legacy-cleanup">
+(function () {
+  if (window.__3rsLegacyCleanupInstalled) return;
+  window.__3rsLegacyCleanupInstalled = true;
+
+  const LEGACY_IDS = ['view-prof-ed', 'view-gen-ed', 'view-majorship'];
+  let syncTimer = null;
+
+  function ensureExtrasPanel() {
+    let panel = document.getElementById('r3-legacy-extras');
+    if (panel) return panel;
+    const mainCol = document.getElementById('app-main-col');
+    const anchor = document.getElementById('view-prof-ed');
+    if (!mainCol) return null;
+
+    panel = document.createElement('div');
+    panel.id = 'r3-legacy-extras';
+    panel.className = 'view-panel';
+    panel.innerHTML =
+      '<div class="container main-wrap">' +
+        '<section class="section-card">' +
+          '<div class="section-body" style="padding:18px 20px;">' +
+            '<h3 style="margin:0 0 6px;">Bonus Built-In Quizzes &amp; Studio Resources</h3>' +
+            '<p style="margin:0 0 12px;font-size:.86rem;opacity:.8;">' +
+              'Active standalone quizzes, pretests, and Google Sheet extras preserved from the legacy subject views.' +
+            '</p>' +
+            '<div id="r3-extras-btns" class="btn-group" style="display:flex;flex-wrap:wrap;gap:8px;"></div>' +
+            '<div id="r3-extras-sheet" style="margin-top:14px;display:grid;gap:10px;"></div>' +
+          '</div>' +
+        '</section>' +
+      '</div>';
+
+    if (anchor && anchor.parentElement === mainCol) {
+      mainCol.insertBefore(panel, anchor);
+    } else {
+      mainCol.appendChild(panel);
+    }
+    return panel;
+  }
+
+  function stripIds(node) {
+    if (!node || node.nodeType !== 1) return;
+    if (node.id) node.removeAttribute('id');
+    node.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+  }
+
+  function hideEmptyDiagnostics() {
+    const diagEl = document.getElementById('diagnostics-container');
+    if (!diagEl) return;
+    const isEmpty = diagEl.children.length === 0;
+    const prev = diagEl.previousElementSibling;
+    diagEl.style.display = isEmpty ? 'none' : '';
+    if (prev && /Additional Resources.*Domain Diagnostics/i.test(prev.textContent || '')) {
+      prev.style.display = isEmpty ? 'none' : '';
+    }
+  }
+
+  function syncExtras() {
+    hideEmptyDiagnostics();
+    const panel = ensureExtrasPanel();
+    if (!panel) return;
+    const btnWrap = document.getElementById('r3-extras-btns');
+    const sheetWrap = document.getElementById('r3-extras-sheet');
+    if (!btnWrap || !sheetWrap) return;
+
+    btnWrap.innerHTML = '';
+    sheetWrap.innerHTML = '';
+
+    // 1. Preserve built-in embedded quizzes (document click delegation handles openTimedQuiz)
+    const seenQuiz = new Set();
+    LEGACY_IDS.forEach(id => {
+      const root = document.getElementById(id);
+      if (!root) return;
+      root.querySelectorAll('.launch-embedded-quiz').forEach(btn => {
+        const qid = btn.getAttribute('data-quiz-id') || btn.textContent.trim();
+        if (seenQuiz.has(qid)) return;
+        seenQuiz.add(qid);
+        const clone = btn.cloneNode(true);
+        stripIds(clone);
+        btnWrap.appendChild(clone);
+      });
+    });
+
+    // 2. Preserve Full Majorship Pretest slot (keeps isEnrolledUser() behavior)
+    const pretestSlot = document.getElementById('majorship-pretest-slot');
+    if (pretestSlot && pretestSlot.innerHTML.trim()) {
+      const holder = document.createElement('span');
+      holder.innerHTML = pretestSlot.innerHTML;
+      stripIds(holder);
+      btnWrap.appendChild(holder);
+    }
+
+    // 3. Preserve Google Sheet "Studio Resources" boxes (without .module-card class)
+    LEGACY_IDS.forEach(id => {
+      const root = document.getElementById(id);
+      if (!root) return;
+      root.querySelectorAll('h4.module-title').forEach(h => {
+        if (!/Studio Resources/i.test(h.textContent || '')) return;
+        const card = h.closest('.module-card');
+        if (!card) return;
+        const box = document.createElement('div');
+        box.style.cssText = 'border:1px dashed var(--border, rgba(148,163,184,.35));border-radius:12px;padding:12px 14px;';
+        box.innerHTML = card.innerHTML;
+        stripIds(box);
+        sheetWrap.appendChild(box);
+      });
+    });
+
+    const hasContent = btnWrap.children.length > 0 || sheetWrap.children.length > 0;
+    panel.style.display = hasContent ? '' : 'none';
+  }
+
+  function scheduleSync() {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncExtras, 150);
+  }
+
+  const obs = new MutationObserver(scheduleSync);
+  LEGACY_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) obs.observe(el, { childList: true, subtree: true });
+  });
+
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest && e.target.closest('[data-nav-view="all"]')) {
+      scheduleSync();
+    }
+  });
+
+  syncExtras();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleSync, { once: true });
+  }
+  window.addEventListener('load', scheduleSync, { once: true });
 })();
 </script>
 </body>
