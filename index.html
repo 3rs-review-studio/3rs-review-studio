@@ -32392,5 +32392,343 @@ let pubFetchInFlight = false;
     border-color: rgba(251,191,36,.68) !important;
   }
 </style>
+<style id="3rs-vault-pins-fix-css">
+  /* Hide legacy duplicate strips only inside the patched surfaces */
+  .royal-spotlight-card .r3-pin-strip:not(.r3-pin-strip-v2),
+  #leaderboard-tbody .r3-pin-strip:not(.r3-pin-strip-v2) {
+    display: none !important;
+  }
+  .r3-pin-strip-v2 {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 6px;
+    vertical-align: middle;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .r3-pin-strip-v2.r3-rs-layer {
+    position: relative;
+    z-index: 3;
+    justify-content: center;
+    margin: 4px 0 2px 0;
+  }
+  .r3-pin-crest {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.35);
+    cursor: default;
+  }
+  .r3-pin-crest svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+  }
+  .r3-lb-name-flex {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .r3-prof-pins-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px auto 0;
+    padding: 5px 10px;
+    border-radius: 999px;
+    width: fit-content;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    background: rgba(15,23,42,.72);
+    border: 1px solid rgba(251,191,36,.35);
+    color: #fde68a;
+  }
+  html:not(.dark) .r3-prof-pins-row {
+    background: #fffbeb;
+    border-color: rgba(180,83,9,.35);
+    color: #78350f;
+  }
+</style>
+
+<script id="3rs-vault-pins-fix-v1">
+(function init3RsVaultPinsFix() {
+  if (window.__3rsVaultPinsFixInstalled) return;
+  window.__3rsVaultPinsFixInstalled = true;
+
+  const VALID_ID = /^[a-z0-9_]{1,48}$/i;
+  const BADGE_META = {
+    bg_streak7: {
+      title: '7-Day Streak',
+      bg: '#7c2d12',
+      ring: '#fbbf24',
+      icon: '<path d="M12 4.5c2.2 2.4 4.2 4.6 4.2 7.5a4.2 4.2 0 1 1-8.4 0c0-1.6.7-3 1.8-4.2.1 1.2.6 2 1.4 2.4-.2-2 .1-3.9 1-5.7z" fill="#fb923c"/><path d="M12 10.2c1.1 1.1 1.9 2.1 1.9 3.4a1.9 1.9 0 1 1-3.8 0c0-1.1.8-2.2 1.9-3.4z" fill="#fef08a"/>'
+    },
+    bg_founder: {
+      title: 'Founder',
+      bg: '#312e81',
+      ring: '#f59e0b',
+      icon: '<path d="M5.5 16.5l1.2-7 3.3 2.8L12 7.5l2 4.8 3.3-2.8 1.2 7z" fill="#fbbf24"/><rect x="6" y="17.2" width="12" height="1.8" rx=".9" fill="#fef08a"/>'
+    },
+    bg_perfect: {
+      title: 'Perfect Score',
+      bg: '#064e3b',
+      ring: '#34d399',
+      icon: '<path d="M12 5l2.1 4.4 4.9.6-3.6 3.4.9 4.8L12 15.8 7.7 18.2l.9-4.8-3.6-3.4 4.9-.6z" fill="#fde047"/><circle cx="12" cy="12" r="2" fill="#ffffff" opacity=".85"/>'
+    }
+  };
+
+  function labelFromId(id) {
+    if (BADGE_META[id]) return BADGE_META[id].title;
+    return String(id || '').replace(/^bg_/, '').replace(/_/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase()) || 'Badge';
+  }
+
+  function crestSvg(id) {
+    const m = BADGE_META[id] || {
+      title: labelFromId(id),
+      bg: '#1e293b',
+      ring: '#fbbf24',
+      icon: '<path d="M12 6l1.8 4.2L18 12l-4.2 1.8L12 18l-1.8-4.2L6 12l4.2-1.8z" fill="#fde68a"/>'
+    };
+    return (
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M12 2.2L20 5.4v6.3c0 5-3.4 8.7-8 10.1-4.6-1.4-8-5.1-8-10.1V5.4L12 2.2z" fill="' + m.bg + '" stroke="' + m.ring + '" stroke-width="2"/>' +
+        m.icon +
+      '</svg>'
+    );
+  }
+
+  function cleanIds(arr) {
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    for (let i = 0; i < arr.length && out.length < 3; i++) {
+      const id = String(arr[i] || '').trim();
+      if (id && VALID_ID.test(id) && !out.includes(id)) out.push(id);
+    }
+    return out;
+  }
+
+  function getMyPins() {
+    try {
+      const st = JSON.parse(localStorage.getItem('3rs_style_v1') || '{}');
+      return cleanIds(st.pins);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function getMyDisplayName() {
+    try {
+      // 1. Prefer verified Leaderboard self marker if rendered
+      const selfAv = document.querySelector('#leaderboard-tbody [data-r3-lb-sig$="|1"]');
+      if (selfAv) {
+        const parts = (selfAv.getAttribute('data-r3-lb-sig') || '').split('|');
+        if (parts[4] && parts[4].trim()) return parts[4].trim();
+      }
+      // 2. Fallback to per-email profile store (3rs_profile_<email>)
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('3rs_profile_')) {
+          const obj = JSON.parse(localStorage.getItem(k) || 'null');
+          if (obj && typeof obj.displayName === 'string' && obj.displayName.trim()) {
+            return obj.displayName.trim();
+          }
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function maskWord(w) {
+    if (!w) return '';
+    if (w.length === 1) return w;
+    if (w.length === 2) return w[0] + '*';
+    return w[0] + '*'.repeat(w.length - 2) + w[w.length - 1];
+  }
+
+  function maskPublicKey(name, stripDots) {
+    let clean = String(name || '').trim().toLowerCase();
+    if (stripDots) clean = clean.replace(/\./g, '');
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    if (parts.length === 1) return maskWord(parts[0]);
+    const out = parts.slice(0, -1).map(maskWord);
+    out.push(parts[parts.length - 1][0] + '.');
+    return out.join(' ');
+  }
+
+  function lookupPinsForName(rawName, isMe) {
+    if (isMe) return getMyPins();
+    const name = String(rawName || '').trim();
+    if (!name) return [];
+    const me = getMyDisplayName();
+    if (me && name.toLowerCase() === me.toLowerCase()) return getMyPins();
+
+    const pub = window.__3rsPublicProfiles || window.__scProfiles || {};
+    const entry = pub[name.toLowerCase()] || pub[maskPublicKey(name, false)] || pub[maskPublicKey(name, true)];
+    if (!entry || !entry.style) return [];
+    const parts = String(entry.style).split('|');
+    if (parts.length < 7 || !parts[6]) return [];
+    return cleanIds(parts[6].split(','));
+  }
+
+  function createStrip(pins, extraClass) {
+    const wrap = document.createElement('span');
+    wrap.className = 'r3-pin-strip r3-pin-strip-v2' + (extraClass ? ' ' + extraClass : '');
+    wrap.setAttribute('data-r3-pin-sig', pins.join(','));
+    pins.forEach(id => {
+      const chip = document.createElement('span');
+      chip.className = 'r3-pin-crest';
+      chip.title = labelFromId(id);
+      chip.setAttribute('aria-label', labelFromId(id));
+      chip.innerHTML = crestSvg(id);
+      wrap.appendChild(chip);
+    });
+    return wrap;
+  }
+
+  function applyStrip(existing, pins, attachFn, extraClass) {
+    const sig = pins.join(',');
+    if (existing) {
+      if (!sig) { existing.remove(); return; }
+      if (existing.getAttribute('data-r3-pin-sig') === sig) return;
+      existing.remove();
+    }
+    if (!sig) return;
+    attachFn(createStrip(pins, extraClass));
+  }
+
+  let running = false;
+  function syncPins() {
+    if (running || document.hidden) return;
+    running = true;
+    try {
+      const me = getMyDisplayName();
+
+      // 1. Royal Reviewee Spotlight (.royal-spotlight-card .rs-name)
+      const rsCard = document.querySelector('.royal-spotlight-card');
+      const rsName = rsCard && rsCard.querySelector('.rs-name');
+      if (rsName) {
+        const pins = lookupPinsForName(rsName.textContent, false);
+        const existing = rsCard.querySelector('.r3-pin-strip-v2');
+        applyStrip(existing, pins, el => rsName.insertAdjacentElement('afterend', el), 'r3-rs-layer');
+      }
+
+      // 2. Leaderboard rows (#leaderboard-tbody tr via data-r3-lb-sig)
+      const tbody = document.getElementById('leaderboard-tbody');
+      if (tbody) {
+        tbody.querySelectorAll('tr').forEach(tr => {
+          const flex = tr.querySelector('.r3-lb-name-flex');
+          const av = flex && flex.querySelector('[data-r3-lb-sig]');
+          if (!flex || !av) return;
+          const parts = (av.getAttribute('data-r3-lb-sig') || '').split('|');
+          const name = (parts[4] || '').trim();
+          const isMe = parts[5] === '1';
+          const pins = lookupPinsForName(name, isMe);
+          const existing = flex.querySelector('.r3-pin-strip-v2');
+          const anchor = flex.querySelector('strong');
+          applyStrip(existing, pins, el => {
+            if (anchor) anchor.insertAdjacentElement('afterend', el);
+            else flex.appendChild(el);
+          }, '');
+        });
+      }
+
+      // 3. My Reviewee Profile modal (#xp-profile-modal-card)
+      const profCard = document.getElementById('xp-profile-modal-card');
+      const styleBar = document.getElementById('r3-prof-style-bar');
+      if (profCard && styleBar) {
+        const myPins = getMyPins();
+        const sig = myPins.join(',');
+        let row = profCard.querySelector('.r3-prof-pins-row');
+        if (!sig) {
+          if (row) row.remove();
+        } else if (!row || row.getAttribute('data-r3-pin-sig') !== sig) {
+          if (row) row.remove();
+          row = document.createElement('div');
+          row.className = 'r3-prof-pins-row';
+          row.setAttribute('data-r3-pin-sig', sig);
+          const lbl = document.createElement('span');
+          lbl.textContent = 'Pinned Crests';
+          row.appendChild(lbl);
+          row.appendChild(createStrip(myPins, ''));
+          styleBar.insertAdjacentElement('afterend', row);
+        }
+      }
+
+      // 4. Study Chat messages (#sc-body)
+      const scBody = document.getElementById('sc-body');
+      if (scBody) {
+        Array.from(scBody.children).forEach(msg => {
+          const flex = msg.firstElementChild;
+          const col = flex && flex.children && flex.children[1];
+          const hdr = col && col.firstElementChild;
+          if (!hdr) return;
+          const existing = hdr.querySelector('.r3-pin-strip-v2');
+          const nameEl = Array.from(hdr.querySelectorAll('strong, b, span')).find(el => {
+            if (el.children.length > 0 || el.classList.contains('r3-pin-crest')) return false;
+            const t = (el.textContent || '').trim();
+            if (!t) return false;
+            return (me && t.toLowerCase() === me.toLowerCase()) || lookupPinsForName(t, false).length > 0;
+          });
+          if (!nameEl) {
+            if (existing) existing.remove();
+            return;
+          }
+          const pins = lookupPinsForName(nameEl.textContent, false);
+          applyStrip(existing, pins, el => nameEl.insertAdjacentElement('afterend', el), '');
+        });
+      }
+    } catch (_) {
+    } finally {
+      running = false;
+    }
+  }
+
+  let timer = null;
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(() => { timer = null; syncPins(); }, 100);
+  }
+
+  function isOwnNode(node) {
+    return node && node.nodeType === 1 && (
+      node.classList.contains('r3-pin-strip-v2') ||
+      node.classList.contains('r3-prof-pins-row')
+    );
+  }
+
+  const mo = new MutationObserver(muts => {
+    for (let i = 0; i < muts.length; i++) {
+      const m = muts[i];
+      const changed = [...m.addedNodes, ...m.removedNodes];
+      if (changed.length && changed.every(isOwnNode)) continue;
+      schedule();
+      return;
+    }
+  });
+
+  ['leaderboard-tbody', 'sc-body', 'xp-profile-modal-card'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) mo.observe(el, { childList: true, subtree: true });
+  });
+  const rs = document.querySelector('.royal-spotlight-card');
+  if (rs) mo.observe(rs, { childList: true, subtree: true });
+
+  ['3rs:styleUpdated', '3rs:vaultUpdated', '3rs:progressUpdated'].forEach(ev => {
+    window.addEventListener(ev, schedule);
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
+
+  syncPins();
+  setInterval(() => { if (!document.hidden) syncPins(); }, 6000);
+})();
+</script>
 </body>
 </html>
