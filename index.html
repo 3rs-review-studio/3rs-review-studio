@@ -27198,7 +27198,10 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
     { id: 's_cyber_neon',    name: 'Aurora Star',         rarity: 'epic',   price: 400, desc: 'Sweeping neon magenta-cyan star ribbon, cyber brackets & twin stars.' },
     { id: 's_obsidian_gold', name: 'Obsidian Monarch',    rarity: 'legend', price: 480, desc: 'Matte gunmetal knight armor, horned gold crown & lightning blades.' },
     { id: 's_phoenix',       name: 'Phoenix Flame',       rarity: 'legend', price: 550, desc: 'Sweeping crimson-gold fire wings curling around a blazing plume crest.' },
-    { id: 's_celestial',     name: 'Celestial Starlight', rarity: 'mythic', price: 750, desc: 'Dual golden astrolabe rings, crescent moon cradle & orbiting star orbs.' }
+    { id: 's_celestial',     name: 'Celestial Starlight', rarity: 'mythic', price: 750, desc: 'Dual golden astrolabe rings, crescent moon cradle & orbiting star orbs.' },
+    { id: 'x_aegis_sovereign', name: 'Aegis Sovereign', rarity: 'mythic', price: 950,  desc: 'Burnished bronze-gold wing blades, twin horn ribbons, royal-blue pauldrons & glowing cyan crystal crest.' },
+    { id: 'x_abyssal_empress', name: 'Abyssal Seraph',  rarity: 'mythic', price: 1000, desc: 'Rose-platinum seraph wings, violet-magenta mist aura, crystal tiara & glowing orchid heart medallion.' },
+    { id: 'x_solar_archon',    name: 'Solar Archon',    rarity: 'mythic', price: 1100, desc: 'Soaring white-gold sun wings, radiating halo blades, cerulean pauldrons & blazing sunburst crest.' }
   ];
   const ALL_BORDERS = RANK_BORDERS.concat(SHOP_BORDERS);
 
@@ -27417,6 +27420,180 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
           `<path d="M21 96l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#ffffff"/>` +
           `<path d="M100 17l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3z" fill="#fef08a"/>`;
         break;
+        case 'x_aegis_sovereign': {
+        defs +=
+          `<filter id="${u}bl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.8"/></filter>` +
+          `<linearGradient id="${u}gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="28%" stop-color="#fcd34d"/><stop offset="68%" stop-color="#d97706"/><stop offset="100%" stop-color="#6b2d0a"/></linearGradient>` +
+          `<linearGradient id="${u}gr" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="38%" stop-color="#b45309"/><stop offset="100%" stop-color="#3f1a06"/></linearGradient>` +
+          `<linearGradient id="${u}gun" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#cbd5e1"/><stop offset="45%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>` +
+          `<linearGradient id="${u}red" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fb7185"/><stop offset="38%" stop-color="#dc2626"/><stop offset="78%" stop-color="#9a3412"/><stop offset="100%" stop-color="#f97316"/></linearGradient>` +
+          `<linearGradient id="${u}blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="52%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#0b1d4a"/></linearGradient>` +
+          `<linearGradient id="${u}core" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="50%" stop-color="#020617"/><stop offset="100%" stop-color="#0c4a6e"/></linearGradient>` +
+          `<radialGradient id="${u}gem" cx="38%" cy="32%" r="68%"><stop offset="0%" stop-color="#ffffff"/><stop offset="32%" stop-color="#7dd3fc"/><stop offset="72%" stop-color="#0284c7"/><stop offset="100%" stop-color="#082f49"/></radialGradient>` +
+          `<radialGradient id="${u}cglow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#38bdf8" stop-opacity=".95"/><stop offset="48%" stop-color="#0284c7" stop-opacity=".42"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/></radialGradient>`;
+
+        const mistL =
+          `<path d="M24 38C10 42 5 57 9 72c3 12 11 22 21 28-4-11-5-26-2-42 2-8 2-15-4-20z" fill="#7c6bb8" opacity=".52"/>` +
+          `<ellipse cx="32" cy="24" rx="15" ry="9" transform="rotate(-24 32 24)" fill="#a598d6" opacity=".46"/>` +
+          `<path d="M20 53c-4 13-1 28 9 39 5 5 11 8 16 10-7-10-12-23-13-37-1-5-5-10-12-12z" fill="#dc2626" opacity=".56"/>`;
+
+        const backL =
+          `<path d="M25 46C12 46 8 36 14 27c3-4 7-5 11-2-5 1-8 5-8 10 0 4 4 6 10 5z" fill="#5b2208" stroke="#220d04" stroke-width=".95" stroke-linejoin="round"/>` +
+          `<path d="M13 30C11 22 15 16 22 11c2-2 4-5 5-7 2 6 1 12 5 16-3-1-4-4-5-5-1 6-5 12-11 16z" fill="url(#${u}gl)" stroke="#220d04" stroke-width=".95" stroke-linejoin="round"/>` +
+          `<path d="M17 26c1-6 5-11 9-17" fill="none" stroke="#fffbeb" stroke-width=".85" stroke-linecap="round" opacity=".9"/>` +
+          `<path d="M20 26c2-4 5-7 7-10" fill="none" stroke="#78350f" stroke-width=".7" stroke-linecap="round" opacity=".82"/>` +
+          `<path d="M44.8 18.2A44.5 44.5 0 0 0 16.5 69.2" fill="none" stroke="url(#${u}gun)" stroke-width="2.7" stroke-linecap="round"/>` +
+          `<path d="M44.8 18.2A44.5 44.5 0 0 0 16.5 69.2" fill="none" stroke="#fef3c7" stroke-width=".6" opacity=".68"/>` +
+          `<path d="M19 52c-2 13 1 28 12 40 4 4 9 7 13 9l-3-5c-11-11-18-26-18-42z" fill="url(#${u}red)"/>` +
+          `<path d="M21 57c-1 12 3 24 12 34" fill="none" stroke="#fed7aa" stroke-width="1.15" stroke-linecap="round" opacity=".78"/>`;
+
+        const armorL =
+          `<path d="M22 39l-7 8-4 2 6 6-2 7 6-4 1-9z" fill="url(#${u}gl)" stroke="#220d04" stroke-width=".95" stroke-linejoin="round"/>` +
+          `<path d="M15 47l5 2-3 6" fill="none" stroke="#fef9c3" stroke-width=".65" opacity=".8"/>` +
+          `<path d="M15 62c-2 12 3 26 13 36 5 4 11 7 17 8-8-6-17-16-22-28-3-7-5-12-8-16z" fill="url(#${u}gr)" stroke="#220d04" stroke-width=".95" stroke-linejoin="round"/>` +
+          `<path d="M16 64c1 11 7 23 19 34" fill="none" stroke="#fb923c" stroke-width=".9" opacity=".82"/>` +
+          `<path d="M18 69c0 11 5 22 16 30 5 4 10 5 13 5-8-6-16-14-21-24-3-5-5-9-8-11z" fill="url(#${u}gl)" stroke="#220d04" stroke-width=".9" stroke-linejoin="round"/>` +
+          `<path d="M23 75c1 9 6 18 15 24 4 2 8 3 10 2-7-5-13-12-18-20-3-3-5-5-7-6z" fill="url(#${u}gl)" stroke="#220d04" stroke-width=".8" stroke-linejoin="round"/>` +
+          `<path d="M24 77c3 8 9 16 18 22" fill="none" stroke="#fffbeb" stroke-width=".75" stroke-linecap="round" opacity=".85"/>` +
+          `<path d="M31 99v12c5 2 11 3 17 2l2-11z" fill="url(#${u}blue)" stroke="#220d04" stroke-width="1.15" stroke-linejoin="round"/>` +
+          `<path d="M31 100v10c5 2 11 3 16 2" fill="none" stroke="url(#${u}gl)" stroke-width="2.1" stroke-linecap="round"/>` +
+          `<path d="M33 102l1 7c4 1 8 1 12 0" fill="none" stroke="#38bdf8" stroke-width=".6" opacity=".68"/>` +
+          `<path d="M32 98c3-3 11-2 15 4 1 5-4 9-10 7-3-2-5-6-5-11z" fill="url(#${u}gr)" stroke="#220d04" stroke-width=".95"/>` +
+          `<circle cx="41" cy="103.5" r="8.5" fill="url(#${u}cglow)"/>` +
+          `<circle cx="41" cy="103.5" r="4.5" fill="#082f49" stroke="#fcd34d" stroke-width=".8"/>` +
+          `<circle cx="41" cy="103.5" r="3.6" fill="url(#${u}gem)"/>` +
+          `<circle cx="39.8" cy="102.2" r="1.2" fill="#ffffff"/>`;
+
+        body =
+          `<g filter="url(#${u}bl)">${mistL}<g transform="translate(120,0) scale(-1,1)">${mistL}</g>` +
+          `<ellipse cx="60" cy="18" rx="19" ry="11" fill="#9b8fd0" opacity=".4"/>` +
+          `<ellipse cx="60" cy="101" rx="26" ry="12" fill="#5b4b9a" opacity=".45"/></g>` +
+          backL + `<g transform="translate(120,0) scale(-1,1)">${backL}</g>` +
+          `<circle cx="60" cy="60" r="41.2" fill="none" stroke="#220d04" stroke-width="4.6"/>` +
+          `<circle cx="60" cy="60" r="40.5" fill="none" stroke="url(#${u}gl)" stroke-width="2.6"/>` +
+          `<circle cx="60" cy="60" r="39.4" fill="none" stroke="#fef9c3" stroke-width="1"/>` +
+          `<circle cx="60" cy="60" r="38.7" fill="none" stroke="#0f172a" stroke-width=".75"/>` +
+          armorL + `<g transform="translate(120,0) scale(-1,1)">${armorL}</g>` +
+          `<path d="M49 102l4 11 7 4.5 7-4.5 4-11-11 3z" fill="url(#${u}gr)" stroke="#220d04" stroke-width="1.15" stroke-linejoin="round"/>` +
+          `<path d="M49 102l4 11 7 4.5V105z" fill="url(#${u}gl)"/>` +
+          `<line x1="60" y1="105" x2="60" y2="117" stroke="#fff7c2" stroke-width=".9"/>` +
+          `<path d="M45 96l-10-6 3 7-2 4h8zM75 96l10-6-3 7 2 4h-8z" fill="url(#${u}gl)" stroke="#220d04" stroke-width=".85" stroke-linejoin="round"/>` +
+          `<path d="M45 93c4-5 10-5 15-2 5-3 11-3 15 2l-3 10c-4 3-20 3-24 0z" fill="url(#${u}gl)" stroke="#220d04" stroke-width="1.15" stroke-linejoin="round"/>` +
+          `<path d="M48 94.2c3-3.8 8-3.6 12-1 4-2.6 9-2.8 12 1l-2.2 7c-3.3 2.3-16.3 2.3-19.6 0z" fill="url(#${u}core)" stroke="#92400e" stroke-width=".8"/>` +
+          `<polygon points="60,93.2 64.4,97.5 60,101.8 55.6,97.5" fill="url(#${u}gem)" stroke="#e0f2fe" stroke-width=".65"/>` +
+          `<circle cx="59.3" cy="96.6" r="1" fill="#ffffff"/>` +
+          `<path d="M40 24c3-7 7-11 11-13l-4-3 6 5c2 2 3 5 3 7-5 0-10 1-16 4zM80 24c-3-7-7-11-11-13l4-3-6 5c-2 2-3 5-3 7 5 0 10 1 16 4z" fill="url(#${u}gl)" stroke="#220d04" stroke-width=".85" stroke-linejoin="round"/>` +
+          `<path d="M49 20l-3-11 7 5L60 2.5 67 14l7-5-3 11-11 3.5z" fill="url(#${u}gl)" stroke="#220d04" stroke-width="1.15" stroke-linejoin="round"/>` +
+          `<path d="M60 2.5L53 14l1 6.5 6 2.5z" fill="#fffbeb" opacity=".42"/><path d="M60 2.5L67 14l-1 6.5-6 2.5z" fill="#78350f" opacity=".32"/>` +
+          `<circle cx="60" cy="15" r="11.5" fill="url(#${u}cglow)"/>` +
+          `<polygon points="60,6.5 67,18 60,21.5 53,18" fill="#082f49" stroke="#fef3c7" stroke-width=".75" stroke-linejoin="round"/>` +
+          `<polygon points="60,7.8 60,18.2 54.4,17.5" fill="#7dd3fc"/><polygon points="60,7.8 65.6,17.5 60,18.2" fill="#0284c7"/>` +
+          `<polygon points="54.4,17.5 60,18.2 60,20.6" fill="#0369a1"/><polygon points="65.6,17.5 60,20.6 60,18.2" fill="#075985"/>` +
+          `<polygon points="60,9.8 63.2,15.8 60,18 56.8,15.8" fill="#e0f2fe"/>` +
+          `<path d="M60 9.5l.8 2.8 2.8.8-2.8.8-.8 2.8-.8-2.8-2.8-.8 2.8-.8z" fill="#ffffff"/>` +
+          `<circle cx="46" cy="5.5" r="1.4" fill="#e0f2fe"/><circle cx="74" cy="5.5" r="1.4" fill="#7dd3fc"/>` +
+          `<circle cx="17" cy="91" r="1.3" fill="#fde68a"/><circle cx="103" cy="91" r="1.3" fill="#fde68a"/>`;
+        break;
+      }
+
+      case 'x_abyssal_empress': {
+        defs +=
+          `<filter id="${u}bl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>` +
+          `<linearGradient id="${u}sv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="35%" stop-color="#e2e8f0"/><stop offset="72%" stop-color="#64748b"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>` +
+          `<linearGradient id="${u}ob" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b0764"/><stop offset="50%" stop-color="#0f172a"/><stop offset="100%" stop-color="#020617"/></linearGradient>` +
+          `<linearGradient id="${u}wm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5d0fe"/><stop offset="42%" stop-color="#c026d3"/><stop offset="100%" stop-color="#4c1d95"/></linearGradient>` +
+          `<radialGradient id="${u}mg" cx="38%" cy="30%" r="68%"><stop offset="0%" stop-color="#ffffff"/><stop offset="34%" stop-color="#f0abfc"/><stop offset="70%" stop-color="#a21caf"/><stop offset="100%" stop-color="#3b0764"/></radialGradient>` +
+          `<radialGradient id="${u}mglow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#e879f9" stop-opacity=".95"/><stop offset="50%" stop-color="#9333ea" stop-opacity=".4"/><stop offset="100%" stop-color="#4c1d95" stop-opacity="0"/></radialGradient>`;
+
+        const mistL =
+          `<path d="M22 28C8 38 4 58 10 76c4 12 13 21 24 27-6-13-7-29-2-46 2-10 0-20-10-29z" fill="#7e22ce" opacity=".52"/>` +
+          `<ellipse cx="30" cy="20" rx="14" ry="9" transform="rotate(-28 30 20)" fill="#e879f9" opacity=".42"/>`;
+
+        const wingL =
+          `<path d="M25 41C13 31 8 18 10 7c8 5 15 11 22 22-8-1-13 2-17 7-7 4-9 13-6 23 6-4 11-5 17-3-4-5-4-10-1-15z" fill="url(#${u}wm)" stroke="#1e1b4b" stroke-width="1" stroke-linejoin="round"/>` +
+          `<path d="M10 7c5 8 11 16 17 24M10 21c6 4 12 7 18 11M9 36c6 2 11 4 16 8" fill="none" stroke="url(#${u}sv)" stroke-width="1.35" stroke-linecap="round"/>` +
+          `<polygon points="27,19 32,7 36,19 31,24" fill="url(#${u}mg)" stroke="#fae8ff" stroke-width=".7"/>`;
+
+        const armL =
+          `<path d="M16 58c-3 14 2 29 14 39 5 4 11 6 16 7-9-7-17-17-22-30-3-7-5-12-8-16z" fill="url(#${u}ob)" stroke="url(#${u}sv)" stroke-width="1" stroke-linejoin="round"/>` +
+          `<path d="M19 63c0 12 5 24 16 33 4 3 8 5 11 5-8-6-15-15-20-26-2-5-4-9-7-12z" fill="url(#${u}wm)" stroke="#1e1b4b" stroke-width=".9" stroke-linejoin="round"/>` +
+          `<path d="M29 98l1 12c6 3 12 3 18 1l2-11z" fill="url(#${u}ob)" stroke="url(#${u}sv)" stroke-width="1.15" stroke-linejoin="round"/>` +
+          `<circle cx="40.5" cy="103" r="8.2" fill="url(#${u}mglow)"/>` +
+          `<path d="M40.5 98l4 5-4 6-4-6z" fill="url(#${u}mg)" stroke="#f8fafc" stroke-width=".8"/>` +
+          `<circle cx="39.5" cy="101.6" r="1.1" fill="#ffffff"/>`;
+
+        body =
+          `<g filter="url(#${u}bl)">${mistL}<g transform="translate(120,0) scale(-1,1)">${mistL}</g>` +
+          `<ellipse cx="60" cy="18" rx="18" ry="10" fill="#d946ef" opacity=".42"/><ellipse cx="60" cy="102" rx="25" ry="11" fill="#6b21a8" opacity=".48"/></g>` +
+          wingL + `<g transform="translate(120,0) scale(-1,1)">${wingL}</g>` +
+          `<circle cx="60" cy="60" r="41.4" fill="none" stroke="#1e1b4b" stroke-width="5"/>` +
+          `<circle cx="60" cy="60" r="40.6" fill="none" stroke="url(#${u}sv)" stroke-width="2.5"/>` +
+          `<circle cx="60" cy="60" r="39.3" fill="none" stroke="#f5d0fe" stroke-width="1"/>` +
+          armL + `<g transform="translate(120,0) scale(-1,1)">${armL}</g>` +
+          `<path d="M48 101l6 13 6 4 6-4 6-13-12 3z" fill="url(#${u}ob)" stroke="url(#${u}sv)" stroke-width="1.15" stroke-linejoin="round"/>` +
+          `<line x1="60" y1="104" x2="60" y2="117.5" stroke="#f5d0fe" stroke-width=".85"/>` +
+          `<path d="M46 93c4-5 10-5 14-1.5 4-3.5 10-3.5 14 1.5l-3 10c-5 3-17 3-22 0z" fill="url(#${u}sv)" stroke="#1e1b4b" stroke-width="1.1" stroke-linejoin="round"/>` +
+          `<path d="M49 94.3c3-3.4 7.5-3.2 11-.4 3.5-2.8 8-3 11 .4l-2.2 6.8c-4 2.2-13.6 2.2-17.6 0z" fill="#1e1b4b"/>` +
+          `<polygon points="60,92.8 64.8,97.5 60,102.2 55.2,97.5" fill="url(#${u}mg)" stroke="#fdf4ff" stroke-width=".7"/>` +
+          `<circle cx="59.2" cy="96.6" r="1.1" fill="#ffffff"/>` +
+          `<path d="M46 21L41 7l10 8 9-13 9 13 10-8-5 14c-8-3-20-3-28 0z" fill="url(#${u}sv)" stroke="#1e1b4b" stroke-width="1.1" stroke-linejoin="round"/>` +
+          `<circle cx="60" cy="14.5" r="12" fill="url(#${u}mglow)"/>` +
+          `<polygon points="60,5.8 66.5,16.5 60,22 53.5,16.5" fill="url(#${u}mg)" stroke="#ffffff" stroke-width=".85"/>` +
+          `<path d="M60 8.5l1 3.5 3.5 1-3.5 1-1 3.5-1-3.5-3.5-1 3.5-1z" fill="#ffffff"/>` +
+          `<circle cx="19" cy="92" r="1.5" fill="#f0abfc"/><circle cx="101" cy="92" r="1.5" fill="#f0abfc"/>`;
+        break;
+      }
+
+      case 'x_solar_archon': {
+        defs +=
+          `<filter id="${u}bl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.8"/></filter>` +
+          `<linearGradient id="${u}wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#fef08a"/><stop offset="68%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient>` +
+          `<linearGradient id="${u}cu" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fdba74"/><stop offset="50%" stop-color="#ea580c"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient>` +
+          `<linearGradient id="${u}sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0c4a6e"/></linearGradient>` +
+          `<radialGradient id="${u}sg" cx="42%" cy="35%" r="65%"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#fef08a"/><stop offset="72%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#9a3412"/></radialGradient>` +
+          `<radialGradient id="${u}sglow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fde047" stop-opacity=".95"/><stop offset="48%" stop-color="#f97316" stop-opacity=".4"/><stop offset="100%" stop-color="#ea580c" stop-opacity="0"/></radialGradient>`;
+
+        const mistL =
+          `<path d="M22 36C9 44 6 60 11 76c4 11 12 20 22 26-5-12-6-26-3-42 2-9 0-17-8-24z" fill="#f59e0b" opacity=".46"/>` +
+          `<ellipse cx="32" cy="20" rx="14" ry="8" transform="rotate(-24 32 20)" fill="#fef08a" opacity=".5"/>`;
+
+        const rayL =
+          `<polygon points="44,18 39,5 48,14" fill="url(#${u}wg)" stroke="#7c2d12" stroke-width=".65"/>` +
+          `<polygon points="29,28 19,17 34,23" fill="url(#${u}wg)" stroke="#7c2d12" stroke-width=".65"/>` +
+          `<path d="M23 44C12 34 8 20 11 9c8 6 14 14 19 25-6 0-11 2-15 6-5 5-7 13-4 21 5-4 10-5 15-4-3-4-4-8-3-13z" fill="url(#${u}wg)" stroke="#7c2d12" stroke-width=".95" stroke-linejoin="round"/>` +
+          `<path d="M13 14c5 8 10 15 14 23M12 26c5 4 9 7 13 11" fill="none" stroke="#ffffff" stroke-width=".9" stroke-linecap="round" opacity=".9"/>`;
+
+        const flankL =
+          `<path d="M16 61c-2 13 3 27 14 37 5 4 10 6 15 7-8-6-16-16-21-28-3-6-5-11-8-16z" fill="url(#${u}cu)" stroke="#431407" stroke-width=".95" stroke-linejoin="round"/>` +
+          `<path d="M19 67c0 11 5 22 15 31 4 3 9 4 12 4-8-6-15-14-20-25-2-4-4-8-7-10z" fill="url(#${u}wg)" stroke="#7c2d12" stroke-width=".9" stroke-linejoin="round"/>` +
+          `<path d="M30 98v12c5 2 11 3 17 2l2-11z" fill="url(#${u}sk)" stroke="#431407" stroke-width="1.1" stroke-linejoin="round"/>` +
+          `<path d="M30 99v10c5 2 11 2 16 1" fill="none" stroke="url(#${u}wg)" stroke-width="2" stroke-linecap="round"/>` +
+          `<circle cx="40.5" cy="103" r="8.2" fill="url(#${u}sglow)"/>` +
+          `<circle cx="40.5" cy="103" r="4.2" fill="#7c2d12" stroke="#fef08a" stroke-width=".8"/>` +
+          `<circle cx="40.5" cy="103" r="3.4" fill="url(#${u}sg)"/>` +
+          `<circle cx="39.4" cy="101.8" r="1.15" fill="#ffffff"/>`;
+
+        body =
+          `<g filter="url(#${u}bl)">${mistL}<g transform="translate(120,0) scale(-1,1)">${mistL}</g>` +
+          `<ellipse cx="60" cy="16" rx="20" ry="11" fill="#fde047" opacity=".46"/><ellipse cx="60" cy="102" rx="24" ry="11" fill="#ea580c" opacity=".4"/></g>` +
+          rayL + `<g transform="translate(120,0) scale(-1,1)">${rayL}</g>` +
+          `<circle cx="60" cy="60" r="41.4" fill="none" stroke="#431407" stroke-width="4.8"/>` +
+          `<circle cx="60" cy="60" r="40.5" fill="none" stroke="url(#${u}wg)" stroke-width="2.6"/>` +
+          `<circle cx="60" cy="60" r="39.3" fill="none" stroke="#ffffff" stroke-width="1"/>` +
+          flankL + `<g transform="translate(120,0) scale(-1,1)">${flankL}</g>` +
+          `<path d="M49 101l5 12 6 4.5 6-4.5 5-12-11 3z" fill="url(#${u}cu)" stroke="#431407" stroke-width="1.15" stroke-linejoin="round"/>` +
+          `<path d="M49 101l5 12 6 4.5V104z" fill="url(#${u}wg)"/>` +
+          `<path d="M44 96l-9-5 3 6-2 4h8zM76 96l9-5-3 6 2 4h-8z" fill="url(#${u}wg)" stroke="#7c2d12" stroke-width=".85" stroke-linejoin="round"/>` +
+          `<path d="M46 93c4-5 10-5 14-2 4-3 10-3 14 2l-3 10c-4 3-18 3-22 0z" fill="url(#${u}wg)" stroke="#431407" stroke-width="1.1" stroke-linejoin="round"/>` +
+          `<path d="M49 94.3c3-3.4 7.5-3.2 11-.6 3.5-2.6 8-2.8 11 .6l-2.2 6.8c-4 2.2-13.6 2.2-17.6 0z" fill="url(#${u}sk)"/>` +
+          `<path d="M60 92l1.6 3.7 3.7 1.6-3.7 1.6L60 102.6l-1.6-3.7-3.7-1.6 3.7-1.6z" fill="#fef9c3" stroke="#b45309" stroke-width=".6"/>` +
+          `<path d="M47 20l-4-11 9 5L60 2l8 12 9-5-4 11-13 3.5z" fill="url(#${u}wg)" stroke="#431407" stroke-width="1.15" stroke-linejoin="round"/>` +
+          `<circle cx="60" cy="14.5" r="12" fill="url(#${u}sglow)"/>` +
+          `<polygon points="60,5.5 66.8,15.5 60,21.5 53.2,15.5" fill="url(#${u}sg)" stroke="#ffffff" stroke-width=".85"/>` +
+          `<path d="M60 7l1.1 5.2 5.2 1.1-5.2 1.1L60 19.6l-1.1-5.2-5.2-1.1 5.2-1.1z" fill="#ffffff"/>` +
+          `<circle cx="44" cy="4" r="1.5" fill="#fef08a"/><circle cx="76" cy="4" r="1.5" fill="#fef08a"/>`;
+        break;
+      }
     }
 
     return `<svg viewBox="0 0 120 120" aria-hidden="true" style="width:100%;height:100%;overflow:visible;display:block;"><defs>${defs}</defs>${body}</svg>`;
@@ -27608,6 +27785,10 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
       .r3-frame--s_obsidian_gold { --r3f-glow: rgba(251,191,36,.85); --r3f-aura: conic-gradient(#0f172a,#f59e0b,#0f172a,#fef08a,#0f172a); --r3f-aura-op: .82; --r3f-aura-anim: r3AuraSpin 4.2s linear infinite; --r3f-sheen: r3FrameSheen 2.8s ease-in-out infinite; }
       .r3-frame--s_phoenix       { --r3f-glow: rgba(239,68,68,.92); --r3f-aura: conic-gradient(#fef08a,#f97316,#dc2626,#7f1d1d,#fb923c,#fef08a); --r3f-aura-op: .88; --r3f-aura-anim: r3AuraSpin 3s linear infinite; --r3f-sheen: r3FrameSheen 2s ease-in-out infinite; }
       .r3-frame--s_celestial     { --r3f-glow: rgba(232,121,249,.95); --r3f-aura: conic-gradient(#fef9c3,#38bdf8,#a855f7,#ec4899,#facc15,#34d399,#fef9c3); --r3f-aura-op: .94; --r3f-aura-anim: r3AuraSpin 2.8s linear infinite; --r3f-sheen: r3FrameSheen 2.2s ease-in-out infinite; }
+      .r3-frame--x_aegis_sovereign { --r3f-glow: rgba(56,189,248,.92); --r3f-aura: conic-gradient(#7c3aed,#dc2626,#38bdf8,#f59e0b,#7c3aed); --r3f-aura-op: .46; --r3f-aura-anim: r3AuraSpin 4.8s linear infinite; --r3f-sheen: r3FrameSheen 2.8s ease-in-out infinite; }
+      .r3-frame--x_abyssal_empress { --r3f-glow: rgba(232,121,249,.95); --r3f-aura: conic-gradient(#c084fc,#ec4899,#4c1d95,#f0abfc,#c084fc); --r3f-aura-op: .5; --r3f-aura-anim: r3AuraSpin 4.2s linear infinite; --r3f-sheen: r3FrameSheen 2.5s ease-in-out infinite; }
+      .r3-frame--x_solar_archon    { --r3f-glow: rgba(251,191,36,.96); --r3f-aura: conic-gradient(#fef9c3,#f59e0b,#ea580c,#38bdf8,#fef9c3); --r3f-aura-op: .52; --r3f-aura-anim: r3AuraSpin 4.5s linear infinite; --r3f-sheen: r3FrameSheen 2.6s ease-in-out infinite; }
+      .r3-item-preview[class*="r3-frame--x_"] { margin: 11px 0 15px !important; }
 
       /* Profile Modal Grid & Coin Bar */
       #p2-prof-icons.p2-icon-grid { display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 7px !important; }
@@ -28130,7 +28311,10 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
   const VALID_BORDERS = new Set([
     'b_rookie', 'b_scholar', 'b_ready', 'b_topnotcher', 'b_legend',
     's_amber_forge', 's_frost_crystal', 's_royal_violet', 's_rose_imperial',
-    's_cyber_neon', 's_obsidian_gold', 's_phoenix', 's_celestial'
+    's_cyber_neon', 's_obsidian_gold', 's_phoenix', 's_celestial',
+    's_cyber_neon', 's_obsidian_gold', 's_phoenix', 's_celestial',
+    'x_aegis_sovereign', 'x_abyssal_empress', 'x_solar_archon'
+  ]);
   ]);
 
   const VALID_SHOP_EMBLEMS = new Set([
