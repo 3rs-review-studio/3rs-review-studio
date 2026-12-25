@@ -30569,8 +30569,9 @@ let pubFetchInFlight = false;
       html:not(.dark) #r3-sc-stk-btn {
         background: #fffbeb; color: #92400e; border-color: rgba(180,83,9,.4);
       }
+      #r3-sc-stk-btn { position: relative; z-index: 2; }
       #r3-sc-stk-pop {
-        display: none; position: fixed; z-index: 99990;
+        display: none; position: fixed; z-index: 2147483640;
         width: 280px; max-width: calc(100vw - 24px);
         padding: 10px; border-radius: 14px;
         background: #0f172a; border: 1px solid rgba(251,191,36,.45);
@@ -30699,12 +30700,16 @@ let pubFetchInFlight = false;
     }
 
     btn.addEventListener('click', e => {
+      e.preventDefault();
       e.stopPropagation();
-      fillPop();
-      const r = btn.getBoundingClientRect();
-      pop.style.left = Math.max(12, Math.min(window.innerWidth - 292, r.right - 280)) + 'px';
-      pop.style.top = Math.max(12, r.top - 148) + 'px';
-      pop.classList.toggle('is-open');
+      const willOpen = !pop.classList.contains('is-open');
+      if (willOpen) {
+        fillPop();
+        const r = btn.getBoundingClientRect();
+        pop.style.left = Math.max(12, Math.min(window.innerWidth - 292, r.right - 280)) + 'px';
+        pop.style.top = Math.max(12, r.top - 156) + 'px';
+      }
+      pop.classList.toggle('is-open', willOpen);
     });
 
     pop.addEventListener('click', e => {
