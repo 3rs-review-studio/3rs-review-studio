@@ -30784,5 +30784,278 @@ let pubFetchInFlight = false;
   setInterval(sync, 2500);
 })();
 </script>
+  <script id="3rs-vault-consumables-v1">
+(function init3RsVaultConsumables() {
+  if (window.__3rsVaultConsumablesInstalled || !window.StudioVault) return;
+  window.__3rsVaultConsumablesInstalled = true;
+
+  const V = window.StudioVault;
+  const esc = V.esc;
+
+  const TRIALS = [
+    { id: 'tr_aegis_1d',   borderId: 'x_aegis_sovereign', name: 'Aegis Sovereign (1d)',   days: 1, price: 250, rarity: 'mythic',   desc: 'Equip Aegis Sovereign for 24 hours.' },
+    { id: 'tr_solar_1d',   borderId: 'x_solar_archon',    name: 'Solar Archon (1d)',      days: 1, price: 300, rarity: 'mythic',   desc: 'Equip Solar Archon for 24 hours.' },
+    { id: 'tr_crimson_1d', borderId: 'z_crimson_scroll',  name: 'Crimson Scroll (1d)',    days: 1, price: 400, rarity: 'immortal', desc: 'Test-drive the Crimson Beast Scroll for 24 hours.' },
+    { id: 'tr_dragon_3d',  borderId: 'z_celestial_edict', name: 'Imperial Dragon (3d)',   days: 3, price: 900, rarity: 'immortal', desc: 'Full 3-day trial of the Imperial Dragon Scroll.' }
+  ];
+
+  const THEMES = [
+    { id: 'th_parchment',  name: 'Archival Parchment', rarity: 'rare',   price: 450, desc: 'Warm sepia-ivory study tint with reduced glare.' },
+    { id: 'th_sakura',     name: 'Kyoto Sakura',       rarity: 'epic',   price: 550, desc: 'Calm plum-blossom dusk wash for long reading sessions.' },
+    { id: 'th_chalkboard', name: 'Emerald Chalkboard', rarity: 'epic',   price: 650, desc: 'Classic forest-green board ambiance & crisp contrast.' },
+    { id: 'th_oled',       name: 'OLED Void',          rarity: 'legend', price: 800, desc: 'Ultra-deep obsidian canvas for late-night Dark Mode.' }
+  ];
+
+  const FX_LIST = [
+    { id: 'fx_confetti', name: 'Gold Confetti',    rarity: 'rare',   price: 400, icon: '🎉', color: '#fbbf24', desc: 'Shower of gilded confetti on quiz & deck completion.' },
+    { id: 'fx_bolt',     name: 'Lightning Ring',   rarity: 'epic',   price: 600, icon: '⚡', color: '#38bdf8', desc: 'Electric shockwave burst when you clear a drill.' },
+    { id: 'fx_sakura',   name: 'Cherry Blossoms',  rarity: 'epic',   price: 650, icon: '🌸', color: '#f472b6', desc: 'Drifting sakura petals across the completion screen.' },
+    { id: 'fx_phoenix',  name: 'Phoenix Embers',   rarity: 'legend', price: 950, icon: '🔥', color: '#fb7185', desc: 'Rising crimson-gold embers for big Mock Board wins.' }
+  ];
+
+  const THEME_IDS = new Set(THEMES.map(t => t.id));
+  const FX_MAP = Object.fromEntries(FX_LIST.map(f => [f.id, f]));
+  const priceMap = {};
+  [].concat(THEMES, FX_LIST).forEach(it => { if (it.price > 0) priceMap[it.id] = it.price; });
+  V.registerPrices(priceMap);
+  V.catalog.trials = TRIALS;
+  V.catalog.themes = THEMES;
+  V.catalog.fx = FX_LIST;
+
+  function manilaDateKey(offsetDays) {
+    const d = new Date(Date.now() + (offsetDays || 0) * 86400000);
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(d);
+  }
+
+  function autoCheckStreakFreeze() {
+    try {
+      const raw = localStorage.getItem('3rs_streak_v1');
+      if (!raw) return;
+      const streak = JSON.parse(raw) || {};
+      const last = String(streak.lastDate || '').slice(0, 10);
+      if (!last || Number(streak.current) <= 0) return;
+      const today = manilaDateKey(0);
+      const yesterday = manilaDateKey(-1);
+      const twoDaysAgo = manilaDateKey(-2);
+      if (last === today || last === yesterday) return;
+      if (last === twoDaysAgo) {
+        const st = V.getState();
+        if (st.inv && Number(st.inv.frz) > 0) {
+          V.updateState(d => { d.inv.frz = Math.max(0, (Number(d.inv.frz) || 0) - 1); });
+          streak.lastDate = yesterday;
+          localStorage.setItem('3rs_streak_v1', JSON.stringify(streak));
+          V.showToast('❄️ Streak Freeze saved your streak!', 'ok');
+          if (typeof V.showMilestoneBanner === 'function') {
+            V.showMilestoneBanner('STREAK FREEZE USED', 'Your daily streak is protected!', '❄️');
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function injectCss() {
+    if (document.getElementById('r3-vault-cons-css')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-vault-cons-css';
+    st.textContent = `
+      /* Focus Theme Skins (Dark & Light) */
+      html.r3-th-parchment.dark body { background-color: #1c1917 !important; }
+      html.r3-th-parchment:not(.dark) body { background-color: #faf5eb !important; color: #292524 !important; }
+      html.r3-th-sakura.dark body { background-color: #1a1021 !important; }
+      html.r3-th-sakura:not(.dark) body { background-color: #fdf4f8 !important; }
+      html.r3-th-chalkboard.dark body { background-color: #0b1f1a !important; }
+      html.r3-th-chalkboard:not(.dark) body { background-color: #eef7f3 !important; }
+      html.r3-th-oled.dark body { background-color: #020307 !important; }
+      html.r3-th-oled:not(.dark) body { background-color: #f1f5f9 !important; }
+
+      /* Completion FX Burst */
+      @keyframes r3FxPop {
+        0%   { opacity: 1; transform: translate(0, 0) scale(.6) rotate(0deg); }
+        100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(var(--rot)); }
+      }
+      @keyframes r3FxRing {
+        0%   { opacity: .9; transform: translate(-50%, -50%) scale(.2); }
+        100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); }
+      }
+      #r3-fx-layer {
+        position: fixed; inset: 0; pointer-events: none; z-index: 2147483645; overflow: hidden;
+      }
+      .r3-fx-particle {
+        position: fixed; left: 50%; top: 50%; font-size: 1.35rem;
+        animation: r3FxPop 1.15s cubic-bezier(.16,.84,.44,1) forwards;
+      }
+      .r3-fx-ring {
+        position: fixed; left: 50%; top: 50%; width: 120px; height: 120px;
+        border-radius: 50%; border: 3px solid var(--fx-col, #fbbf24);
+        animation: r3FxRing .85s ease-out forwards;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function applyTheme() {
+    injectCss();
+    const eqTh = V.getState().eqTh || '';
+    THEME_IDS.forEach(id => document.documentElement.classList.remove('r3-' + id.replace('_', '-')));
+    if (eqTh && THEME_IDS.has(eqTh)) {
+      document.documentElement.classList.add('r3-' + eqTh.replace('_', '-'));
+    }
+  }
+
+  function playFx(fxId) {
+    injectCss();
+    const fx = FX_MAP[fxId || V.getState().eqFx || 'fx_confetti'] || FX_MAP.fx_confetti;
+    let layer = document.getElementById('r3-fx-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'r3-fx-layer';
+      document.body.appendChild(layer);
+    }
+    const ring = document.createElement('div');
+    ring.className = 'r3-fx-ring';
+    ring.style.setProperty('--fx-col', fx.color);
+    layer.appendChild(ring);
+    setTimeout(() => ring.remove(), 900);
+
+    for (let i = 0; i < 18; i++) {
+      const p = document.createElement('span');
+      p.className = 'r3-fx-particle';
+      p.textContent = fx.icon;
+      const angle = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.35;
+      const dist = 110 + Math.random() * 140;
+      p.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+      p.style.setProperty('--dy', Math.round(Math.sin(angle) * dist) + 'px');
+      p.style.setProperty('--rot', Math.round((Math.random() - 0.5) * 300) + 'deg');
+      layer.appendChild(p);
+      setTimeout(() => p.remove(), 1200);
+    }
+  }
+
+  V.registerTab({
+    id: 'consumables',
+    label: 'Consumables & FX',
+    title: 'Consumables, Trial Cards, Themes & FX',
+    subtitle: 'Protect your streak, test-drive Mythic/Immortal borders, and customize your workspace.',
+    render(mount, { state, coins }) {
+      const inv = state.inv || { frz: 0, rr: 0 };
+      const frz = Number(inv.frz) || 0;
+      const rr = Number(inv.rr) || 0;
+      const now = Date.now();
+
+      mount.innerHTML =
+        `<div class="r3-v-sec">Consumables</div>` +
+        `<div class="r3-v-grid">` +
+          `<div class="r3-v-card">` +
+            `<span class="r3-v-pill">Held: ${frz}/2</span>` +
+            `<div class="r3-v-card-title">❄️ Streak Freeze</div>` +
+            `<div class="r3-v-card-desc">Auto-saves your daily streak if you miss 1 day. Max 2 held at a time.</div>` +
+            `<button type="button" class="r3-v-btn" data-cons="frz" ${frz >= 2 || coins.balance < 750 ? 'disabled' : ''}>${frz >= 2 ? 'Max Held (2/2)' : `${V.coinSvg(13)}<span>750 Coins</span>`}</button>` +
+          `</div>` +
+          `<div class="r3-v-card">` +
+            `<span class="r3-v-pill">Held: ${rr}</span>` +
+            `<div class="r3-v-card-title">🎲 Daily Dice Reroll</div>` +
+            `<div class="r3-v-card-desc">Banked reroll token for Daily Dice drills (syncs across devices).</div>` +
+            `<button type="button" class="r3-v-btn" data-cons="rr" ${coins.balance < 300 ? 'disabled' : ''}>${V.coinSvg(13)}<span>300 Coins</span></button>` +
+          `</div>` +
+        `</div>` +
+
+        `<div class="r3-v-sec">Border Trial Cards</div>` +
+        `<div class="r3-v-grid">` +
+          TRIALS.map(tr => {
+            const exp = Number((state.tr || {})[tr.borderId]) || 0;
+            const activeHrs = exp > now ? Math.ceil((exp - now) / 3600000) : 0;
+            return `<div class="r3-v-card${activeHrs ? ' is-eq' : ''}">` +
+              `<span class="r3-v-pill">${esc(tr.rarity)} • ${tr.days}d</span>` +
+              `<div class="r3-v-card-title">${esc(tr.name)}</div>` +
+              `<div class="r3-v-card-desc">${activeHrs ? `Active — ${activeHrs}h remaining` : esc(tr.desc)}</div>` +
+              `<button type="button" class="r3-v-btn" data-trial="${tr.id}" ${coins.balance < tr.price ? 'disabled' : ''}>${V.coinSvg(13)}<span>${activeHrs ? 'Extend' : 'Activate'} • ${tr.price.toLocaleString()}</span></button>` +
+            `</div>`;
+          }).join('') +
+        `</div>` +
+
+        `<div class="r3-v-sec">Focus Theme Skins</div>` +
+        `<div class="r3-v-grid">` +
+          THEMES.map(th => {
+            const owned = Array.isArray(state.vOwn) && state.vOwn.includes(th.id);
+            const eq = state.eqTh === th.id;
+            const btn = eq
+              ? `<button type="button" class="r3-v-btn is-eq" data-th-tog="${th.id}">✓ Active (Reset)</button>`
+              : owned
+                ? `<button type="button" class="r3-v-btn is-ghost" data-th-tog="${th.id}">Apply Theme</button>`
+                : `<button type="button" class="r3-v-btn" data-th-buy="${th.id}" data-price="${th.price}" ${coins.balance < th.price ? 'disabled' : ''}>${V.coinSvg(13)}<span>${th.price.toLocaleString()} Coins</span></button>`;
+            return `<div class="r3-v-card${eq ? ' is-eq' : ''}"><span class="r3-v-pill">${esc(th.rarity)}</span><div class="r3-v-card-title">${esc(th.name)}</div><div class="r3-v-card-desc">${esc(th.desc)}</div>${btn}</div>`;
+          }).join('') +
+        `</div>` +
+
+        `<div class="r3-v-sec">Completion FX Bursts</div>` +
+        `<div class="r3-v-grid">` +
+          FX_LIST.map(fx => {
+            const owned = Array.isArray(state.vOwn) && state.vOwn.includes(fx.id);
+            const eq = state.eqFx === fx.id;
+            const btn = eq
+              ? `<button type="button" class="r3-v-btn is-eq" data-fx-tog="${fx.id}">✓ Equipped</button>`
+              : owned
+                ? `<button type="button" class="r3-v-btn is-ghost" data-fx-tog="${fx.id}">Equip FX</button>`
+                : `<button type="button" class="r3-v-btn" data-fx-buy="${fx.id}" data-price="${fx.price}" ${coins.balance < fx.price ? 'disabled' : ''}>${V.coinSvg(13)}<span>${fx.price.toLocaleString()} Coins</span></button>`;
+            return `<div class="r3-v-card${eq ? ' is-eq' : ''}">` +
+              `<span class="r3-v-pill">${esc(fx.rarity)}</span>` +
+              `<div class="r3-v-card-title">${fx.icon} ${esc(fx.name)}</div>` +
+              `<div class="r3-v-card-desc">${esc(fx.desc)}</div>` +
+              `<div style="display:flex;gap:6px;">${btn}<button type="button" class="r3-v-btn is-ghost" data-fx-prev="${fx.id}" style="width:auto;padding:7px 10px;">FX</button></div>` +
+            `</div>`;
+          }).join('') +
+        `</div>`;
+
+      mount.onclick = e => {
+        const cons = e.target.closest('[data-cons]');
+        if (cons && !cons.disabled) {
+          const kind = cons.getAttribute('data-cons');
+          if (kind === 'frz') {
+            V.spendConsumable(750, d => {
+              if ((Number(d.inv.frz) || 0) >= 2) return false;
+              d.inv.frz = (Number(d.inv.frz) || 0) + 1;
+            });
+            V.showToast('❄️ Streak Freeze added!', 'ok');
+          } else if (kind === 'rr') {
+            V.spendConsumable(300, d => { d.inv.rr = (Number(d.inv.rr) || 0) + 1; });
+            V.showToast('🎲 Reroll token added!', 'ok');
+          }
+          return;
+        }
+        const trBtn = e.target.closest('[data-trial]');
+        if (trBtn && !trBtn.disabled) {
+          const tr = TRIALS.find(x => x.id === trBtn.getAttribute('data-trial'));
+          if (!tr) return;
+          V.spendConsumable(tr.price, d => {
+            const base = Math.max(Date.now(), Number(d.tr[tr.borderId]) || 0);
+            d.tr[tr.borderId] = base + tr.days * 86400000;
+            d.eqB = tr.borderId;
+          });
+          V.showToast(`${tr.name} activated & equipped!`, 'ok');
+          return;
+        }
+        const thBuy = e.target.closest('[data-th-buy]');
+        if (thBuy && !thBuy.disabled) { V.buyCosmetic(thBuy.getAttribute('data-th-buy'), Number(thBuy.getAttribute('data-price')) || 0, 'eqTh'); return; }
+        const thTog = e.target.closest('[data-th-tog]');
+        if (thTog) { V.toggleEquip('eqTh', thTog.getAttribute('data-th-tog'), false); return; }
+        const fxBuy = e.target.closest('[data-fx-buy]');
+        if (fxBuy && !fxBuy.disabled) { V.buyCosmetic(fxBuy.getAttribute('data-fx-buy'), Number(fxBuy.getAttribute('data-price')) || 0, 'eqFx'); return; }
+        const fxTog = e.target.closest('[data-fx-tog]');
+        if (fxTog) { V.toggleEquip('eqFx', fxTog.getAttribute('data-fx-tog'), false); return; }
+        const fxPrev = e.target.closest('[data-fx-prev]');
+        if (fxPrev) { playFx(fxPrev.getAttribute('data-fx-prev')); }
+      };
+    }
+  });
+
+  window.StudioVault.playFx = playFx;
+  window.addEventListener('3rs:styleUpdated', applyTheme);
+  window.addEventListener('3rs:vaultUpdated', applyTheme);
+  window.addEventListener('3rs:milestone', () => playFx());
+
+  autoCheckStreakFreeze();
+  applyTheme();
+})();
+</script>
 </body>
 </html>
