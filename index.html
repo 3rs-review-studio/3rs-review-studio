@@ -26063,11 +26063,59 @@ if (remote['3rs_style_v1'] && typeof remote['3rs_style_v1'] === 'object') {
   const own = Array.from(new Set(
     [].concat(Array.isArray(rem.own) ? rem.own : [], Array.isArray(loc.own) ? loc.own : [])
   )).filter(Boolean).sort();
+  const vId = v => (typeof v === 'string' && /^[a-z0-9_]{1,48}$/i.test(v.trim())) ? v.trim() : '';
+  const vList = (arr, sortIt, max) => {
+    const out = [], seen = new Set();
+    if (Array.isArray(arr)) {
+      for (let i = 0; i < arr.length; i++) {
+        const id = vId(arr[i]);
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        out.push(id);
+        if (max && out.length >= max) break;
+      }
+    }
+    return sortIt ? out.sort() : out;
+  };
+  const nowMs = Date.now();
+  const trRaw = {};
+  [rem.tr, loc.tr].forEach(obj => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
+    Object.keys(obj).forEach(k => {
+      const id = vId(k);
+      const exp = Math.floor(Number(obj[k]) || 0);
+      if (id && exp > nowMs) trRaw[id] = Math.max(trRaw[id] || 0, exp);
+    });
+  });
+  const tr = {};
+  Object.keys(trRaw).sort().forEach(k => { tr[k] = trRaw[k]; });
+  const invSrc = (pick.inv && typeof pick.inv === 'object')
+    ? pick.inv
+    : ((loc.inv && typeof loc.inv === 'object') ? loc.inv : ((rem.inv && typeof rem.inv === 'object') ? rem.inv : {}));
+  const pinsSrc = Array.isArray(pick.pins)
+    ? pick.pins
+    : (Array.isArray(loc.pins) ? loc.pins : (Array.isArray(rem.pins) ? rem.pins : []));
   const merged = {
     eqB: typeof pick.eqB === 'string' && pick.eqB ? pick.eqB : 'b_rookie',
     eqE: typeof pick.eqE === 'string' ? pick.eqE : '',
     own,
-    u: Math.max(lU, rU)
+    u: Math.max(lU, rU),
+    eqBu: vId(pick.eqBu),
+    eqNp: vId(pick.eqNp),
+    eqT: vId(pick.eqT),
+    eqBn: vId(pick.eqBn),
+    eqTh: vId(pick.eqTh),
+    eqFx: vId(pick.eqFx),
+    vOwn: vList([].concat(Array.isArray(rem.vOwn) ? rem.vOwn : [], Array.isArray(loc.vOwn) ? loc.vOwn : []), true, 0),
+    pins: vList(pinsSrc, false, 3),
+    inv: {
+      frz: Math.max(0, Math.min(2, Math.floor(Number(invSrc.frz) || 0))),
+      rr: Math.max(0, Math.min(99, Math.floor(Number(invSrc.rr) || 0)))
+    },
+    tr,
+    ach: vList([].concat(Array.isArray(rem.ach) ? rem.ach : [], Array.isArray(loc.ach) ? loc.ach : []), true, 0),
+    wk1: Math.max(0, Math.floor(Number(rem.wk1) || 0), Math.floor(Number(loc.wk1) || 0)),
+    spentC: Math.max(0, Math.floor(Number(rem.spentC) || 0), Math.floor(Number(loc.spentC) || 0))
   };
   if (JSON.stringify(loc) !== JSON.stringify(merged)) {
     setLocalQuiet('3rs_style_v1', JSON.stringify(merged));
@@ -27882,22 +27930,68 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
 
   // ---- 4. Compact Synced State & Coin Math ----
   function safeJson(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (_) { return fb; } }
+  const safeVaultId = v => (typeof v === 'string' && /^[a-z0-9_]{1,48}$/i.test(v.trim())) ? v.trim() : '';
+  const safeVaultList = (arr, sortIt, max) => {
+    const out = [], seen = new Set();
+    if (Array.isArray(arr)) {
+      for (let i = 0; i < arr.length; i++) {
+        const id = safeVaultId(arr[i]);
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        out.push(id);
+        if (max && out.length >= max) break;
+      }
+    }
+    return sortIt ? out.sort() : out;
+  };
+  function cleanVaultFields(src) {
+    const s = (src && typeof src === 'object') ? src : {};
+    const now = Date.now();
+    const invSrc = (s.inv && typeof s.inv === 'object') ? s.inv : {};
+    const tr = {};
+    if (s.tr && typeof s.tr === 'object' && !Array.isArray(s.tr)) {
+      Object.keys(s.tr).sort().forEach(k => {
+        const id = safeVaultId(k);
+        const exp = Math.floor(Number(s.tr[k]) || 0);
+        if (id && exp > now) tr[id] = exp;
+      });
+    }
+    return {
+      eqBu: safeVaultId(s.eqBu),
+      eqNp: safeVaultId(s.eqNp),
+      eqT: safeVaultId(s.eqT),
+      eqBn: safeVaultId(s.eqBn),
+      eqTh: safeVaultId(s.eqTh),
+      eqFx: safeVaultId(s.eqFx),
+      vOwn: safeVaultList(s.vOwn, true, 0),
+      pins: safeVaultList(s.pins, false, 3),
+      inv: {
+        frz: Math.max(0, Math.min(2, Math.floor(Number(invSrc.frz) || 0))),
+        rr: Math.max(0, Math.min(99, Math.floor(Number(invSrc.rr) || 0)))
+      },
+      tr,
+      ach: safeVaultList(s.ach, true, 0),
+      wk1: Math.max(0, Math.floor(Number(s.wk1) || 0)),
+      spentC: Math.max(0, Math.floor(Number(s.spentC) || 0))
+    };
+  }
   function loadStyle() {
     const s = safeJson(STYLE_KEY, null) || {};
-    return {
+    return Object.assign({
       eqB: typeof s.eqB === 'string' && ALL_BORDERS.some(b => b.id === s.eqB) ? s.eqB : 'b_rookie',
       eqE: typeof s.eqE === 'string' && SHOP_EMBLEM_MAP[s.eqE] ? s.eqE : '',
       own: Array.isArray(s.own) ? Array.from(new Set(s.own.filter(id => PRICE_MAP[id] !== undefined))).sort() : [],
       u: Number(s.u) || 0
-    };
+    }, cleanVaultFields(s));
   }
   function saveStyle(next) {
-    const clean = {
-      eqB: ALL_BORDERS.some(b => b.id === next.eqB) ? next.eqB : 'b_rookie',
-      eqE: SHOP_EMBLEM_MAP[next.eqE] ? next.eqE : '',
-      own: Array.from(new Set((next.own || []).filter(id => PRICE_MAP[id] !== undefined))).sort(),
+    const src = (next && typeof next === 'object') ? next : {};
+    const clean = Object.assign({
+      eqB: ALL_BORDERS.some(b => b.id === src.eqB) ? src.eqB : 'b_rookie',
+      eqE: SHOP_EMBLEM_MAP[src.eqE] ? src.eqE : '',
+      own: Array.from(new Set((src.own || []).filter(id => PRICE_MAP[id] !== undefined))).sort(),
       u: Date.now()
-    };
+    }, cleanVaultFields(src));
     try { localStorage.setItem(STYLE_KEY, JSON.stringify(clean)); } catch (_) {}
     window.dispatchEvent(new CustomEvent('3rs:styleUpdated'));
     return clean;
@@ -27936,7 +28030,9 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
     const longest = Math.max(Number(streak.longest) || 0, Number(streak.current) || 0, Number(auto.streakDays) || 0);
     const bonusStreak = (longest >= 3 ? 15 : 0) + (longest >= 7 ? 35 : 0) + (longest >= 14 ? 75 : 0) + (longest >= 30 ? 150 : 0);
     const earned = xpBase + bonusHo + bonusTs + bonusFc + bonusMb + bonusStreak;
-    const spent = (style.own || []).reduce((acc, id) => acc + (PRICE_MAP[id] || 0), 0);
+    const vPrices = window.__3rsVaultPrices || {};
+    const vSpent = (Array.isArray(style.vOwn) ? style.vOwn : []).reduce((acc, id) => acc + Math.max(0, Number(vPrices[id]) || 0), 0);
+    const spent = (style.own || []).reduce((acc, id) => acc + (PRICE_MAP[id] || 0), 0) + vSpent + Math.max(0, Number(style.spentC) || 0);
     return {
       xpTotal, xpBase, bonusHo, bonusTs, bonusFc, bonusMb, bonusStreak,
       counts: { ho: hoIds.size, ts: tsIds.size, fc: fcIds.size, mb: mbIds.size, longest },
@@ -27945,6 +28041,7 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
   }
  function isBorderUnlocked(b, style, xp) {
     if (b.reqXp !== undefined) return xp >= b.reqXp;
+    if (style.tr && Number(style.tr[b.id]) > Date.now()) return true;
     if (b.minXp && xp < b.minXp) return false;
     return style.own.includes(b.id);
   }
@@ -28537,6 +28634,7 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
     open: openStyleShop,
     getCoins: () => computeCoins(loadStyle()),
     getState: () => loadStyle(),
+    saveState: saveStyle,
     getActiveBorderId: () => getActiveBorderId(loadStyle(), getTotalXp()),
     applyFrame: applyFrameToEl,
     applyShopEmblem: applyShopEmblemOverlay,
@@ -29600,6 +29698,532 @@ let pubFetchInFlight = false;
     attributes: true,
     attributeFilter: ['data-r3-border']
   });
+})();
+</script>
+  <script id="3rs-style-vault-v1">
+(function init3RsStyleVault() {
+  if (window.__3rsStyleVaultInstalled) return;
+  window.__3rsStyleVaultInstalled = true;
+
+  window.__3rsVaultPrices = window.__3rsVaultPrices || {};
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+
+  const coinSvg = (size = 15) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 28 28" aria-hidden="true" style="vertical-align:-2px;flex-shrink:0;">` +
+      `<circle cx="14" cy="14" r="13" fill="#92400e"/><circle cx="14" cy="13.5" r="11.6" fill="#f59e0b"/>` +
+      `<circle cx="14" cy="13.5" r="9.4" fill="#d97706"/><circle cx="14" cy="13.5" r="8.2" fill="#fbbf24"/>` +
+      `<path d="M6.5 9.2a9 9 0 0 1 11.4-3" fill="none" stroke="#fef9c3" stroke-width="1.5" stroke-linecap="round"/>` +
+    `</svg>`;
+
+  const registryTabs = [];
+  const registryCatalog = { bubbles: [], nameplates: [], titles: [], banners: [], stickers: [], themes: [], fx: [], badges: [], trials: [] };
+  let activeVaultTab = '';
+  let toastTimer = 0;
+
+  function getState() {
+    try {
+      if (window.StudioStyleShop && typeof window.StudioStyleShop.getState === 'function') {
+        return window.StudioStyleShop.getState();
+      }
+      return JSON.parse(localStorage.getItem('3rs_style_v1') || '{}') || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function getCoins() {
+    try {
+      if (window.StudioStyleShop && typeof window.StudioStyleShop.getCoins === 'function') {
+        const c = window.StudioStyleShop.getCoins();
+        if (c && typeof c === 'object') return c;
+      }
+    } catch (_) {}
+    return { balance: 0, xpTotal: 0, earned: 0, spent: 0 };
+  }
+
+  function saveState(next) {
+    let saved = next;
+    if (window.StudioStyleShop && typeof window.StudioStyleShop.saveState === 'function') {
+      saved = window.StudioStyleShop.saveState(next);
+    } else {
+      saved = Object.assign({}, next, { u: Date.now() });
+      try { localStorage.setItem('3rs_style_v1', JSON.stringify(saved)); } catch (_) {}
+      window.dispatchEvent(new CustomEvent('3rs:styleUpdated'));
+    }
+    try { window.StudioStyleShop?.refresh?.(); } catch (_) {}
+    window.dispatchEvent(new CustomEvent('3rs:vaultUpdated', { detail: saved }));
+    return saved;
+  }
+
+  function updateState(mutator) {
+    const st = getState();
+    const copy = Object.assign({}, st, {
+      vOwn: Array.isArray(st.vOwn) ? st.vOwn.slice() : [],
+      pins: Array.isArray(st.pins) ? st.pins.slice() : [],
+      ach: Array.isArray(st.ach) ? st.ach.slice() : [],
+      inv: Object.assign({ frz: 0, rr: 0 }, st.inv || {}),
+      tr: Object.assign({}, st.tr || {})
+    });
+    const res = mutator(copy);
+    if (res === false) return st;
+    return saveState(copy);
+  }
+
+  function registerPrices(map) {
+    if (!map || typeof map !== 'object') return;
+    Object.keys(map).forEach(k => {
+      const n = Math.floor(Number(map[k]) || 0);
+      if (k && n >= 0) window.__3rsVaultPrices[k] = n;
+    });
+  }
+
+  function buyCosmetic(id, price, equipKey, minXp) {
+    const cost = Math.max(0, Math.floor(Number(price) || 0));
+    const coins = getCoins();
+    const st = getState();
+    const owned = Array.isArray(st.vOwn) && st.vOwn.includes(id);
+    if (minXp && coins.xpTotal < minXp) {
+      showToast(`Requires ${Number(minXp).toLocaleString()} XP`, 'err');
+      return { ok: false, error: 'xp' };
+    }
+    if (!owned) {
+      if (coins.balance < cost) {
+        showToast(`Need ${(cost - coins.balance).toLocaleString()} more 3Rs Coins`, 'err');
+        return { ok: false, error: 'coins' };
+      }
+      registerPrices({ [id]: cost });
+    }
+    const next = updateState(d => {
+      if (!d.vOwn.includes(id)) d.vOwn.push(id);
+      if (equipKey) d[equipKey] = id;
+    });
+    showToast(owned ? 'Equipped!' : 'Unlocked & equipped!', 'ok');
+    renderVaultPanel();
+    return { ok: true, state: next, coins: getCoins() };
+  }
+
+  function toggleEquip(equipKey, id, allowOwnedCheck) {
+    const st = getState();
+    if (allowOwnedCheck && id && !(Array.isArray(st.vOwn) && st.vOwn.includes(id))) {
+      return { ok: false, error: 'unowned' };
+    }
+    const nextVal = st[equipKey] === id ? '' : id;
+    const next = updateState(d => { d[equipKey] = nextVal; });
+    showToast(nextVal ? 'Equipped!' : 'Unequipped', 'ok');
+    renderVaultPanel();
+    return { ok: true, state: next };
+  }
+
+  function spendConsumable(cost, mutator) {
+    const amt = Math.max(0, Math.floor(Number(cost) || 0));
+    const coins = getCoins();
+    if (coins.balance < amt) {
+      showToast(`Need ${(amt - coins.balance).toLocaleString()} more 3Rs Coins`, 'err');
+      return { ok: false, error: 'coins' };
+    }
+    let aborted = false;
+    const next = updateState(d => {
+      const ok = mutator(d);
+      if (ok === false) { aborted = true; return false; }
+      d.spentC = (Number(d.spentC) || 0) + amt;
+    });
+    if (aborted) return { ok: false, error: 'blocked' };
+    renderVaultPanel();
+    return { ok: true, state: next, coins: getCoins() };
+  }
+
+  function showToast(msg, tone) {
+    injectCss();
+    let el = document.getElementById('r3-vault-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'r3-vault-toast';
+      document.body.appendChild(el);
+    }
+    el.className = 'r3-v-toast is-' + (tone || 'ok');
+    el.textContent = String(msg || '');
+    el.classList.add('is-show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-show'), 2600);
+  }
+
+  function injectCss() {
+    if (document.getElementById('r3-style-vault-css')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-style-vault-css';
+    st.textContent = `
+      .r3-shop-tab.r3-vtab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        position: relative;
+      }
+      .r3-shop-tab.r3-vtab::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #fbbf24, #f43f5e);
+        box-shadow: 0 0 6px rgba(251, 191, 36, .7);
+      }
+      #r3-style-shop-modal.r3-vault-active #r3-shop-stage,
+      #r3-style-shop-modal.r3-vault-active #r3-shop-body {
+        display: none !important;
+      }
+      #r3-vault-panel {
+        display: none;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 16px 18px 24px;
+        border-top: 1px solid rgba(148, 163, 184, .18);
+      }
+      #r3-style-shop-modal.r3-vault-active #r3-vault-panel {
+        display: block;
+      }
+      .r3-v-hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        margin-bottom: 16px;
+        border: 1px solid rgba(251, 191, 36, .32);
+        background: linear-gradient(135deg, rgba(30, 27, 75, .78), rgba(15, 23, 42, .86));
+        color: #f8fafc;
+      }
+      html:not(.dark) .r3-v-hero {
+        border-color: rgba(180, 83, 9, .28);
+        background: linear-gradient(135deg, #fffbeb, #f5f3ff);
+        color: #1e1b4b;
+      }
+      .r3-v-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .r3-v-stat {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: .76rem;
+        font-weight: 800;
+        background: rgba(15, 23, 42, .62);
+        border: 1px solid rgba(148, 163, 184, .28);
+        color: #fef3c7;
+      }
+      html:not(.dark) .r3-v-stat {
+        background: rgba(255, 255, 255, .9);
+        border-color: rgba(180, 83, 9, .26);
+        color: #78350f;
+      }
+      .r3-v-sec {
+        font-size: .76rem;
+        font-weight: 900;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: #fbbf24;
+        margin: 16px 0 10px;
+      }
+      html:not(.dark) .r3-v-sec {
+        color: #92400e;
+      }
+      .r3-v-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+        gap: 12px;
+      }
+      .r3-v-card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 13px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, .22);
+        background: rgba(15, 23, 42, .66);
+        color: #e2e8f0;
+        transition: border-color .15s ease, transform .15s ease;
+      }
+      .r3-v-card:hover { border-color: rgba(251, 191, 36, .48); transform: translateY(-1px); }
+      .r3-v-card.is-eq { border-color: rgba(52, 211, 153, .72); box-shadow: 0 0 0 1px rgba(52, 211, 153, .28) inset; }
+      html:not(.dark) .r3-v-card {
+        background: #ffffff;
+        border-color: rgba(148, 163, 184, .34);
+        color: #1e293b;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
+      }
+      html:not(.dark) .r3-v-card.is-eq { border-color: #059669; box-shadow: 0 0 0 1px rgba(5, 150, 105, .25) inset; }
+      .r3-v-card-title { font-weight: 800; font-size: .86rem; line-height: 1.25; }
+      .r3-v-card-desc { font-size: .74rem; line-height: 1.38; opacity: .78; flex: 1; }
+      .r3-v-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        padding: 7px 11px;
+        border-radius: 10px;
+        border: 1px solid rgba(251, 191, 36, .45);
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: #0f172a;
+        font-weight: 800;
+        font-size: .76rem;
+        cursor: pointer;
+        transition: filter .15s ease, opacity .15s ease;
+      }
+      .r3-v-btn:hover:not(:disabled) { filter: brightness(1.07); }
+      .r3-v-btn:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.3); }
+      .r3-v-btn.is-ghost {
+        background: rgba(30, 41, 59, .78);
+        color: #f8fafc;
+        border-color: rgba(148, 163, 184, .32);
+      }
+      html:not(.dark) .r3-v-btn.is-ghost {
+        background: #f1f5f9;
+        color: #1e293b;
+        border-color: #cbd5e1;
+      }
+      .r3-v-btn.is-eq {
+        background: rgba(16, 185, 129, .2);
+        color: #6ee7b7;
+        border-color: rgba(52, 211, 153, .6);
+      }
+      html:not(.dark) .r3-v-btn.is-eq {
+        background: #d1fae5;
+        color: #065f46;
+        border-color: #10b981;
+      }
+      .r3-v-pill {
+        display: inline-flex;
+        align-items: center;
+        width: fit-content;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: .64rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        background: rgba(251, 191, 36, .18);
+        color: #fde68a;
+        border: 1px solid rgba(251, 191, 36, .35);
+      }
+      html:not(.dark) .r3-v-pill {
+        background: #fef3c7;
+        color: #92400e;
+        border-color: rgba(180, 83, 9, .3);
+      }
+      .r3-v-toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translate(-50%, 16px);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 99999;
+        padding: 9px 16px;
+        border-radius: 999px;
+        font-size: .8rem;
+        font-weight: 800;
+        transition: opacity .18s ease, transform .18s ease;
+        background: #0f172a;
+        color: #fef3c7;
+        border: 1px solid rgba(251, 191, 36, .55);
+        box-shadow: 0 12px 26px rgba(0, 0, 0, .45);
+      }
+      .r3-v-toast.is-err { border-color: rgba(244, 63, 94, .75); color: #fecdd3; }
+      html:not(.dark) .r3-v-toast {
+        background: #ffffff;
+        color: #78350f;
+        border-color: rgba(180, 83, 9, .45);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, .16);
+      }
+      html:not(.dark) .r3-v-toast.is-err { color: #9f1239; border-color: #e11d48; }
+      .r3-v-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function renderVaultPanel() {
+    const panel = document.getElementById('r3-vault-panel');
+    if (!panel || !activeVaultTab) return;
+    const st = getState();
+    const coins = getCoins();
+    const tabDef = registryTabs.find(t => t.id === activeVaultTab);
+    if (!tabDef) return;
+
+    const inv = st.inv || { frz: 0, rr: 0 };
+    const activeTrials = Object.keys(st.tr || {}).filter(k => Number(st.tr[k]) > Date.now()).length;
+    const header =
+      `<div class="r3-v-hero">` +
+        `<div>` +
+          `<div style="font-weight:900;font-size:.96rem;">${esc(tabDef.title || tabDef.label)}</div>` +
+          `<div style="font-size:.75rem;opacity:.78;margin-top:2px;">${esc(tabDef.subtitle || 'Syncs automatically across your devices.')}</div>` +
+        `</div>` +
+        `<div class="r3-v-stats">` +
+          `<span class="r3-v-stat">${coinSvg(14)}<span>${Number(coins.balance || 0).toLocaleString()}</span></span>` +
+          `<span class="r3-v-stat">XP ${Number(coins.xpTotal || 0).toLocaleString()}</span>` +
+          `<span class="r3-v-stat">Freeze ${inv.frz || 0}/2</span>` +
+          `<span class="r3-v-stat">Reroll ${inv.rr || 0}</span>` +
+          (activeTrials ? `<span class="r3-v-stat">Trials ${activeTrials}</span>` : '') +
+        `</div>` +
+      `</div>` +
+      `<div class="r3-v-mount"></div>`;
+    panel.innerHTML = header;
+    const mount = panel.querySelector('.r3-v-mount');
+    if (mount && typeof tabDef.render === 'function') {
+      tabDef.render(mount, { state: st, coins, esc, coinSvg });
+    }
+  }
+
+  function registerTab(def) {
+    if (!def || !def.id || !def.label) return;
+    const idx = registryTabs.findIndex(t => t.id === def.id);
+    if (idx >= 0) registryTabs[idx] = def;
+    else registryTabs.push(def);
+    syncTabsIntoModal();
+    if (activeVaultTab === def.id) renderVaultPanel();
+  }
+
+  function syncTabsIntoModal() {
+    const modal = document.getElementById('r3-style-shop-modal');
+    if (!modal) return;
+    const tabsWrap = modal.querySelector('.r3-shop-tabs');
+    if (!tabsWrap) return;
+
+    let panel = document.getElementById('r3-vault-panel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'r3-vault-panel';
+      const bodyEl = modal.querySelector('#r3-shop-body');
+      if (bodyEl && bodyEl.parentNode) bodyEl.parentNode.insertBefore(panel, bodyEl.nextSibling);
+      else modal.appendChild(panel);
+    }
+
+    registryTabs.forEach(def => {
+      if (tabsWrap.querySelector(`[data-vault-tab="${def.id}"]`)) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'r3-shop-tab r3-vtab';
+      btn.setAttribute('data-vault-tab', def.id);
+      btn.textContent = def.label;
+      tabsWrap.appendChild(btn);
+    });
+
+    if (!modal.__r3VaultBound) {
+      modal.__r3VaultBound = true;
+      modal.addEventListener('click', e => {
+        const vBtn = e.target.closest('.r3-vtab');
+        if (vBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const tid = vBtn.getAttribute('data-vault-tab');
+          activeVaultTab = tid;
+          tabsWrap.querySelectorAll('.r3-shop-tab').forEach(b => b.classList.remove('active'));
+          vBtn.classList.add('active');
+          modal.classList.add('r3-vault-active');
+          renderVaultPanel();
+          return;
+        }
+        const origTab = e.target.closest('.r3-shop-tab');
+        if (origTab && !origTab.classList.contains('r3-vtab')) {
+          activeVaultTab = '';
+          modal.classList.remove('r3-vault-active');
+          tabsWrap.querySelectorAll('.r3-vtab').forEach(b => b.classList.remove('active'));
+        }
+      }, true);
+
+      new MutationObserver(() => {
+        if (modal.classList.contains('hidden') && activeVaultTab) {
+          activeVaultTab = '';
+          modal.classList.remove('r3-vault-active');
+          tabsWrap.querySelectorAll('.r3-vtab').forEach(b => b.classList.remove('active'));
+        }
+      }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
+  // Default Chunk 1 overview tab (shows live synced Vault status until Chunks 2-5 expand)
+  registerTab({
+    id: 'vault',
+    label: 'Vault Status',
+    title: '3Rs Style Vault',
+    subtitle: 'Your synced hub for Social Flex, Consumables, Themes, FX, and Badges.',
+    render(mount, { state }) {
+      const trials = Object.entries(state.tr || {}).filter(([, exp]) => Number(exp) > Date.now());
+      const modules = [
+        { tag: 'Chunk 2', title: 'Social Flex Suite', desc: 'Custom Chat Bubbles (incl. 14-day Royal #1 bubble), Nameplates & Shimmer Names, Honor Titles, and Profile Banners.', key: state.eqBu || state.eqNp || state.eqT || state.eqBn ? 'Active' : 'Ready to install' },
+        { tag: 'Chunk 3', title: 'Stickers & Alert Banners', desc: 'Study Chat reaction stickers and animated milestone banners for 90%+ mocks, 100-card streaks, and #1 rank.', key: 'Ready to install' },
+        { tag: 'Chunk 4', title: 'Consumables, Themes & FX', desc: 'Streak Freeze (max 2), Daily Dice Reroll tokens, 1–3 Day Trial Cards, 4 Focus Theme Skins, and Completion FX.', key: trials.length ? `${trials.length} active trial(s)` : 'Ready to install' },
+        { tag: 'Chunk 5', title: 'Badge Showcase', desc: 'Auto-detected achievement badges with up to 3 pinned mini-badges beside your avatar.', key: `${(state.pins || []).length}/3 pinned` }
+      ];
+      mount.innerHTML =
+        `<div class="r3-v-sec">Sync &amp; Expansion Roadmap</div>` +
+        `<div class="r3-v-grid">` +
+          modules.map(m =>
+            `<div class="r3-v-card">` +
+              `<span class="r3-v-pill">${esc(m.tag)}</span>` +
+              `<div class="r3-v-card-title">${esc(m.title)}</div>` +
+              `<div class="r3-v-card-desc">${esc(m.desc)}</div>` +
+              `<div style="font-size:.72rem;font-weight:800;opacity:.85;">${esc(m.key)}</div>` +
+            `</div>`
+          ).join('') +
+        `</div>` +
+        `<div class="r3-v-sec">Cloud State Check</div>` +
+        `<div class="r3-v-card">` +
+          `<div class="r3-v-card-desc">` +
+            `Vault schema active • Owned Vault cosmetics: <strong>${(state.vOwn || []).length}</strong> • ` +
+            `Unlocked badges: <strong>${(state.ach || []).length}</strong> • ` +
+            `Consumable Coins spent: <strong>${Number(state.spentC || 0).toLocaleString()}</strong>` +
+          `</div>` +
+        `</div>`;
+    }
+  });
+
+  window.StudioVault = {
+    version: 1,
+    getState,
+    getCoins,
+    saveState,
+    updateState,
+    registerPrices,
+    registerTab,
+    buyCosmetic,
+    toggleEquip,
+    spendConsumable,
+    showToast,
+    esc,
+    coinSvg,
+    catalog: registryCatalog,
+    refresh() {
+      syncTabsIntoModal();
+      const modal = document.getElementById('r3-style-shop-modal');
+      if (modal && modal.classList.contains('r3-vault-active') && !modal.classList.contains('hidden')) {
+        renderVaultPanel();
+      }
+    }
+  };
+
+  function boot() {
+    injectCss();
+    syncTabsIntoModal();
+    new MutationObserver(syncTabsIntoModal).observe(document.body, { childList: true });
+    window.addEventListener('3rs:styleUpdated', () => {
+      const modal = document.getElementById('r3-style-shop-modal');
+      if (modal && modal.classList.contains('r3-vault-active') && !modal.classList.contains('hidden')) {
+        renderVaultPanel();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 })();
 </script>
 </body>
