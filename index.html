@@ -32640,25 +32640,29 @@ let pubFetchInFlight = false;
         });
       }
 
-      // 3. My Reviewee Profile modal (#xp-profile-modal-card)
-      const profCard = document.getElementById('xp-profile-modal-card');
+      // 3. My Reviewee Profile modal (#r3-prof-style-bar lives inside #p2-auth-profile-section)
       const styleBar = document.getElementById('r3-prof-style-bar');
-      if (profCard && styleBar) {
+      if (styleBar && styleBar.parentElement) {
         const myPins = getMyPins();
         const sig = myPins.join(',');
-        let row = profCard.querySelector('.r3-prof-pins-row');
+        const row = (styleBar.nextElementSibling && styleBar.nextElementSibling.classList.contains('r3-prof-pins-row'))
+          ? styleBar.nextElementSibling
+          : null;
+        document.querySelectorAll('.r3-prof-pins-row').forEach(el => {
+          if (el !== row) el.remove();
+        });
         if (!sig) {
           if (row) row.remove();
         } else if (!row || row.getAttribute('data-r3-pin-sig') !== sig) {
           if (row) row.remove();
-          row = document.createElement('div');
-          row.className = 'r3-prof-pins-row';
-          row.setAttribute('data-r3-pin-sig', sig);
+          const newRow = document.createElement('div');
+          newRow.className = 'r3-prof-pins-row';
+          newRow.setAttribute('data-r3-pin-sig', sig);
           const lbl = document.createElement('span');
           lbl.textContent = 'Pinned Crests';
-          row.appendChild(lbl);
-          row.appendChild(createStrip(myPins, ''));
-          styleBar.insertAdjacentElement('afterend', row);
+          newRow.appendChild(lbl);
+          newRow.appendChild(createStrip(myPins, ''));
+          styleBar.insertAdjacentElement('afterend', newRow);
         }
       }
 
