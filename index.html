@@ -29056,5 +29056,551 @@ let pubFetchInFlight = false;
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
+  <script id="3rs-royal-upgrade-v1">
+(function init3RsRoyalUpgrade() {
+  if (window.__3rsRoyalUpgradeInstalled) return;
+  window.__3rsRoyalUpgradeInstalled = true;
+
+  const THEMES = {
+    b_rookie:          { a1: '#fbbf24', a2: '#38bdf8', glow: '#f59e0b', lt: '#d97706' },
+    b_scholar:         { a1: '#60a5fa', a2: '#fbbf24', glow: '#3b82f6', lt: '#2563eb' },
+    b_ready:           { a1: '#34d399', a2: '#fbbf24', glow: '#10b981', lt: '#059669' },
+    b_topnotcher:      { a1: '#fb7185', a2: '#fde047', glow: '#f59e0b', lt: '#be123c' },
+    b_legend:          { a1: '#fde047', a2: '#818cf8', glow: '#eab308', lt: '#b45309' },
+    s_amber_forge:     { a1: '#fbbf24', a2: '#ea580c', glow: '#f97316', lt: '#c2410c' },
+    s_frost_crystal:   { a1: '#bae6fd', a2: '#0284c7', glow: '#38bdf8', lt: '#0284c7' },
+    s_royal_violet:    { a1: '#c4b5fd', a2: '#d946ef', glow: '#8b5cf6', lt: '#7c3aed' },
+    s_rose_imperial:   { a1: '#fda4af', a2: '#fbbf24', glow: '#f43f5e', lt: '#be123c' },
+    s_cyber_neon:      { a1: '#22d3ee', a2: '#e879f9', glow: '#06b6d4', lt: '#0891b2' },
+    s_obsidian_gold:   { a1: '#fde68a', a2: '#94a3b8', glow: '#f59e0b', lt: '#92400e' },
+    s_phoenix:         { a1: '#fde047', a2: '#ef4444', glow: '#f97316', lt: '#dc2626' },
+    s_celestial:       { a1: '#7dd3fc', a2: '#c4b5fd', glow: '#38bdf8', lt: '#4f46e5' },
+    x_aegis_sovereign: { a1: '#38bdf8', a2: '#dc2626', glow: '#6366f1', lt: '#1d4ed8' },
+    x_abyssal_empress: { a1: '#f0abfc', a2: '#9333ea', glow: '#d946ef', lt: '#9333ea' },
+    x_solar_archon:    { a1: '#fef08a', a2: '#f97316', glow: '#fbbf24', lt: '#d97706' },
+    z_crimson_scroll:  { a1: '#fb7185', a2: '#2dd4bf', glow: '#e11d48', lt: '#be123c' },
+    z_celestial_edict: { a1: '#5eead4', a2: '#a855f7', glow: '#10b981', lt: '#0f766e' }
+  };
+
+  let crestUid = 0;
+
+  function hexRgba(hex, alpha) {
+    const h = String(hex || '#fbbf24').replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    const n = parseInt(full, 16);
+    if (!Number.isFinite(n)) return `rgba(251,191,36,${alpha})`;
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+  }
+
+  function injectCss() {
+    if (document.getElementById('r3-royal-upgrade-css')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-royal-upgrade-css';
+    st.textContent = `
+      @keyframes r3RsRaySpin {
+        from { transform: translate(-50%, -50%) rotate(0deg); }
+        to   { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+      @keyframes r3RsSheen {
+        0%, 66% { transform: translateX(-135%) skewX(-22deg); opacity: 0; }
+        74%     { opacity: 1; }
+        94%     { transform: translateX(165%) skewX(-22deg); opacity: 0; }
+        100%    { opacity: 0; }
+      }
+      @keyframes r3RsNameShine {
+        0%, 100% { background-position: 0% 50%; }
+        50%      { background-position: 100% 50%; }
+      }
+      @keyframes r3RsTwinkle {
+        0%, 100% { opacity: .38; }
+        50%      { opacity: .88; }
+      }
+      @keyframes r3RsCrestFloat {
+        0%, 100% { transform: translateX(-50%) translateY(0); }
+        50%      { transform: translateX(-50%) translateY(-2px); }
+      }
+
+      /* Card Shell — Dark Mode */
+      .royal-spotlight-card.r3-rs-upgraded {
+        position: relative !important;
+        overflow: visible !important;
+        border-radius: 20px !important;
+        margin-top: 30px !important;
+        padding: 32px 26px 20px !important;
+        border: 1.5px solid var(--rs-bd, rgba(251, 191, 36, .68)) !important;
+        background:
+          radial-gradient(120% 95% at 50% 0%, var(--rs-wash, rgba(251,191,36,.18)) 0%, transparent 56%),
+          radial-gradient(90% 80% at 14% 48%, var(--rs-glow-soft, rgba(245,158,11,.18)) 0%, transparent 62%),
+          radial-gradient(80% 70% at 88% 85%, var(--rs-a2-soft, rgba(56,189,248,.14)) 0%, transparent 60%),
+          linear-gradient(148deg, #160f2b 0%, #1d1433 48%, #0d162a 100%) !important;
+        box-shadow:
+          0 20px 42px -14px rgba(0, 0, 0, .76),
+          0 0 0 1px rgba(254, 243, 199, .14) inset,
+          0 0 30px -8px var(--rs-glow, rgba(245, 158, 11, .42)),
+          inset 0 1px 0 rgba(255, 251, 235, .36) !important;
+        color: #f8fafc !important;
+        isolation: isolate;
+      }
+
+      /* Card Shell — Light Mode */
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded {
+        border: 1.5px solid var(--rs-bd-lt, rgba(180, 83, 9, .62)) !important;
+        background:
+          radial-gradient(120% 95% at 50% 0%, var(--rs-wash-lt, rgba(251,191,36,.24)) 0%, transparent 58%),
+          radial-gradient(85% 75% at 14% 50%, var(--rs-glow-lt-soft, rgba(217,119,6,.16)) 0%, transparent 64%),
+          radial-gradient(75% 70% at 88% 86%, var(--rs-a2-lt-soft, rgba(56,189,248,.12)) 0%, transparent 60%),
+          linear-gradient(148deg, #fffdf8 0%, #fef5e2 52%, #f4eeff 100%) !important;
+        box-shadow:
+          0 16px 34px -14px rgba(120, 53, 15, .32),
+          0 0 0 1px rgba(255, 255, 255, .94) inset,
+          0 0 24px -10px var(--rs-glow-lt, rgba(217, 119, 6, .3)),
+          inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+        color: #1e1b4b !important;
+      }
+
+      /* Keep existing static content layered above decorative FX */
+      .royal-spotlight-card.r3-rs-upgraded > .r3-rs-layer {
+        position: relative;
+        z-index: 2;
+      }
+      .royal-spotlight-card.r3-rs-upgraded .r3-rs-unclip,
+      .royal-spotlight-card.r3-rs-upgraded .rs-avatar-ring {
+        overflow: visible !important;
+      }
+      .royal-spotlight-card.r3-rs-upgraded .rs-avatar-ring.r3-rs-ring-row {
+        margin: 12px 22px 12px 10px !important;
+        flex-shrink: 0;
+      }
+      .royal-spotlight-card.r3-rs-upgraded .rs-avatar-ring.r3-rs-ring-col {
+        margin: 14px auto 16px !important;
+      }
+
+      /* Interior Clipped Decorative Stage */
+      .r3-rs-fx {
+        position: absolute;
+        inset: 0;
+        border-radius: 19px;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .r3-rs-fx-inner-frame {
+        position: absolute;
+        inset: 6px;
+        border-radius: 14px;
+        border: 1px solid rgba(254, 240, 138, .28);
+        box-shadow: inset 0 0 18px rgba(0, 0, 0, .28);
+      }
+      html:not(.dark) .r3-rs-fx-inner-frame {
+        border-color: rgba(180, 83, 9, .24);
+        box-shadow: inset 0 0 16px rgba(180, 83, 9, .08);
+      }
+      .r3-rs-fx-rays {
+        position: absolute;
+        top: 50%;
+        left: 22%;
+        width: 340px;
+        height: 340px;
+        opacity: .16;
+        background: repeating-conic-gradient(
+          from 0deg,
+          var(--rs-a1, #fbbf24) 0deg 8deg,
+          transparent 8deg 26deg
+        );
+        -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.55) 38%, transparent 70%);
+        mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.55) 38%, transparent 70%);
+        animation: r3RsRaySpin 42s linear infinite;
+      }
+      html:not(.dark) .r3-rs-fx-rays {
+        opacity: .11;
+      }
+      .r3-rs-fx-motes {
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(circle at 12% 24%, rgba(255,251,235,.75) 0 1.4px, transparent 2px),
+          radial-gradient(circle at 28% 76%, var(--rs-a1, #fbbf24) 0 1.6px, transparent 2.4px),
+          radial-gradient(circle at 64% 18%, rgba(255,255,255,.7) 0 1.2px, transparent 2px),
+          radial-gradient(circle at 82% 34%, var(--rs-a2, #38bdf8) 0 1.5px, transparent 2.3px),
+          radial-gradient(circle at 90% 72%, rgba(254,240,138,.78) 0 1.3px, transparent 2.2px),
+          radial-gradient(circle at 46% 84%, rgba(255,255,255,.55) 0 1.2px, transparent 2px);
+        animation: r3RsTwinkle 4.6s ease-in-out infinite;
+      }
+      html:not(.dark) .r3-rs-fx-motes {
+        background-image:
+          radial-gradient(circle at 12% 24%, rgba(217,119,6,.5) 0 1.4px, transparent 2.2px),
+          radial-gradient(circle at 28% 76%, var(--rs-bd-lt, #b45309) 0 1.5px, transparent 2.3px),
+          radial-gradient(circle at 64% 18%, rgba(217,119,6,.45) 0 1.2px, transparent 2px),
+          radial-gradient(circle at 82% 34%, var(--rs-a2, #0284c7) 0 1.5px, transparent 2.3px),
+          radial-gradient(circle at 90% 72%, rgba(180,83,9,.5) 0 1.3px, transparent 2.2px);
+      }
+      .r3-rs-fx-sheen {
+        position: absolute;
+        top: -20%;
+        bottom: -20%;
+        left: 0;
+        width: 42%;
+        background: linear-gradient(90deg, transparent, rgba(255, 251, 235, .14), transparent);
+        animation: r3RsSheen 7s ease-in-out infinite;
+      }
+      html:not(.dark) .r3-rs-fx-sheen {
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .58), transparent);
+      }
+
+      /* Top Sculpted Wing-Crown Crest */
+      .r3-rs-crest {
+        position: absolute;
+        top: -24px;
+        left: 50%;
+        width: 176px;
+        height: 44px;
+        transform: translateX(-50%);
+        pointer-events: none;
+        z-index: 4;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .42));
+        animation: r3RsCrestFloat 4.8s ease-in-out infinite;
+      }
+      html:not(.dark) .r3-rs-crest {
+        filter: drop-shadow(0 3px 6px rgba(120, 53, 15, .32));
+      }
+      .r3-rs-crest svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* 4 Antique Corner Filigree Brackets */
+      .r3-rs-corner {
+        position: absolute;
+        width: 32px;
+        height: 32px;
+        pointer-events: none;
+        z-index: 3;
+        opacity: .92;
+      }
+      .r3-rs-corner svg { width: 100%; height: 100%; display: block; }
+      .r3-rs-corner--tl { top: -2px; left: -2px; }
+      .r3-rs-corner--tr { top: -2px; right: -2px; transform: scaleX(-1); }
+      .r3-rs-corner--bl { bottom: -2px; left: -2px; transform: scaleY(-1); }
+      .r3-rs-corner--br { bottom: -2px; right: -2px; transform: scale(-1, -1); }
+
+      /* Upgraded Typography & Pills */
+      .royal-spotlight-card.r3-rs-upgraded .rs-name {
+        font-weight: 900 !important;
+        letter-spacing: .015em !important;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, .35);
+      }
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded .rs-name {
+        text-shadow: 0 1px 0 rgba(255, 255, 255, .85);
+      }
+      .royal-spotlight-card.r3-rs-upgraded .rs-name.r3-rs-name-glint {
+        background: linear-gradient(100deg, #ffffff 0%, #fef08a 30%, var(--rs-a1, #fbbf24) 55%, #fffbeb 78%, #ffffff 100%);
+        background-size: 220% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent !important;
+        -webkit-text-fill-color: transparent;
+        animation: r3RsNameShine 6s ease-in-out infinite;
+        text-shadow: none !important;
+      }
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded .rs-name.r3-rs-name-glint {
+        background: linear-gradient(100deg, #1e1b4b 0%, #92400e 36%, var(--rs-bd-lt, #b45309) 55%, #312e81 80%, #1e1b4b 100%);
+        background-size: 220% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent !important;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .royal-spotlight-card.r3-rs-upgraded .rs-rank-pill {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        padding: 3px 11px !important;
+        border-radius: 999px !important;
+        font-weight: 800 !important;
+        font-size: .72rem !important;
+        letter-spacing: .04em !important;
+        text-transform: uppercase !important;
+        background: linear-gradient(135deg, rgba(15, 23, 42, .88), rgba(30, 27, 75, .86)) !important;
+        border: 1px solid var(--rs-bd, rgba(251, 191, 36, .62)) !important;
+        color: #fef3c7 !important;
+        box-shadow: 0 0 12px -4px var(--rs-glow, rgba(251, 191, 36, .55)), inset 0 1px 0 rgba(255,255,255,.18) !important;
+      }
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded .rs-rank-pill {
+        background: linear-gradient(135deg, #fff7ed, #fef3c7) !important;
+        border-color: var(--rs-bd-lt, rgba(180, 83, 9, .55)) !important;
+        color: #78350f !important;
+        box-shadow: 0 2px 8px -3px rgba(120, 53, 15, .25), inset 0 1px 0 rgba(255,255,255,.9) !important;
+      }
+
+      /* Footer divider & privacy toggle parity */
+      .royal-spotlight-card.r3-rs-upgraded div[style*="border-top"] {
+        border-top-color: rgba(251, 191, 36, .24) !important;
+      }
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded div[style*="border-top"] {
+        border-top-color: rgba(180, 83, 9, .22) !important;
+      }
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [style*="color:#cbd5e1"],
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [style*="color: #cbd5e1"],
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [style*="color:#94a3b8"],
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [style*="color: #94a3b8"] {
+        color: #475569 !important;
+      }
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [style*="color:#e2e8f0"],
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [style*="color: #e2e8f0"],
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [style*="color:#f8fafc"],
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [style*="color: #f8fafc"] {
+        color: #1e293b !important;
+      }
+      .royal-spotlight-card.r3-rs-upgraded .rs-privacy-btn,
+      .royal-spotlight-card.r3-rs-upgraded [data-xp-photo-toggle] {
+        border-radius: 999px !important;
+        border: 1px solid rgba(251, 191, 36, .45) !important;
+        background: rgba(15, 23, 42, .62) !important;
+        color: #fef3c7 !important;
+        font-weight: 700 !important;
+        transition: transform .15s ease, border-color .15s ease, background .15s ease !important;
+      }
+      .royal-spotlight-card.r3-rs-upgraded .rs-privacy-btn:hover,
+      .royal-spotlight-card.r3-rs-upgraded [data-xp-photo-toggle]:hover {
+        transform: translateY(-1px);
+        border-color: var(--rs-a1, #fbbf24) !important;
+        background: rgba(30, 27, 75, .86) !important;
+      }
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded .rs-privacy-btn,
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [data-xp-photo-toggle] {
+        border-color: rgba(180, 83, 9, .45) !important;
+        background: rgba(255, 255, 255, .85) !important;
+        color: #78350f !important;
+      }
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded .rs-privacy-btn:hover,
+      html:not(.dark) .royal-spotlight-card.r3-rs-upgraded [data-xp-photo-toggle]:hover {
+        background: #fef3c7 !important;
+      }
+
+      @media (max-width: 600px) {
+        .royal-spotlight-card.r3-rs-upgraded {
+          padding: 30px 18px 18px !important;
+          margin-top: 26px !important;
+        }
+        .r3-rs-crest {
+          width: 146px;
+          height: 36px;
+          top: -20px;
+        }
+        .r3-rs-corner {
+          width: 26px;
+          height: 26px;
+        }
+        .r3-rs-fx-rays {
+          left: 50%;
+          width: 260px;
+          height: 260px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .r3-rs-fx-rays, .r3-rs-fx-motes, .r3-rs-fx-sheen, .r3-rs-crest, .r3-rs-name-glint {
+          animation: none !important;
+        }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function cornerSvg() {
+    return `<svg viewBox="0 0 36 36" aria-hidden="true">` +
+      `<path d="M2 31V7Q2 2 7 2h24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<path d="M2 27V7Q2 2 7 2h20" fill="none" stroke="#fef3c7" stroke-width=".9" stroke-linecap="round" opacity=".9"/>` +
+      `<path d="M6.5 22V10Q6.5 6.5 10 6.5h12" fill="none" stroke="#d97706" stroke-width="1" stroke-linecap="round" opacity=".82"/>` +
+      `<polygon points="7,3.2 10.8,7 7,10.8 3.2,7" fill="#fef08a" stroke="#78350f" stroke-width=".7"/>` +
+      `<circle cx="7" cy="7" r="1.2" fill="#ffffff"/>` +
+    `</svg>`;
+  }
+
+  function crestSvg(u, t) {
+    const wing =
+      `<path d="M77 27C58 28 38 22 18 14c12 8 24 15 39 18l20 2z" fill="url(#${u}gd)" stroke="#2b1204" stroke-width="1" stroke-linejoin="round"/>` +
+      `<path d="M78 24C56 22 36 16 14 7c10 10 23 18 40 22l22 2z" fill="url(#${u}g)" stroke="#2b1204" stroke-width="1" stroke-linejoin="round"/>` +
+      `<path d="M24 13c14 7 30 12 49 14" fill="none" stroke="#fffbeb" stroke-width=".9" stroke-linecap="round" opacity=".86"/>` +
+      `<circle cx="34" cy="8.5" r="1.4" fill="#fef9c3"/>`;
+
+    return `<svg viewBox="0 0 180 44" aria-hidden="true">` +
+      `<defs>` +
+        `<linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="32%" stop-color="#fde047"/><stop offset="70%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient>` +
+        `<linearGradient id="${u}gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fcd34d"/><stop offset="55%" stop-color="#b45309"/><stop offset="100%" stop-color="#451a03"/></linearGradient>` +
+        `<radialGradient id="${u}cg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${t.a1}" stop-opacity=".95"/><stop offset="55%" stop-color="${t.a2}" stop-opacity=".38"/><stop offset="100%" stop-color="${t.a2}" stop-opacity="0"/></radialGradient>` +
+      `</defs>` +
+      wing + `<g transform="translate(180,0) scale(-1,1)">${wing}</g>` +
+      // Crown back plate & 3 spires
+      `<path d="M66 28L61 11l14 9 15-17 15 17 14-9-5 17q-24 5-48 0z" fill="url(#${u}g)" stroke="#2b1204" stroke-width="1.2" stroke-linejoin="round"/>` +
+      `<path d="M90 3L75 20l1 9 14 2.5z" fill="#fffbeb" opacity=".36"/>` +
+      `<path d="M90 3l15 17-1 9-14 2.5z" fill="#451a03" opacity=".28"/>` +
+      // Lower beveled shield crest
+      `<path d="M65 26l7 11.5L90 42l18-4.5L115 26l-25 4z" fill="url(#${u}gd)" stroke="#2b1204" stroke-width="1.15" stroke-linejoin="round"/>` +
+      `<path d="M65 26l7 11.5L90 42V30z" fill="url(#${u}g)" opacity=".88"/>` +
+      `<line x1="90" y1="30" x2="90" y2="41.5" stroke="#fffbeb" stroke-width=".85"/>` +
+      // Faceted center jewel synced to winner's border palette
+      `<circle cx="90" cy="22" r="10.5" fill="url(#${u}cg)"/>` +
+      `<polygon points="90,11.5 98.8,22 90,30.5 81.2,22" fill="#0f172a" stroke="#fef9c3" stroke-width="1" stroke-linejoin="round"/>` +
+      `<polygon points="90,13 90,22 82.8,22" fill="#ffffff" opacity=".88"/>` +
+      `<polygon points="90,13 97.2,22 90,22" fill="${t.a1}"/>` +
+      `<polygon points="82.8,22 90,22 90,29" fill="${t.a1}" opacity=".85"/>` +
+      `<polygon points="90,22 97.2,22 90,29" fill="${t.a2}"/>` +
+      `<path d="M90 15.5l1.1 4.4 4.4 1.1-4.4 1.1L90 26.5l-1.1-4.4-4.4-1.1 4.4-1.1z" fill="#ffffff"/>` +
+      // Side crown pearls
+      `<circle cx="71.5" cy="22.5" r="2.1" fill="${t.a2}" stroke="#fef9c3" stroke-width=".65"/>` +
+      `<circle cx="108.5" cy="22.5" r="2.1" fill="${t.a2}" stroke="#fef9c3" stroke-width=".65"/>` +
+    `</svg>`;
+  }
+
+  function ensureChrome(card) {
+    if (!card.querySelector(':scope > .r3-rs-fx')) {
+      const fx = document.createElement('div');
+      fx.className = 'r3-rs-fx';
+      fx.setAttribute('aria-hidden', 'true');
+      fx.innerHTML =
+        `<div class="r3-rs-fx-rays"></div>` +
+        `<div class="r3-rs-fx-motes"></div>` +
+        `<div class="r3-rs-fx-sheen"></div>` +
+        `<div class="r3-rs-fx-inner-frame"></div>`;
+      card.insertBefore(fx, card.firstChild);
+    }
+    ['tl', 'tr', 'bl', 'br'].forEach(pos => {
+      if (!card.querySelector(`:scope > .r3-rs-corner--${pos}`)) {
+        const c = document.createElement('span');
+        c.className = `r3-rs-corner r3-rs-corner--${pos}`;
+        c.setAttribute('aria-hidden', 'true');
+        c.innerHTML = cornerSvg();
+        card.appendChild(c);
+      }
+    });
+    if (!card.querySelector(':scope > .r3-rs-crest')) {
+      const crest = document.createElement('div');
+      crest.className = 'r3-rs-crest';
+      crest.setAttribute('aria-hidden', 'true');
+      card.appendChild(crest);
+    }
+  }
+
+  function syncCard(card) {
+    card.classList.add('r3-rs-upgraded');
+    ensureChrome(card);
+
+    // Elevate existing non-absolute children safely above decorative FX
+    Array.from(card.children).forEach(ch => {
+      if (ch.classList.contains('r3-rs-fx') || ch.classList.contains('r3-rs-crest') || ch.classList.contains('r3-rs-corner')) return;
+      if (!ch.classList.contains('r3-rs-layer') && getComputedStyle(ch).position === 'static') {
+        ch.classList.add('r3-rs-layer');
+      }
+    });
+
+    // Unclip wrapper chain & add breathing room for big wings / scroll rollers
+    const ring = card.querySelector('.rs-avatar-ring');
+    if (ring) {
+      let p = ring.parentElement;
+      while (p && p !== card) {
+        p.classList.add('r3-rs-unclip');
+        p = p.parentElement;
+      }
+      const par = ring.parentElement;
+      if (par) {
+        const ps = getComputedStyle(par);
+        const isRow = (ps.display.includes('flex') && !ps.flexDirection.startsWith('column') && par.children.length > 1) ||
+                      (ps.display.includes('grid') && ps.gridTemplateColumns.trim().split(/\s+/).length > 1);
+        ring.classList.toggle('r3-rs-ring-row', isRow);
+        ring.classList.toggle('r3-rs-ring-col', !isRow);
+      }
+    }
+
+    const nameEl = card.querySelector('.rs-name');
+    const canGlint = Boolean(nameEl && !nameEl.querySelector('img, svg'));
+    if (nameEl) nameEl.classList.toggle('r3-rs-name-glint', canGlint);
+
+    const borderId = (ring && ring.getAttribute('data-r3-border')) || 'b_rookie';
+    const sig = `${borderId}|${canGlint ? 1 : 0}`;
+    if (card.getAttribute('data-r3-rs-sig') === sig && card.querySelector(':scope > .r3-rs-crest svg')) return;
+    card.setAttribute('data-r3-rs-sig', sig);
+
+    const t = THEMES[borderId] || THEMES.b_rookie;
+    card.style.setProperty('--rs-a1', t.a1);
+    card.style.setProperty('--rs-a2', t.a2);
+    card.style.setProperty('--rs-glow', hexRgba(t.glow, 0.44));
+    card.style.setProperty('--rs-glow-soft', hexRgba(t.glow, 0.2));
+    card.style.setProperty('--rs-a2-soft', hexRgba(t.a2, 0.14));
+    card.style.setProperty('--rs-wash', hexRgba(t.a1, 0.18));
+    card.style.setProperty('--rs-bd', hexRgba(t.a1, 0.68));
+    card.style.setProperty('--rs-glow-lt', hexRgba(t.lt, 0.3));
+    card.style.setProperty('--rs-glow-lt-soft', hexRgba(t.lt, 0.14));
+    card.style.setProperty('--rs-a2-lt-soft', hexRgba(t.a2, 0.12));
+    card.style.setProperty('--rs-wash-lt', hexRgba(t.a1, 0.24));
+    card.style.setProperty('--rs-bd-lt', hexRgba(t.lt, 0.58));
+
+    const crest = card.querySelector(':scope > .r3-rs-crest');
+    if (crest) {
+      crest.innerHTML = crestSvg(`r3rsc${++crestUid}_`, t);
+    }
+  }
+
+  let running = false;
+  let queued = false;
+
+  function syncAll() {
+    if (running) return;
+    running = true;
+    try {
+      injectCss();
+      document.querySelectorAll('.royal-spotlight-card').forEach(syncCard);
+    } finally {
+      running = false;
+    }
+  }
+
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      syncAll();
+    });
+  }
+
+  function isOwnChrome(node) {
+    return node && node.nodeType === 1 && (
+      node.classList.contains('r3-rs-fx') ||
+      node.classList.contains('r3-rs-crest') ||
+      node.classList.contains('r3-rs-corner') ||
+      Boolean(node.closest && node.closest('.r3-rs-fx, .r3-rs-crest, .r3-rs-corner'))
+    );
+  }
+
+  syncAll();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncAll, { once: true });
+  window.addEventListener('load', () => { syncAll(); setTimeout(syncAll, 800); }, { once: true });
+  window.addEventListener('3rs:styleUpdated', schedule);
+  window.addEventListener('3rs:progressUpdated', schedule);
+
+  new MutationObserver(recs => {
+    for (const r of recs) {
+      if (r.type === 'attributes') {
+        if (r.target.classList && r.target.classList.contains('rs-avatar-ring')) { schedule(); return; }
+        continue;
+      }
+      if (!isOwnChrome(r.target)) {
+        const addedReal = Array.from(r.addedNodes).some(n => !isOwnChrome(n) && n.nodeType === 1);
+        if (addedReal && (r.target.closest?.('.royal-spotlight-card') || Array.from(r.addedNodes).some(n => n.nodeType === 1 && (n.classList?.contains('royal-spotlight-card') || n.querySelector?.('.royal-spotlight-card'))))) {
+          schedule();
+          return;
+        }
+      }
+    }
+  }).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-r3-border']
+  });
+})();
+</script>
 </body>
 </html>
