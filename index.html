@@ -27924,6 +27924,10 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
   }
 
   function emblemInnerHtml(em, sizePx) {
+    if (window.__3rsPremiumEmblemSvg && em && em.id) {
+      const hi = window.__3rsPremiumEmblemSvg(em.id, size);
+      if (hi) return hi;
+    }
     const iconPx = Math.max(12, Math.round(sizePx * 0.64));
     return `<span class="r3-emblem-disc" style="background:${em.bg};"><svg viewBox="0 0 24 24" width="${iconPx}" height="${iconPx}" aria-hidden="true">${em.svg}</svg></span>`;
   }
@@ -31270,6 +31274,1034 @@ let pubFetchInFlight = false;
   detectEarnedBadges();
   syncPinsAcrossUI();
   setInterval(syncPinsAcrossUI, 3500);
+})();
+</script>
+  <script id="3rs-vault-polish-v1">
+(function init3RsVaultPolish() {
+  if (window.__3rsVaultPolishInstalled || !window.StudioVault) return;
+  window.__3rsVaultPolishInstalled = true;
+
+  const V = window.StudioVault;
+  const esc = V.esc;
+  let uid = 0;
+
+  // =====================================================================
+  // 1. SCULPTED MOBA-TIER VECTOR EMBLEMS (No feGaussianBlur — Fast & Sharp)
+  // =====================================================================
+  const EMBLEM_DESC = {
+    em_compass:       'Antique-gold astrolabe compass with sapphire enamel dial, dual 8-point stars & ruby pivot.',
+    em_laurel:        'Emerald sanctuary shield encircled by layered champagne-gold laurels & diamond crest core.',
+    em_lightning:     'Gunmetal-cobalt storm bezel with crackling plasma arcs & razor-edged golden lightning blade.',
+    em_phoenix:       'Blazing molten-gold medallion cradling layered crimson-amber phoenix wings & ember crown.',
+    em_crown:         'Royal amethyst-velvet cushion beneath a jewel-studded 3-spire sovereign monarch crown.',
+    em_constellation: 'Rose-platinum astrolabe nebula dial with tilted orbits, golden star lines & supernova core.',
+    em_dragon:        'Carved imperial jade-gold fretwork bezel featuring a sculpted Eastern sentinel dragon & pearl.',
+    em_lotus:         'Iridescent mythic halo medallion holding a 3-tiered sacred lotus & luminous pearl core.'
+  };
+
+  function emblemWrap(u, sz, glowA, glowB, rimHi, rimMid, rimLo, wellTop, wellBot, inner, extraOuter) {
+    const s = Math.max(16, Number(sz) || 56);
+    return (
+      `<svg viewBox="0 0 100 100" width="${s}" height="${s}" class="r3-em-hi" aria-hidden="true" style="display:block;width:100%;height:100%;overflow:visible;">` +
+      `<defs>` +
+        `<radialGradient id="${u}ao" cx="50%" cy="50%" r="50%"><stop offset="56%" stop-color="${glowA}" stop-opacity=".46"/><stop offset="82%" stop-color="${glowB}" stop-opacity=".18"/><stop offset="100%" stop-color="${glowB}" stop-opacity="0"/></radialGradient>` +
+        `<linearGradient id="${u}rm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${rimHi}"/><stop offset="38%" stop-color="${rimMid}"/><stop offset="74%" stop-color="${rimLo}"/><stop offset="100%" stop-color="${rimMid}"/></linearGradient>` +
+        `<radialGradient id="${u}wl" cx="42%" cy="32%" r="72%"><stop offset="0%" stop-color="${wellTop}"/><stop offset="100%" stop-color="${wellBot}"/></radialGradient>` +
+        `<linearGradient id="${u}sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity=".38"/><stop offset="55%" stop-color="#ffffff" stop-opacity=".06"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></linearGradient>` +
+      `</defs>` +
+      `<circle cx="50" cy="50" r="49" fill="url(#${u}ao)"/>` +
+      `<circle cx="50" cy="50" r="44.2" fill="#090d16"/>` +
+      `<circle cx="50" cy="50" r="42.4" fill="url(#${u}rm)" stroke="#1b1106" stroke-width="1.4"/>` +
+      `<circle cx="50" cy="50" r="38.2" fill="none" stroke="${rimHi}" stroke-width=".85" opacity=".75"/>` +
+      `<circle cx="50" cy="50" r="36.4" fill="url(#${u}wl)" stroke="#0f172a" stroke-width="1.6"/>` +
+      `<circle cx="50" cy="50" r="34.2" fill="none" stroke="${glowA}" stroke-width=".6" opacity=".48"/>` +
+      inner +
+      // Curved crystal dome specular sheen
+      `<path d="M22 40A30 30 0 0 1 78 40Q50 28 22 40Z" fill="url(#${u}sh)"/>` +
+      (extraOuter || '') +
+      // 4 cardinal metallic studs
+      `<polygon points="50,4.2 53.6,8 50,11.8 46.4,8" fill="${rimHi}" stroke="#231204" stroke-width=".7"/>` +
+      `<polygon points="50,88.2 53.6,92 50,95.8 46.4,92" fill="${rimHi}" stroke="#231204" stroke-width=".7"/>` +
+      `<polygon points="4.2,50 8,46.4 11.8,50 8,53.6" fill="${rimHi}" stroke="#231204" stroke-width=".7"/>` +
+      `<polygon points="88.2,50 92,46.4 95.8,50 92,53.6" fill="${rimHi}" stroke="#231204" stroke-width=".7"/>` +
+      `</svg>`
+    );
+  }
+
+  function buildPremiumEmblemSvg(id, sz) {
+    const u = `r3em_${id}_${++uid}_`;
+    switch (id) {
+      case 'em_compass': {
+        const ticks = Array.from({ length: 12 }, (_, i) => {
+          const a = (i * 30) * Math.PI / 180;
+          const x1 = (50 + Math.cos(a) * 30.5).toFixed(1), y1 = (50 + Math.sin(a) * 30.5).toFixed(1);
+          const x2 = (50 + Math.cos(a) * (i % 3 === 0 ? 34.5 : 33)).toFixed(1), y2 = (50 + Math.sin(a) * (i % 3 === 0 ? 34.5 : 33)).toFixed(1);
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fde68a" stroke-width="${i % 3 === 0 ? 1.5 : .8}" opacity=".75"/>`;
+        }).join('');
+        return emblemWrap(u, sz, '#fbbf24', '#0ea5e9', '#fffbeb', '#d97706', '#78350f', '#1e3a8a', '#08122b',
+          `${ticks}` +
+          `<circle cx="50" cy="50" r="24" fill="none" stroke="#fde68a" stroke-width=".9" stroke-dasharray="3 2" opacity=".7"/>` +
+          // Diagonal bronze secondary compass star
+          `<polygon points="50,50 32,32 45,42" fill="#fde68a"/><polygon points="50,50 32,32 42,45" fill="#92400e"/>` +
+          `<polygon points="50,50 68,32 58,45" fill="#fde68a"/><polygon points="50,50 68,32 55,42" fill="#b45309"/>` +
+          `<polygon points="50,50 68,68 55,58" fill="#fbbf24"/><polygon points="50,50 68,68 58,55" fill="#78350f"/>` +
+          `<polygon points="50,50 32,68 42,55" fill="#fbbf24"/><polygon points="50,50 32,68 45,58" fill="#78350f"/>` +
+          // Primary cardinal beveled needle star
+          `<polygon points="50,17 55.8,44.2 50,50" fill="#fef08a"/><polygon points="50,17 44.2,44.2 50,50" fill="#ffffff"/>` +
+          `<polygon points="50,83 55.8,55.8 50,50" fill="#92400e"/><polygon points="50,83 44.2,55.8 50,50" fill="#f59e0b"/>` +
+          `<polygon points="83,50 55.8,44.2 50,50" fill="#b45309"/><polygon points="83,50 55.8,55.8 50,50" fill="#fbbf24"/>` +
+          `<polygon points="17,50 44.2,44.2 50,50" fill="#fef3c7"/><polygon points="17,50 44.2,55.8 50,50" fill="#d97706"/>` +
+          // Center ruby pivot gem
+          `<circle cx="50" cy="50" r="8.2" fill="#2b1204" stroke="#fde68a" stroke-width="1.2"/>` +
+          `<circle cx="50" cy="50" r="5.6" fill="#38bdf8"/><circle cx="48.2" cy="48.2" r="2" fill="#ffffff"/>` +
+          `<path d="M50 44l1.1 4.9 4.9 1.1-4.9 1.1L50 56l-1.1-4.9L44 50l4.9-1.1z" fill="#e0f2fe" opacity=".85"/>`
+        );
+      }
+
+      case 'em_laurel': {
+        const sprig =
+          `<path d="M46 77C31 74 22 61 23 44c1-9 5-17 11-23" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>` +
+          `<path d="M26 64c-6-1-9-5-9-9 5 0 9 3 10 8zM21 53c-6-2-8-7-7-11 5 2 8 6 8 11zM23 41c-5-4-6-9-4-13 4 3 6 8 5 13zM28 31c-4-5-3-10 0-13 3 4 4 9 1 13z" fill="#fde047" stroke="#78350f" stroke-width=".6" stroke-linejoin="round"/>` +
+          `<path d="M28 65c3-5 6-6 9-6-1 4-4 7-9 6zM25 54c4-4 7-4 10-3-2 4-5 6-10 3zM26 43c4-3 7-3 10-1-3 3-6 4-10 1z" fill="#b45309" opacity=".85"/>`;
+        return emblemWrap(u, sz, '#34d399', '#fbbf24', '#fef9c3', '#10b981', '#064e3b', '#065f46', '#022c22',
+          sprig + `<g transform="translate(100,0) scale(-1,1)">${sprig}</g>` +
+          // Royal faceted heater shield
+          `<path d="M50 23l19 6.5v19c0 12-8.2 21.5-19 26.5-10.8-5-19-14.5-19-26.5v-19z" fill="#064e3b" stroke="#fde047" stroke-width="2" stroke-linejoin="round"/>` +
+          `<path d="M50 23v52c-10.8-5-19-14.5-19-26.5v-19z" fill="#10b981" opacity=".48"/>` +
+          `<path d="M50 28l14 4.8v15.2c0 9-5.8 16.4-14 20.5-8.2-4.1-14-11.5-14-20.5V32.8z" fill="#022c22" stroke="#f59e0b" stroke-width="1"/>` +
+          // Center golden star & emerald crystal
+          `<polygon points="50,33 58,47 50,62 42,47" fill="#34d399" stroke="#fef9c3" stroke-width="1"/>` +
+          `<polygon points="50,33 50,47 42,47" fill="#a7f3d0"/><polygon points="50,47 58,47 50,62" fill="#047857"/>` +
+          `<path d="M50 38.5l2.2 6.3 6.3 2.2-6.3 2.2L50 55.5l-2.2-6.3-6.3-2.2 6.3-2.2z" fill="#fef08a"/>` +
+          `<circle cx="50" cy="77.5" r="3" fill="#fde047" stroke="#78350f" stroke-width=".7"/>`
+        );
+      }
+
+      case 'em_lightning':
+        return emblemWrap(u, sz, '#38bdf8', '#818cf8', '#e0f2fe', '#38bdf8', '#1e3a8a', '#1e3a8a', '#090f2e',
+          `<polygon points="50,15 76,34 68,68 32,68 24,34" fill="#0c4a6e" opacity=".42" stroke="#38bdf8" stroke-width=".8"/>` +
+          // Crackling secondary arc forks
+          `<path d="M24 34l11 9-5 11 10 9M76 34l-11 9 5 11-10 9M31 73l9-6M69 73l-9-6" fill="none" stroke="#7dd3fc" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" opacity=".88"/>` +
+          // Outer blue plasma glow bolt
+          `<polygon points="56,16 32,53 47,53 41,84 70,45 53,45" fill="#0284c7" stroke="#bae6fd" stroke-width="1.8" stroke-linejoin="round"/>` +
+          // Sunlit two-tone metallic gold/white bevel bolt
+          `<polygon points="55,19 35.5,51 49.5,51 43.5,80 66.5,47 51,47" fill="#fef08a" stroke="#1e3a8a" stroke-width=".7" stroke-linejoin="round"/>` +
+          `<polygon points="55,19 35.5,51 49.5,51 51,47" fill="#ffffff" opacity=".92"/>` +
+          `<polygon points="51,47 66.5,47 43.5,80 49.5,51" fill="#38bdf8" opacity=".86"/>` +
+          `<circle cx="51" cy="49" r="5" fill="#ffffff" opacity=".9"/><circle cx="32" cy="27" r="1.4" fill="#e0f2fe"/><circle cx="71" cy="64" r="1.6" fill="#fde047"/>`,
+          `<path d="M20 20l9 4-5 5zM80 20l-9 4 5 5zM20 80l9-4-5-5zM80 80l-9-4 5-5z" fill="#7dd3fc" stroke="#0c4a6e" stroke-width=".7"/>`
+        );
+
+      case 'em_phoenix': {
+        const wing =
+          `<path d="M47 58C35 58 24 48 18 33c7 5 13 8 19 8-6-5-10-12-11-19 8 7 15 15 21 25z" fill="#dc2626" stroke="#450a0a" stroke-width=".9" stroke-linejoin="round"/>` +
+          `<path d="M47 54C36 52 27 44 22 33c7 6 13 10 20 11-5-6-8-12-8-18 6 7 10 15 13 24z" fill="#f97316" stroke="#7c2d12" stroke-width=".6" stroke-linejoin="round"/>` +
+          `<path d="M45 50c-8-1-15-6-19-13 6 4 12 7 18 8z" fill="#fef08a" opacity=".92"/>` +
+          `<path d="M48 64c-9 4-15 11-17 18 7-3 12-7 16-12z" fill="#f59e0b" stroke="#78350f" stroke-width=".6" stroke-linejoin="round"/>`;
+        return emblemWrap(u, sz, '#fb923c', '#dc2626', '#fffbeb', '#f59e0b', '#7c2d12', '#9a3412', '#2b0907',
+          // Radiating ember rays
+          `<path d="M50 18l5 22-5 4-5-4zM24 38l20 12-2 6-18-8zM76 38L56 50l2 6 18-8z" fill="#fbbf24" opacity=".28"/>` +
+          wing + `<g transform="translate(100,0) scale(-1,1)">${wing}</g>` +
+          // Phoenix central body, crown crest & tail plumes
+          `<path d="M44 24l6-9 6 9-3 6 3 22-6 29-6-29 3-22z" fill="#fef08a" stroke="#7c2d12" stroke-width=".9" stroke-linejoin="round"/>` +
+          `<path d="M43 22l7-11 7 11-4 5-3-4-3 4z" fill="#ef4444" stroke="#450a0a" stroke-width=".7"/>` +
+          `<polygon points="50,42 56.5,51 50,60 43.5,51" fill="#38bdf8" stroke="#fef9c3" stroke-width="1"/>` +
+          `<circle cx="48.5" cy="49.5" r="1.6" fill="#ffffff"/>` +
+          `<path d="M50 19l1.1 3.6 3.6 1.1-3.6 1.1L50 28.4l-1.1-3.6-3.6-1.1 3.6-1.1z" fill="#ffffff"/>` +
+          `<circle cx="34" cy="24" r="1.4" fill="#fef08a"/><circle cx="67" cy="24" r="1.4" fill="#fb923c"/>`
+        );
+      }
+
+      case 'em_crown':
+        return emblemWrap(u, sz, '#e879f9', '#fbbf24', '#fffbeb', '#eab308', '#78350f', '#581c87', '#16092b',
+          // Velvet royal cushion dome
+          `<path d="M27 61c0-17 10-28 23-28s23 11 23 28z" fill="#7e22ce" stroke="#3b0764" stroke-width="1"/>` +
+          `<path d="M35 61c2-15 8-24 15-26 7 2 13 11 15 26" fill="#a855f7" opacity=".46"/>` +
+          // 3-spire sovereign crown body
+          `<path d="M23 64L19 36l16 14 15-27 15 27 16-14-4 28q-27 9-54 0z" fill="#f59e0b" stroke="#451a03" stroke-width="1.4" stroke-linejoin="round"/>` +
+          `<path d="M23 64L19 36l16 14 15-27v45q-15 0-27-4z" fill="#fde047" opacity=".78"/>` +
+          // Ornate lower jeweled band
+          `<path d="M24 59q26 8 52 0l-1.5 9.5q-24.5 8-49 0z" fill="#92400e" stroke="#fef08a" stroke-width=".9"/>` +
+          `<circle cx="33" cy="66" r="2.8" fill="#fb7185" stroke="#fef9c3" stroke-width=".7"/>` +
+          `<polygon points="50,62 54.5,67 50,72 45.5,67" fill="#38bdf8" stroke="#fef9c3" stroke-width=".7"/>` +
+          `<circle cx="67" cy="66" r="2.8" fill="#34d399" stroke="#fef9c3" stroke-width=".7"/>` +
+          // Center ruby heart gem + spire diamond stars
+          `<polygon points="50,41 56,50 50,58 44,50" fill="#e11d48" stroke="#fef08a" stroke-width=".9"/>` +
+          `<circle cx="48.6" cy="48.2" r="1.4" fill="#ffffff"/>` +
+          `<circle cx="19" cy="34" r="2.8" fill="#fef08a" stroke="#78350f" stroke-width=".6"/>` +
+          `<circle cx="81" cy="34" r="2.8" fill="#fef08a" stroke="#78350f" stroke-width=".6"/>` +
+          `<path d="M50 15l1.8 5.2 5.2 1.8-5.2 1.8L50 29l-1.8-5.2-5.2-1.8 5.2-1.8z" fill="#ffffff"/>`
+        );
+
+      case 'em_constellation':
+        return emblemWrap(u, sz, '#818cf8', '#22d3ee', '#f1f5f9', '#a855f7', '#312e81', '#1e1b4b', '#050819',
+          // Dual tilted astrolabe orbits
+          `<ellipse cx="50" cy="50" rx="30" ry="12" transform="rotate(-28 50 50)" fill="none" stroke="#67e8f9" stroke-width="1.2" opacity=".82"/>` +
+          `<ellipse cx="50" cy="50" rx="30" ry="12" transform="rotate(28 50 50)" fill="none" stroke="#c084fc" stroke-width="1.2" opacity=".78"/>` +
+          `<circle cx="50" cy="50" r="22" fill="none" stroke="#fde68a" stroke-width=".6" stroke-dasharray="2 3" opacity=".68"/>` +
+          // Constellation neural star links
+          `<polyline points="26,37 39,27 50,50 67,29 74,56 53,73 31,64 50,50" fill="none" stroke="#e0f2fe" stroke-width="1.1" stroke-linejoin="round" opacity=".88"/>` +
+          // Glowing faceted stars
+          `<circle cx="26" cy="37" r="2.6" fill="#67e8f9"/><circle cx="39" cy="27" r="3" fill="#fde047"/>` +
+          `<circle cx="67" cy="29" r="2.8" fill="#f0abfc"/><circle cx="74" cy="56" r="2.6" fill="#7dd3fc"/>` +
+          `<circle cx="53" cy="73" r="3" fill="#fde047"/><circle cx="31" cy="64" r="2.4" fill="#c084fc"/>` +
+          // Center supernova 8-point star + crescent cradle
+          `<path d="M39 58a13 13 0 0 0 22 0 10.5 10.5 0 0 1-22 0z" fill="#fde047" opacity=".9"/>` +
+          `<path d="M50 32l2.8 14.2L67 49l-14.2 2.8L50 66l-2.8-14.2L33 49l14.2-2.8z" fill="#ffffff"/>` +
+          `<circle cx="50" cy="49" r="4.6" fill="#67e8f9"/><circle cx="50" cy="49" r="2.2" fill="#ffffff"/>`
+        );
+
+      case 'em_dragon': {
+        return emblemWrap(u, sz, '#34d399', '#fbbf24', '#fef9c3', '#10b981', '#064e3b', '#065f46', '#021f18',
+          // Dragon-scale subtle arcs
+          `<path d="M22 44a10 10 0 0 0 14 0 10 10 0 0 0 14 0 10 10 0 0 0 14 0 10 10 0 0 0 14 0M24 58a10 10 0 0 0 14 0 10 10 0 0 0 14 0 10 10 0 0 0 14 0 10 10 0 0 0 12 0" fill="none" stroke="#34d399" stroke-width=".75" opacity=".32"/>` +
+          // Coiled jade dragon body sweeping top-left around pearl
+          `<path d="M26 67c-8-14-6-32 7-42 12-9 30-7 40 4-11-3-23-1-31 7-8 8-11 20-8 31z" fill="#10b981" stroke="#fef08a" stroke-width=".9" stroke-linejoin="round"/>` +
+          // Dorsal gold flame spikes
+          `<path d="M21 50l-5-4 5-2M24 37l-4-6 6 1M34 26l-1-7 6 4M48 21l2-6 4 5" fill="#fde047" stroke="#451a03" stroke-width=".55"/>` +
+          // Sculpted Eastern dragon head profile
+          `<path d="M40 31l-7-9 10 5 6-5 1 10z" fill="#f59e0b" stroke="#451a03" stroke-width=".7"/>` +
+          `<path d="M38 30c7-5 17-4 25 2l5 4c-5 2-11 3-17 1l-4 4c-5-2-9-6-9-11z" fill="#fef08a" stroke="#451a03" stroke-width=".95" stroke-linejoin="round"/>` +
+          `<path d="M62 34c5-2 8-1 9 2M57 39c6 4 10 3 12 0" fill="none" stroke="#fde047" stroke-width="1" stroke-linecap="round"/>` +
+          `<circle cx="51" cy="31.5" r="2.2" fill="#065f46"/><circle cx="51.4" cy="31" r="1" fill="#5eead4"/>` +
+          // Luminous floating jade dragon pearl below
+          `<circle cx="54" cy="60" r="14" fill="#10b981" opacity=".32"/>` +
+          `<circle cx="54" cy="60" r="9.2" fill="#5eead4" stroke="#fef9c3" stroke-width="1.3"/>` +
+          `<circle cx="54" cy="60" r="5.5" fill="#0284c7" opacity=".48"/>` +
+          `<circle cx="51" cy="56.8" r="2.5" fill="#ffffff"/>` +
+          `<path d="M36 69c6 6 19 8 29 3" fill="none" stroke="#fde047" stroke-width="1.3" stroke-linecap="round"/>`
+        );
+      }
+
+      case 'em_lotus': {
+        const backPetal =
+          `<path d="M50 56C35 54 24 44 21 30c12 4 21 12 29 26z" fill="#7e22ce" stroke="#f0abfc" stroke-width=".7"/>` +
+          `<path d="M50 59C32 61 20 55 15 44c12-1 24 4 35 15z" fill="#6366f1" stroke="#a5b4fc" stroke-width=".65"/>`;
+        const midPetal =
+          `<path d="M50 59C38 51 32 39 32 25c10 6 16 18 18 34z" fill="#ec4899" stroke="#fce7f3" stroke-width=".75"/>` +
+          `<path d="M50 62C36 63 26 60 22 53c9-2 19 1 28 9z" fill="#2dd4bf" stroke="#ccfbf1" stroke-width=".65"/>`;
+        return emblemWrap(u, sz, '#f0abfc', '#2dd4bf', '#fffbeb', '#e879f9', '#4c1d95', '#581c87', '#0f172a',
+          `<circle cx="50" cy="48" r="24" fill="none" stroke="#fde047" stroke-width=".85" stroke-dasharray="2 2" opacity=".75"/>` +
+          backPetal + `<g transform="translate(100,0) scale(-1,1)">${backPetal}</g>` +
+          midPetal + `<g transform="translate(100,0) scale(-1,1)">${midPetal}</g>` +
+          // Luminous inner white-gold blossom core
+          `<path d="M50 18c8 13 9 29 0 42-9-13-8-29 0-42z" fill="#fef08a" stroke="#ffffff" stroke-width=".9"/>` +
+          `<path d="M50 24c4.5 9 5 20 0 29-5-9-4.5-20 0-29z" fill="#ffffff" opacity=".92"/>` +
+          `<path d="M35 66c8 7 22 7 30 0-6-3-24-3-30 0z" fill="#fde047" stroke="#78350f" stroke-width=".7"/>` +
+          // Hovering sacred diamond pearl
+          `<polygon points="50,35 56,43 50,51 44,43" fill="#5eead4" stroke="#ffffff" stroke-width=".9"/>` +
+          `<path d="M50 12l1.2 4.2 4.2 1.2-4.2 1.2L50 22.8l-1.2-4.2-4.2-1.2 4.2-1.2z" fill="#ffffff"/>` +
+          `<circle cx="28" cy="22" r="1.4" fill="#fde047"/><circle cx="72" cy="22" r="1.4" fill="#5eead4"/>`
+        );
+      }
+
+      default: return '';
+    }
+  }
+
+  window.__3rsPremiumEmblemSvg = buildPremiumEmblemSvg;
+
+  // Also upgrade renderEmblemHtml API directly
+  if (window.StudioStyleShop && typeof window.StudioStyleShop.renderEmblemHtml === 'function') {
+    const origRender = window.StudioStyleShop.renderEmblemHtml;
+    window.StudioStyleShop.renderEmblemHtml = (idOrIco, sz) => {
+      const id = typeof idOrIco === 'object' ? (idOrIco && idOrIco.id) : idOrIco;
+      const hi = buildPremiumEmblemSvg(id, sz);
+      return hi || origRender(idOrIco, sz);
+    };
+  }
+
+  // Upgrade descriptions & already-rendered emblem cards if hook isn't hit yet
+  function enhanceEmblemShopDOM() {
+    document.querySelectorAll('#r3-style-shop-modal .r3-item-card[data-kind="emblem"]').forEach(card => {
+      const id = card.getAttribute('data-id');
+      const prev = card.querySelector('.r3-item-preview');
+      if (prev && id && prev.getAttribute('data-r3-em-upg') !== id) {
+        const hi = buildPremiumEmblemSvg(id, 58);
+        if (hi) { prev.innerHTML = hi; prev.setAttribute('data-r3-em-upg', id); }
+      }
+      if (card.classList.contains('is-selected')) {
+        const desc = document.querySelector('#r3-shop-stage .r3-stage-desc, #r3-shop-stage p, #r3-shop-stage div');
+        if (id && EMBLEM_DESC[id]) {
+          document.querySelectorAll('#r3-shop-stage *').forEach(el => {
+            if (el.children.length === 0 && /Custom vector emblem crafted/i.test(el.textContent || '')) {
+              el.textContent = EMBLEM_DESC[id];
+            }
+          });
+        }
+        const stgPrev = document.querySelector('#r3-shop-stage .r3-stage-emblem, #r3-shop-stage .r3-stage-avatar');
+        if (stgPrev && id && !stgPrev.querySelector('.r3-em-hi') && !stgPrev.querySelector('img')) {
+          const hi = buildPremiumEmblemSvg(id, 74);
+          if (hi) stgPrev.innerHTML = hi;
+        }
+      }
+    });
+  }
+
+  // =====================================================================
+  // 2. SCULPTED CREST SVGs FOR BADGES, STICKERS & CONSUMABLES
+  // =====================================================================
+  function badgeSvg(id, sz) {
+    const u = `r3bg_${id}_${++uid}_`;
+    const s = Number(sz) || 44;
+    const shield = (c1, c2, rim, core) =>
+      `<svg viewBox="0 0 80 80" width="${s}" height="${s}" class="r3-bg-svg" aria-hidden="true" style="display:block;flex-shrink:0;">` +
+        `<defs><linearGradient id="${u}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="${rim}"/><stop offset="100%" stop-color="#451a03"/></linearGradient>` +
+        `<linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>` +
+        `<path d="M40 5l30 10v24c0 18-12 30-30 37C22 69 10 57 10 39V15z" fill="#090d16"/>` +
+        `<path d="M40 7.5l27 9v22.5c0 16.5-10.8 27.5-27 34-16.2-6.5-27-17.5-27-34V16.5z" fill="url(#${u}b)" stroke="url(#${u}r)" stroke-width="3.2" stroke-linejoin="round"/>` +
+        `<path d="M40 13l21 7v18.5c0 12.6-8.2 21.4-21 26.8-12.8-5.4-21-14.2-21-26.8V20z" fill="none" stroke="#fef9c3" stroke-width=".9" opacity=".48"/>` +
+        core +
+      `</svg>`;
+    switch (id) {
+      case 'bg_founder': return shield('#1e3a8a', '#0f172a', '#f59e0b',
+        `<rect x="25" y="49" width="30" height="4.5" rx="1" fill="#fde047"/><path d="M23 29l17-10 17 10z" fill="#fde047" stroke="#78350f" stroke-width=".9"/>` +
+        `<rect x="28" y="30" width="5" height="19" fill="#fef3c7"/><rect x="37.5" y="30" width="5" height="19" fill="#fde047"/><rect x="47" y="30" width="5" height="19" fill="#fef3c7"/>` +
+        `<circle cx="40" cy="24.5" r="2.2" fill="#38bdf8"/>`);
+      case 'bg_streak7': return shield('#9a3412', '#2b0907', '#fbbf24',
+        `<path d="M40 17c7 9 14 14 13 26a13 13 0 0 1-26 0c-1-10 6-17 13-26z" fill="#f97316" stroke="#fef08a" stroke-width="1"/>` +
+        `<path d="M40 28c4 5 7 9 6 15a6 6 0 0 1-12 0c-1-6 3-10 6-15z" fill="#fef08a"/>` +
+        `<text x="40" y="51" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#451a03">7</text>`);
+      case 'bg_streak30': return shield('#7f1d1d', '#0f172a', '#fde047',
+        `<path d="M40 15l9 13 8-6-2 17c0 10-7 16-15 19-8-3-15-9-15-19l-2-17 8 6z" fill="#ef4444" stroke="#fef08a" stroke-width="1"/>` +
+        `<path d="M40 24c6 7 8 13 7 19a7 7 0 0 1-14 0c-1-6 2-12 7-19z" fill="#fef08a"/>` +
+        `<text x="40" y="48.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="12.5" fill="#7f1d1d">30</text>`);
+      case 'bg_perfect': return shield('#065f46', '#022c22', '#34d399',
+        `<polygon points="40,18 57,38 40,59 23,38" fill="#10b981" stroke="#fef08a" stroke-width="1.3"/>` +
+        `<polygon points="40,18 40,38 23,38" fill="#a7f3d0"/><polygon points="40,38 57,38 40,59" fill="#047857"/>` +
+        `<path d="M31 39l6 6 12-13" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+      case 'bg_royal': return shield('#581c87', '#1e1b4b', '#fde047',
+        `<path d="M23 47l-2-18 10 9 9-16 9 16 10-9-2 18z" fill="#fde047" stroke="#78350f" stroke-width="1"/>` +
+        `<polygon points="40,31 45,39 40,46 35,39" fill="#38bdf8" stroke="#ffffff" stroke-width=".9"/>` +
+        `<rect x="24" y="49" width="32" height="5" rx="2" fill="#f59e0b" stroke="#fef08a" stroke-width=".7"/>`);
+      case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
+        `<path d="M46 21a15 15 0 1 0 11 26 12 12 0 1 1-11-26z" fill="#fde047"/>` +
+        `<path d="M30 56c0-11 5-18 10-18s10 7 10 18z" fill="#e2e8f0" stroke="#1e293b" stroke-width=".9"/>` +
+        `<circle cx="36.5" cy="43" r="2.2" fill="#f59e0b"/><circle cx="43.5" cy="43" r="2.2" fill="#f59e0b"/>` +
+        `<circle cx="25" cy="27" r="1.4" fill="#e0f2fe"/><circle cx="57" cy="24" r="1.5" fill="#fef08a"/>`);
+      default: return '';
+    }
+  }
+
+  function stickerArtSvg(id, sz) {
+    const s = Number(sz) || 24;
+    switch (id) {
+      case 'stk_gg': return `<svg viewBox="0 0 28 28" width="${s}" height="${s}" aria-hidden="true"><path d="M7 5h14v5a7 7 0 0 1-14 0z" fill="#fde047" stroke="#78350f" stroke-width="1.2"/><path d="M12 17h4v4h-4zM9 21h10v2.5H9z" fill="#f59e0b"/><path d="M7 7H4v2a3 3 0 0 0 3 3M21 7h3v2a3 3 0 0 1-3 3" fill="none" stroke="#fde047" stroke-width="1.5"/></svg>`;
+      case 'stk_ready': return `<svg viewBox="0 0 28 28" width="${s}" height="${s}" aria-hidden="true"><polygon points="16,2 6,15 13,15 11,26 22,12 15,12" fill="#fef08a" stroke="#1e3a8a" stroke-width="1.1"/></svg>`;
+      case 'stk_trap': return `<svg viewBox="0 0 28 28" width="${s}" height="${s}" aria-hidden="true"><polygon points="14,3 26,24 2,24" fill="#ef4444" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/><rect x="12.7" y="10" width="2.6" height="8" rx="1" fill="#fef9c3"/><circle cx="14" cy="20.6" r="1.5" fill="#fef9c3"/></svg>`;
+      case 'stk_brain': return `<svg viewBox="0 0 28 28" width="${s}" height="${s}" aria-hidden="true"><circle cx="14" cy="14" r="10.5" fill="none" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="3 2"/><polygon points="14,6 18,14 14,22 10,14" fill="#67e8f9" stroke="#ffffff" stroke-width=".9"/><circle cx="14" cy="14" r="2.2" fill="#ffffff"/></svg>`;
+      case 'stk_locked': return `<svg viewBox="0 0 28 28" width="${s}" height="${s}" aria-hidden="true"><circle cx="14" cy="14" r="10" fill="none" stroke="#34d399" stroke-width="2"/><circle cx="14" cy="14" r="5" fill="none" stroke="#fef08a" stroke-width="1.5"/><circle cx="14" cy="14" r="2.2" fill="#ffffff"/><path d="M14 1v5M14 22v5M1 14h5M22 14h5" stroke="#5eead4" stroke-width="1.6"/></svg>`;
+      case 'stk_top': return `<svg viewBox="0 0 28 28" width="${s}" height="${s}" aria-hidden="true"><path d="M4 21L2 9l7 6 5-10 5 10 7-6-2 12z" fill="#fde047" stroke="#78350f" stroke-width="1.1"/><polygon points="14,12 16.4,15.8 14,19.4 11.6,15.8" fill="#38bdf8"/></svg>`;
+      default: return '';
+    }
+  }
+
+  function itemArtSvg(kind) {
+    const u = `r3it_${kind}_${++uid}_`;
+    switch (kind) {
+      case 'frz':
+        return `<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><defs><radialGradient id="${u}g" cx="42%" cy="32%" r="68%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="55%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#0c4a6e"/></radialGradient></defs>` +
+          `<circle cx="32" cy="32" r="27" fill="url(#${u}g)" stroke="#bae6fd" stroke-width="2.2"/>` +
+          `<path d="M32 10v44M10 32h44M17 17l30 30M47 17L17 47" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>` +
+          `<polygon points="32,20 42,32 32,44 22,32" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/><circle cx="32" cy="32" r="4" fill="#ffffff"/></svg>`;
+      case 'rr':
+        return `<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><defs><linearGradient id="${u}d" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs>` +
+          `<polygon points="32,8 54,20 54,44 32,56 10,44 10,20" fill="url(#${u}d)" stroke="#451a03" stroke-width="2"/>` +
+          `<polygon points="32,8 54,20 32,32 10,20" fill="#fef9c3"/><polygon points="32,32 54,20 54,44 32,56" fill="#d97706"/>` +
+          `<circle cx="32" cy="20" r="3" fill="#1e293b"/><circle cx="21" cy="30" r="2.6" fill="#0f172a"/><circle cx="21" cy="40" r="2.6" fill="#0f172a"/>` +
+          `<circle cx="43" cy="32" r="2.6" fill="#5eead4"/><circle cx="38" cy="43" r="2.6" fill="#5eead4"/></svg>`;
+      case 'fx_confetti':
+        return `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#451a03" stroke="#fbbf24" stroke-width="2.2"/>` +
+          `<circle cx="32" cy="32" r="19" fill="none" stroke="#fde047" stroke-width="1" stroke-dasharray="3 3"/>` +
+          `<path d="M18 44l10-16M46 44L36 28" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>` +
+          `<rect x="19" y="16" width="9" height="4" rx="1" transform="rotate(-24 19 16)" fill="#fef08a"/>` +
+          `<rect x="37" y="14" width="9" height="4" rx="1" transform="rotate(28 37 14)" fill="#fbbf24"/>` +
+          `<rect x="44" y="29" width="8" height="4" rx="1" transform="rotate(-18 44 29)" fill="#ffffff"/>` +
+          `<path d="M32 15l3 10 10 3-10 3-3 10-3-10-10-3 10-3z" fill="#fef08a"/></svg>`;
+      case 'fx_bolt':
+        return `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.2"/>` +
+          `<circle cx="32" cy="32" r="18" fill="none" stroke="#7dd3fc" stroke-width="1.4"/>` +
+          `<path d="M14 28l9 5-4 8M50 28l-9 5 4 8" fill="none" stroke="#bae6fd" stroke-width="1.4"/>` +
+          `<polygon points="36,11 21,34 31,34 27,53 45,28 34,28" fill="#fef08a" stroke="#e0f2fe" stroke-width="1"/></svg>`;
+      case 'fx_sakura':
+        return `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#4c1d95" stroke="#f472b6" stroke-width="2.2"/>` +
+          `<path d="M32 32c-12-8-14-18-6-20 5-1 8 5 6 20zM32 32c8-12 18-14 20-6 1 5-5 8-20 6zM32 32c12 8 14 18 6 20-5 1-8-5-6-20zM32 32c-8 12-18 14-20 6-1-5 5-8 20-6z" fill="#fbcfe8" stroke="#ec4899" stroke-width=".9"/>` +
+          `<circle cx="32" cy="32" r="5" fill="#fde047"/></svg>`;
+      case 'fx_phoenix':
+        return `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#450a0a" stroke="#fb923c" stroke-width="2.2"/>` +
+          `<path d="M32 10c11 13 18 22 16 33a16 16 0 0 1-32 0C14 32 21 23 32 10z" fill="#f97316" stroke="#fde047" stroke-width="1.2"/>` +
+          `<path d="M32 22c6 8 9 14 8 21a8 8 0 0 1-16 0c-1-7 2-13 8-21z" fill="#fef08a"/>` +
+          `<circle cx="20" cy="18" r="2" fill="#fde047"/><circle cx="46" cy="16" r="2" fill="#fb7185"/></svg>`;
+      default: return '';
+    }
+  }
+
+  // =====================================================================
+  // 3. CINEMATIC 60FPS <canvas> COMPLETION FX ENGINE
+  // =====================================================================
+  function playEpicFx(fxId) {
+    const id = fxId || V.getState().eqFx || 'fx_confetti';
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const old = document.getElementById('r3-epic-fx-canvas');
+    if (old) old.remove();
+
+    const cv = document.createElement('canvas');
+    cv.id = 'r3-epic-fx-canvas';
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = window.innerWidth, H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483646;';
+    document.body.appendChild(cv);
+    const ctx = cv.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const cx = W / 2, cy = H / 2;
+    const parts = [];
+    const dur = reduce ? 600 : (id === 'fx_sakura' ? 2500 : 2100);
+    const start = performance.now();
+
+    // Generate effect particles
+    if (!reduce && id === 'fx_confetti') {
+      const cols = ['#fef08a', '#fbbf24', '#f59e0b', '#ffffff', '#fde68a', '#e2e8f0'];
+      for (let i = 0; i < 70; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 4 + Math.random() * 11;
+        parts.push({
+          x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 4,
+          w: 7 + Math.random() * 7, h: 4 + Math.random() * 4,
+          rot: Math.random() * 6, vr: (Math.random() - .5) * .25,
+          tilt: Math.random() * 6, vt: .14 + Math.random() * .16,
+          col: cols[i % cols.length], star: i % 6 === 0
+        });
+      }
+    } else if (!reduce && id === 'fx_bolt') {
+      const bolts = [];
+      for (let b = 0; b < 11; b++) {
+        const baseA = (b / 11) * Math.PI * 2 + (Math.random() - .5) * .2;
+        const pts = [{ x: cx, y: cy }];
+        let len = 0;
+        const maxLen = Math.min(W, H) * (.28 + Math.random() * .18);
+        while (len < maxLen) {
+          len += 22 + Math.random() * 20;
+          const jitter = (Math.random() - .5) * 34;
+          pts.push({
+            x: cx + Math.cos(baseA) * len + Math.cos(baseA + 1.57) * jitter,
+            y: cy + Math.sin(baseA) * len + Math.sin(baseA + 1.57) * jitter
+          });
+        }
+        bolts.push(pts);
+      }
+      cv.__bolts = bolts;
+      for (let i = 0; i < 42; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 5 + Math.random() * 12;
+        parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sz: 2 + Math.random() * 2.5, col: i % 2 ? '#e0f2fe' : '#38bdf8' });
+      }
+    } else if (!reduce && id === 'fx_sakura') {
+      for (let i = 0; i < 46; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 8.5;
+        parts.push({
+          x: cx + (Math.random() - .5) * 40, y: cy + (Math.random() - .5) * 40,
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2.5,
+          sz: 8 + Math.random() * 8, rot: Math.random() * 6, vr: (Math.random() - .5) * .12,
+          sway: Math.random() * 6, col: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#fbcfe8' : '#f472b6')
+        });
+      }
+    } else if (!reduce) { // fx_phoenix
+      for (let i = 0; i < 64; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 11;
+        parts.push({
+          x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2,
+          sz: i < 16 ? 13 : (2.5 + Math.random() * 4), feather: i < 16,
+          rot: a, col: i % 3 === 0 ? '#fef08a' : (i % 3 === 1 ? '#fb923c' : '#f43f5e')
+        });
+      }
+    }
+
+    function frame(now) {
+      const t = (now - start) / dur;
+      if (t >= 1) { cv.remove(); return; }
+      ctx.clearRect(0, 0, W, H);
+
+      // Center radial flash & expanding double shockwave rings
+      const flashCol = id === 'fx_bolt' ? '56,189,248' : (id === 'fx_sakura' ? '244,114,182' : (id === 'fx_phoenix' ? '249,115,22' : '251,191,36'));
+      if (t < .35) {
+        const fa = (1 - t / .35) * .36;
+        const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.min(W, H) * .4);
+        g.addColorStop(0, `rgba(255,255,255,${fa * 1.15})`);
+        g.addColorStop(.45, `rgba(${flashCol},${fa})`);
+        g.addColorStop(1, `rgba(${flashCol},0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      const ringR = (1 - Math.pow(1 - Math.min(1, t * 1.4), 3)) * Math.min(W, H) * .38;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - t * 1.45);
+      ctx.strokeStyle = `rgba(${flashCol},.95)`;
+      ctx.lineWidth = 4 * (1 - t * .7);
+      ctx.beginPath(); ctx.arc(cx, cy, ringR, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(cx, cy, ringR * .84, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      if (id === 'fx_bolt' && cv.__bolts && t < .55) {
+        const ba = Math.max(0, 1 - t / .55);
+        ctx.save();
+        ctx.globalAlpha = ba * (Math.sin(t * 90) > -.3 ? 1 : .35);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        cv.__bolts.forEach(pts => {
+          ctx.beginPath(); pts.forEach((p, k) => k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5; ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      const fade = Math.max(0, 1 - Math.pow(t, 1.8));
+      parts.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = fade;
+        if (id === 'fx_confetti') {
+          p.vy += .22; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.tilt += p.vt;
+          ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.col;
+          if (p.star) {
+            ctx.beginPath(); ctx.moveTo(0, -p.w); ctx.lineTo(2.4, -2.4); ctx.lineTo(p.w, 0); ctx.lineTo(2.4, 2.4);
+            ctx.lineTo(0, p.w); ctx.lineTo(-2.4, 2.4); ctx.lineTo(-p.w, 0); ctx.lineTo(-2.4, -2.4); ctx.closePath(); ctx.fill();
+          } else {
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, Math.max(1.5, Math.abs(Math.cos(p.tilt)) * p.h));
+          }
+        } else if (id === 'fx_bolt') {
+          p.vx *= .95; p.vy *= .95; p.x += p.vx; p.y += p.vy;
+          ctx.fillStyle = p.col;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2); ctx.fill();
+        } else if (id === 'fx_sakura') {
+          p.vy += .065; p.vx *= .97; p.sway += .06; p.x += p.vx + Math.sin(p.sway) * 1.1; p.y += p.vy; p.rot += p.vr;
+          ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.col;
+          ctx.beginPath();
+          ctx.moveTo(0, p.sz * .4);
+          ctx.bezierCurveTo(-p.sz * .7, -p.sz * .1, -p.sz * .4, -p.sz * .9, 0, -p.sz * .45);
+          ctx.bezierCurveTo(p.sz * .4, -p.sz * .9, p.sz * .7, -p.sz * .1, 0, p.sz * .4);
+          ctx.fill();
+        } else { // fx_phoenix
+          p.vy -= .06; p.vx *= .97; p.x += p.vx; p.y += p.vy;
+          if (p.feather) {
+            ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx));
+            ctx.fillStyle = p.col;
+            ctx.beginPath(); ctx.ellipse(0, 0, p.sz, p.sz * .32, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(2, 0, p.sz * .5, p.sz * .12, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.strokeStyle = p.col; ctx.lineWidth = p.sz; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      });
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // =====================================================================
+  // 4. WINGED MILESTONE ALERT BANNER (Replaces Old Flat Banner)
+  // =====================================================================
+  let bannerTimer = 0;
+  function showEpicBanner(kicker, title, iconKey) {
+    let el = document.getElementById('r3-epic-alert');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'r3-epic-alert';
+      document.body.appendChild(el);
+    }
+    const icoSvg = iconKey === 'freeze' ? itemArtSvg('frz')
+      : (iconKey === 'royal' ? badgeSvg('bg_royal', 42) : badgeSvg('bg_perfect', 42));
+    el.innerHTML =
+      `<div class="r3-ea-wing r3-ea-wing--l"></div>` +
+      `<div class="r3-ea-wing r3-ea-wing--r"></div>` +
+      `<div class="r3-ea-ico">${icoSvg}</div>` +
+      `<div class="r3-ea-txt">` +
+        `<div class="r3-ea-kicker">${esc(kicker || 'MILESTONE ACHIEVED')}</div>` +
+        `<div class="r3-ea-title">${esc(title || 'Outstanding Mastery!')}</div>` +
+      `</div>`;
+    el.classList.remove('is-show');
+    void el.offsetWidth;
+    el.classList.add('is-show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => el.classList.remove('is-show'), 4100);
+  }
+
+  // =====================================================================
+  // 5. COHESIVE CSS POLISH (Tabs, Contrast, Theme Miniatures, Emblems)
+  // =====================================================================
+  function injectCss() {
+    if (document.getElementById('r3-vault-polish-css')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-vault-polish-css';
+    st.textContent = `
+      /* Hide superseded plain emoji FX & old flat banner cleanly */
+      #r3-fx-layer, #r3-milestone-banner { display: none !important; }
+
+      /* Clean unified single-row tab bar (zero mismatched orange dots) */
+      #r3-style-shop-modal .r3-shop-tabs {
+        display: flex !important; flex-wrap: nowrap !important; gap: 6px !important;
+        overflow-x: auto !important; scrollbar-width: none;
+        padding: 10px 18px 0 !important;
+        border-bottom: 1px solid rgba(148,163,184,.2);
+      }
+      #r3-style-shop-modal .r3-shop-tabs::-webkit-scrollbar { display: none; }
+      #r3-style-shop-modal .r3-shop-tab {
+        flex: 0 0 auto !important; white-space: nowrap !important;
+        padding: 7px 12px !important; font-size: .74rem !important; font-weight: 800 !important;
+        border-radius: 10px 10px 0 0 !important;
+        transition: color .15s ease, background .15s ease, border-color .15s ease;
+      }
+      #r3-style-shop-modal .r3-shop-tab.r3-vtab::before { display: none !important; }
+      #r3-style-shop-modal .r3-shop-tab.active {
+        border-color: rgba(251,191,36,.52) !important;
+        box-shadow: inset 0 2px 0 #fbbf24;
+      }
+      html:not(.dark) #r3-style-shop-modal .r3-shop-tab.active {
+        border-color: rgba(180,83,9,.45) !important;
+        box-shadow: inset 0 2px 0 #d97706;
+      }
+
+      /* Readable disabled buttons in both Dark & Light mode */
+      .r3-v-btn:disabled {
+        opacity: .92 !important;
+        background: rgba(30,41,59,.88) !important;
+        color: #cbd5e1 !important;
+        border: 1px solid rgba(148,163,184,.34) !important;
+        filter: none !important;
+        cursor: not-allowed !important;
+      }
+      .r3-v-btn.is-eq:disabled {
+        background: rgba(16,185,129,.22) !important;
+        color: #6ee7b7 !important;
+        border-color: rgba(52,211,153,.58) !important;
+      }
+      html:not(.dark) .r3-v-btn:disabled {
+        background: #e2e8f0 !important;
+        color: #475569 !important;
+        border-color: #cbd5e1 !important;
+      }
+      html:not(.dark) .r3-v-btn.is-eq:disabled {
+        background: #d1fae5 !important;
+        color: #065f46 !important;
+        border-color: #10b981 !important;
+      }
+
+      /* Emblem card glow lift */
+      #r3-style-shop-modal .r3-item-card[data-kind="emblem"] .r3-item-preview {
+        width: 62px !important; height: 62px !important;
+        filter: drop-shadow(0 4px 10px rgba(0,0,0,.45));
+      }
+      #r3-style-shop-modal .r3-item-card[data-kind="emblem"].is-selected .r3-item-preview {
+        transform: scale(1.06);
+        transition: transform .18s ease;
+      }
+
+      /* My Loadout grid */
+      .r3-lo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 11px; }
+      .r3-lo-slot {
+        display: flex; flex-direction: column; gap: 6px; padding: 12px 13px; border-radius: 13px;
+        border: 1px solid rgba(251,191,36,.24);
+        background: linear-gradient(145deg, rgba(30,27,75,.55), rgba(15,23,42,.72));
+        color: #f8fafc; cursor: pointer; text-align: left;
+        transition: border-color .15s ease, transform .15s ease;
+      }
+      .r3-lo-slot:hover { border-color: rgba(251,191,36,.65); transform: translateY(-1px); }
+      html:not(.dark) .r3-lo-slot {
+        background: linear-gradient(145deg, #fffdf8, #f5f3ff);
+        border-color: rgba(180,83,9,.26); color: #1e1b4b;
+      }
+      .r3-lo-label { font-size: .64rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: #fbbf24; }
+      html:not(.dark) .r3-lo-label { color: #b45309; }
+      .r3-lo-val { font-size: .86rem; font-weight: 900; line-height: 1.25; }
+
+      /* Scenic Mini Theme Previews */
+      .r3-th-swatch {
+        height: 44px; border-radius: 10px; border: 1px solid rgba(255,255,255,.22);
+        position: relative; overflow: hidden;
+      }
+      .r3-th-swatch::after {
+        content: ""; position: absolute; left: 10px; right: 10px; bottom: 8px; height: 8px;
+        border-radius: 99px; background: rgba(255,255,255,.24);
+      }
+      .r3-th-sw--th_parchment  { background: linear-gradient(135deg, #44403c, #d6c5a9 65%, #faf5eb); }
+      .r3-th-sw--th_sakura     { background: linear-gradient(135deg, #4c1d95, #db2777 58%, #fbcfe8); }
+      .r3-th-sw--th_chalkboard { background: linear-gradient(135deg, #022c22, #065f46 65%, #34d399); }
+      .r3-th-sw--th_oled       { background: linear-gradient(135deg, #020307, #0f172a 65%, #38bdf8); }
+
+      /* Trial Card Banner Strip */
+      .r3-tr-bar { height: 6px; border-radius: 99px; margin-bottom: 2px; }
+      .r3-tr-bar--x_aegis_sovereign { background: linear-gradient(90deg, #38bdf8, #f59e0b, #dc2626); }
+      .r3-tr-bar--x_solar_archon    { background: linear-gradient(90deg, #fef08a, #f97316, #38bdf8); }
+      .r3-tr-bar--z_crimson_scroll  { background: linear-gradient(90deg, #2dd4bf, #e11d48, #fbbf24); }
+      .r3-tr-bar--z_celestial_edict { background: linear-gradient(90deg, #10b981, #fde047, #a855f7); }
+
+      /* Polished Sticker Badge & Crest Pin Icons */
+      .r3-stk-badge { box-shadow: 0 8px 18px -6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.36) !important; }
+      .r3-pin-ico { padding: 1px !important; width: 22px !important; height: 22px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+      .r3-bg-big { background: transparent !important; border: 0 !important; width: 48px !important; height: 48px !important; filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
+
+      /* Upgraded Winged Milestone Alert Banner */
+      @keyframes r3EaAnim {
+        0%   { opacity: 0; transform: translate(-50%, -26px) scale(.92); }
+        10%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        86%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -18px) scale(.96); }
+      }
+      #r3-epic-alert {
+        position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+        z-index: 2147483647; pointer-events: none;
+        display: none; align-items: center; gap: 13px;
+        min-width: 288px; max-width: calc(100vw - 44px);
+        padding: 12px 24px; border-radius: 16px;
+        border: 1.5px solid #fbbf24;
+        background: radial-gradient(circle at 18% 50%, rgba(251,191,36,.24), transparent 55%), linear-gradient(135deg, #0f172a, #1e1b4b 58%, #3b0764);
+        color: #f8fafc;
+        box-shadow: 0 22px 46px -10px rgba(0,0,0,.8), 0 0 28px -4px rgba(251,191,36,.65), inset 0 1px 0 rgba(255,255,255,.3);
+      }
+      html:not(.dark) #r3-epic-alert {
+        background: radial-gradient(circle at 18% 50%, rgba(251,191,36,.28), transparent 55%), linear-gradient(135deg, #fffdf8, #fef3c7 55%, #f3e8ff);
+        color: #1e1b4b; border-color: #b45309;
+        box-shadow: 0 16px 36px -10px rgba(120,53,15,.4), 0 0 22px -4px rgba(217,119,6,.36);
+      }
+      #r3-epic-alert.is-show { display: flex; animation: r3EaAnim 4s ease forwards; }
+      .r3-ea-wing {
+        position: absolute; top: 50%; width: 20px; height: 28px;
+        transform: translateY(-50%);
+        background: linear-gradient(135deg, #fef08a, #d97706);
+        clip-path: polygon(100% 0, 0 50%, 100% 100%, 62% 50%);
+        filter: drop-shadow(0 0 6px rgba(251,191,36,.7));
+      }
+      .r3-ea-wing--l { left: -14px; }
+      .r3-ea-wing--r { right: -14px; transform: translateY(-50%) scaleX(-1); }
+      .r3-ea-kicker { font-size: .64rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #fde047; }
+      html:not(.dark) .r3-ea-kicker { color: #b45309; }
+      .r3-ea-title { font-size: .96rem; font-weight: 900; line-height: 1.2; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  // =====================================================================
+  // 6. RE-REGISTER CLEAN, PRODUCTION-GRADE TABS (Zero "Chunk" Jargon!)
+  // =====================================================================
+  function jumpTab(sel) {
+    const btn = document.querySelector(`#r3-style-shop-modal ${sel}`);
+    if (btn) btn.click();
+  }
+
+  function nameForId(arr, id, fallback) {
+    if (!id) return fallback || 'None equipped';
+    const f = (arr || []).find(x => x.id === id);
+    return f ? f.name : id;
+  }
+
+  // 6A. Replace "Vault Status" with "My Loadout"
+  V.registerTab({
+    id: 'vault',
+    label: 'My Loadout',
+    title: 'My Loadout',
+    subtitle: 'Everything currently equipped on your 3Rs Studio profile — synced automatically.',
+    render(mount, { state }) {
+      const trials = Object.entries(state.tr || {}).filter(([, exp]) => Number(exp) > Date.now());
+      const pinned = (state.pins || []).filter(Boolean);
+      const slots = [
+        { lbl: 'Equipped Border',  val: state.eqB || 'b_rookie',                       to: '[data-tab="borders"]' },
+        { lbl: 'Vector Emblem',    val: state.eqE || 'Default icon',                   to: '[data-tab="emblems"]' },
+        { lbl: 'Chat Bubble',      val: nameForId(V.catalog.bubbles, state.eqBu),      to: '[data-vault-tab="social"]' },
+        { lbl: 'Nameplate',        val: nameForId(V.catalog.nameplates, state.eqNp),   to: '[data-vault-tab="social"]' },
+        { lbl: 'Honor Title',      val: nameForId(V.catalog.titles, state.eqT),        to: '[data-vault-tab="social"]' },
+        { lbl: 'Profile Banner',   val: nameForId(V.catalog.banners, state.eqBn),      to: '[data-vault-tab="social"]' },
+        { lbl: 'Focus Theme',      val: nameForId(V.catalog.themes, state.eqTh, 'Default'), to: '[data-vault-tab="consumables"]' },
+        { lbl: 'Completion FX',    val: nameForId(V.catalog.fx, state.eqFx, 'Gold Confetti'), to: '[data-vault-tab="consumables"]' }
+      ];
+      mount.innerHTML =
+        `<div class="r3-v-sec">Active Equipment (Click Any Slot to Customize)</div>` +
+        `<div class="r3-lo-grid">` +
+          slots.map(s => `<button type="button" class="r3-lo-slot" data-jump="${s.to}"><span class="r3-lo-label">${esc(s.lbl)}</span><span class="r3-lo-val">${esc(s.val)}</span></button>`).join('') +
+        `</div>` +
+        `<div class="r3-v-sec">Pinned Achievement Crests (${pinned.length}/3)</div>` +
+        `<div class="r3-v-card" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:14px;">` +
+          (pinned.length
+            ? pinned.map(id => {
+                const b = (V.catalog.badges || []).find(x => x.id === id);
+                return `<div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:.82rem;">${badgeSvg(id, 38)}<span>${esc(b ? b.name : id)}</span></div>`;
+              }).join('')
+            : `<span style="font-size:.78rem;opacity:.78;">Open Badges to pin up to 3 crests beside your name.</span>`) +
+          `<button type="button" class="r3-v-btn is-ghost" data-jump='[data-vault-tab="badges"]' style="width:auto;margin-left:auto;">Manage Badges</button>` +
+        `</div>` +
+        (trials.length
+          ? `<div class="r3-v-sec">Active Border Trials</div><div class="r3-v-grid">` +
+            trials.map(([bid, exp]) => `<div class="r3-v-card is-eq"><div class="r3-tr-bar r3-tr-bar--${bid}"></div><div class="r3-v-card-title">${esc(bid)}</div><div class="r3-v-card-desc">${Math.ceil((Number(exp) - Date.now()) / 3600000)}h remaining</div></div>`).join('') +
+            `</div>`
+          : '');
+      mount.onclick = e => {
+        const j = e.target.closest('[data-jump]');
+        if (j) jumpTab(j.getAttribute('data-jump'));
+      };
+    }
+  });
+
+  // 6B. Upgraded Consumables & FX tab (Sculpted SVGs + Scenic Theme Previews + Canvas FX)
+  V.registerTab({
+    id: 'consumables',
+    label: 'Items & FX',
+    title: 'Consumables, Trials, Themes & Completion FX',
+    subtitle: 'Protect your streak, preview Mythic/Immortal scrolls, and trigger cinematic completion bursts.',
+    render(mount, { state, coins }) {
+      const inv = state.inv || { frz: 0, rr: 0 };
+      const frz = Number(inv.frz) || 0, rr = Number(inv.rr) || 0, now = Date.now();
+      const TRIALS = V.catalog.trials || [];
+      const THEMES = V.catalog.themes || [];
+      const FX_LIST = V.catalog.fx || [];
+
+      mount.innerHTML =
+        `<div class="r3-v-sec">Consumables</div>` +
+        `<div class="r3-v-grid">` +
+          `<div class="r3-v-card">` +
+            `<span class="r3-v-pill">Held: ${frz}/2</span>${itemArtSvg('frz')}` +
+            `<div class="r3-v-card-title">Streak Freeze</div>` +
+            `<div class="r3-v-card-desc">Auto-saves your daily streak if you miss 1 day. Max 2 held at a time.</div>` +
+            `<button type="button" class="r3-v-btn" data-cons="frz" ${frz >= 2 || coins.balance < 750 ? 'disabled' : ''}>${frz >= 2 ? 'Max Held (2/2)' : `${V.coinSvg(13)}<span>750 Coins</span>`}</button>` +
+          `</div>` +
+          `<div class="r3-v-card">` +
+            `<span class="r3-v-pill">Held: ${rr}</span>${itemArtSvg('rr')}` +
+            `<div class="r3-v-card-title">Daily Dice Reroll</div>` +
+            `<div class="r3-v-card-desc">Banked reroll token for Daily Dice drills (syncs across devices).</div>` +
+            `<button type="button" class="r3-v-btn" data-cons="rr" ${coins.balance < 300 ? 'disabled' : ''}>${V.coinSvg(13)}<span>300 Coins</span></button>` +
+          `</div>` +
+        `</div>` +
+
+        `<div class="r3-v-sec">Border Trial Cards</div>` +
+        `<div class="r3-v-grid">` +
+          TRIALS.map(tr => {
+            const exp = Number((state.tr || {})[tr.borderId]) || 0;
+            const hrs = exp > now ? Math.ceil((exp - now) / 3600000) : 0;
+            return `<div class="r3-v-card${hrs ? ' is-eq' : ''}">` +
+              `<div class="r3-tr-bar r3-tr-bar--${tr.borderId}"></div>` +
+              `<span class="r3-v-pill">${esc(tr.rarity)} • ${tr.days}d</span>` +
+              `<div class="r3-v-card-title">${esc(tr.name)}</div>` +
+              `<div class="r3-v-card-desc">${hrs ? `Active — ${hrs}h remaining` : esc(tr.desc)}</div>` +
+              `<button type="button" class="r3-v-btn" data-trial="${tr.id}" ${coins.balance < tr.price ? 'disabled' : ''}>${V.coinSvg(13)}<span>${hrs ? 'Extend' : 'Activate'} • ${tr.price.toLocaleString()}</span></button>` +
+            `</div>`;
+          }).join('') +
+        `</div>` +
+
+        `<div class="r3-v-sec">Focus Theme Skins</div>` +
+        `<div class="r3-v-grid">` +
+          THEMES.map(th => {
+            const owned = Array.isArray(state.vOwn) && state.vOwn.includes(th.id);
+            const eq = state.eqTh === th.id;
+            const btn = eq
+              ? `<button type="button" class="r3-v-btn is-eq" data-th-tog="${th.id}">✓ Active (Reset)</button>`
+              : owned ? `<button type="button" class="r3-v-btn is-ghost" data-th-tog="${th.id}">Apply Theme</button>`
+              : `<button type="button" class="r3-v-btn" data-th-buy="${th.id}" data-price="${th.price}" ${coins.balance < th.price ? 'disabled' : ''}>${V.coinSvg(13)}<span>${th.price.toLocaleString()} Coins</span></button>`;
+            return `<div class="r3-v-card${eq ? ' is-eq' : ''}"><div class="r3-th-swatch r3-th-sw--${th.id}"></div><span class="r3-v-pill">${esc(th.rarity)}</span><div class="r3-v-card-title">${esc(th.name)}</div><div class="r3-v-card-desc">${esc(th.desc)}</div>${btn}</div>`;
+          }).join('') +
+        `</div>` +
+
+        `<div class="r3-v-sec">Cinematic Completion FX</div>` +
+        `<div class="r3-v-grid">` +
+          FX_LIST.map(fx => {
+            const owned = Array.isArray(state.vOwn) && state.vOwn.includes(fx.id);
+            const eq = state.eqFx === fx.id;
+            const btn = eq
+              ? `<button type="button" class="r3-v-btn is-eq" data-fx-tog="${fx.id}">✓ Equipped</button>`
+              : owned ? `<button type="button" class="r3-v-btn is-ghost" data-fx-tog="${fx.id}">Equip FX</button>`
+              : `<button type="button" class="r3-v-btn" data-fx-buy="${fx.id}" data-price="${fx.price}" ${coins.balance < fx.price ? 'disabled' : ''}>${V.coinSvg(13)}<span>${fx.price.toLocaleString()} Coins</span></button>`;
+            return `<div class="r3-v-card${eq ? ' is-eq' : ''}">` +
+              `<span class="r3-v-pill">${esc(fx.rarity)}</span>` +
+              itemArtSvg(fx.id) +
+              `<div class="r3-v-card-title">${esc(fx.name)}</div>` +
+              `<div class="r3-v-card-desc">${esc(fx.desc)}</div>` +
+              `<div style="display:flex;gap:6px;">${btn}<button type="button" class="r3-v-btn is-ghost" data-fx-prev="${fx.id}" style="width:auto;padding:7px 11px;">Preview</button></div>` +
+            `</div>`;
+          }).join('') +
+        `</div>`;
+
+      mount.onclick = e => {
+        const cons = e.target.closest('[data-cons]');
+        if (cons && !cons.disabled) {
+          const kind = cons.getAttribute('data-cons');
+          if (kind === 'frz') {
+            const r = V.spendConsumable(750, d => { if ((Number(d.inv.frz) || 0) >= 2) return false; d.inv.frz = (Number(d.inv.frz) || 0) + 1; });
+            if (r && r.ok) V.showToast('Streak Freeze added!', 'ok');
+          } else {
+            const r = V.spendConsumable(300, d => { d.inv.rr = (Number(d.inv.rr) || 0) + 1; });
+            if (r && r.ok) V.showToast('Daily Dice Reroll token added!', 'ok');
+          }
+          return;
+        }
+        const trBtn = e.target.closest('[data-trial]');
+        if (trBtn && !trBtn.disabled) {
+          const tr = TRIALS.find(x => x.id === trBtn.getAttribute('data-trial'));
+          if (!tr) return;
+          const r = V.spendConsumable(tr.price, d => {
+            const base = Math.max(Date.now(), Number(d.tr[tr.borderId]) || 0);
+            d.tr[tr.borderId] = base + tr.days * 86400000; d.eqB = tr.borderId;
+          });
+          if (r && r.ok) V.showToast(`${tr.name} activated & equipped!`, 'ok');
+          return;
+        }
+        const thBuy = e.target.closest('[data-th-buy]');
+        if (thBuy && !thBuy.disabled) { V.buyCosmetic(thBuy.getAttribute('data-th-buy'), Number(thBuy.getAttribute('data-price')) || 0, 'eqTh'); return; }
+        const thTog = e.target.closest('[data-th-tog]');
+        if (thTog) { V.toggleEquip('eqTh', thTog.getAttribute('data-th-tog'), false); return; }
+        const fxBuy = e.target.closest('[data-fx-buy]');
+        if (fxBuy && !fxBuy.disabled) { V.buyCosmetic(fxBuy.getAttribute('data-fx-buy'), Number(fxBuy.getAttribute('data-price')) || 0, 'eqFx'); return; }
+        const fxTog = e.target.closest('[data-fx-tog]');
+        if (fxTog) { V.toggleEquip('eqFx', fxTog.getAttribute('data-fx-tog'), false); return; }
+        const fxPrev = e.target.closest('[data-fx-prev]');
+        if (fxPrev) { playEpicFx(fxPrev.getAttribute('data-fx-prev')); }
+      };
+    }
+  });
+
+  // 6C. Upgraded Badges tab (Sculpted Heraldic Shield SVGs)
+  V.registerTab({
+    id: 'badges',
+    label: 'Badges',
+    title: 'Prestige Badge Showcase',
+    subtitle: 'Sculpted achievement crests — pin up to 3 beside your name across the studio.',
+    render(mount, { state }) {
+      const BADGES = V.catalog.badges || [];
+      const ach = Array.isArray(state.ach) ? state.ach : [];
+      const pins = Array.isArray(state.pins) ? state.pins : [];
+
+      mount.innerHTML =
+        `<div class="r3-v-sec">Pinned Showcase (${pins.length}/3)</div>` +
+        `<div class="r3-v-card" style="flex-direction:row;flex-wrap:wrap;gap:16px;margin-bottom:12px;">` +
+          (pins.length
+            ? pins.map(id => {
+                const b = BADGES.find(x => x.id === id);
+                return b ? `<span style="display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:.82rem;">${badgeSvg(id, 34)}${esc(b.name)}</span>` : '';
+              }).join('')
+            : `<div class="r3-v-card-desc">No badges pinned yet. Click <strong>Pin to Profile</strong> on any unlocked crest below.</div>`) +
+        `</div>` +
+        `<div class="r3-v-sec">All Achievement Crests</div>` +
+        `<div class="r3-v-grid">` +
+          BADGES.map(b => {
+            const unlocked = ach.includes(b.id), pinned = pins.includes(b.id);
+            const btn = !unlocked ? `<button type="button" class="r3-v-btn" disabled>Locked</button>`
+              : pinned ? `<button type="button" class="r3-v-btn is-eq" data-pin-tog="${b.id}">✓ Pinned (Remove)</button>`
+              : `<button type="button" class="r3-v-btn is-ghost" data-pin-tog="${b.id}" ${pins.length >= 3 ? 'disabled' : ''}>${pins.length >= 3 ? 'Max 3 Pinned' : 'Pin to Profile'}</button>`;
+            return `<div class="r3-v-card${pinned ? ' is-eq' : ''}">` +
+              `<span class="r3-v-pill">${esc(b.rarity)}</span>` +
+              `<span class="r3-bg-big">${badgeSvg(b.id, 48)}</span>` +
+              `<div class="r3-v-card-title">${esc(b.name)}</div>` +
+              `<div class="r3-v-card-desc">${esc(b.desc)}</div>${btn}</div>`;
+          }).join('') +
+        `</div>`;
+
+      mount.onclick = e => {
+        const btn = e.target.closest('[data-pin-tog]');
+        if (!btn || btn.disabled) return;
+        const id = btn.getAttribute('data-pin-tog');
+        V.updateState(d => {
+          if (d.pins.includes(id)) d.pins = d.pins.filter(x => x !== id);
+          else if (d.pins.length < 3) d.pins.push(id);
+        });
+        V.refresh();
+      };
+    }
+  });
+
+  // 6D. Upgraded Stickers & Winged Alert Banner tab
+  V.registerTab({
+    id: 'stickers',
+    label: 'Stickers',
+    title: 'Study Chat Stickers & Milestone Alerts',
+    subtitle: 'Unlock sculpted LEPT reaction badges and preview the winged milestone banner.',
+    render(mount, { state, coins }) {
+      const STICKERS = V.catalog.stickers || [];
+      mount.innerHTML =
+        `<div class="r3-v-sec">LEPT Reaction Badges</div>` +
+        `<div class="r3-v-grid">` +
+          STICKERS.map(stk => {
+            const owned = stk.price === 0 || (Array.isArray(state.vOwn) && state.vOwn.includes(stk.id));
+            const btn = owned
+              ? `<button type="button" class="r3-v-btn is-eq" disabled>✓ Unlocked in Chat</button>`
+              : `<button type="button" class="r3-v-btn" data-stk-buy="${stk.id}" data-price="${stk.price}" ${coins.balance < stk.price ? 'disabled' : ''}>${V.coinSvg(13)}<span>${stk.price.toLocaleString()} Coins</span></button>`;
+            return `<div class="r3-v-card${owned ? ' is-eq' : ''}">` +
+              `<span class="r3-v-pill">${esc(stk.rarity)}</span>` +
+              `<div class="r3-stk-badge" style="background:${stk.bg};--r3-stk-ac:${stk.accent};width:fit-content;">${stickerArtSvg(stk.id, 22)}<span class="r3-stk-txt">${esc(stk.line)}</span></div>` +
+              `<div class="r3-v-card-title">${esc(stk.name)}</div>${btn}</div>`;
+          }).join('') +
+        `</div>` +
+        `<div class="r3-v-sec">Winged Milestone Alert Banner</div>` +
+        `<div class="r3-v-card">` +
+          `<div class="r3-v-card-desc">Fires on <strong>90%+ Mock Boards</strong>, <strong>100-card streaks</strong>, and taking the <strong>#1 Royal Crown</strong>.</div>` +
+          `<button type="button" class="r3-v-btn is-ghost" id="r3-test-epic-banner" style="max-width:230px;">Preview Alert Banner</button>` +
+        `</div>`;
+
+      mount.onclick = e => {
+        const buy = e.target.closest('[data-stk-buy]');
+        if (buy && !buy.disabled) {
+          V.buyCosmetic(buy.getAttribute('data-stk-buy'), Number(buy.getAttribute('data-price')) || 0, '');
+          return;
+        }
+        if (e.target.closest('#r3-test-epic-banner')) {
+          showEpicBanner('MOCK BOARD ACE • 94%', 'Board Ready Momentum!', 'royal');
+          playEpicFx();
+        }
+      };
+    }
+  });
+
+  // Update tab button labels cleanly & upgrade live DOM stickers/badges
+  function syncPolish() {
+    injectCss();
+    const mapLbl = { vault: 'My Loadout', stickers: 'Stickers', consumables: 'Items & FX' };
+    Object.keys(mapLbl).forEach(k => {
+      const btn = document.querySelector(`#r3-style-shop-modal [data-vault-tab="${k}"]`);
+      if (btn && btn.textContent !== mapLbl[k]) btn.textContent = mapLbl[k];
+    });
+
+    enhanceEmblemShopDOM();
+
+    // Upgrade pinned mini-badges beside Leaderboard & Royal Spotlight names to SVG crests
+    const BADGES = V.catalog.badges || [];
+    document.querySelectorAll('.r3-pin-ico').forEach(el => {
+      if (el.getAttribute('data-r3-pin-upg')) return;
+      const t = el.getAttribute('title') || '';
+      const found = BADGES.find(b => b.name === t);
+      if (found) {
+        el.innerHTML = badgeSvg(found.id, 21);
+        el.setAttribute('data-r3-pin-upg', '1');
+      }
+    });
+
+    // Upgrade rendered Study Chat sticker icons from emojis to crisp SVG icons
+    const STICKERS = V.catalog.stickers || [];
+    document.querySelectorAll('.r3-stk-badge').forEach(el => {
+      const ico = el.querySelector('.r3-stk-ico');
+      if (!ico || ico.getAttribute('data-r3-upg')) return;
+      const txt = (el.querySelector('.r3-stk-txt')?.textContent || '').trim();
+      const found = STICKERS.find(s => s.line === txt);
+      if (found) {
+        ico.innerHTML = stickerArtSvg(found.id, 18);
+        ico.style.display = 'inline-flex';
+        ico.setAttribute('data-r3-upg', '1');
+      }
+    });
+  }
+
+  window.StudioVault.playFx = playEpicFx;
+  window.StudioVault.showMilestoneBanner = showEpicBanner;
+  window.addEventListener('3rs:milestone', e => {
+    const d = (e && e.detail) || {};
+    showEpicBanner(d.kicker, d.title, d.iconKey || 'perfect');
+    playEpicFx(d.fxId);
+  });
+
+  syncPolish();
+  setInterval(syncPolish, 1200);
+  V.refresh();
 })();
 </script>
 </body>
