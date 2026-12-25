@@ -30226,5 +30226,289 @@ let pubFetchInFlight = false;
   else boot();
 })();
 </script>
+<script id="3rs-vault-social-v1">
+(function init3RsVaultSocial() {
+  if (window.__3rsVaultSocialInstalled || !window.StudioVault) return;
+  window.__3rsVaultSocialInstalled = true;
+
+  const V = window.StudioVault;
+  const esc = V.esc;
+
+  const BUBBLES = [
+    { id: 'bu_frosted', name: 'Frosted Glass',   rarity: 'rare',   price: 450,  desc: 'Translucent crystalline message bubble with subtle rim glow.' },
+    { id: 'bu_gold',    name: 'Golden Decree',   rarity: 'epic',   price: 850,  desc: 'Beveled antique-gold decree box for high-impact study notes.' },
+    { id: 'bu_neon',    name: 'Neon Terminal',   rarity: 'epic',   price: 950,  desc: 'Cyber cyan-violet glow frame inspired by late-night code drills.' },
+    { id: 'bu_crimson', name: 'Crimson Scroll',  rarity: 'legend', price: 1600, desc: 'Lacquered crimson-gold parchment frame with gilded edge trim.' },
+    { id: 'bu_royal1',  name: 'Royal #1 Bubble', rarity: 'mythic', price: 0, royal14: true, desc: 'Exclusive 14-day champion bubble auto-granted to the weekly #1.' }
+  ];
+
+  const NAMEPLATES = [
+    { id: 'np_obsidian', name: 'Obsidian Foil',    rarity: 'rare',   price: 600,  desc: 'Sleek brushed-slate metallic plate with subtle specular gleam.' },
+    { id: 'np_aurora',   name: 'Aurora Shimmer',   rarity: 'epic',   price: 1100, desc: 'Animated cyan-violet-emerald gradient plate & shimmer text.' },
+    { id: 'np_crimson',  name: 'Imperial Crimson', rarity: 'legend', price: 1500, desc: 'Royal velvet-crimson plate trimmed in glowing gold leaf.' },
+    { id: 'np_prism',    name: 'Celestial Prism',  rarity: 'mythic', price: 2200, desc: 'Iridescent star-foil shimmer name built for top leaderboard flex.' }
+  ];
+
+  const TITLES = [
+    { id: 't_coffee',     name: 'Coffee-Powered',    rarity: 'rare',   price: 300, text: 'Coffee-Powered',    desc: 'Fuelled by caffeine and flashcards.' },
+    { id: 't_midnight',   name: 'Midnight Grinder',  rarity: 'rare',   price: 350, text: 'Midnight Grinder',  desc: 'Still drilling past midnight PHT.' },
+    { id: 't_sniper',     name: 'Quiz Sniper',       rarity: 'epic',   price: 500, text: 'Quiz Sniper',       desc: 'Reads every distractor twice.' },
+    { id: 't_ready',      name: 'Board Ready',       rarity: 'epic',   price: 0, minXp: 15000,  text: 'Board Ready',       desc: 'Unlocked free at 15,000 XP.' },
+    { id: 't_topnotcher', name: 'Silent Topnotcher', rarity: 'legend', price: 0, minXp: 35000,  text: 'Silent Topnotcher', desc: 'Unlocked free at 35,000 XP.' },
+    { id: 't_legend',     name: '3Rs Legend',        rarity: 'mythic', price: 0, minXp: 100000, text: '3Rs Legend',        desc: 'Unlocked free at 100,000 XP.' }
+  ];
+
+  const BANNERS = [
+    { id: 'bn_starlight', name: 'Starlight Library',    rarity: 'rare',   price: 600,  desc: 'Indigo twilight backdrop dusted with warm lantern stars.' },
+    { id: 'bn_citadel',   name: 'Sunset Citadel',       rarity: 'epic',   price: 900,  desc: 'Warm amber-rose horizon glow behind your profile card.' },
+    { id: 'bn_sakura',    name: 'Sakura Courtyard',     rarity: 'epic',   price: 1100, desc: 'Soft blossom-pink & plum dusk gradient for calm focus.' },
+    { id: 'bn_dragon',    name: 'Imperial Dragon Hall', rarity: 'legend', price: 1800, desc: 'Lacquered emerald-gold throne backdrop for true champions.' }
+  ];
+
+  const TITLE_MAP = Object.fromEntries(TITLES.map(t => [t.id, t]));
+  const BUBBLE_IDS = new Set(BUBBLES.map(x => x.id));
+  const NP_IDS = new Set(NAMEPLATES.map(x => x.id));
+  const BN_IDS = new Set(BANNERS.map(x => x.id));
+
+  const priceMap = {};
+  [].concat(BUBBLES, NAMEPLATES, TITLES, BANNERS).forEach(it => { if (it.price > 0) priceMap[it.id] = it.price; });
+  V.registerPrices(priceMap);
+  V.catalog.bubbles = BUBBLES;
+  V.catalog.nameplates = NAMEPLATES;
+  V.catalog.titles = TITLES;
+  V.catalog.banners = BANNERS;
+
+  function injectCss() {
+    if (document.getElementById('r3-vault-social-css')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-vault-social-css';
+    st.textContent = `
+      @keyframes r3NpShine { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+      /* --- Preview swatches in Vault tab --- */
+      .r3-vs-prev-bu { padding: 7px 10px; border-radius: 11px; font-size: .74rem; font-weight: 700; line-height: 1.3; }
+      .r3-vs-prev-np { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 900; width: fit-content; }
+      .r3-vs-prev-bn { height: 40px; border-radius: 10px; border: 1px solid rgba(148,163,184,.28); }
+
+      /* --- Chat Bubbles (Dark & Light) --- */
+      .r3-bu { border-radius: 12px !important; padding: 7px 11px !important; position: relative; }
+      .r3-bu--bu_frosted { background: linear-gradient(135deg, rgba(56,189,248,.16), rgba(148,163,184,.12)) !important; border: 1px solid rgba(125,211,252,.5) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+      .r3-bu--bu_gold    { background: linear-gradient(135deg, rgba(120,53,15,.48), rgba(217,119,6,.28)) !important; border: 1px solid rgba(251,191,36,.68) !important; box-shadow: 0 0 10px -4px rgba(245,158,11,.55); }
+      .r3-bu--bu_neon    { background: linear-gradient(135deg, rgba(8,47,73,.72), rgba(76,29,149,.58)) !important; border: 1px solid rgba(34,211,238,.68) !important; box-shadow: 0 0 12px -4px rgba(34,211,238,.55); }
+      .r3-bu--bu_crimson { background: linear-gradient(135deg, rgba(127,29,29,.66), rgba(76,5,25,.66)) !important; border: 1px solid rgba(251,113,133,.7) !important; box-shadow: 0 0 12px -4px rgba(244,63,94,.5); }
+      .r3-bu--bu_royal1  { background: linear-gradient(135deg, rgba(180,83,9,.52), rgba(76,29,149,.55)) !important; border: 1.5px solid rgba(253,224,71,.85) !important; box-shadow: 0 0 14px -3px rgba(251,191,36,.65); }
+
+      html:not(.dark) .r3-bu--bu_frosted { background: linear-gradient(135deg, #e0f2fe, #f8fafc) !important; border-color: #38bdf8 !important; color: #0f172a !important; }
+      html:not(.dark) .r3-bu--bu_gold    { background: linear-gradient(135deg, #fffbeb, #fef3c7) !important; border-color: #d97706 !important; color: #451a03 !important; }
+      html:not(.dark) .r3-bu--bu_neon    { background: linear-gradient(135deg, #ecfeff, #f3e8ff) !important; border-color: #0891b2 !important; color: #164e63 !important; }
+      html:not(.dark) .r3-bu--bu_crimson { background: linear-gradient(135deg, #fff1f2, #ffe4e6) !important; border-color: #e11d48 !important; color: #4c0519 !important; }
+      html:not(.dark) .r3-bu--bu_royal1  { background: linear-gradient(135deg, #fef9c3, #f3e8ff) !important; border-color: #b45309 !important; color: #3b0764 !important; }
+
+      /* --- Nameplates & Shimmer Names --- */
+      .r3-np { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-weight: 900 !important; vertical-align: middle; }
+      .r3-np--np_obsidian { background: linear-gradient(90deg, #1e293b, #334155, #1e293b); border: 1px solid rgba(148,163,184,.5); color: #f1f5f9 !important; }
+      .r3-np--np_aurora   { background: linear-gradient(100deg, #06b6d4, #8b5cf6, #10b981, #06b6d4); background-size: 220% auto; animation: r3NpShine 5s ease-in-out infinite; color: #ffffff !important; border: 1px solid rgba(255,255,255,.35); }
+      .r3-np--np_crimson  { background: linear-gradient(100deg, #7f1d1d, #be123c, #b45309, #7f1d1d); background-size: 220% auto; animation: r3NpShine 5.5s ease-in-out infinite; color: #fef3c7 !important; border: 1px solid rgba(251,191,36,.68); }
+      .r3-np--np_prism    { background: linear-gradient(100deg, #fde047, #f472b6, #38bdf8, #a78bfa, #fde047); background-size: 260% auto; animation: r3NpShine 4.5s ease-in-out infinite; color: #0f172a !important; border: 1px solid rgba(255,255,255,.7); }
+      html:not(.dark) .r3-np--np_obsidian { background: linear-gradient(90deg, #e2e8f0, #cbd5e1, #e2e8f0); border-color: #64748b; color: #0f172a !important; }
+
+      /* --- Honor Title Chip --- */
+      .r3-title-chip {
+        display: inline-flex; align-items: center; gap: 3px;
+        margin-left: 5px; padding: 1px 7px; border-radius: 999px;
+        font-size: .62rem; font-weight: 800; letter-spacing: .03em;
+        background: rgba(251,191,36,.16); color: #fde68a; border: 1px solid rgba(251,191,36,.4);
+        vertical-align: middle; white-space: nowrap;
+      }
+      html:not(.dark) .r3-title-chip { background: #fef3c7; color: #92400e; border-color: rgba(180,83,9,.35); }
+
+      /* --- Profile Banners --- */
+      .r3-bn-bg--bn_starlight { background: radial-gradient(circle at 20% 20%, rgba(251,191,36,.28), transparent 48%), linear-gradient(135deg, #0f172a, #1e1b4b 55%, #312e81) !important; }
+      .r3-bn-bg--bn_citadel   { background: radial-gradient(circle at 80% 18%, rgba(253,224,71,.32), transparent 50%), linear-gradient(135deg, #431407, #9a3412 52%, #7f1d1d) !important; }
+      .r3-bn-bg--bn_sakura    { background: radial-gradient(circle at 25% 25%, rgba(244,114,182,.32), transparent 52%), linear-gradient(135deg, #3b0764, #831843 58%, #4c1d95) !important; }
+      .r3-bn-bg--bn_dragon    { background: radial-gradient(circle at 75% 20%, rgba(94,234,212,.26), transparent 48%), linear-gradient(135deg, #022c22, #065f46 50%, #78350f) !important; }
+      html:not(.dark) .r3-bn-bg--bn_starlight { background: linear-gradient(135deg, #e0e7ff, #f5f3ff 60%, #fef3c7) !important; }
+      html:not(.dark) .r3-bn-bg--bn_citadel   { background: linear-gradient(135deg, #fff7ed, #ffedd5 55%, #ffe4e6) !important; }
+      html:not(.dark) .r3-bn-bg--bn_sakura    { background: linear-gradient(135deg, #fdf2f8, #fce7f3 58%, #f3e8ff) !important; }
+      html:not(.dark) .r3-bn-bg--bn_dragon    { background: linear-gradient(135deg, #ecfdf5, #d1fae5 55%, #fef9c3) !important; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function parsePubStyle(code) {
+    const parts = String(code || '').split('|');
+    return {
+      eqB: parts[0] || '', eqE: parts[1] || '',
+      eqBu: parts[2] || '', eqNp: parts[3] || '',
+      eqT: parts[4] || '', eqBn: parts[5] || '',
+      pins: (parts[6] || '').split(',').filter(Boolean).slice(0, 3)
+    };
+  }
+
+  function isOwnItem(it, state, coins) {
+    if (it.royal14) return Number(state.wk1) > Date.now();
+    if (it.minXp) return coins.xpTotal >= it.minXp;
+    return Array.isArray(state.vOwn) && state.vOwn.includes(it.id);
+  }
+
+  function getPubMap() {
+    return window.__3rsPublicProfiles || window.__scProfiles || {};
+  }
+
+  function getUserSocial(name, isMe) {
+    if (isMe) {
+      const s = V.getState();
+      return {
+        eqBu: s.eqBu && (BUBBLE_IDS.has(s.eqBu) && (s.eqBu !== 'bu_royal1' || Number(s.wk1) > Date.now())) ? s.eqBu : '',
+        eqNp: s.eqNp && NP_IDS.has(s.eqNp) ? s.eqNp : '',
+        eqT: s.eqT && TITLE_MAP[s.eqT] ? s.eqT : '',
+        eqBn: s.eqBn && BN_IDS.has(s.eqBn) ? s.eqBn : ''
+      };
+    }
+    const key = String(name || '').trim().toLowerCase();
+    const prof = key ? getPubMap()[key] : null;
+    if (!prof || !prof.style) return null;
+    return parsePubStyle(prof.style);
+  }
+
+  function getMyDisplayName() {
+    try {
+      const p = JSON.parse(localStorage.getItem('3rs_profile_v1') || localStorage.getItem('3rs_user_profile') || '{}');
+      return String(p.displayName || p.name || '').trim().toLowerCase();
+    } catch (_) { return ''; }
+  }
+
+  function applyBannerToRoyal() {
+    const card = document.querySelector('.royal-spotlight-card');
+    if (!card) return;
+    const nameEl = card.querySelector('.rs-name');
+    const name = nameEl ? nameEl.textContent.trim() : '';
+    const me = getMyDisplayName();
+    const soc = getUserSocial(name, Boolean(me && name.toLowerCase() === me));
+    const bn = soc && BN_IDS.has(soc.eqBn) ? soc.eqBn : '';
+    // Keep Royal #1 14-day bubble unlocked for current spotlight winner if it's you
+    if (me && name && name.toLowerCase() === me) {
+      const s = V.getState();
+      const target = Date.now() + 14 * 86400000;
+      if ((Number(s.wk1) || 0) < Date.now() + 86400000) {
+        V.updateState(d => { d.wk1 = Math.max(Number(d.wk1) || 0, target); });
+      }
+    }
+    BN_IDS.forEach(id => card.classList.remove('r3-bn-bg--' + id));
+    if (bn) card.classList.add('r3-bn-bg--' + bn);
+  }
+
+  function applyToLeaderboard() {
+    const tb = document.getElementById('leaderboard-tbody');
+    if (!tb) return;
+    const me = getMyDisplayName();
+    tb.querySelectorAll('tr').forEach(tr => {
+      const nameEl = tr.querySelector('.lb-name, .r3-lb-name') || tr.querySelector('td:nth-child(2) strong, td:nth-child(2) span');
+      if (!nameEl) return;
+      const rawName = (nameEl.getAttribute('data-r3-raw-name') || nameEl.textContent || '').trim();
+      if (!rawName) return;
+      if (!nameEl.getAttribute('data-r3-raw-name')) nameEl.setAttribute('data-r3-raw-name', rawName);
+      const isMe = Boolean(me && rawName.toLowerCase() === me);
+      const soc = getUserSocial(rawName, isMe);
+      NP_IDS.forEach(id => nameEl.classList.remove('r3-np', 'r3-np--' + id));
+      if (soc && soc.eqNp && NP_IDS.has(soc.eqNp)) {
+        nameEl.classList.add('r3-np', 'r3-np--' + soc.eqNp);
+      }
+      const nextChip = nameEl.parentElement && nameEl.parentElement.querySelector(':scope > .r3-title-chip');
+      const tDef = soc && soc.eqT ? TITLE_MAP[soc.eqT] : null;
+      if (tDef) {
+        if (!nextChip) {
+          const ch = document.createElement('span');
+          ch.className = 'r3-title-chip';
+          ch.textContent = tDef.text;
+          nameEl.insertAdjacentElement('afterend', ch);
+        } else if (nextChip.textContent !== tDef.text) {
+          nextChip.textContent = tDef.text;
+        }
+      } else if (nextChip) {
+        nextChip.remove();
+      }
+    });
+  }
+
+  function applyToChat() {
+    const body = document.getElementById('sc-body');
+    if (!body) return;
+    const me = getMyDisplayName();
+    body.querySelectorAll('[data-msg-id], .sc-msg, .r3-chat-row').forEach(row => {
+      const authorEl = row.querySelector('strong, b, .sc-author');
+      if (!authorEl) return;
+      const name = authorEl.textContent.trim();
+      const soc = getUserSocial(name, Boolean(me && name.toLowerCase() === me));
+      if (!soc) return;
+      NP_IDS.forEach(id => authorEl.classList.remove('r3-np', 'r3-np--' + id));
+      if (soc.eqNp && NP_IDS.has(soc.eqNp)) authorEl.classList.add('r3-np', 'r3-np--' + soc.eqNp);
+      if (soc.eqBu && BUBBLE_IDS.has(soc.eqBu)) {
+        BUBBLE_IDS.forEach(id => row.classList.remove('r3-bu', 'r3-bu--' + id));
+        row.classList.add('r3-bu', 'r3-bu--' + soc.eqBu);
+      }
+    });
+  }
+
+  function renderSection(title, items, equipKey, state, coins, previewFn) {
+    return `<div class="r3-v-sec">${esc(title)}</div><div class="r3-v-grid">` +
+      items.map(it => {
+        const owned = isOwnItem(it, state, coins);
+        const eq = state[equipKey] === it.id;
+        let btnHtml = '';
+        if (eq) btnHtml = `<button type="button" class="r3-v-btn is-eq" data-vs-act="toggle" data-key="${equipKey}" data-id="${it.id}">✓ Equipped (Unequip)</button>`;
+        else if (owned) btnHtml = `<button type="button" class="r3-v-btn is-ghost" data-vs-act="toggle" data-key="${equipKey}" data-id="${it.id}">Equip</button>`;
+        else if (it.royal14) btnHtml = `<button type="button" class="r3-v-btn" disabled>Hold #1 Weekly Crown</button>`;
+        else if (it.minXp) btnHtml = `<button type="button" class="r3-v-btn" disabled>Locked • ${it.minXp.toLocaleString()} XP</button>`;
+        else btnHtml = `<button type="button" class="r3-v-btn" data-vs-act="buy" data-key="${equipKey}" data-id="${it.id}" data-price="${it.price}" ${coins.balance < it.price ? 'disabled' : ''}>${V.coinSvg(13)}<span>${it.price.toLocaleString()} Coins</span></button>`;
+        return `<div class="r3-v-card${eq ? ' is-eq' : ''}">` +
+          `<span class="r3-v-pill">${esc(it.rarity)}</span>` +
+          previewFn(it) +
+          `<div class="r3-v-card-title">${esc(it.name)}</div>` +
+          `<div class="r3-v-card-desc">${esc(it.desc)}</div>` +
+          btnHtml +
+        `</div>`;
+      }).join('') + `</div>`;
+  }
+
+  V.registerTab({
+    id: 'social',
+    label: 'Social Flex',
+    title: 'MOBA Social Flex Suite',
+    subtitle: 'Chat Bubbles, Shimmer Nameplates, Honor Titles & Profile Banners — visible to everyone.',
+    render(mount, { state, coins }) {
+      mount.innerHTML =
+        renderSection('Chat Bubbles', BUBBLES, 'eqBu', state, coins, it => `<div class="r3-vs-prev-bu r3-bu--${it.id}">GG Mock Board! Ready for September!</div>`) +
+        renderSection('Nameplates & Shimmer Names', NAMEPLATES, 'eqNp', state, coins, it => `<div class="r3-vs-prev-np r3-np--${it.id}">Topnotcher</div>`) +
+        renderSection('Honor Titles', TITLES, 'eqT', state, coins, it => `<span class="r3-title-chip" style="margin-left:0;width:fit-content;">${esc(it.text)}</span>`) +
+        renderSection('Profile Banners / Backdrops', BANNERS, 'eqBn', state, coins, it => `<div class="r3-vs-prev-bn r3-bn-bg--${it.id}"></div>`);
+
+      mount.onclick = e => {
+        const btn = e.target.closest('[data-vs-act]');
+        if (!btn || btn.disabled) return;
+        const act = btn.getAttribute('data-vs-act');
+        const key = btn.getAttribute('data-key');
+        const id = btn.getAttribute('data-id');
+        if (act === 'buy') V.buyCosmetic(id, Number(btn.getAttribute('data-price')) || 0, key);
+        else if (act === 'toggle') V.toggleEquip(key, id, false);
+      };
+    }
+  });
+
+  let queued = false;
+  function syncAll() {
+    injectCss();
+    applyBannerToRoyal();
+    applyToLeaderboard();
+    applyToChat();
+  }
+  const schedule = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; syncAll(); }); };
+
+  syncAll();
+  window.addEventListener('3rs:styleUpdated', schedule);
+  window.addEventListener('3rs:vaultUpdated', schedule);
+  setInterval(schedule, 3000);
+})();
+</script>
 </body>
 </html>
