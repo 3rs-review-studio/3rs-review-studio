@@ -31263,9 +31263,7 @@ let pubFetchInFlight = false;
     }
   });
 
-  window.addEventListener('3rs:progressUpdated', () => { detectEarnedBadges(); syncPinsAcrossUI(); });
-  window.addEventListener('3rs:styleUpdated', syncPinsAcrossUI);
-  window.addEventListener('3rs:vaultUpdated', syncPinsAcrossUI);
+  window.addEventListener('3rs:progressUpdated', detectEarnedBadges);
 
   detectEarnedBadges();
 })();
@@ -33699,6 +33697,129 @@ let pubFetchInFlight = false;
       attributeFilter: ['class']
     });
   }
+})();
+</script>
+  <style id="3rs-final-polish-css">
+  /* 1. Light Mode surfaces for the 4 hidden modals/panels whose text was already darkened */
+  html:not(.dark) .streak-card,
+  html:not(.dark) .p2-modal .p2-card,
+  html:not(.dark) #p2-chat-drawer.p2-chat-drawer {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16) !important;
+  }
+  html:not(.dark) .streak-stat-box,
+  html:not(.dark) #p2-auth-profile-section.p2-inline-profile {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  html:not(.dark) #p2-chat-drawer > div:first-child {
+    border-bottom-color: #cbd5e1 !important;
+  }
+  html:not(.dark) #p2-set-close,
+  html:not(.dark) #p2-drawer-close {
+    color: #475569 !important;
+  }
+  html:not(.dark) #p2-set-close:hover,
+  html:not(.dark) #p2-drawer-close:hover {
+    color: #0f172a !important;
+  }
+
+  /* 2. Remove expensive full-screen backdrop blur over 5,996 DOM nodes */
+  #r3-style-shop-modal {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html.dark #r3-style-shop-modal {
+    background: rgba(2, 6, 23, 0.88) !important;
+  }
+  html:not(.dark) #r3-style-shop-modal {
+    background: rgba(15, 23, 42, 0.56) !important;
+  }
+</style>
+
+<script id="3rs-cloud-sync-resilience-v1">
+(function init3RsCloudSyncResilience() {
+  if (window.__3rsCloudSyncResilienceInstalled) return;
+  window.__3rsCloudSyncResilienceInstalled = true;
+
+  const TRACKED_RE = /^(3rs_(style|xp|streak|auto_progress|fc_state|dice_state|personal_best|pb_test_|audio_settings)|3rs_review_records_v1_)/;
+  let inFlight = null;
+  let lastPullAt = 0;
+  let retryTimer = null;
+  let storageTimer = null;
+
+  function isTransientError(res) {
+    if (!res) return true;
+    if (res.ok) return false;
+    return /busy|timeout|network|fetch|rate|quota|50\d|429|lock|try again/i.test(String(res.error || ''));
+  }
+
+  function install() {
+    const cs = window.StudioCloudSync;
+    if (!cs || typeof cs.pull !== 'function' || cs.__resilienceWrapped) return;
+    cs.__resilienceWrapped = true;
+
+    const origPull = cs.pull.bind(cs);
+
+    function pullWithRetry(force, attempt) {
+      const now = Date.now();
+      if (attempt === 0 && !force && now - lastPullAt < 12000) {
+        return Promise.resolve({ ok: true, skipped: 'cooldown' });
+      }
+      if (inFlight) return inFlight;
+
+      lastPullAt = now;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+
+      inFlight = Promise.resolve()
+        .then(() => origPull(!!force))
+        .catch(err => ({ ok: false, error: err && err.message ? err.message : String(err) }))
+        .then(res => {
+          inFlight = null;
+          if (isTransientError(res) && attempt < 2 && navigator.onLine !== false) {
+            const delay = attempt === 0 ? 3000 : 8000;
+            retryTimer = setTimeout(() => pullWithRetry(force, attempt + 1), delay);
+          }
+          return res;
+        });
+
+      return inFlight;
+    }
+
+    cs.pull = (force) => pullWithRetry(!!force, 0);
+
+    // Re-sync automatically when device reconnects
+    window.addEventListener('online', () => {
+      if (typeof cs.wrapAddRecord === 'function') cs.wrapAddRecord();
+      setTimeout(() => cs.pull(true), 800);
+    });
+
+    // Pull latest cloud state when switching back to this tab (throttled by 12s cooldown)
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        if (typeof cs.wrapAddRecord === 'function') cs.wrapAddRecord();
+        cs.pull(false);
+      }
+    });
+
+    // Keep multiple open browser tabs visually in sync
+    window.addEventListener('storage', (e) => {
+      if (!e || !e.key || !TRACKED_RE.test(e.key)) return;
+      clearTimeout(storageTimer);
+      storageTimer = setTimeout(() => {
+        try { if (typeof window.refresh3RsCardBadges === 'function') window.refresh3RsCardBadges(); } catch (_) {}
+        try { if (window.StudioXP && typeof window.StudioXP.refresh === 'function') window.StudioXP.refresh(); } catch (_) {}
+        try { if (window.StudioVault && typeof window.StudioVault.refresh === 'function') window.StudioVault.refresh(); } catch (_) {}
+      }, 250);
+    });
+  }
+
+  install();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
+  window.addEventListener('load', install, { once: true });
 })();
 </script>
 </body>
