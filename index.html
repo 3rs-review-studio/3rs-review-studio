@@ -26684,5 +26684,470 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
   setInterval(syncHubDashboard, 3000);
 })();
 </script>
+  <script id="3rs-messenger-chat-bubble">
+(function init3RsMessengerChatBubble() {
+  if (window.__3rsMessengerFabInstalled) return;
+  window.__3rsMessengerFabInstalled = true;
+
+  const POS_KEY = 'studio_chat_bubble_pos_v1';
+  const SNAP_MARGIN_X = 12;
+  const SAFE_TOP = 12;
+  const SAFE_BOTTOM = 16;
+
+  function injectStyles() {
+    if (document.getElementById('r3-messenger-fab-style')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-messenger-fab-style';
+    st.textContent = `
+      :root {
+        /* Swap this single line anytime if you want 3Rs Amber-Gold instead:
+           --r3-fab-bg: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); */
+        --r3-fab-bg: linear-gradient(135deg, #0099ff 0%, #5b5bf6 52%, #b63be8 100%);
+        --r3-fab-cutout: #f8fafc;
+        --r3-fab-pill-bg: #ffffff;
+        --r3-fab-pill-fg: #0f172a;
+        --r3-fab-tip-bg: rgba(15, 23, 42, 0.94);
+        --r3-fab-tip-fg: #f8fafc;
+      }
+      html.dark {
+        --r3-fab-cutout: #0b1220;
+        --r3-fab-pill-bg: #0f172a;
+        --r3-fab-pill-fg: #f8fafc;
+        --r3-fab-tip-bg: rgba(15, 23, 42, 0.96);
+        --r3-fab-tip-fg: #f8fafc;
+      }
+
+      /* NOTE: Never use !important on display/visibility/pointer-events so hide toggle keeps winning */
+      #studio-community-fab.r3-messenger-fab {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0 !important;
+        width: 56px !important;
+        height: 56px !important;
+        min-width: 56px !important;
+        min-height: 56px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        border: 2px solid rgba(255, 255, 255, 0.28) !important;
+        background: var(--r3-fab-bg) !important;
+        color: #ffffff !important;
+        overflow: visible !important;
+        box-shadow:
+          0 10px 26px rgba(91, 91, 246, 0.42),
+          0 4px 12px rgba(0, 0, 0, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+        transition: transform 0.18s cubic-bezier(.22,1,.36,1), box-shadow 0.2s ease !important;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #studio-community-fab.r3-messenger-fab.is-snapping {
+        transition:
+          left 0.3s cubic-bezier(.22,1,.36,1),
+          top 0.3s cubic-bezier(.22,1,.36,1),
+          transform 0.18s cubic-bezier(.22,1,.36,1),
+          box-shadow 0.2s ease !important;
+      }
+      #studio-community-fab.r3-messenger-fab::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.32), transparent 56%);
+        pointer-events: none;
+      }
+      #studio-community-fab.r3-messenger-fab:hover {
+        transform: translateY(-2px) scale(1.06);
+        box-shadow:
+          0 14px 32px rgba(91, 91, 246, 0.55),
+          0 6px 16px rgba(0, 0, 0, 0.32),
+          inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+      }
+      #studio-community-fab.r3-messenger-fab:active,
+      #studio-community-fab.r3-messenger-fab.is-dragging {
+        transform: scale(0.95);
+        cursor: grabbing !important;
+      }
+
+      /* Centered Messenger-style vector icon */
+      #studio-community-fab.r3-messenger-fab .r3-fab-icon-wrap {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
+      }
+      #studio-community-fab.r3-messenger-fab .r3-messenger-ico {
+        width: 28px;
+        height: 28px;
+        margin-top: 1px;
+        filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.24));
+      }
+
+      /* Compact bottom-rim live online pill: [green pulse dot] [count] */
+      #studio-community-fab.r3-messenger-fab .r3-fab-live-pill {
+        position: absolute;
+        bottom: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-width: 18px;
+        height: 17px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: var(--r3-fab-pill-bg);
+        color: var(--r3-fab-pill-fg);
+        border: 2px solid var(--r3-fab-cutout);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      #studio-community-fab.r3-messenger-fab .r3-fab-dot {
+        width: 7px !important;
+        height: 7px !important;
+        border-radius: 50% !important;
+        background: #22c55e !important;
+        display: inline-block !important;
+        flex-shrink: 0 !important;
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+        animation: r3FabPulse 2.1s infinite;
+      }
+      #studio-community-fab.r3-messenger-fab #sc-fab-count {
+        font-size: 9.5px !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        color: var(--r3-fab-pill-fg) !important;
+        letter-spacing: -0.01em;
+      }
+      #studio-community-fab.r3-messenger-fab .r3-fab-live-pill.is-zero {
+        padding: 0;
+        min-width: 13px;
+        width: 13px;
+        height: 13px;
+        bottom: 0;
+        left: auto;
+        right: 0;
+        transform: none;
+      }
+      #studio-community-fab.r3-messenger-fab .r3-fab-live-pill.is-zero #sc-fab-count {
+        display: none;
+      }
+
+      /* Top-right unread badge (keeps Script 0's inline display:none/flex control) */
+      #studio-community-fab.r3-messenger-fab #sc-unread-badge {
+        position: absolute !important;
+        top: -4px !important;
+        right: -4px !important;
+        z-index: 3 !important;
+        min-width: 21px !important;
+        height: 21px !important;
+        padding: 0 5px !important;
+        border-radius: 999px !important;
+        background: linear-gradient(135deg, #ff3b5c, #ef4444) !important;
+        color: #ffffff !important;
+        font-size: 10.5px !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        border: 2px solid var(--r3-fab-cutout) !important;
+        box-shadow: 0 3px 10px rgba(239, 68, 68, 0.5) !important;
+        pointer-events: none;
+        animation: r3FabUnreadPop 0.25s cubic-bezier(.22,1,.36,1);
+      }
+
+      /* Desktop hover tooltip (auto-flips inward) */
+      @media (hover: hover) and (pointer: fine) {
+        #studio-community-fab.r3-messenger-fab::after {
+          content: attr(data-tip);
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%) scale(0.94);
+          padding: 6px 11px;
+          border-radius: 999px;
+          background: var(--r3-fab-tip-bg);
+          color: var(--r3-fab-tip-fg);
+          border: 1px solid rgba(148, 163, 184, 0.24);
+          font: 700 11.5px / 1.1 system-ui, -apple-system, sans-serif;
+          white-space: nowrap;
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.16s ease, transform 0.16s ease;
+        }
+        #studio-community-fab.r3-messenger-fab[data-tip-side="left"]::after {
+          right: calc(100% + 11px);
+          left: auto;
+        }
+        #studio-community-fab.r3-messenger-fab[data-tip-side="right"]::after {
+          left: calc(100% + 11px);
+          right: auto;
+        }
+        #studio-community-fab.r3-messenger-fab:hover::after {
+          opacity: 1;
+          transform: translateY(-50%) scale(1);
+        }
+        #studio-community-fab.r3-messenger-fab.is-dragging::after {
+          opacity: 0 !important;
+        }
+      }
+
+      @media (max-width: 640px) {
+        #studio-community-fab.r3-messenger-fab {
+          width: 52px !important;
+          height: 52px !important;
+          min-width: 52px !important;
+          min-height: 52px !important;
+        }
+        #studio-community-fab.r3-messenger-fab .r3-messenger-ico {
+          width: 25px;
+          height: 25px;
+        }
+      }
+
+      /* Matching Messenger-style "New chat message" toast popup */
+      #p2-chat-bubble {
+        border-radius: 18px 18px 4px 18px !important;
+        border: 1px solid rgba(99, 102, 241, 0.45) !important;
+        background: rgba(15, 23, 42, 0.94) !important;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.42) !important;
+      }
+      html:not(.dark) #p2-chat-bubble {
+        background: rgba(255, 255, 255, 0.96) !important;
+        color: #0f172a !important;
+        border-color: rgba(99, 102, 241, 0.32) !important;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16) !important;
+      }
+      html:not(.dark) #p2-chat-bubble > div:first-of-type {
+        color: #4f46e5 !important;
+      }
+
+      @keyframes r3FabPulse {
+        0%   { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+        70%  { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+      }
+      @keyframes r3FabUnreadPop {
+        0%   { transform: scale(0.6); opacity: 0.4; }
+        100% { transform: scale(1); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #studio-community-fab.r3-messenger-fab .r3-fab-dot,
+        #studio-community-fab.r3-messenger-fab #sc-unread-badge {
+          animation: none !important;
+        }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function isHidden(fab) {
+    if (!fab) return true;
+    if (document.body.classList.contains('p3-sc-fab-hidden')) return true;
+    return getComputedStyle(fab).display === 'none';
+  }
+
+  function updateTipSide(fab) {
+    if (!fab || isHidden(fab)) return;
+    const r = fab.getBoundingClientRect();
+    if (!r.width) return;
+    const cx = r.left + r.width / 2;
+    fab.setAttribute('data-tip-side', cx >= window.innerWidth / 2 ? 'left' : 'right');
+  }
+
+  function syncOnlineCount(fab) {
+    const countEl = document.getElementById('sc-fab-count');
+    const pill = fab.querySelector('.r3-fab-live-pill');
+    const raw = (countEl ? countEl.textContent : '').trim();
+    const n = parseInt(raw, 10);
+    const isZero = !raw || isNaN(n) || n <= 0;
+    if (pill) pill.classList.toggle('is-zero', isZero);
+    const tip = isZero ? 'Study Chat' : `Study Chat • ${n} online`;
+    if (fab.getAttribute('data-tip') !== tip) fab.setAttribute('data-tip', tip);
+  }
+
+  function isOverTrashZone(fab) {
+    const tz = document.getElementById('p3-trash-zone');
+    if (!tz) return false;
+    const tcs = getComputedStyle(tz);
+    if (tcs.display === 'none' || tcs.visibility === 'hidden' || parseFloat(tcs.opacity) < 0.2) return false;
+    const a = fab.getBoundingClientRect();
+    const b = tz.getBoundingClientRect();
+    return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+  }
+
+  function snapAndClamp(fab, animate) {
+    if (!fab || isHidden(fab) || isOverTrashZone(fab)) return;
+    const r = fab.getBoundingClientRect();
+    const w = r.width || 56;
+    const h = r.height || 56;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    if (vw < 120 || vh < 120) return;
+
+    const minTop = SAFE_TOP;
+    const maxTop = Math.max(SAFE_TOP, vh - h - SAFE_BOTTOM);
+    const targetTop = Math.round(Math.min(Math.max(r.top, minTop), maxTop));
+
+    const snapLeft = SNAP_MARGIN_X;
+    const snapRight = Math.max(SNAP_MARGIN_X, vw - w - SNAP_MARGIN_X);
+    const cx = r.left + w / 2;
+    const targetLeft = Math.round(cx >= vw / 2 ? snapRight : snapLeft);
+
+    if (Math.abs(r.left - targetLeft) < 2 && Math.abs(r.top - targetTop) < 2) {
+      updateTipSide(fab);
+      return;
+    }
+
+    if (animate) {
+      fab.classList.add('is-snapping');
+      setTimeout(() => fab.classList.remove('is-snapping'), 340);
+    }
+
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+    fab.style.left = targetLeft + 'px';
+    fab.style.top = targetTop + 'px';
+    fab.setAttribute('data-tip-side', targetLeft + w / 2 >= vw / 2 ? 'left' : 'right');
+
+    try {
+      localStorage.setItem(POS_KEY, JSON.stringify({ left: targetLeft, top: targetTop }));
+    } catch (_) {}
+  }
+
+  function attachDragSnap(fab) {
+    if (fab.__r3DragSnapBound) return;
+    fab.__r3DragSnapBound = true;
+
+    let startX = 0, startY = 0, downLeft = 0, downTop = 0, active = false;
+
+    const onDown = e => {
+      active = true;
+      const pt = e.touches && e.touches[0] ? e.touches[0] : e;
+      startX = pt.clientX;
+      startY = pt.clientY;
+      const r = fab.getBoundingClientRect();
+      downLeft = r.left;
+      downTop = r.top;
+      fab.classList.add('is-dragging');
+      fab.classList.remove('is-snapping');
+    };
+
+    const onUp = e => {
+      if (!active) return;
+      active = false;
+      fab.classList.remove('is-dragging');
+      const pt = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : e;
+      const moved = Math.hypot((pt.clientX || startX) - startX, (pt.clientY || startY) - startY) > 6;
+      if (!moved) {
+        setTimeout(() => updateTipSide(fab), 40);
+        return;
+      }
+      setTimeout(() => {
+        const r = fab.getBoundingClientRect();
+        if (Math.abs(r.left - downLeft) > 4 || Math.abs(r.top - downTop) > 4) {
+          snapAndClamp(fab, true);
+        }
+      }, 95);
+    };
+
+    if (window.PointerEvent) {
+      fab.addEventListener('pointerdown', onDown, { passive: true });
+      window.addEventListener('pointerup', onUp, { passive: true });
+      window.addEventListener('pointercancel', onUp, { passive: true });
+    } else {
+      fab.addEventListener('mousedown', onDown, { passive: true });
+      window.addEventListener('mouseup', onUp, { passive: true });
+      fab.addEventListener('touchstart', onDown, { passive: true });
+      window.addEventListener('touchend', onUp, { passive: true });
+    }
+  }
+
+  function enhanceFab() {
+    injectStyles();
+    const fab = document.getElementById('studio-community-fab');
+    if (!fab) return false;
+
+    if (!fab.classList.contains('r3-messenger-fab')) {
+      fab.classList.add('r3-messenger-fab');
+      fab.setAttribute('aria-label', 'Open Study Community Chat (drag to move)');
+
+      const countEl = document.getElementById('sc-fab-count');
+      const spans = Array.from(fab.children).filter(el => el.tagName === 'SPAN' && !el.id);
+
+      // 1. Replace boxy outline SVG + "Chat" text with filled Messenger vector
+      const iconSpan = spans.find(el => /Chat/i.test(el.textContent || '') || el.querySelector('svg'));
+      if (iconSpan) {
+        iconSpan.className = 'r3-fab-icon-wrap';
+        iconSpan.innerHTML =
+          '<svg class="r3-messenger-ico" viewBox="0 0 24 24" aria-hidden="true">' +
+            '<path d="M12 2.5C6.5 2.5 2.2 6.45 2.2 11.4c0 2.75 1.33 5.2 3.43 6.82.18.14.29.36.3.6l.06 1.88c.02.66.7 1.09 1.3.82l2.1-.94c.18-.08.38-.1.58-.06.66.12 1.34.18 2.03.18 5.5 0 9.8-3.95 9.8-8.9S17.5 2.5 12 2.5z" fill="#ffffff"/>' +
+            '<circle cx="8.2" cy="11.4" r="1.35" fill="#3b82f6"/>' +
+            '<circle cx="12" cy="11.4" r="1.35" fill="#6366f1"/>' +
+            '<circle cx="15.8" cy="11.4" r="1.35" fill="#a21caf"/>' +
+          '</svg>';
+      }
+
+      // 2. Group green online dot + #sc-fab-count into compact bottom-rim capsule (preserves exact ID)
+      const dotSpan = spans.find(el => el !== iconSpan && /#22c55e|rgb\(\s*34,\s*197,\s*94\s*\)/i.test(el.getAttribute('style') || ''));
+      if (dotSpan && !fab.querySelector('.r3-fab-live-pill')) {
+        const pill = document.createElement('span');
+        pill.className = 'r3-fab-live-pill';
+        dotSpan.className = 'r3-fab-dot';
+        pill.appendChild(dotSpan);
+        if (countEl) pill.appendChild(countEl);
+        fab.appendChild(pill);
+      } else if (countEl && !fab.querySelector('.r3-fab-live-pill')) {
+        const pill = document.createElement('span');
+        pill.className = 'r3-fab-live-pill';
+        const dot = document.createElement('span');
+        dot.className = 'r3-fab-dot';
+        pill.appendChild(dot);
+        pill.appendChild(countEl);
+        fab.appendChild(pill);
+      }
+
+      // 3. Observe #sc-fab-count updates (live polling every 25s)
+      if (countEl && !countEl.__r3ObsAttached) {
+        countEl.__r3ObsAttached = true;
+        new MutationObserver(() => syncOnlineCount(fab))
+          .observe(countEl, { childList: true, characterData: true, subtree: true });
+      }
+    }
+
+    syncOnlineCount(fab);
+    attachDragSnap(fab);
+    setTimeout(() => snapAndClamp(fab, true), 120);
+    return true;
+  }
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const fab = document.getElementById('studio-community-fab');
+      if (fab) snapAndClamp(fab, false);
+    }, 120);
+  });
+
+  // Watch if Script 0 rebuilds #studio-community-fab or toggles visibility
+  new MutationObserver(() => {
+    const fab = document.getElementById('studio-community-fab');
+    if (fab && !fab.classList.contains('r3-messenger-fab')) enhanceFab();
+  }).observe(document.body, { childList: true });
+
+  enhanceFab();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', enhanceFab, { once: true });
+  }
+  window.addEventListener('load', () => setTimeout(enhanceFab, 250), { once: true });
+})();
+</script>
 </body>
 </html>
