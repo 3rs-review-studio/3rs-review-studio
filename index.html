@@ -31268,8 +31268,6 @@ let pubFetchInFlight = false;
   window.addEventListener('3rs:vaultUpdated', syncPinsAcrossUI);
 
   detectEarnedBadges();
-  syncPinsAcrossUI();
-  setInterval(syncPinsAcrossUI, 3500);
 })();
 </script>
   <script id="3rs-vault-polish-v1">
@@ -32580,7 +32578,7 @@ let pubFetchInFlight = false;
 
   function createStrip(pins, extraClass) {
     const wrap = document.createElement('span');
-    wrap.className = 'r3-pin-strip r3-pin-strip-v2' + (extraClass ? ' ' + extraClass : '');
+    wrap.className = 'r3-pin-strip-v2' + (extraClass ? ' ' + extraClass : '');
     wrap.setAttribute('data-r3-pin-sig', pins.join(','));
     pins.forEach(id => {
       const chip = document.createElement('span');
