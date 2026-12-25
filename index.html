@@ -30510,5 +30510,274 @@ let pubFetchInFlight = false;
   setInterval(schedule, 3000);
 })();
 </script>
+  <script id="3rs-vault-stickers-v1">
+(function init3RsVaultStickers() {
+  if (window.__3rsVaultStickersInstalled || !window.StudioVault) return;
+  window.__3rsVaultStickersInstalled = true;
+
+  const V = window.StudioVault;
+  const esc = V.esc;
+
+  const STICKERS = [
+    { id: 'stk_gg',     name: 'GG Mock Board!',    rarity: 'common', price: 0,   bg: 'linear-gradient(135deg,#0f766e,#0284c7)', accent: '#5eead4', icon: '🏆', line: 'GG MOCK BOARD' },
+    { id: 'stk_ready',  name: 'Board Ready!',      rarity: 'rare',   price: 250, bg: 'linear-gradient(135deg,#1d4ed8,#7c3aed)', accent: '#fde047', icon: '⚡', line: 'BOARD READY!' },
+    { id: 'stk_trap',   name: 'Prof Ed Trap!',     rarity: 'rare',   price: 350, bg: 'linear-gradient(135deg,#b91c1c,#d97706)', accent: '#fef08a', icon: '🚨', line: 'PROF ED TRAP!' },
+    { id: 'stk_brain',  name: 'Brain Buffering..', rarity: 'rare',   price: 350, bg: 'linear-gradient(135deg,#334155,#4f46e5)', accent: '#a5b4fc', icon: '🧠', line: 'BUFFERING...' },
+    { id: 'stk_locked', name: '100% Locked In',    rarity: 'epic',   price: 500, bg: 'linear-gradient(135deg,#065f46,#0f172a)', accent: '#34d399', icon: '🎯', line: 'LOCKED IN' },
+    { id: 'stk_top',    name: 'Topnotcher Energy', rarity: 'legend', price: 800, bg: 'linear-gradient(135deg,#9a3412,#7e22ce)', accent: '#fde047', icon: '👑', line: 'TOPNOTCHER' }
+  ];
+
+  const STK_MAP = Object.fromEntries(STICKERS.map(s => [s.id, s]));
+  const priceMap = {};
+  STICKERS.forEach(s => { if (s.price > 0) priceMap[s.id] = s.price; });
+  V.registerPrices(priceMap);
+  V.catalog.stickers = STICKERS;
+
+  function isOwned(stk, state) {
+    return stk.price === 0 || (Array.isArray(state.vOwn) && state.vOwn.includes(stk.id));
+  }
+
+  function stickerHtml(stk, compact) {
+    return `<div class="r3-stk-badge${compact ? ' is-sm' : ''}" style="background:${stk.bg};--r3-stk-ac:${stk.accent};">` +
+      `<span class="r3-stk-ico">${stk.icon}</span>` +
+      `<span class="r3-stk-txt">${esc(stk.line)}</span>` +
+    `</div>`;
+  }
+
+  function injectCss() {
+    if (document.getElementById('r3-vault-stickers-css')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-vault-stickers-css';
+    st.textContent = `
+      .r3-stk-badge {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 8px 13px; border-radius: 14px;
+        border: 1.5px solid var(--r3-stk-ac, #fde047);
+        color: #ffffff; font-weight: 900; letter-spacing: .04em;
+        font-size: .78rem; line-height: 1; white-space: nowrap;
+        box-shadow: 0 6px 16px -6px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.3);
+      }
+      .r3-stk-badge.is-sm { padding: 5px 10px; font-size: .7rem; border-radius: 10px; }
+      .r3-stk-ico { font-size: 1.15em; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+
+      /* Study Chat picker button & popover */
+      #r3-sc-stk-btn {
+        padding: 0 9px; border-radius: 8px; border: 1px solid rgba(251,191,36,.45);
+        background: rgba(30,41,59,.85); color: #fde68a; font-size: 1rem;
+        cursor: pointer; flex-shrink: 0; line-height: 1;
+      }
+      html:not(.dark) #r3-sc-stk-btn {
+        background: #fffbeb; color: #92400e; border-color: rgba(180,83,9,.4);
+      }
+      #r3-sc-stk-pop {
+        display: none; position: fixed; z-index: 99990;
+        width: 280px; max-width: calc(100vw - 24px);
+        padding: 10px; border-radius: 14px;
+        background: #0f172a; border: 1px solid rgba(251,191,36,.45);
+        box-shadow: 0 16px 36px rgba(0,0,0,.6);
+      }
+      html:not(.dark) #r3-sc-stk-pop {
+        background: #ffffff; border-color: rgba(180,83,9,.35);
+        box-shadow: 0 14px 32px rgba(15,23,42,.2);
+      }
+      #r3-sc-stk-pop.is-open { display: block; }
+      .r3-stk-pop-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+      .r3-stk-pop-item { background: none; border: 0; padding: 0; cursor: pointer; }
+      .r3-stk-pop-item:hover { transform: translateY(-1px) scale(1.03); }
+
+      /* MOBA Milestone Alert Banner */
+      @keyframes r3AlertIn {
+        0%   { opacity: 0; transform: translate(-50%, -22px) scale(.94); }
+        10%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        88%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -18px) scale(.96); }
+      }
+      #r3-milestone-banner {
+        position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+        z-index: 99998; pointer-events: none;
+        display: none; align-items: center; gap: 12px;
+        min-width: 270px; max-width: calc(100vw - 28px);
+        padding: 12px 20px; border-radius: 16px;
+        border: 1.5px solid #fbbf24;
+        background: linear-gradient(135deg, rgba(15,23,42,.95), rgba(49,46,129,.95));
+        color: #f8fafc;
+        box-shadow: 0 18px 40px -10px rgba(0,0,0,.7), 0 0 24px -4px rgba(251,191,36,.55);
+      }
+      html:not(.dark) #r3-milestone-banner {
+        background: linear-gradient(135deg, #fffbeb, #f5f3ff);
+        color: #1e1b4b; border-color: #b45309;
+        box-shadow: 0 14px 32px -10px rgba(120,53,15,.35), 0 0 18px -4px rgba(217,119,6,.3);
+      }
+      #r3-milestone-banner.is-show { display: flex; animation: r3AlertIn 3.8s ease forwards; }
+      .r3-mb-ico { font-size: 1.55rem; }
+      .r3-mb-kicker { font-size: .64rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #fbbf24; }
+      html:not(.dark) .r3-mb-kicker { color: #b45309; }
+      .r3-mb-title { font-size: .92rem; font-weight: 900; line-height: 1.2; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  let alertTimer = 0;
+  function showMilestoneBanner(kicker, title, icon) {
+    injectCss();
+    let el = document.getElementById('r3-milestone-banner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'r3-milestone-banner';
+      document.body.appendChild(el);
+    }
+    el.innerHTML =
+      `<span class="r3-mb-ico">${esc(icon || '🏆')}</span>` +
+      `<div><div class="r3-mb-kicker">${esc(kicker || 'MILESTONE UNLOCKED')}</div>` +
+      `<div class="r3-mb-title">${esc(title || 'Outstanding Progress!')}</div></div>`;
+    el.classList.remove('is-show');
+    void el.offsetWidth;
+    el.classList.add('is-show');
+    clearTimeout(alertTimer);
+    alertTimer = setTimeout(() => el.classList.remove('is-show'), 3900);
+  }
+
+  function renderStickerTokensInChat() {
+    const body = document.getElementById('sc-body');
+    if (!body) return;
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, null);
+    const hits = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (/\[r3stk:stk_[a-z0-9_]+\]/i.test(node.nodeValue || '')) hits.push(node);
+    }
+    hits.forEach(txtNode => {
+      const text = txtNode.nodeValue || '';
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      text.replace(/\[r3stk:(stk_[a-z0-9_]+)\]/gi, (match, id, idx) => {
+        if (idx > last) frag.appendChild(document.createTextNode(text.slice(last, idx)));
+        const stk = STK_MAP[id.toLowerCase()];
+        if (stk) {
+          const wrap = document.createElement('span');
+          wrap.innerHTML = stickerHtml(stk, true);
+          frag.appendChild(wrap.firstChild);
+        } else {
+          frag.appendChild(document.createTextNode(match));
+        }
+        last = idx + match.length;
+      });
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      if (txtNode.parentNode) txtNode.parentNode.replaceChild(frag, txtNode);
+    });
+  }
+
+  function ensureChatStickerPicker() {
+    const form = document.getElementById('sc-form');
+    const sendBtn = document.getElementById('sc-send');
+    const input = document.getElementById('sc-input');
+    if (!form || !sendBtn || !input) return;
+    if (document.getElementById('r3-sc-stk-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'r3-sc-stk-btn';
+    btn.title = 'Study Chat Stickers';
+    btn.textContent = '✨';
+    form.insertBefore(btn, sendBtn);
+
+    let pop = document.getElementById('r3-sc-stk-pop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'r3-sc-stk-pop';
+      document.body.appendChild(pop);
+    }
+
+    function fillPop() {
+      const st = V.getState();
+      const owned = STICKERS.filter(s => isOwned(s, st));
+      pop.innerHTML =
+        `<div style="font-size:.7rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase;opacity:.75;">Click to stamp in Study Chat</div>` +
+        `<div class="r3-stk-pop-grid">` +
+          owned.map(s => `<button type="button" class="r3-stk-pop-item" data-send-stk="${s.id}">${stickerHtml(s, true)}</button>`).join('') +
+        `</div>`;
+    }
+
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      fillPop();
+      const r = btn.getBoundingClientRect();
+      pop.style.left = Math.max(12, Math.min(window.innerWidth - 292, r.right - 280)) + 'px';
+      pop.style.top = Math.max(12, r.top - 148) + 'px';
+      pop.classList.toggle('is-open');
+    });
+
+    pop.addEventListener('click', e => {
+      const item = e.target.closest('[data-send-stk]');
+      if (!item) return;
+      const id = item.getAttribute('data-send-stk');
+      pop.classList.remove('is-open');
+      const cur = input.value.trim();
+      input.value = cur ? `${cur} [r3stk:${id}]` : `[r3stk:${id}]`;
+      input.focus();
+      sendBtn.click();
+    });
+
+    document.addEventListener('click', e => {
+      if (!pop.contains(e.target) && e.target !== btn) pop.classList.remove('is-open');
+    });
+  }
+
+  V.registerTab({
+    id: 'stickers',
+    label: 'Stickers & Alerts',
+    title: 'Study Chat Stickers & Milestone Alerts',
+    subtitle: 'Unlock LEPT reaction stickers for Study Chat and preview MOBA-style milestone banners.',
+    render(mount, { state, coins }) {
+      mount.innerHTML =
+        `<div class="r3-v-sec">LEPT Reaction Stickers</div>` +
+        `<div class="r3-v-grid">` +
+          STICKERS.map(stk => {
+            const owned = isOwned(stk, state);
+            const btnHtml = owned
+              ? `<button type="button" class="r3-v-btn is-eq" disabled>✓ Unlocked in Chat</button>`
+              : `<button type="button" class="r3-v-btn" data-stk-buy="${stk.id}" data-price="${stk.price}" ${coins.balance < stk.price ? 'disabled' : ''}>${V.coinSvg(13)}<span>${stk.price.toLocaleString()} Coins</span></button>`;
+            return `<div class="r3-v-card${owned ? ' is-eq' : ''}">` +
+              `<span class="r3-v-pill">${esc(stk.rarity)}</span>` +
+              stickerHtml(stk, false) +
+              `<div class="r3-v-card-title">${esc(stk.name)}</div>` +
+              btnHtml +
+            `</div>`;
+          }).join('') +
+        `</div>` +
+        `<div class="r3-v-sec">Milestone Alert Banners</div>` +
+        `<div class="r3-v-card">` +
+          `<div class="r3-v-card-desc">Automatically fires on <strong>90%+ Mock Boards</strong>, <strong>100-card streaks</strong>, and taking the <strong>#1 Royal Crown</strong>.</div>` +
+          `<button type="button" class="r3-v-btn is-ghost" id="r3-test-alert-btn" style="max-width:220px;">Preview Alert Banner</button>` +
+        `</div>`;
+
+      mount.onclick = e => {
+        const buy = e.target.closest('[data-stk-buy]');
+        if (buy && !buy.disabled) {
+          V.buyCosmetic(buy.getAttribute('data-stk-buy'), Number(buy.getAttribute('data-price')) || 0, '');
+          return;
+        }
+        if (e.target.closest('#r3-test-alert-btn')) {
+          showMilestoneBanner('MOCK BOARD ACE • 94%', 'Board Ready Momentum!', '🔥');
+        }
+      };
+    }
+  });
+
+  window.StudioVault.showMilestoneBanner = showMilestoneBanner;
+  window.addEventListener('3rs:milestone', e => {
+    const d = (e && e.detail) || {};
+    showMilestoneBanner(d.kicker, d.title, d.icon);
+  });
+
+  function sync() {
+    injectCss();
+    ensureChatStickerPicker();
+    renderStickerTokensInChat();
+  }
+  sync();
+  setInterval(sync, 2500);
+})();
+</script>
 </body>
 </html>
