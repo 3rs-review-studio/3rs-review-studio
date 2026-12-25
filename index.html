@@ -31057,5 +31057,220 @@ let pubFetchInFlight = false;
   applyTheme();
 })();
 </script>
+<script id="3rs-vault-badges-v1">
+(function init3RsVaultBadges() {
+  if (window.__3rsVaultBadgesInstalled || !window.StudioVault) return;
+  window.__3rsVaultBadgesInstalled = true;
+
+  const V = window.StudioVault;
+  const esc = V.esc;
+
+  const BADGES = [
+    { id: 'bg_founder',  name: 'Founding Batch',     rarity: 'legacy', icon: '🏛️', desc: 'Early 2026–2027 3Rs Studio reviewee.' },
+    { id: 'bg_streak7',  name: '7-Day Iron Streak',  rarity: 'rare',   icon: '🔥', desc: 'Reach a 7-day study streak.' },
+    { id: 'bg_streak30', name: '30-Day Unbreakable', rarity: 'legend', icon: '🛡️', desc: 'Reach a 30-day study streak.' },
+    { id: 'bg_perfect',  name: 'Quiz Perfectionist', rarity: 'epic',   icon: '💯', desc: 'Score 100% on any quiz or drill.' },
+    { id: 'bg_royal',    name: 'Royal Reviewee',     rarity: 'mythic', icon: '👑', desc: 'Hold the #1 Weekly Spotlight crown.' },
+    { id: 'bg_nightowl', name: 'Night Owl',          rarity: 'rare',   icon: '🦉', desc: 'Complete a drill past midnight PHT.' }
+  ];
+
+  const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
+  V.catalog.badges = BADGES;
+
+  function detectEarnedBadges() {
+    const found = new Set(Array.isArray(V.getState().ach) ? V.getState().ach : []);
+    // 1. Founding Batch (2026–2027)
+    const yr = new Date().getFullYear();
+    if (yr <= 2027) found.add('bg_founder');
+
+    // 2. Streak badges
+    try {
+      const sk = JSON.parse(localStorage.getItem('3rs_streak_v1') || '{}') || {};
+      const auto = JSON.parse(localStorage.getItem('3rs_auto_progress_v1') || '{}') || {};
+      const best = Math.max(Number(sk.longest) || 0, Number(sk.current) || 0, Number(auto.streakDays) || 0);
+      if (best >= 7) found.add('bg_streak7');
+      if (best >= 30) found.add('bg_streak30');
+    } catch (_) {}
+
+    // 3. Royal Reviewee
+    if ((Number(V.getState().wk1) || 0) > 0) found.add('bg_royal');
+
+    // 4. Night Owl (12:00 AM–4:59 AM PHT)
+    try {
+      const hr = Number(new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Manila', hour: '2-digit', hour12: false
+      }).format(new Date()));
+      if (hr >= 0 && hr < 5) found.add('bg_nightowl');
+    } catch (_) {}
+
+    // 5. Quiz Perfectionist (100% in auto progress or recent review records)
+    try {
+      const auto = JSON.parse(localStorage.getItem('3rs_auto_progress_v1') || '{}') || {};
+      const scores = auto.scores || {};
+      Object.values(scores).forEach(v => { if (Number(v) >= 100) found.add('bg_perfect'); });
+      if (Number(auto.personalBest) >= 100) found.add('bg_perfect');
+    } catch (_) {}
+
+    const prev = Array.isArray(V.getState().ach) ? V.getState().ach : [];
+    const next = Array.from(found).sort();
+    if (next.length !== prev.length || next.some((id, i) => id !== prev[i])) {
+      V.updateState(d => { d.ach = next; });
+    }
+    return next;
+  }
+
+  function injectCss() {
+    if (document.getElementById('r3-vault-badges-css')) return;
+    const st = document.createElement('style');
+    st.id = 'r3-vault-badges-css';
+    st.textContent = `
+      .r3-pin-strip {
+        display: inline-flex; align-items: center; gap: 3px;
+        margin-left: 5px; vertical-align: middle;
+      }
+      .r3-pin-ico {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 19px; height: 19px; border-radius: 999px; font-size: .72rem;
+        background: rgba(15,23,42,.78); border: 1px solid rgba(251,191,36,.52);
+        box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: default;
+      }
+      html:not(.dark) .r3-pin-ico {
+        background: #fffbeb; border-color: rgba(180,83,9,.45);
+        box-shadow: 0 1px 3px rgba(120,53,15,.18);
+      }
+      .r3-bg-big {
+        width: 40px; height: 40px; border-radius: 12px;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1.35rem;
+        background: rgba(30,41,59,.8); border: 1.5px solid rgba(251,191,36,.48);
+      }
+      html:not(.dark) .r3-bg-big { background: #fffbeb; border-color: rgba(180,83,9,.38); }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function getMyDisplayName() {
+    try {
+      const p = JSON.parse(localStorage.getItem('3rs_profile_v1') || localStorage.getItem('3rs_user_profile') || '{}');
+      return String(p.displayName || p.name || '').trim().toLowerCase();
+    } catch (_) { return ''; }
+  }
+
+  function getPinsForUser(name, isMe) {
+    if (isMe) {
+      const st = V.getState();
+      return (Array.isArray(st.pins) ? st.pins : []).filter(id => BADGE_MAP[id]).slice(0, 3);
+    }
+    const pub = window.__3rsPublicProfiles || window.__scProfiles || {};
+    const prof = pub[String(name || '').trim().toLowerCase()];
+    if (!prof || !prof.style) return [];
+    const pinCsv = String(prof.style).split('|')[6] || '';
+    return pinCsv.split(',').filter(id => BADGE_MAP[id]).slice(0, 3);
+  }
+
+  function renderStrip(host, pins) {
+    let strip = host.querySelector(':scope > .r3-pin-strip');
+    if (!pins.length) { if (strip) strip.remove(); return; }
+    const sig = pins.join(',');
+    if (strip && strip.getAttribute('data-sig') === sig) return;
+    if (!strip) {
+      strip = document.createElement('span');
+      strip.className = 'r3-pin-strip';
+      host.appendChild(strip);
+    }
+    strip.setAttribute('data-sig', sig);
+    strip.innerHTML = pins.map(id => {
+      const b = BADGE_MAP[id];
+      return `<span class="r3-pin-ico" title="${esc(b.name)}">${b.icon}</span>`;
+    }).join('');
+  }
+
+  function syncPinsAcrossUI() {
+    injectCss();
+    const me = getMyDisplayName();
+
+    // Royal Reviewee Spotlight
+    const rs = document.querySelector('.royal-spotlight-card');
+    if (rs) {
+      const nameEl = rs.querySelector('.rs-name');
+      const name = nameEl ? nameEl.textContent.trim() : '';
+      if (nameEl && nameEl.parentElement) {
+        renderStrip(nameEl.parentElement, getPinsForUser(name, Boolean(me && name.toLowerCase() === me)));
+      }
+    }
+
+    // Leaderboard rows
+    const tb = document.getElementById('leaderboard-tbody');
+    if (tb) {
+      tb.querySelectorAll('tr').forEach(tr => {
+        const nameEl = tr.querySelector('.lb-name, .r3-lb-name') || tr.querySelector('td:nth-child(2) strong, td:nth-child(2) span');
+        if (!nameEl || !nameEl.parentElement) return;
+        const raw = (nameEl.getAttribute('data-r3-raw-name') || nameEl.textContent || '').trim();
+        if (!raw) return;
+        renderStrip(nameEl.parentElement, getPinsForUser(raw, Boolean(me && raw.toLowerCase() === me)));
+      });
+    }
+  }
+
+  V.registerTab({
+    id: 'badges',
+    label: 'Badges',
+    title: 'Prestige Badge Showcase',
+    subtitle: 'Auto-unlocked achievements — pin up to 3 mini-badges beside your name.',
+    render(mount, { state }) {
+      const ach = Array.isArray(state.ach) ? state.ach : [];
+      const pins = Array.isArray(state.pins) ? state.pins : [];
+
+      mount.innerHTML =
+        `<div class="r3-v-sec">Pinned Showcase (${pins.length}/3)</div>` +
+        `<div class="r3-v-card" style="margin-bottom:12px;">` +
+          `<div class="r3-v-card-desc">` +
+            (pins.length
+              ? pins.map(id => { const b = BADGE_MAP[id]; return b ? `<span style="margin-right:10px;font-weight:800;">${b.icon} ${esc(b.name)}</span>` : ''; }).join('')
+              : `No badges pinned yet. Click <strong>Pin</strong> on any unlocked badge below.`) +
+          `</div>` +
+        `</div>` +
+        `<div class="r3-v-sec">All Achievement Badges</div>` +
+        `<div class="r3-v-grid">` +
+          BADGES.map(b => {
+            const unlocked = ach.includes(b.id);
+            const pinned = pins.includes(b.id);
+            const btn = !unlocked
+              ? `<button type="button" class="r3-v-btn" disabled>Locked</button>`
+              : pinned
+                ? `<button type="button" class="r3-v-btn is-eq" data-pin-tog="${b.id}">✓ Pinned (Remove)</button>`
+                : `<button type="button" class="r3-v-btn is-ghost" data-pin-tog="${b.id}" ${pins.length >= 3 ? 'disabled' : ''}>${pins.length >= 3 ? 'Max 3 Pinned' : 'Pin to Profile'}</button>`;
+            return `<div class="r3-v-card${pinned ? ' is-eq' : ''}">` +
+              `<span class="r3-v-pill">${esc(b.rarity)}</span>` +
+              `<span class="r3-bg-big">${b.icon}</span>` +
+              `<div class="r3-v-card-title">${esc(b.name)}</div>` +
+              `<div class="r3-v-card-desc">${esc(b.desc)}</div>` +
+              btn +
+            `</div>`;
+          }).join('') +
+        `</div>`;
+
+      mount.onclick = e => {
+        const btn = e.target.closest('[data-pin-tog]');
+        if (!btn || btn.disabled) return;
+        const id = btn.getAttribute('data-pin-tog');
+        V.updateState(d => {
+          if (d.pins.includes(id)) d.pins = d.pins.filter(x => x !== id);
+          else if (d.pins.length < 3) d.pins.push(id);
+        });
+        V.refresh();
+      };
+    }
+  });
+
+  window.addEventListener('3rs:progressUpdated', () => { detectEarnedBadges(); syncPinsAcrossUI(); });
+  window.addEventListener('3rs:styleUpdated', syncPinsAcrossUI);
+  window.addEventListener('3rs:vaultUpdated', syncPinsAcrossUI);
+
+  detectEarnedBadges();
+  syncPinsAcrossUI();
+  setInterval(syncPinsAcrossUI, 3500);
+})();
+</script>
 </body>
 </html>
