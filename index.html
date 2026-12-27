@@ -23733,13 +23733,16 @@ function playMentorChimeSfx() {
       }
       .r3-vparticle svg { width: 100%; height: 100%; display: block; }
       html[data-r3-motion="on"] .r3-vparticle {
-        animation: r3DriftDown linear infinite;
+        animation-name: r3DriftDown !important;
+        animation-timing-function: linear !important;
+        animation-iteration-count: infinite !important;
+        animation-play-state: running !important;
       }
       html[data-r3-motion="on"][data-r3-season="newyear"] .r3-vparticle,
       html[data-r3-motion="on"][data-r3-season="halloween"] .r3-vparticle {
         top: auto;
         bottom: -22px;
-        animation-name: r3FloatUp;
+        animation-name: r3FloatUp !important;
       }
       html[data-r3-motion="off"] .r3-vparticle {
         top: var(--sy, 20vh);
@@ -24008,8 +24011,8 @@ function positionLogoOrnament(frame) {
         p.style.left = ((i * (100 / total)) + Math.random() * 4).toFixed(1) + 'vw';
         p.style.setProperty('--dx', (Math.random() * 44 - 22).toFixed(0) + 'px');
         p.style.setProperty('--sy', (10 + Math.random() * 78).toFixed(0) + 'vh');
-        p.style.animationDuration = (11 + Math.random() * 11).toFixed(1) + 's';
-        p.style.animationDelay = (-Math.random() * 18).toFixed(1) + 's';
+        p.style.setProperty('animation-duration', (11 + Math.random() * 11).toFixed(1) + 's', 'important');
+        p.style.setProperty('animation-delay', (-Math.random() * 18).toFixed(1) + 's', 'important');
         p.innerHTML = glyph;
         layer.appendChild(p);
       }
