@@ -20576,9 +20576,18 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
 
   async function refreshLeaders() {
     const url = apiUrl();
-    if (!url) return;
+    const auth = typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
+    if (!url || !auth || !auth.gmail || !auth.passcodeHash) return;
     try {
-      const res = await fetch(`${url}?action=firstAttemptLeaders`).then(r => r.json());
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'firstAttemptLeaders',
+          gmail: auth.gmail,
+          passcodeHash: auth.passcodeHash
+        })
+      }).then(r => r.json());
       if (res && res.ok && res.leaders) {
         leaders = res.leaders;
         renderBadges();
