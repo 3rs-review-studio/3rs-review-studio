@@ -16768,7 +16768,13 @@ renderStudioHub('mocks');
         if (window.StudioXP && typeof window.StudioXP.syncPhotoPref === 'function') {
           window.StudioXP.syncPhotoPref(next);
         }
-        if (typeof loadSpotlight === 'function') loadSpotlight(true);
+        if (window.StudioCloudSync && typeof window.StudioCloudSync.setLbPhotoHidden === 'function') {
+          window.StudioCloudSync.setLbPhotoHidden(!next).then(() => {
+            if (typeof loadSpotlight === 'function') loadSpotlight(true);
+          });
+        } else if (typeof loadSpotlight === 'function') {
+          loadSpotlight(true);
+        }
       });
     });
   }
@@ -22086,10 +22092,34 @@ const mergedScores = {
   }
 
   // Expose manual controls for quick testing
+  async function setLbPhotoHidden(hide) {
+    const url = apiUrl();
+    const auth = getAuth();
+    if (!url || !auth || !auth.gmail || !auth.passcodeHash) return false;
+    const email = String(auth.gmail).trim().toLowerCase();
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveMyProfile',
+          gmail: email,
+          passcodeHash: auth.passcodeHash,
+          hideLbPhoto: !!hide
+        })
+      }).then(r => r.json());
+      pushToCloud(true);
+      return !!(res && res.ok);
+    } catch (_) {
+      return false;
+    }
+  }
+
   window.StudioCloudSync = {
     pull: () => pullFromCloud(true),
     push: () => pushToCloud(true),
-    bridgeStreak: bridgeLocalStreak
+    bridgeStreak: bridgeLocalStreak,
+    setLbPhotoHidden
   };
 
   // Initial bridge + pull on load, periodic lightweight push check
