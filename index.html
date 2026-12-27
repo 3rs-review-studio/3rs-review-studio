@@ -3699,32 +3699,47 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
       }
 
       async function fetchDynamicHandouts() {
+      const applyCatalog = d => {
+        DYNAMIC_HANDOUTS = Array.isArray(d.handouts) ? d.handouts : [];
+        DYNAMIC_FLASHCARDS = Array.isArray(d.flashcards) ? d.flashcards : [];
+        DYNAMIC_QUIZZES = Array.isArray(d.quizzes) ? d.quizzes : [];
+        const map = {};
+        if (Array.isArray(d.modules)) {
+          d.modules.forEach(m => {
+            if (m && m.moduleId) map[String(m.moduleId)] = String(m.accessMode || '').toUpperCase();
+          });
+        }
+        MODULE_ACCESS_OVERRIDES = map;
+        renderAll(typeof searchInput !== 'undefined' && searchInput ? searchInput.value : '');
+      };
+
+      const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+      if (sess && sess.gmail && sess.passcodeHash) {
         try {
-          const r = await fetch(STUDIO_API_URL + '?action=studioCatalog', { cache: 'no-store' });
-          const d = await r.json();
-          if (d && d.ok) {
-            DYNAMIC_HANDOUTS = Array.isArray(d.handouts) ? d.handouts : [];
-            DYNAMIC_FLASHCARDS = Array.isArray(d.flashcards) ? d.flashcards : [];
-            DYNAMIC_QUIZZES = Array.isArray(d.quizzes) ? d.quizzes : [];
-            const map = {};
-            if (Array.isArray(d.modules)) {
-              d.modules.forEach(m => {
-                if (m && m.moduleId) map[String(m.moduleId)] = String(m.accessMode || '').toUpperCase();
-              });
-            }
-            MODULE_ACCESS_OVERRIDES = map;
-            renderAll(typeof searchInput !== 'undefined' && searchInput ? searchInput.value : '');
+          const dAuth = await post3RsAuthed_('getStudioCatalogAuthed');
+          if (dAuth && dAuth.ok) {
+            applyCatalog(dAuth);
             return;
           }
         } catch (e) {}
-        try {
-          const r2 = await fetch(STUDIO_API_URL + '?action=handouts', { cache: 'no-store' });
-          const d2 = await r2.json();
-          DYNAMIC_HANDOUTS = d2 && d2.ok && Array.isArray(d2.handouts) ? d2.handouts : [];
-          renderAll(typeof searchInput !== 'undefined' && searchInput ? searchInput.value : '');
-        } catch (e2) { console.warn('Could not load published handouts.', e2); }
       }
 
+      try {
+        const r = await fetch(STUDIO_API_URL + '?action=studioCatalog', { cache: 'no-store' });
+        const d = await r.json();
+        if (d && d.ok) {
+          applyCatalog(d);
+          return;
+        }
+      } catch (e) {}
+
+      try {
+        const r2 = await fetch(STUDIO_API_URL + '?action=handouts', { cache: 'no-store' });
+        const d2 = await r2.json();
+        DYNAMIC_HANDOUTS = d2 && d2.ok && Array.isArray(d2.handouts) ? d2.handouts : [];
+        renderAll(typeof searchInput !== 'undefined' && searchInput ? searchInput.value : '');
+      } catch (e2) { console.warn('Could not load published handouts.', e2); }
+    }
       function getHandoutSubjectForModule(mod) {
         if (typeof GEN_ED_MODULES !== 'undefined' && GEN_ED_MODULES.some(x => x.id === mod.id)) return 'General Education';
         if (typeof PROF_ED_MODULES !== 'undefined' && PROF_ED_MODULES.some(x => x.id === mod.id)) return 'Professional Education';
@@ -3749,7 +3764,87 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
           return null;
         }
       }
+async function post3RsAuthed_(action, extra) {
+      const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+      if (!sess || !sess.gmail || !sess.passcodeHash) {
+        return {
+          ok: false,
+          requiresAuth: true,
+          error: 'Please log in with your @gmail.com account to continue.'
+        };
+      }
+      const body = Object.assign({}, extra || {}, {
+        action: action,
+        gmail: sess.gmail,
+        passcodeHash: sess.passcodeHash
+      });
+      const resp = await callStudioBackend(body);
+      if (!resp) {
+        return { ok: false, error: 'Unable to reach the server right now. Please try again.' };
+      }
+      return resp;
+    }
 
+    function prompt3RsAccessGate_(resp) {
+      if (resp && resp.requiresEnrollment) {
+        alert(resp.error || 'This material is for Enrolled VIP reviewees only.');
+        return;
+      }
+      if (resp && resp.requiresAuth) {
+        const authModal = document.getElementById('auth-modal');
+        if (authModal) {
+          authModal.classList.remove('hidden');
+          return;
+        }
+        alert(resp.error || 'Please log in with your @gmail.com account to continue.');
+        return;
+      }
+      alert((resp && resp.error) || 'Unable to open this material right now.');
+    }
+
+    async function openProtectedResource_(action, id, title, extra) {
+      const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+      if (!sess || !sess.gmail || !sess.passcodeHash) {
+        prompt3RsAccessGate_({ requiresAuth: true });
+        return;
+      }
+      const win = window.open('about:blank', '_blank');
+      if (win) {
+        try {
+          win.document.write('<p style="font-family:system-ui,sans-serif;padding:24px;">Verifying access and opening ' + escapeHtml(title || 'material') + '...</p>');
+        } catch (e) {}
+      }
+      const resp = await post3RsAuthed_(action, Object.assign({ id: id }, extra || {}));
+      const targetUrl = resp && resp.ok ? (resp.url || resp.fileUrl || '') : '';
+      if (targetUrl && /^https?:\/\//i.test(targetUrl)) {
+        if (win) {
+          win.opener = null;
+          win.location.href = targetUrl;
+        } else {
+          window.open(targetUrl, '_blank', 'noopener');
+        }
+        return;
+      }
+      if (win) {
+        try { win.close(); } catch (e) {}
+      }
+      prompt3RsAccessGate_(resp);
+    }
+
+    document.addEventListener('click', function (ev) {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('.protected-res-btn') : null;
+      if (!btn) return;
+      ev.preventDefault();
+      const action = btn.dataset.resAction || '';
+      const id = btn.dataset.resId || '';
+      const title = btn.dataset.resTitle || '';
+      const kind = btn.dataset.resKind || '';
+      if (!action || !id) return;
+      openProtectedResource_(action, id, title, kind ? { kind: kind } : {});
+    });
+      window.post3RsAuthed_ = post3RsAuthed_;
+    window.prompt3RsAccessGate_ = prompt3RsAccessGate_;
+    window.openProtectedResource_ = openProtectedResource_;
       async function fetchStudioAnnouncements() {
         if (!isBackendConfigured()) return null;
         try {
@@ -4098,17 +4193,20 @@ const matchCode = v => String(v || '').trim().toLowerCase();
         const modCodeNorm = matchCode(mod.code);
         const modExtraQuizzes = (DYNAMIC_QUIZZES || []).filter(q => matchCode(q.moduleCode) && (matchCode(q.moduleCode) === modCodeNorm || matchCode(q.moduleCode) === matchCode(mod.id)));
         const modExtraFlash = (DYNAMIC_FLASHCARDS || []).filter(f => matchCode(f.moduleCode) && (matchCode(f.moduleCode) === modCodeNorm || matchCode(f.moduleCode) === matchCode(mod.id)));
-        const renderExtraBtn = (item, icon, cls) => {
-          const allowed = item.accessTier !== 'ENROLLED' || isEnrolledUser();
-          if (allowed) {
-            return `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="res-btn ${cls}">${icon} ${escapeHtml(item.title)} ↗</a>`;
-          }
+        const renderExtraBtn = (item, icon, cls, kind) => {
+        const allowed = item.accessTier !== 'ENROLLED' || isEnrolledUser();
+        if (!allowed) {
           return `<button type="button" class="res-btn res-locked locked-resource-btn" data-mod-title="${escapeHtml(item.title)}">🔒 ${escapeHtml(item.title)}</button>`;
-        };
-        const extraResButtons = []
-          .concat(modExtraFlash.map(f => renderExtraBtn(f, '🃏', 'res-flash')))
-          .concat(modExtraQuizzes.map(q => renderExtraBtn(q, '📝', 'res-test')))
-          .join('');
+        }
+        if (item.url) {
+          return `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="res-btn ${cls}">${icon} ${escapeHtml(item.title)} ↗</a>`;
+        }
+        return `<button type="button" class="res-btn ${cls} protected-res-btn" data-res-action="getCatalogItemUrl" data-res-kind="${escapeHtml(kind)}" data-res-id="${escapeHtml(item.id)}" data-res-title="${escapeHtml(item.title)}">${icon} ${escapeHtml(item.title)} ↗</button>`;
+      };
+      const extraResButtons = []
+        .concat(modExtraFlash.map(f => renderExtraBtn(f, '🃏', 'res-flash', 'flashcards')))
+        .concat(modExtraQuizzes.map(q => renderExtraBtn(q, '📝', 'res-test', 'quizzes')))
+        .join('');
         return `
           <article id="card-${escapeHtml(mod.id)}" class="module-card ${isDone ? 'is-done' : ''} ${!unlocked ? 'is-locked-card' : ''}">
             <div class="module-top">
@@ -4192,28 +4290,40 @@ function updateProgressCounters() {
   }
 }
       function renderDynamicHandoutShelf(subject) {
-        const handouts = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject);
-        const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => f.subject === subject && !String(f.moduleCode || '').trim());
-        const quizzes = (DYNAMIC_QUIZZES || []).filter(q => q.subject === subject && !String(q.moduleCode || '').trim());
-        if (!handouts.length && !flashcards.length && !quizzes.length) return '';
+      const handouts = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject);
+      const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => f.subject === subject && !String(f.moduleCode || '').trim());
+      const quizzes = (DYNAMIC_QUIZZES || []).filter(q => q.subject === subject && !String(q.moduleCode || '').trim());
+      if (!handouts.length && !flashcards.length && !quizzes.length) return '';
 
-        const canOpen = item => item.accessTier !== 'ENROLLED' || isEnrolledUser();
-        const renderItemBtn = (item, icon, cls) => {
-          if (canOpen(item)) {
-            return `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="res-btn ${cls}">${icon} ${escapeHtml(item.title)} ↗</a>`;
-          }
+      const canOpen = item => item.accessTier !== 'ENROLLED' || isEnrolledUser();
+      const renderItemBtn = (item, icon, cls, kind) => {
+        if (!canOpen(item)) {
           return `<button type="button" class="res-btn res-locked locked-resource-btn" data-mod-title="${escapeHtml(item.title)}">🔒 ${escapeHtml(item.title)}</button>`;
-        };
+        }
+        if (item.url) {
+          return `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="res-btn ${cls}">${icon} ${escapeHtml(item.title)} ↗</a>`;
+        }
+        return `<button type="button" class="res-btn ${cls} protected-res-btn" data-res-action="getCatalogItemUrl" data-res-kind="${escapeHtml(kind)}" data-res-id="${escapeHtml(item.id)}" data-res-title="${escapeHtml(item.title)}">${icon} ${escapeHtml(item.title)} ↗</button>`;
+      };
+      const renderHandoutBtn = h => {
+        if (!canOpen(h)) {
+          return `<button type="button" class="res-btn res-locked locked-resource-btn" data-mod-title="${escapeHtml(h.title)}">🔒 ${escapeHtml(h.title)}</button>`;
+        }
+        if (h.fileUrl) {
+          return `<a href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener" class="res-btn res-handout">📄 ${escapeHtml(h.title)} ↗</a>`;
+        }
+        return `<button type="button" class="res-btn res-handout protected-res-btn" data-res-action="getHandoutUrl" data-res-id="${escapeHtml(h.id)}" data-res-title="${escapeHtml(h.title)}">📄 ${escapeHtml(h.title)} ↗</button>`;
+      };
 
-        const totalCount = handouts.length + flashcards.length + quizzes.length;
-        const buttonsHtml = []
-          .concat(handouts.map(h => `<a href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener" class="res-btn res-handout">📄 ${escapeHtml(h.title)} ↗</a>`))
-          .concat(flashcards.map(f => renderItemBtn(f, '🃏', 'res-flash')))
-          .concat(quizzes.map(q => renderItemBtn(q, '📝', 'res-test')))
-          .join('');
+      const totalCount = handouts.length + flashcards.length + quizzes.length;
+      const buttonsHtml = []
+        .concat(handouts.map(renderHandoutBtn))
+        .concat(flashcards.map(f => renderItemBtn(f, '🃏', 'res-flash', 'flashcards')))
+        .concat(quizzes.map(q => renderItemBtn(q, '📝', 'res-test', 'quizzes')))
+        .join('');
 
-        return `<section class="module-card" style="margin:12px 0;border-style:dashed"><div class="module-top"><div><h4 class="module-title">📚 Studio Resources — ${escapeHtml(subject)}</h4><div style="font-size:.74rem;color:var(--text-muted)">Handouts, flashcards & quizzes published from your Google Sheet</div></div><span class="access-badge tier-free">${totalCount} Resource${totalCount===1?'':'s'}</span></div><div class="btn-group">${buttonsHtml}</div></section>`;
-      }
+      return `<section class="module-card" style="margin:12px 0;border-style:dashed"><div class="module-top"><div><h4 class="module-title">📚 Studio Resources — ${escapeHtml(subject)}</h4><div style="font-size:.74rem;color:var(--text-muted)">Handouts, flashcards & quizzes published from your Google Sheet</div></div><span class="access-badge tier-free">${totalCount} Resource${totalCount===1?'':'s'}</span></div><div class="btn-group">${buttonsHtml}</div></section>`;
+    }
 
       function renderAll(searchQuery) {
         const peEl = document.getElementById('prof-ed-container');
@@ -5703,6 +5813,8 @@ if (viewName === 'all') {
           .map(message => ({ role: message.role === 'assistant' ? 'model' : 'user', text: String(message.text).slice(0, 3000) }));
         const result = await callStudioBackend({
           action: 'askAI',
+        gmail: activeGmail || '',
+        passcodeHash: activePasscodeHash || '',
           prompt: String(userPrompt || '').slice(0, 8000),
           tier: isEnrolledUser() ? 'ENROLLED' : 'FREE',
           context: {
@@ -7502,9 +7614,23 @@ $('sc-mute').addEventListener('click', e => {
         }
 
        async function fetchChat() {
-          try {
-            const d = await fetchGet('communityChat');
-            if (d.ok && Array.isArray(d.messages)) {
+        try {
+          const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+          const hasAuth = !!(sess && sess.gmail && sess.passcodeHash);
+          if (!hasAuth && window.__3rsChatPublic === false) return;
+          const d = hasAuth
+            ? await window.post3RsAuthed_('getCommunityChat')
+            : await fetchGet('communityChat');
+          if (d && (d.requiresAuth || d.requiresEnrollment)) {
+            if (!hasAuth) window.__3rsChatPublic = false;
+            if (chatMessages.length) {
+              chatMessages = [];
+              if (isOpen && activeTab === 'chat') renderBody();
+              updateUnreadBadge();
+            }
+            return;
+          }
+          if (d && d.ok && Array.isArray(d.messages)) {
               const prevIds = new Set(chatMessages.map(m => m && m.id).filter(Boolean));
               chatMessages = d.messages;
               if (hasLoadedChatOnce) {
@@ -9031,16 +9157,36 @@ let lastLoadedProfileGmail = '';
         document.getElementById('p2-drawer-close').onclick = () => drawer.classList.add('hidden');
 
         async function pollCommunityChat(isUserOpening = false) {
-          try {
-            const [chatRes, onlineRes, profRes] = await Promise.all([
-              fetch(STUDIO_API_URL + '?action=communityChat&_t=' + Date.now()).then(r => r.json()),
-              fetch(STUDIO_API_URL + '?action=onlineUsers&_t=' + Date.now()).then(r => r.json()).catch(() => ({ online: [] })),
-              fetch(STUDIO_API_URL + '?action=studentProfilesPublic&_t=' + Date.now()).then(r => r.json()).catch(() => ({ ok: false }))
-            ]);
-            if (profRes && profRes.ok && profRes.profiles) {
-              publicProfiles = Object.assign({}, publicProfiles, profRes.profiles);
-            }
-            if (!chatRes.ok || !Array.isArray(chatRes.messages)) return;
+        try {
+          const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+          const hasAuth = !!(sess && sess.gmail && sess.passcodeHash);
+          const chatPromise = hasAuth
+            ? window.post3RsAuthed_('getCommunityChat')
+            : (window.__3rsChatPublic === false
+                ? Promise.resolve({ ok: false, requiresAuth: true })
+                : fetch(STUDIO_API_URL + '?action=communityChat&_t=' + Date.now()).then(r => r.json()));
+          const [chatRes, onlineRes, profRes] = await Promise.all([
+            chatPromise.catch(() => ({ ok: false })),
+            fetch(STUDIO_API_URL + '?action=onlineUsers&_t=' + Date.now()).then(r => r.json()).catch(() => ({ online: [] })),
+            fetch(STUDIO_API_URL + '?action=studentProfilesPublic&_t=' + Date.now()).then(r => r.json()).catch(() => ({ ok: false }))
+          ]);
+          if (profRes && profRes.ok && profRes.profiles) {
+            publicProfiles = Object.assign({}, publicProfiles, profRes.profiles);
+          }
+          if (chatRes && chatRes.requiresAuth) {
+            if (!hasAuth) window.__3rsChatPublic = false;
+            const list = document.getElementById('p2-drawer-list');
+            if (list) list.innerHTML = '<p style="color:#94a3b8">Sign in with your @gmail.com account to view the study room chat.</p>';
+            if (isUserOpening && !hasAuth) window.prompt3RsAccessGate_(chatRes);
+            return;
+          }
+          if (chatRes && chatRes.requiresEnrollment) {
+            const list = document.getElementById('p2-drawer-list');
+            if (list) list.innerHTML = '<p style="color:#94a3b8">' + esc(chatRes.error || 'Enrolled VIP access is required to view the study room chat.') + '</p>';
+            if (isUserOpening) window.prompt3RsAccessGate_(chatRes);
+            return;
+          }
+          if (!chatRes || !chatRes.ok || !Array.isArray(chatRes.messages)) return;
             const onlineSet = new Set((onlineRes.online || []).map(u => String(u.publicName || '').toLowerCase()));
             const msgs = chatRes.messages;
             const list = document.getElementById('p2-drawer-list');
@@ -9355,10 +9501,13 @@ let lastLoadedProfileGmail = '';
         });
 
         window.openFlashcardDeck = async function (deckId) {
-          try {
-            const r = await fetch(STUDIO_API_URL + '?action=flashcardDeckItems&id=' + encodeURIComponent(deckId));
-            const d = await r.json();
-            if (!d.ok) throw new Error(d.error || 'Could not load deck.');
+        try {
+          const d = await window.post3RsAuthed_('flashcardDeckItems', { id: deckId });
+          if (d && (d.requiresAuth || d.requiresEnrollment)) {
+            window.prompt3RsAccessGate_(d);
+            return;
+          }
+          if (!d || !d.ok) throw new Error((d && d.error) || 'Could not load deck.');
 
             fcCards = (d.cards || []).slice();
             const fcTotal = fcCards.length;
@@ -14034,10 +14183,15 @@ renderStudioHub('mocks');
     document.body.appendChild(overlay);
 
     try {
-      const res = await fetch(`${STUDIO_API_URL}?action=getMockBoard&id=${encodeURIComponent(id)}`).then(r => r.json());
-      if (!res || !res.ok || !Array.isArray(res.items) || !res.items.length) {
-        throw new Error((res && res.error) || 'No questions found in this mock board.');
-      }
+      const res = await window.post3RsAuthed_('getMockBoard', { id: id });
+    if (res && (res.requiresAuth || res.requiresEnrollment)) {
+      overlay.remove();
+      window.prompt3RsAccessGate_(res);
+      return;
+    }
+    if (!res || !res.ok || !Array.isArray(res.items) || !res.items.length) {
+      throw new Error((res && res.error) || 'No questions found in this mock board.');
+    }
 
       const mb = res.mockBoard;
       const items = res.items;
@@ -14199,10 +14353,15 @@ renderStudioHub('mocks');
     document.body.appendChild(overlay);
 
     try {
-      const res = await fetch(`${STUDIO_API_URL}?action=getTimedQuiz&id=${encodeURIComponent(id)}`).then(r => r.json());
-      if (!res || !res.ok || !Array.isArray(res.items) || !res.items.length) {
-        throw new Error((res && res.error) || 'No questions found in this test.');
-      }
+      const res = await window.post3RsAuthed_('getTimedQuiz', { id: id });
+    if (res && (res.requiresAuth || res.requiresEnrollment)) {
+      overlay.remove();
+      window.prompt3RsAccessGate_(res);
+      return;
+    }
+    if (!res || !res.ok || !Array.isArray(res.items) || !res.items.length) {
+      throw new Error((res && res.error) || 'No questions found in this test.');
+    }
 
       const qz = res.quiz;
       const items = res.items;
