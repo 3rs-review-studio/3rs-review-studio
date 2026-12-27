@@ -3121,10 +3121,6 @@ button:active .rody-btn-avatar,
             </div>
           </div>
         </div>
-
-        <!-- ===================================================================== -->
-        <!-- VIEW 3: TIMED QUIZZES HUB                                             -->
-        <!-- ===================================================================== -->
         <!-- ===================================================================== -->
         <!-- VIEW 3: TIMED QUIZZES HUB                                             -->
         <!-- ===================================================================== -->
@@ -8370,6 +8366,13 @@ if (lastEl) {
                 prof.scores = Object.assign({}, prof.scores || {}, nextScores);
                 localStorage.setItem(key, JSON.stringify(prof));
               } catch (err) {}
+              const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+              setVal('range-gened', nextScores.gened);
+              setVal('num-gened', nextScores.gened);
+              setVal('range-profed', nextScores.profed);
+              setVal('num-profed', nextScores.profed);
+              setVal('range-major', nextScores.major);
+              setVal('num-major', nextScores.major);
               const w = nextScores.gened * 0.20 + nextScores.profed * 0.40 + nextScores.major * 0.40;
               const scoreText = document.getElementById('readiness-score-text');
               if (scoreText) scoreText.textContent = w.toFixed(2) + '%';
@@ -11228,12 +11231,12 @@ renderStudioHub('mocks');
 
   // ---- 2. WEIGHTED READINESS (Gen Ed 20%, Prof Ed 40%, Major 40%) ----
   function areaToKey_(areaName) {
-    const s = String(areaName || '').toLowerCase();
-    if (s.includes('general') || s.includes('gen ed') || s === 'gened') return 'gened';
-    if (s.includes('professional') || s.includes('prof ed') || s === 'profed') return 'profed';
-    if (s.includes('major') || s.includes('english')) return 'major';
-    return '';
-  }
+  const s = String(areaName || '').toLowerCase().trim();
+  if (/general|gen[\s._-]*ed|\bged\b/.test(s)) return 'gened';
+  if (/professional|prof[\s._-]*ed|\bped\b/.test(s)) return 'profed';
+  if (/major|english|specializ/.test(s)) return 'major';
+  return '';
+}
 
   function computeWeightedReadiness_() {
     const p = getProgressStore_();
@@ -11308,28 +11311,43 @@ renderStudioHub('mocks');
     }
 
     // Update Daily Streak
-    bumpStreak_();
-    persistProgress_();
-// Update Daily Streak
-    bumpStreak_();
-    persistProgress_();
+  bumpStreak_();
+  persistProgress_();
 
-    // Sync into main Readiness UI (state.scores) + push to Google Sheet immediately
-    if (areaKey && typeof state !== 'undefined' && state && state.scores) {
+  // Sync into main Readiness UI (state.scores) + push to Google Sheet immediately
+  if (areaKey) {
+    if (typeof state !== 'undefined' && state && state.scores) {
       state.scores[areaKey] = p.scores[areaKey];
       if (typeof saveState === 'function') saveState();
       if (typeof updateReadinessUI === 'function') updateReadinessUI();
+    } else {
+      let wScores = p.scores;
+      try {
+        const gMail = (localStorage.getItem('3rs_active_gmail') || '').toLowerCase().trim();
+        const pKey = gMail ? '3rs_profile_' + gMail : '3rs_profile_guest';
+        const prof = JSON.parse(localStorage.getItem(pKey) || '{}') || {};
+        prof.scores = Object.assign({}, prof.scores || {}, { [areaKey]: p.scores[areaKey] });
+        localStorage.setItem(pKey, JSON.stringify(prof));
+        wScores = prof.scores;
+      } catch (err) {}
+      const rEl = document.getElementById('range-' + areaKey);
+      const nEl = document.getElementById('num-' + areaKey);
+      if (rEl) rEl.value = p.scores[areaKey];
+      if (nEl) nEl.value = p.scores[areaKey];
+      const w = ((Number(wScores.gened) || 0) * 0.20) + ((Number(wScores.profed) || 0) * 0.40) + ((Number(wScores.major) || 0) * 0.40);
+      const scoreText = document.getElementById('readiness-score-text');
+      if (scoreText) scoreText.textContent = w.toFixed(2) + '%';
+      const barFill = document.getElementById('readiness-bar-fill');
+      if (barFill) barFill.style.width = Math.min(100, Math.max(0, w)) + '%';
     }
-    if (window.StudioCloudSync && typeof window.StudioCloudSync.push === 'function') {
-      window.StudioCloudSync.push();
-    }
+  }
+  if (window.StudioCloudSync && typeof window.StudioCloudSync.push === 'function') {
+    window.StudioCloudSync.push();
+  }
 
-    if (typeof renderStudioHub === 'function') {
-      renderStudioHub(kind === 'mock' ? 'mocks' : 'tests');
-    }
-    if (typeof renderStudioHub === 'function') {
-      renderStudioHub(kind === 'mock' ? 'mocks' : 'tests');
-    }
+  if (typeof renderStudioHub === 'function') {
+    renderStudioHub(kind === 'mock' ? 'mocks' : 'tests');
+  }
 
     return {
       pct,
@@ -13767,6 +13785,12 @@ renderStudioHub('mocks');
     try {
       const auto = JSON.parse(localStorage.getItem('3rs_auto_progress_v1') || 'null');
       if (auto && typeof auto.readiness === 'number') return auto.readiness.toFixed(1) + '%';
+      if (auto && auto.scores) {
+      const g = Number(auto.scores.gened) || 0;
+      const p = Number(auto.scores.profed) || 0;
+      const m = Number(auto.scores.major) || 0;
+      return ((g * 0.20) + (p * 0.40) + (m * 0.40)).toFixed(1) + '%';
+    }
     } catch (e) {}
     // 2. Fallback strictly to the PROJECTED GWA value (ignores Desired Rating)
     const dash = document.getElementById('view-dashboard');
@@ -18744,6 +18768,165 @@ renderStudioHub('mocks');
     }
     return [];
   }
+  // ---- SAFE CATCH-UP FOR OLD ENROLLEES (Readiness, Checkmarks & Personal Best) ----
+  function runLegacyProgressCatchUp() {
+    try {
+      const subjectToKey = function(label) {
+        const s = String(label || '').toLowerCase().trim();
+        if (/general|gen[\s._-]*ed|\bged\b/.test(s)) return 'gened';
+        if (/professional|prof[\s._-]*ed|\bped\b/.test(s)) return 'profed';
+        if (/major|english|specializ/.test(s)) return 'major';
+        return '';
+      };
+
+      // 1. Saved Mock Boards & Timed Tests from "My Test Reviews"
+      const reviewRecords = (typeof loadRecords === 'function') ? (loadRecords() || []) : [];
+
+      // 2. Saved built-in quizzes strictly for the active account
+      const activeMail = String(
+        (typeof activeGmail !== 'undefined' && activeGmail)
+          ? activeGmail
+          : (localStorage.getItem('3rs_active_gmail') || '')
+      ).toLowerCase().trim();
+      const profileKey = activeMail ? ('3rs_profile_' + activeMail) : '3rs_profile_guest';
+
+      let localProf = {};
+      try { localProf = JSON.parse(localStorage.getItem(profileKey) || '{}') || {}; } catch (_) {}
+
+      let quizAttempts = [];
+      if (typeof state !== 'undefined' && state && Array.isArray(state.attempts) && state.attempts.length) {
+        quizAttempts = state.attempts;
+      } else if (Array.isArray(localProf.attempts) && localProf.attempts.length) {
+        quizAttempts = localProf.attempts;
+      } else if (!activeMail && typeof readLegacyAttempts === 'function') {
+        quizAttempts = readLegacyAttempts() || [];
+      }
+
+      // 3. Auto-progress tracker
+      const autoKey = '3rs_auto_progress_v1';
+      let autoStore = null;
+      try { autoStore = JSON.parse(localStorage.getItem(autoKey) || 'null'); } catch (_) {}
+      if (!autoStore || typeof autoStore !== 'object') autoStore = {};
+      if (!autoStore.scores || typeof autoStore.scores !== 'object') {
+        autoStore.scores = { gened: 0, profed: 0, major: 0 };
+      }
+      if (!autoStore.done || typeof autoStore.done !== 'object') autoStore.done = {};
+
+      // 4. Collect past scores & restore missing checkmarks (does not alter streaks or leaderboard)
+      const byArea = { gened: [], profed: [], major: [] };
+      let bestPct = Number(autoStore.personalBest) || 0;
+      let autoChanged = false;
+
+      const processEntry = function(rec, isReview) {
+        if (!rec || typeof rec !== 'object') return;
+        if (isReview && String(rec.reviewId || '').startsWith('legacy_')) return;
+
+        const total = Number(rec.total) || 0;
+        const hasPct = rec.pct !== undefined && rec.pct !== null && rec.pct !== '';
+        const rawPct = hasPct
+          ? Number(rec.pct)
+          : (total > 0 ? (Number(rec.score) / total) * 100 : NaN);
+        const pct = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : null;
+
+        if (isReview && (rec.kind === 'mock' || rec.kind === 'test') && rec.examId) {
+          const doneKey = (rec.kind === 'mock' ? 'mb_' : 'tq_') + rec.examId;
+          if (!autoStore.done[doneKey]) {
+            autoStore.done[doneKey] = true;
+            autoChanged = true;
+          }
+        }
+
+        if (pct === null) return;
+        if (pct > bestPct) bestPct = pct;
+
+        const areaKey = subjectToKey(rec.subject || rec.categoryLabel || rec.category || '');
+        if (areaKey) byArea[areaKey].push(pct);
+      };
+
+      reviewRecords.forEach(r => processEntry(r, true));
+      quizAttempts.forEach(a => processEntry(a, false));
+
+      // 5. Merge safely — always keeps the HIGHEST saved score
+      const curStateScores = (typeof state !== 'undefined' && state && state.scores) ? state.scores : {};
+      const curProfScores = (localProf && localProf.scores) ? localProf.scores : {};
+      const merged = { gened: 0, profed: 0, major: 0 };
+      let scoreChanged = false;
+
+      ['gened', 'profed', 'major'].forEach(k => {
+        const hist = byArea[k].slice(0, 10); // newest 10 attempts
+        const avgFromHistory = hist.length
+          ? Number((hist.reduce((a, b) => a + b, 0) / hist.length).toFixed(2))
+          : 0;
+        const existingAuto = Number(autoStore.scores[k]) || 0;
+        const existingState = Number(curStateScores[k]) || 0;
+        const existingProf = Number(curProfScores[k]) || 0;
+
+        const best = Number(Math.max(existingAuto, existingState, existingProf, avgFromHistory).toFixed(2));
+        merged[k] = best;
+
+        if (best > existingAuto) {
+          autoStore.scores[k] = best;
+          autoChanged = true;
+        }
+        if (best > existingState || best > existingProf) {
+          scoreChanged = true;
+        }
+      });
+
+      if (bestPct > (Number(autoStore.personalBest) || 0)) {
+        autoStore.personalBest = Number(bestPct.toFixed(2));
+        autoChanged = true;
+      }
+
+      if (autoChanged) {
+        localStorage.setItem(autoKey, JSON.stringify(autoStore));
+      }
+
+      const hasAnyData = merged.gened > 0 || merged.profed > 0 || merged.major > 0 || autoChanged;
+      if (!hasAnyData) return { updated: false, merged };
+
+      // 6. Save only if improved & refresh sliders, Projected GWA, and Donut Chart
+      if (scoreChanged) {
+        localProf.scores = Object.assign({}, curProfScores, merged);
+        localStorage.setItem(profileKey, JSON.stringify(localProf));
+      }
+
+      const setVal = function(id, v) {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      };
+      setVal('range-gened', merged.gened); setVal('num-gened', merged.gened);
+      setVal('range-profed', merged.profed); setVal('num-profed', merged.profed);
+      setVal('range-major', merged.major); setVal('num-major', merged.major);
+
+      if (typeof state !== 'undefined' && state) {
+        state.scores = Object.assign({}, state.scores || {}, merged);
+        if (scoreChanged && typeof saveState === 'function') saveState();
+        if (typeof updateReadinessUI === 'function') updateReadinessUI();
+      } else {
+        const w = merged.gened * 0.20 + merged.profed * 0.40 + merged.major * 0.40;
+        const scoreEl = document.getElementById('readiness-score-text');
+        if (scoreEl) scoreEl.textContent = w.toFixed(2) + '%';
+        const barEl = document.getElementById('readiness-bar-fill');
+        if (barEl) barEl.style.width = Math.min(100, Math.max(0, w)) + '%';
+      }
+
+      if (typeof window.refreshAutoProgressUI === 'function') window.refreshAutoProgressUI();
+      if (typeof window.refresh3RsCardBadges === 'function') window.refresh3RsCardBadges();
+
+      // Push to Google Sheet ONLY if logged in and something actually improved
+      if (activeMail && (scoreChanged || autoChanged) && window.StudioCloudSync && typeof window.StudioCloudSync.push === 'function') {
+        window.StudioCloudSync.push();
+      }
+      return { updated: scoreChanged || autoChanged, merged, foundReviews: reviewRecords.length, foundQuizzes: quizAttempts.length };
+    } catch (err) {
+      console.warn('[3Rs catch-up skipped]', err);
+      return { updated: false, error: String(err) };
+    }
+  }
+
+  window.runLegacyProgressCatchUp = runLegacyProgressCatchUp;
+  setTimeout(runLegacyProgressCatchUp, 1200);
 
   // --- SMART FISHER-YATES RESHUFFLER (STRICT 1..N & A..D, POSITION GUARD) ---
   function shuffleArray(arr) {
@@ -21678,7 +21861,8 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     const dice = readJson('3rs_dice_state_v1', null);
     const fc = readJson('3rs_fc_state_v2', {});
     const auto = readJson('3rs_auto_progress_v1', {});
-    const showPhoto = localStorage.getItem('3rs_lb_show_photo') === '1' ? '1' : '0';
+   const rawShowPhoto = localStorage.getItem('3rs_lb_show_photo');
+const showPhoto = (rawShowPhoto === '1' || rawShowPhoto === '0') ? rawShowPhoto : null;
 
     const merged = Object.assign({}, prof, {
       gmail: email,
@@ -21713,13 +21897,27 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     };
     writeJson('3rs_streak_v1', mergedStreak);
 
-    // 2. XP: keep highest total/weekly so a fresh device never resets XP
-    const localXp = readJson('3rs_xp_state_v1', { total: 0, weekly: 0 }) || {};
-    const remXp = bundle.xp || {};
-    writeJson('3rs_xp_state_v1', {
-      total: Math.max(Number(localXp.total) || 0, Number(remXp.total) || 0),
-      weekly: Math.max(Number(localXp.weekly) || 0, Number(remXp.weekly) || 0)
-    });
+    // 2. XP: keep highest total, and only compare weekly XP within the same weekKey
+  const localXp = readJson('3rs_xp_state_v1', { total: 0, weekly: 0, weekKey: '' }) || {};
+  const remXp = bundle.xp || {};
+  const localWk = String(localXp.weekKey || '');
+  const remWk = String(remXp.weekKey || '');
+  let nextWeekKey = localWk || remWk;
+  let nextWeekly = Math.max(Number(localXp.weekly) || 0, Number(remXp.weekly) || 0);
+  if (localWk && remWk && localWk !== remWk) {
+    if (remWk > localWk) {
+      nextWeekKey = remWk;
+      nextWeekly = Number(remXp.weekly) || 0;
+    } else {
+      nextWeekKey = localWk;
+      nextWeekly = Number(localXp.weekly) || 0;
+    }
+  }
+  writeJson('3rs_xp_state_v1', {
+    total: Math.max(Number(localXp.total) || 0, Number(remXp.total) || 0),
+    weekly: nextWeekly,
+    weekKey: nextWeekKey
+  });
 
     // 3. Auto Progress: union done{}, keep latest fcProgress per deck, merge streak & scores
     const localAuto = readJson('3rs_auto_progress_v1', {}) || {};
@@ -21780,17 +21978,44 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
       localStorage.setItem('3rs_lb_show_photo', bundle.showPhoto);
     }
 
-    // Update local profile cache cleanly without wiping tier/code
-    const localProf = readJson(`3rs_profile_${email}`, {}) || {};
-    const nextProf = Object.assign({}, remote, localProf, {
-      gmail: email,
-      tier: remote.tier || localProf.tier || 'FREE',
-      unlockedCode: remote.unlockedCode || localProf.unlockedCode || ''
-    });
-    delete nextProf.__syncV1;
-    writeJson(`3rs_profile_${email}`, nextProf);
+    // Update local profile cache cleanly without wiping tier/code or higher scores
+  const localProf = readJson(`3rs_profile_${email}`, {}) || {};
+const legacyProf = readJson(`3rs_gmail_profile_${email}`, {}) || {};
+const mergedScores = {
+  gened: Math.max(Number(scores.gened) || 0, Number((localProf.scores || {}).gened) || 0, Number((legacyProf.scores || {}).gened) || 0, Number((remote.scores || {}).gened) || 0),
+  profed: Math.max(Number(scores.profed) || 0, Number((localProf.scores || {}).profed) || 0, Number((legacyProf.scores || {}).profed) || 0, Number((remote.scores || {}).profed) || 0),
+  major: Math.max(Number(scores.major) || 0, Number((localProf.scores || {}).major) || 0, Number((legacyProf.scores || {}).major) || 0, Number((remote.scores || {}).major) || 0)
+};
+  const nextProf = Object.assign({}, remote, localProf, {
+    gmail: email,
+    tier: remote.tier || localProf.tier || 'FREE',
+    unlockedCode: remote.unlockedCode || localProf.unlockedCode || '',
+    scores: mergedScores
+  });
+  delete nextProf.__syncV1;
+  writeJson(`3rs_profile_${email}`, nextProf);
 
-    if (typeof window.refresh3RsCardBadges === 'function') window.refresh3RsCardBadges();
+  // Refresh the Readiness screen immediately after syncing from the sheet
+  if (typeof state !== 'undefined' && state) {
+    state.scores = Object.assign({}, state.scores || {}, mergedScores);
+    if (typeof saveState === 'function') saveState();
+    if (typeof updateReadinessUI === 'function') updateReadinessUI();
+  } else {
+    const g = mergedScores.gened, p = mergedScores.profed, m = mergedScores.major;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('range-gened', g); setVal('num-gened', g);
+    setVal('range-profed', p); setVal('num-profed', p);
+    setVal('range-major', m); setVal('num-major', m);
+    const w = (typeof calcWeighted === 'function')
+      ? calcWeighted(mergedScores)
+      : (g * 0.20 + p * 0.40 + m * 0.40);
+    const scoreEl = document.getElementById('readiness-score-text');
+    if (scoreEl) scoreEl.textContent = w.toFixed(2) + '%';
+    const fillEl = document.getElementById('readiness-bar-fill');
+    if (fillEl) fillEl.style.width = Math.min(100, Math.max(0, w)) + '%';
+  }
+  if (typeof window.refreshAutoProgressUI === 'function') window.refreshAutoProgressUI();
+  if (typeof window.refresh3RsCardBadges === 'function') window.refresh3RsCardBadges();
   }
 
   async function pullFromCloud(force) {
@@ -21824,7 +22049,14 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     const email = String(auth.gmail).trim().toLowerCase();
     const bundle = buildBundle(email);
     const jsonStr = JSON.stringify(bundle);
-    if (jsonStr.length > 44000) return; // Respect Code.gs 45k char cap
+    if (jsonStr.length > 44000) {
+    if (!window.__3rsSyncLimitWarned) {
+      window.__3rsSyncLimitWarned = true;
+      console.warn('3Rs Cloud Sync paused: data exceeded 44,000 characters (' + jsonStr.length + ').');
+      alert('Heads up: your saved study data is almost full for cloud sync, so new changes are only saved on this device for now. Please let your admin know.');
+    }
+    return;
+  }
 
     // Skip unchanged payload unless forced
     const sigObj = Object.assign({}, bundle.__syncV1);
