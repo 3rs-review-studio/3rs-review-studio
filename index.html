@@ -8352,12 +8352,31 @@ if (lastEl) {
             if (!d.ok) throw new Error(d.error || 'Could not grade test.');
 
             const meta = window.recordStudyActivity(d.result, d.stats);
-            if (typeof state !== 'undefined' && d.stats) {
-              state.genedScore = d.stats.gened;
-              state.profedScore = d.stats.profed;
-              state.majorScore = d.stats.major;
+            if (d.stats) {
+            const nextScores = {
+              gened: Number(d.stats.gened) || 0,
+              profed: Number(d.stats.profed) || 0,
+              major: Number(d.stats.major) || 0
+            };
+            if (typeof state !== 'undefined' && state) {
+              state.scores = Object.assign({}, state.scores || {}, nextScores);
+              if (typeof saveState === 'function') saveState();
               if (typeof updateReadinessUI === 'function') updateReadinessUI();
+            } else {
+              try {
+                const g = (localStorage.getItem('3rs_active_gmail') || '').toLowerCase();
+                const key = g ? '3rs_profile_' + g : '3rs_profile_guest';
+                const prof = JSON.parse(localStorage.getItem(key) || '{}') || {};
+                prof.scores = Object.assign({}, prof.scores || {}, nextScores);
+                localStorage.setItem(key, JSON.stringify(prof));
+              } catch (err) {}
+              const w = nextScores.gened * 0.20 + nextScores.profed * 0.40 + nextScores.major * 0.40;
+              const scoreText = document.getElementById('readiness-score-text');
+              if (scoreText) scoreText.textContent = w.toFixed(2) + '%';
+              const barFill = document.getElementById('readiness-bar-fill');
+              if (barFill) barFill.style.width = Math.min(100, Math.max(0, w)) + '%';
             }
+          }
             if (typeof window.recordAssessmentResult === 'function') {
               window.recordAssessmentResult({
                 kind: 'test',
@@ -11291,7 +11310,23 @@ renderStudioHub('mocks');
     // Update Daily Streak
     bumpStreak_();
     persistProgress_();
+// Update Daily Streak
+    bumpStreak_();
+    persistProgress_();
 
+    // Sync into main Readiness UI (state.scores) + push to Google Sheet immediately
+    if (areaKey && typeof state !== 'undefined' && state && state.scores) {
+      state.scores[areaKey] = p.scores[areaKey];
+      if (typeof saveState === 'function') saveState();
+      if (typeof updateReadinessUI === 'function') updateReadinessUI();
+    }
+    if (window.StudioCloudSync && typeof window.StudioCloudSync.push === 'function') {
+      window.StudioCloudSync.push();
+    }
+
+    if (typeof renderStudioHub === 'function') {
+      renderStudioHub(kind === 'mock' ? 'mocks' : 'tests');
+    }
     if (typeof renderStudioHub === 'function') {
       renderStudioHub(kind === 'mock' ? 'mocks' : 'tests');
     }
@@ -14286,7 +14321,16 @@ renderStudioHub('mocks');
           <div style="font-size:1.25rem;font-weight:800;">${autoSubmitted ? 'Time is up! ' : ''}Score: ${correct} / ${items.length} (${pct}%)</div>
           <div style="font-size:0.86rem;opacity:.9;margin-top:4px;">Scroll down to review every answer key and rationalization.</div>
         `;
-        overlay.scrollTo({ top: 0, behavior: 'smooth' });
+        if (typeof window.recordAssessmentResult === 'function') {
+          window.recordAssessmentResult({
+            kind: 'mock',
+            id: (mb && mb.id) || id,
+            area: (mb && mb.subject) || 'Mock Board',
+            score: correct,
+            total: items.length
+          });
+        }
+        try { overlay.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { overlay.scrollTop = 0; }
       }
 
       document.getElementById('mb-exam-form').addEventListener('submit', e => {
