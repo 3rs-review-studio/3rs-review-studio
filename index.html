@@ -8647,7 +8647,7 @@ if (lastEl) {
 
         const DEFAULT_ICONS = ['🎓','📚','✏️','🧠','🏆','🌟','🦉','🦋','🔥','💡','🇵🇭','👩‍🏫','👨‍🏫','📝'];
         const BUBBLE_PREF_KEY = '3rs_chat_bubble_enabled';
-        let bubbleEnabled = localStorage.getItem(BUBBLE_PREF_KEY) !== '0';
+        let bubbleEnabled = localStorage.getItem(BUBBLE_PREF_KEY) === '1';
         let lastSeenChatId = localStorage.getItem('3rs_last_seen_chat_id') || '';
 
         let myProfile = {
@@ -9990,8 +9990,8 @@ let lastLoadedProfileGmail = '';
     }
 
     function isBubbleEnabled() {
-      return localStorage.getItem(BUBBLE_PREF_KEY) !== '0';
-    }
+  return localStorage.getItem(BUBBLE_PREF_KEY) === '1';
+}
 
     function getFloatingChatBubbleEl() {
       const direct = document.getElementById('sc-fab');
@@ -17281,7 +17281,6 @@ renderStudioHub('mocks');
       : `<div class="rs-avatar-fallback">${SVG.user}</div>`;
 
     wrap.innerHTML =
-      `<div class="royal-crown-corner" aria-hidden="true">${SVG.crown}</div>` +
       `<div class="royal-spotlight-card">` +
         `<div class="rs-kicker">Royal Reviewee of the Week</div>` +
         `<div class="rs-avatar-ring">${avatarHTML}</div>` +
@@ -34711,5 +34710,291 @@ let pubFetchInFlight = false;
     background: linear-gradient(135deg, #9a3412, #7c2d12) !important;
   }
 </style>
+<style id="r3-study-chat-layout">
+  /* Hide the docked bottom-right pill visually while keeping its DOM node & click handler live */
+  #p2-chat-standby {
+    display: none !important;
+  }
+
+  /* If a user opts into floating bubbles in Settings, keep popup toast clear of Rody AI + FAB */
+  .p2-chat-dock {
+    bottom: 164px !important;
+    right: 20px !important;
+  }
+  @media (max-width: 640px) {
+    .p2-chat-dock {
+      bottom: 152px !important;
+      right: 12px !important;
+    }
+  }
+
+  /* Header Study Chat icon (reuses .btn-header.bell-btn for native Light/Dark theming) */
+  #r3-sc-hdr-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  #r3-sc-hdr-btn svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+  }
+  #r3-sc-hdr-btn .r3-sc-dot {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 1.5px solid #0f172a;
+    pointer-events: none;
+  }
+  html:not(.dark) #r3-sc-hdr-btn .r3-sc-dot {
+    background: #16a34a;
+    border-color: #ffffff;
+  }
+  #r3-sc-hdr-btn .r3-sc-dot[hidden],
+  #r3-sc-hdr-btn .r3-sc-unread[hidden],
+  #r3-sc-sb-btn .r3-sc-sb-pill[hidden],
+  #r3-sc-sb-btn .r3-sc-sb-unread[hidden] {
+    display: none !important;
+  }
+  #r3-sc-hdr-btn .r3-sc-unread {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  /* Sidebar Study Chat row (reuses .sb-nav-btn, placed right below #sb-open-ai-btn) */
+  #r3-sc-sb-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    margin-top: 6px;
+  }
+  #r3-sc-sb-btn .r3-sc-sb-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  #r3-sc-sb-btn .r3-sc-sb-left svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  #r3-sc-sb-btn .r3-sc-sb-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  #r3-sc-sb-btn .r3-sc-sb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+  }
+  html:not(.dark) #r3-sc-sb-btn .r3-sc-sb-pill {
+    background: #dcfce7;
+    color: #166534;
+    border-color: rgba(22, 101, 52, 0.3);
+  }
+  #r3-sc-sb-btn .r3-sc-sb-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  #r3-sc-sb-btn .r3-sc-sb-unread {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 19px;
+    text-align: center;
+  }
+</style>
+
+<script id="r3-study-chat-bridge">
+  (function () {
+    const CHAT_SVG =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>' +
+      '</svg>';
+
+    function openStudyChat(e) {
+      if (e) e.preventDefault();
+      // Delegate directly to the original untouched button handler
+      const standby = document.getElementById('p2-chat-standby');
+      if (standby) {
+        standby.click();
+        return;
+      }
+      const fab = document.getElementById('studio-community-fab');
+      if (fab) fab.click();
+    }
+
+    function ensureButtons() {
+      // 1. Header icon button right after the notification bell
+      const notifBtn =
+        document.querySelector('.site-header .mobile-quick-actions .open-notif-btn') ||
+        document.querySelector('.open-notif-btn');
+      if (notifBtn && !document.getElementById('r3-sc-hdr-btn')) {
+        const hdrBtn = document.createElement('button');
+        hdrBtn.type = 'button';
+        hdrBtn.id = 'r3-sc-hdr-btn';
+        hdrBtn.className = 'btn-header bell-btn';
+        hdrBtn.title = 'Study Chat';
+        hdrBtn.setAttribute('aria-label', 'Open Study Chat');
+        hdrBtn.setAttribute('data-r3-sc-proxy', '1');
+        hdrBtn.innerHTML =
+          CHAT_SVG +
+          '<span id="r3-sc-dot-hdr" class="r3-sc-dot" hidden aria-hidden="true"></span>' +
+          '<span id="r3-sc-unread-hdr" class="r3-sc-unread" hidden></span>';
+        hdrBtn.addEventListener('click', openStudyChat);
+        notifBtn.insertAdjacentElement('afterend', hdrBtn);
+      }
+
+      // 2. Sidebar row right after Rody AI (#sb-open-ai-btn)
+      const rodySb = document.getElementById('sb-open-ai-btn');
+      if (rodySb && !document.getElementById('r3-sc-sb-btn')) {
+        const sbBtn = document.createElement('button');
+        sbBtn.type = 'button';
+        sbBtn.id = 'r3-sc-sb-btn';
+        sbBtn.className = 'sb-nav-btn';
+        sbBtn.setAttribute('aria-label', 'Open Study Chat');
+        sbBtn.setAttribute('data-r3-sc-proxy', '1');
+        sbBtn.innerHTML =
+          '<span class="r3-sc-sb-left">' + CHAT_SVG + '<span>Study Chat</span></span>' +
+          '<span class="r3-sc-sb-badges">' +
+          '<span id="r3-sc-online-sb" class="r3-sc-sb-pill" hidden></span>' +
+          '<span id="r3-sc-unread-sb" class="r3-sc-sb-unread" hidden></span>' +
+          '</span>';
+        sbBtn.addEventListener('click', openStudyChat);
+        rodySb.insertAdjacentElement('afterend', sbBtn);
+      }
+    }
+
+    function nudgeDefaultFabSpawn() {
+      // If a user opts into the draggable bubble with no custom dragged top/left,
+      // spawn it cleanly above Ask Rody AI's avatar head instead of covering it.
+      const fab = document.getElementById('studio-community-fab');
+      if (!fab || fab.dataset.r3SpawnNudged === '1') return;
+      if (fab.style.left || fab.style.top) {
+        fab.dataset.r3SpawnNudged = '1';
+        return;
+      }
+      const b = fab.style.bottom || getComputedStyle(fab).bottom;
+      if (b === '24px' || b === '20px') {
+        fab.style.bottom = '96px';
+        fab.style.right = '20px';
+        fab.dataset.r3SpawnNudged = '1';
+      }
+    }
+
+    let observedCount = null;
+    let observedUnread = null;
+    const badgeObserver = new MutationObserver(syncBadges);
+
+    function attachObservers() {
+      const countEl = document.getElementById('sc-fab-count');
+      if (countEl && countEl !== observedCount) {
+        observedCount = countEl;
+        badgeObserver.observe(countEl, { childList: true, characterData: true, subtree: true });
+      }
+      const unreadEl = document.getElementById('sc-unread-badge');
+      if (unreadEl && unreadEl !== observedUnread) {
+        observedUnread = unreadEl;
+        badgeObserver.observe(unreadEl, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['style', 'class', 'hidden']
+        });
+      }
+    }
+
+    function syncBadges() {
+      ensureButtons();
+      attachObservers();
+      nudgeDefaultFabSpawn();
+
+      const countEl = document.getElementById('sc-fab-count');
+      const online = countEl ? (parseInt(countEl.textContent, 10) || 0) : 0;
+
+      const unreadEl = document.getElementById('sc-unread-badge');
+      let unread = 0;
+      if (unreadEl) {
+        const cs = getComputedStyle(unreadEl);
+        const visible = !unreadEl.hidden && cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
+        const n = parseInt(unreadEl.textContent, 10) || 0;
+        unread = visible && n > 0 ? n : 0;
+      }
+      const unreadTxt = unread > 99 ? '99+' : String(unread);
+
+      const dotHdr = document.getElementById('r3-sc-dot-hdr');
+      if (dotHdr) dotHdr.hidden = online <= 0;
+
+      const unreadHdr = document.getElementById('r3-sc-unread-hdr');
+      if (unreadHdr) {
+        unreadHdr.hidden = unread <= 0;
+        if (unread > 0 && unreadHdr.textContent !== unreadTxt) unreadHdr.textContent = unreadTxt;
+      }
+
+      const onlineSb = document.getElementById('r3-sc-online-sb');
+      if (onlineSb) {
+        onlineSb.hidden = online <= 0;
+        const txt = String(online);
+        if (online > 0 && onlineSb.textContent !== txt) onlineSb.textContent = txt;
+      }
+
+      const unreadSb = document.getElementById('r3-sc-unread-sb');
+      if (unreadSb) {
+        unreadSb.hidden = unread <= 0;
+        if (unread > 0 && unreadSb.textContent !== unreadTxt) unreadSb.textContent = unreadTxt;
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', syncBadges);
+    } else {
+      syncBadges();
+    }
+    setTimeout(syncBadges, 400);
+    setTimeout(syncBadges, 1500);
+    // Lightweight safety check in case Script 0 rebuilds #studio-community-fab
+    setInterval(syncBadges, 2500);
+  })();
+</script>
 </body>
 </html>
