@@ -7332,7 +7332,7 @@ const MUTE_KEY = 'studio_chat_muted_v1';
             '<button type="button" data-tab="online" style="flex:1;padding:9px 6px;border:0;cursor:pointer;font-weight:700;font-size:12px;">Online</button>' +
             '<button type="button" data-tab="top" style="flex:1;padding:9px 6px;border:0;cursor:pointer;font-weight:700;font-size:12px;">Weekly Top</button>' +
           '</div>' +
-          '<div id="sc-body" style="flex:1;overflow-y:auto;padding:12px;min-height:220px;max-height:360px;"></div>' +
+          '<div id="sc-body" style="flex:1 1 auto;overflow-y:auto;padding:12px;min-height:0;max-height:none;"></div>' +
           '<div id="sc-status" style="display:none;padding:6px 12px;font-size:11px;background:#1e293b;color:#fca5a5;border-top:1px solid #334155;"></div>' +
           '<div id="sc-reply-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:#1e293b;border-top:1px solid #334155;font-size:11px;color:#cbd5e1;">' +
             '<span id="sc-reply-text" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>' +
@@ -7811,34 +7811,10 @@ $('sc-body').addEventListener('click', async e => {
             if (!s.gmail || !s.passcodeHash) return;
             const messageId = reactBtn.getAttribute('data-react-id');
             const emoji = reactBtn.getAttribute('data-emoji');
-            reactBtn.disabled = true;
-            try {
-              const r = await fetch(STUDIO_API_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({
-                  action: 'reactChat',
-                  gmail: s.gmail,
-                  passcodeHash: s.passcodeHash,
-                  messageId: messageId,
-                  emoji: emoji
-                })
-              });
-              const d = await r.json();
-              if (d.ok && Array.isArray(d.messages)) {
-                chatMessages = d.messages;
-                renderBody();
-              } else if (d.error) {
-                showStatus(d.error, true);
-              }
-            } catch (err) {
-              showStatus('Could not save reaction.', true);
-            } finally {
-              reactBtn.disabled = false;
-            }
+            r3HandleReactOptimistic(reactBtn, messageId, emoji, s);
           }
         });
-        $('sc-form').addEventListener('submit', async e => {
+        $('sc-form').addEventListener('submit', e => {
           e.preventDefault();
           showStatus('');
           const s = getSession();
@@ -7853,40 +7829,375 @@ $('sc-body').addEventListener('click', async e => {
             showStatus('Only Enrolled students can post in this chat.', true);
             return;
           }
-          $('sc-send').disabled = true;
-          $('sc-send').textContent = '...';
+          r3HandleSendOptimistic(msg, s, input);
+        });
+
+        // === Instant Optimistic UI State (reactions + messages + race guards) ===
+        var r3PendingMsgs = [];
+        var r3PendingReacts = new Map();
+        var r3ChatWriteSeq = 0;
+        var r3LastAppliedSeq = 0;
+        var r3NeedsResync = false;
+        var r3OptObs = null;
+        var r3OptObsTarget = null;
+        var r3SyncingDom = false;
+
+        function r3MaybeResync() {
+          if (
+            r3NeedsResync &&
+            r3PendingReacts.size === 0 &&
+            !r3PendingMsgs.some(function (m) { return m.status === 'sending'; })
+          ) {
+            r3NeedsResync = false;
+            if (typeof fetchChat === 'function') fetchChat();
+          }
+        }
+
+        function r3IsNewestFirst() {
+          if (!Array.isArray(chatMessages) || chatMessages.length < 2) return false;
+          var pickTs = function (m) {
+            var raw = m && (m.createdAt || m.timestamp || m.ts || m.date || m.time);
+            var n = typeof raw === 'number' ? raw : Date.parse(raw || '');
+            return Number.isFinite(n) ? n : NaN;
+          };
+          var first = pickTs(chatMessages[0]);
+          var last = pickTs(chatMessages[chatMessages.length - 1]);
+          if (Number.isFinite(first) && Number.isFinite(last) && first !== last) {
+            return first > last;
+          }
+          return false;
+        }
+
+        function r3ReadRxState(msgObj, emoji, s) {
+          var rxMap = msgObj && msgObj.reactions;
+          if (!rxMap || !(emoji in rxMap)) {
+            return { hasData: true, count: 0, mine: false, mineKnown: true };
+          }
+          var rx = rxMap[emoji];
+          var keys = [
+            s && s.gmail,
+            s && s.email,
+            s && s.name,
+            s && s.displayName,
+            s && s.fullName
+          ].filter(Boolean).map(function (v) { return String(v).toLowerCase().trim(); });
+
+          if (Array.isArray(rx)) {
+            var mine = rx.some(function (v) {
+              var str = String(v && typeof v === 'object' ? (v.gmail || v.email || v.name || '') : (v || '')).toLowerCase().trim();
+              return str && keys.indexOf(str) !== -1;
+            });
+            return { hasData: true, count: rx.length, mine: mine, mineKnown: mine || rx.length === 0 };
+          }
+          if (rx && typeof rx === 'object') {
+            if (typeof rx.count === 'number') {
+              var known = typeof rx.mine === 'boolean' || typeof rx.reacted === 'boolean';
+              return { hasData: true, count: rx.count, mine: Boolean(rx.mine || rx.reacted), mineKnown: known };
+            }
+            var oKeys = Object.keys(rx).filter(function (k) { return Boolean(rx[k]); });
+            var oMine = oKeys.some(function (k) { return keys.indexOf(String(k).toLowerCase().trim()) !== -1; });
+            return { hasData: true, count: oKeys.length, mine: oMine, mineKnown: oMine || oKeys.length === 0 };
+          }
+          if (typeof rx === 'number') {
+            return { hasData: true, count: rx, mine: false, mineKnown: false };
+          }
+          return { hasData: false, count: 0, mine: false, mineKnown: false };
+        }
+
+        function r3UpdateReactBtnDom(btn, emoji, nextMine, nextCount, pop) {
+          if (!btn) return;
+          if (btn.children.length === 0) {
+            btn.textContent = nextCount > 0 ? emoji + ' ' + nextCount : emoji;
+          } else {
+            var last = btn.lastElementChild;
+            if (last && /^\d+$/.test((last.textContent || '').trim())) {
+              if (nextCount > 0) last.textContent = String(nextCount);
+              else last.remove();
+            } else if (nextCount > 0) {
+              var cnt = document.createElement('span');
+              cnt.setAttribute('data-r3-opt-cnt', '1');
+              cnt.style.marginLeft = '3px';
+              cnt.textContent = String(nextCount);
+              btn.appendChild(cnt);
+            }
+          }
+          btn.dataset.r3Mine = nextMine ? '1' : '0';
+          btn.setAttribute('aria-pressed', nextMine ? 'true' : 'false');
+          btn.setAttribute('data-r3-rx-pending', '1');
+          btn.classList.toggle('r3-rx-opt-on', nextMine);
+          btn.classList.toggle('r3-rx-opt-off', !nextMine);
+          if (pop) {
+            btn.classList.remove('r3-rx-pop');
+            void btn.offsetWidth;
+            btn.classList.add('r3-rx-pop');
+          }
+        }
+
+        function r3PaintPendingState(scrollIntoView) {
+          var body = $('sc-body');
+          if (!body || r3SyncingDom) return;
+          r3SyncingDom = true;
+          if (r3OptObs) r3OptObs.disconnect();
           try {
-            const r = await fetch(STUDIO_API_URL, {
+            // 1. Re-apply any in-flight optimistic reactions after polls/re-renders
+            r3PendingReacts.forEach(function (entry) {
+              var match = Array.prototype.find.call(
+                body.querySelectorAll('button[data-react-id]'),
+                function (b) {
+                  return b.getAttribute('data-react-id') === entry.messageId &&
+                    b.getAttribute('data-emoji') === entry.emoji;
+                }
+              );
+              if (match) r3UpdateReactBtnDom(match, entry.emoji, entry.nextMine, entry.nextCount, false);
+            });
+
+            // 2. Remove stale pending DOM nodes and re-insert current pending/failed messages
+            body.querySelectorAll('[data-r3-pending-msg]').forEach(function (el) { el.remove(); });
+            if (r3PendingMsgs.length > 0) {
+              var newestFirst = r3IsNewestFirst();
+              var frag = document.createDocumentFragment();
+              r3PendingMsgs.forEach(function (item) {
+                var card = document.createElement('div');
+                card.className = 'r3-sc-pending' + (item.status === 'failed' ? ' is-failed' : '');
+                card.setAttribute('data-r3-pending-msg', item.tmpId);
+
+                var replyHtml = item.replyToSnippet
+                  ? '<div class="r3-sc-pending-reply">↩ ' +
+                      esc(item.replyToName || 'Reply') + ': ' +
+                      esc(item.replyToSnippet) +
+                    '</div>'
+                  : '';
+                var metaHtml = item.status === 'failed'
+                  ? '<span class="r3-sc-pending-err">' + esc(item.error || 'Failed to send') + '</span>' +
+                    '<span class="r3-sc-pending-actions">' +
+                      '<button type="button" data-r3-retry="1">Retry</button>' +
+                      '<button type="button" data-r3-dismiss="1" aria-label="Dismiss">×</button>' +
+                    '</span>'
+                  : '<span>Sending…</span><span>' + esc(item.timeLabel) + '</span>';
+
+                card.innerHTML =
+                  replyHtml +
+                  '<div class="r3-sc-pending-text">' + esc(item.text) + '</div>' +
+                  '<div class="r3-sc-pending-meta">' + metaHtml + '</div>';
+
+                var retryBtn = card.querySelector('[data-r3-retry]');
+                if (retryBtn) {
+                  retryBtn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    r3PostOptimisticMessage(item);
+                  });
+                }
+                var dismissBtn = card.querySelector('[data-r3-dismiss]');
+                if (dismissBtn) {
+                  dismissBtn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    var idx = r3PendingMsgs.findIndex(function (x) { return x.tmpId === item.tmpId; });
+                    if (idx !== -1) r3PendingMsgs.splice(idx, 1);
+                    var inp = $('sc-input');
+                    if (inp && !inp.value.trim()) inp.value = item.text;
+                    r3PaintPendingState(false);
+                    r3MaybeResync();
+                  });
+                }
+                frag.appendChild(card);
+              });
+
+              if (newestFirst) {
+                body.insertBefore(frag, body.firstChild);
+                if (scrollIntoView) body.scrollTop = 0;
+              } else {
+                body.appendChild(frag);
+                if (scrollIntoView) body.scrollTop = body.scrollHeight;
+              }
+
+              if (typeof window.__r3RenderStickersInChat === 'function') {
+                window.__r3RenderStickersInChat();
+              }
+            }
+          } finally {
+            if (r3OptObs && r3OptObsTarget && r3OptObsTarget.isConnected) {
+              r3OptObs.observe(r3OptObsTarget, { childList: true });
+            }
+            r3SyncingDom = false;
+          }
+        }
+
+        function r3AttachPendingObserver() {
+          var body = $('sc-body');
+          if (!body || body === r3OptObsTarget) return;
+          r3OptObsTarget = body;
+          if (!r3OptObs) {
+            r3OptObs = new MutationObserver(function () {
+              if (r3PendingMsgs.length > 0 || r3PendingReacts.size > 0) {
+                r3PaintPendingState(false);
+              }
+            });
+          }
+          r3OptObs.observe(body, { childList: true });
+        }
+        r3AttachPendingObserver();
+        setTimeout(r3AttachPendingObserver, 500);
+
+        async function r3HandleReactOptimistic(reactBtn, messageId, emoji, s) {
+          var key = messageId + '||' + emoji;
+          // Ignore double-tap race on the exact same (message, emoji) until its POST settles
+          if (r3PendingReacts.has(key)) return;
+
+          var prevHtml = reactBtn.innerHTML;
+          var prevClass = reactBtn.className;
+          var prevStyle = reactBtn.style.cssText;
+          var prevPressed = reactBtn.getAttribute('aria-pressed');
+          var prevMine = reactBtn.dataset.r3Mine;
+
+          var rawTxt = (reactBtn.textContent || '').replace(/\s+/g, ' ').trim();
+          var numMatch = rawTxt.match(/(\d+)\s*$/);
+          var domCount = numMatch ? parseInt(numMatch[1], 10) : 0;
+          var msgObj = Array.isArray(chatMessages)
+            ? chatMessages.find(function (m) { return String(m && m.id) === String(messageId); })
+            : null;
+          var info = r3ReadRxState(msgObj, emoji, s);
+          var curCount = info.hasData ? info.count : domCount;
+          var curMine = info.mineKnown
+            ? info.mine
+            : (reactBtn.dataset.r3Mine === '1' || reactBtn.getAttribute('aria-pressed') === 'true');
+          var nextMine = !curMine;
+          var nextCount = Math.max(0, curCount + (nextMine ? 1 : -1));
+          var mySeq = ++r3ChatWriteSeq;
+
+          r3PendingReacts.set(key, {
+            messageId: messageId,
+            emoji: emoji,
+            nextMine: nextMine,
+            nextCount: nextCount,
+            seq: mySeq
+          });
+          r3UpdateReactBtnDom(reactBtn, emoji, nextMine, nextCount, true);
+
+          var revertBtn = function () {
+            if (!reactBtn.isConnected) return;
+            reactBtn.innerHTML = prevHtml;
+            reactBtn.className = prevClass;
+            reactBtn.style.cssText = prevStyle;
+            reactBtn.removeAttribute('data-r3-rx-pending');
+            if (prevPressed !== null) reactBtn.setAttribute('aria-pressed', prevPressed);
+            else reactBtn.removeAttribute('aria-pressed');
+            if (prevMine !== undefined) reactBtn.dataset.r3Mine = prevMine;
+            else delete reactBtn.dataset.r3Mine;
+          };
+
+          try {
+            var r = await fetch(STUDIO_API_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({
-                action: 'postChat',
+                action: 'reactChat',
                 gmail: s.gmail,
                 passcodeHash: s.passcodeHash,
-                message: msg,
-                replyToId: replyingTo ? replyingTo.id : '',
-                replyToName: replyingTo ? replyingTo.name : '',
-                replyToSnippet: replyingTo ? replyingTo.snippet : ''
+                messageId: messageId,
+                emoji: emoji
               })
             });
-            const d = await r.json();
-            if (!d.ok) throw new Error(d.error || 'Could not send message.');
-            input.value = '';
-            replyingTo = null;
-            updateReplyBar();
-            chatMessages = Array.isArray(d.messages) ? d.messages : chatMessages;
-            renderBody();
+            var d = await r.json();
+            r3PendingReacts.delete(key);
+            if (d && d.ok && Array.isArray(d.messages)) {
+              if (mySeq >= r3LastAppliedSeq) {
+                r3LastAppliedSeq = mySeq;
+                chatMessages = d.messages;
+                renderBody();
+              } else {
+                r3NeedsResync = true;
+              }
+            } else {
+              revertBtn();
+              if (d && d.error) showStatus(d.error, true);
+              else showStatus('Could not save reaction.', true);
+            }
+          } catch (err) {
+            r3PendingReacts.delete(key);
+            revertBtn();
+            showStatus('Could not save reaction.', true);
+          } finally {
+            r3PendingReacts.delete(key);
+            r3MaybeResync();
+          }
+        }
+
+        function r3HandleSendOptimistic(msg, s, input) {
+          var replySnap = replyingTo ? {
+            id: replyingTo.id,
+            name: replyingTo.name,
+            snippet: replyingTo.snippet
+          } : null;
+
+          // Clear composer & reply bar immediately so you can keep typing
+          input.value = '';
+          replyingTo = null;
+          updateReplyBar();
+          input.focus();
+
+          var item = {
+            tmpId: 'r3tmp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            text: msg,
+            replyToName: replySnap ? replySnap.name : '',
+            replyToSnippet: replySnap ? replySnap.snippet : '',
+            timeLabel: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            status: 'sending',
+            error: '',
+            payload: {
+              action: 'postChat',
+              gmail: s.gmail,
+              passcodeHash: s.passcodeHash,
+              message: msg,
+              replyToId: replySnap ? replySnap.id : '',
+              replyToName: replySnap ? replySnap.name : '',
+              replyToSnippet: replySnap ? replySnap.snippet : ''
+            }
+          };
+
+          r3PendingMsgs.push(item);
+          r3AttachPendingObserver();
+          r3PostOptimisticMessage(item);
+        }
+
+        async function r3PostOptimisticMessage(item) {
+          var mySeq = ++r3ChatWriteSeq;
+          item.status = 'sending';
+          item.error = '';
+          r3PaintPendingState(true);
+
+          try {
+            var r = await fetch(STUDIO_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(item.payload)
+            });
+            var d = await r.json();
+            if (!d || !d.ok) throw new Error((d && d.error) || 'Could not send message.');
+
+            var idx = r3PendingMsgs.findIndex(function (x) { return x.tmpId === item.tmpId; });
+            if (idx !== -1) r3PendingMsgs.splice(idx, 1);
+
+            if (Array.isArray(d.messages) && mySeq >= r3LastAppliedSeq) {
+              r3LastAppliedSeq = mySeq;
+              chatMessages = d.messages;
+              renderBody();
+            } else if (mySeq < r3LastAppliedSeq) {
+              r3NeedsResync = true;
+            } else {
+              r3PaintPendingState(false);
+            }
             playChatChime();
             markAllMessagesRead();
             showStatus('Sent!', false);
-            setTimeout(() => showStatus(''), 1800);
+            setTimeout(function () { showStatus(''); }, 1100);
+            r3MaybeResync();
           } catch (err) {
-            showStatus(err.message || 'Network error while sending.', true);
-          } finally {
-            $('sc-send').disabled = false;
-            $('sc-send').textContent = 'Send';
+            item.status = 'failed';
+            item.error = (err && err.message) || 'Network error while sending.';
+            r3PaintPendingState(false);
+            showStatus(item.error, true);
           }
-        });
+        }
 
         // Initial load + gentle idle-aware timers
         setTimeout(() => { sendHeartbeat(); fetchChat(); fetchWeeklyTop(); }, 2000);
@@ -9258,33 +9569,11 @@ let lastLoadedProfileGmail = '';
           const fab = document.getElementById('studio-community-fab');
           if (fab) {
             fab.click();
-
-            // Anchor the panel right above the bottom-right "Study Chat" button
-            const snapToDock = () => {
-              const panel = document.getElementById('studio-community-panel');
-              const btn = document.getElementById('p2-chat-standby');
-              if (!panel || !btn || getComputedStyle(panel).display === 'none') return;
-
-              const rect = btn.getBoundingClientRect();
-              const bottomOffset = Math.max(16, Math.round(window.innerHeight - rect.top + 10));
-              const rightOffset = Math.max(12, Math.round(window.innerWidth - rect.right));
-
-              panel.style.setProperty('position', 'fixed', 'important');
-              panel.style.setProperty('top', 'auto', 'important');
-              panel.style.setProperty('left', 'auto', 'important');
-              panel.style.setProperty('right', rightOffset + 'px', 'important');
-              panel.style.setProperty('bottom', bottomOffset + 'px', 'important');
-              panel.style.setProperty('max-height', Math.max(260, window.innerHeight - bottomOffset - 20) + 'px', 'important');
-            };
-
-            requestAnimationFrame(snapToDock);
-            setTimeout(snapToDock, 50);
           } else {
             drawer.classList.toggle('hidden');
             if (!drawer.classList.contains('hidden')) pollCommunityChat(true);
           }
         }
-
         document.getElementById('p2-chat-bubble').onclick = openUpgradedCommunityChat;
         document.getElementById('p2-chat-standby').onclick = openUpgradedCommunityChat;
         document.getElementById('p2-drawer-close').onclick = () => drawer.classList.add('hidden');
@@ -10045,6 +10334,37 @@ let lastLoadedProfileGmail = '';
     }
     function setBubbleEnabled(enabled, fromDrag) {
       localStorage.setItem(BUBBLE_PREF_KEY, enabled ? '1' : '0');
+      if (!enabled) {
+        // Reset saved coordinates so re-enabling spawns cleanly above Rody AI
+        try { localStorage.removeItem('studio_chat_bubble_pos_v1'); } catch (_) {}
+        const fab = document.getElementById('studio-community-fab');
+        if (fab) {
+          fab.style.left = '';
+          fab.style.top = '';
+          fab.style.right = '20px';
+          fab.style.bottom = '96px';
+          delete fab.dataset.r3SpawnNudged;
+        }
+        // Close any open panel/drawer when the bubble is turned off
+        const scPanel = document.getElementById('studio-community-panel');
+        if (scPanel && getComputedStyle(scPanel).display !== 'none') {
+          const closeBtn = Array.from(scPanel.querySelectorAll('button')).find(b => {
+            if (b.closest('#sc-body')) return false;
+            const t = (b.textContent || '').trim();
+            return t === '×' || t === '✕' || /^close$/i.test(t) || /close/i.test(b.getAttribute('aria-label') || b.title || '');
+          });
+          if (closeBtn) {
+            closeBtn.click();
+          } else if (fab) {
+            const prevSup = suppressClickUntil;
+            suppressClickUntil = 0;
+            fab.click();
+            suppressClickUntil = prevSup;
+          }
+        }
+        const p2d = document.getElementById('p2-chat-drawer');
+        if (p2d) p2d.classList.add('hidden');
+      }
       const chk = document.getElementById('p2-pref-bubbles');
       if (chk && chk.checked !== enabled && !syncingPref) {
         syncingPref = true;
@@ -31308,6 +31628,36 @@ let pubFetchInFlight = false;
       if (txtNode.parentNode) txtNode.parentNode.replaceChild(frag, txtNode);
     });
   }
+  window.__r3RenderStickersInChat = renderStickerTokensInChat;
+
+  (function watchChatStickers() {
+    let busy = false;
+    let attached = null;
+    const obs = new MutationObserver(() => {
+      if (busy) return;
+      const body = document.getElementById('sc-body');
+      if (!body || !/\[r3stk:stk_[a-z0-9_]+\]/i.test(body.textContent || '')) return;
+      busy = true;
+      obs.disconnect();
+      try {
+        renderStickerTokensInChat();
+      } finally {
+        obs.observe(body, { childList: true, subtree: true, characterData: true });
+        busy = false;
+      }
+    });
+    const attach = () => {
+      const body = document.getElementById('sc-body');
+      if (!body || body === attached) return;
+      attached = body;
+      obs.disconnect();
+      obs.observe(body, { childList: true, subtree: true, characterData: true });
+      renderStickerTokensInChat();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+    else attach();
+    setInterval(attach, 1500);
+  })();
 
   function ensureChatStickerPicker() {
     const form = document.getElementById('sc-form');
@@ -34711,12 +35061,49 @@ let pubFetchInFlight = false;
   }
 </style>
 <style id="r3-study-chat-layout">
-  /* Hide the docked bottom-right pill visually while keeping its DOM node & click handler live */
+  /* Keep #p2-chat-standby mounted for listeners while hiding the duplicate bottom-right pill */
   #p2-chat-standby {
     display: none !important;
   }
 
-  /* If a user opts into floating bubbles in Settings, keep popup toast clear of Rody AI + FAB */
+  /* Full-height, unclipped chat panel anchored neatly above Ask Rody AI */
+  #studio-community-panel {
+    position: fixed !important;
+    top: auto !important;
+    left: auto !important;
+    right: 20px !important;
+    bottom: 96px !important;
+    width: min(380px, calc(100vw - 24px)) !important;
+    height: min(540px, calc(100vh - 172px)) !important;
+    height: min(540px, calc(100dvh - 172px)) !important;
+    max-height: min(540px, calc(100vh - 172px)) !important;
+    max-height: min(540px, calc(100dvh - 172px)) !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  @media (max-width: 640px) {
+    #studio-community-panel {
+      left: 12px !important;
+      right: 12px !important;
+      bottom: 84px !important;
+      width: auto !important;
+      height: min(540px, calc(100vh - 152px)) !important;
+      height: min(540px, calc(100dvh - 152px)) !important;
+      max-height: min(540px, calc(100vh - 152px)) !important;
+      max-height: min(540px, calc(100dvh - 152px)) !important;
+    }
+  }
+  #sc-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
+  #sc-form {
+    flex-shrink: 0 !important;
+  }
+
+  /* Opt-in popup toast stays clear of Rody AI + FAB */
   .p2-chat-dock {
     bottom: 164px !important;
     right: 20px !important;
@@ -34728,20 +35115,20 @@ let pubFetchInFlight = false;
     }
   }
 
-  /* Header Study Chat icon (reuses .btn-header.bell-btn for native Light/Dark theming) */
-  #r3-sc-hdr-btn {
+  /* Header Study Chat icons (desktop + mobile) */
+  .r3-sc-hdr-btn {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }
-  #r3-sc-hdr-btn svg {
+  .r3-sc-hdr-btn svg {
     width: 17px;
     height: 17px;
     display: block;
   }
-  #r3-sc-hdr-btn .r3-sc-dot {
+  .r3-sc-hdr-btn .r3-sc-dot {
     position: absolute;
     bottom: 4px;
     right: 4px;
@@ -34752,17 +35139,11 @@ let pubFetchInFlight = false;
     border: 1.5px solid #0f172a;
     pointer-events: none;
   }
-  html:not(.dark) #r3-sc-hdr-btn .r3-sc-dot {
+  html:not(.dark) .r3-sc-hdr-btn .r3-sc-dot {
     background: #16a34a;
     border-color: #ffffff;
   }
-  #r3-sc-hdr-btn .r3-sc-dot[hidden],
-  #r3-sc-hdr-btn .r3-sc-unread[hidden],
-  #r3-sc-sb-btn .r3-sc-sb-pill[hidden],
-  #r3-sc-sb-btn .r3-sc-sb-unread[hidden] {
-    display: none !important;
-  }
-  #r3-sc-hdr-btn .r3-sc-unread {
+  .r3-sc-hdr-btn .r3-sc-unread {
     position: absolute;
     top: -5px;
     right: -5px;
@@ -34779,7 +35160,14 @@ let pubFetchInFlight = false;
     pointer-events: none;
   }
 
-  /* Sidebar Study Chat row (reuses .sb-nav-btn, placed right below #sb-open-ai-btn) */
+  .r3-sc-hdr-btn .r3-sc-dot[hidden],
+  .r3-sc-hdr-btn .r3-sc-unread[hidden],
+  #r3-sc-sb-btn .r3-sc-sb-pill[hidden],
+  #r3-sc-sb-btn .r3-sc-sb-unread[hidden] {
+    display: none !important;
+  }
+
+  /* Sidebar Study Chat row */
   #r3-sc-sb-btn {
     display: flex;
     align-items: center;
@@ -34842,6 +35230,110 @@ let pubFetchInFlight = false;
     text-align: center;
   }
 </style>
+  <style id="r3-sc-optimistic-css">
+  .r3-sc-pending {
+    margin: 8px 0 2px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px dashed rgba(245, 158, 11, 0.55);
+    background: rgba(30, 41, 59, 0.72);
+    color: #f8fafc;
+    opacity: 0.84;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+  html:not(.dark) .r3-sc-pending {
+    background: #fffbeb;
+    color: #1e293b;
+    border-color: rgba(180, 83, 9, 0.45);
+  }
+  .r3-sc-pending.is-failed {
+    opacity: 1;
+    border-style: solid;
+    border-color: rgba(239, 68, 68, 0.72);
+    background: rgba(127, 29, 29, 0.25);
+  }
+  html:not(.dark) .r3-sc-pending.is-failed {
+    background: #fef2f2;
+    border-color: rgba(220, 38, 38, 0.55);
+  }
+  .r3-sc-pending-reply {
+    font-size: 0.72rem;
+    opacity: 0.78;
+    margin-bottom: 4px;
+    padding-left: 7px;
+    border-left: 2px solid #f59e0b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .r3-sc-pending-text {
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .r3-sc-pending-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 5px;
+    font-size: 0.7rem;
+    opacity: 0.75;
+  }
+  .r3-sc-pending-err {
+    color: #fca5a5;
+    font-weight: 700;
+    opacity: 1;
+  }
+  html:not(.dark) .r3-sc-pending-err {
+    color: #b91c1c;
+  }
+  .r3-sc-pending-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .r3-sc-pending-actions button {
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    background: rgba(245, 158, 11, 0.16);
+    color: #fef3c7;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  html:not(.dark) .r3-sc-pending-actions button {
+    color: #78350f;
+    background: #fef3c7;
+    border-color: rgba(180, 83, 9, 0.4);
+  }
+  button[data-react-id].r3-rx-opt-on {
+    border-color: #f59e0b !important;
+    background: rgba(245, 158, 11, 0.22) !important;
+    color: #fef3c7 !important;
+  }
+  html:not(.dark) button[data-react-id].r3-rx-opt-on {
+    background: #fef3c7 !important;
+    border-color: #b45309 !important;
+    color: #78350f !important;
+  }
+  button[data-react-id].r3-rx-opt-off {
+    border-color: rgba(148, 163, 184, 0.28) !important;
+    background: transparent !important;
+  }
+  button[data-react-id][data-r3-rx-pending="1"] {
+    cursor: pointer !important;
+  }
+  @keyframes r3RxPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+  }
+  button[data-react-id].r3-rx-pop {
+    animation: r3RxPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+</style>
 
 <script id="r3-study-chat-bridge">
   (function () {
@@ -34853,7 +35345,6 @@ let pubFetchInFlight = false;
 
     function openStudyChat(e) {
       if (e) e.preventDefault();
-      // Delegate directly to the original untouched button handler
       const standby = document.getElementById('p2-chat-standby');
       if (standby) {
         standby.click();
@@ -34864,27 +35355,26 @@ let pubFetchInFlight = false;
     }
 
     function ensureButtons() {
-      // 1. Header icon button right after the notification bell
-      const notifBtn =
-        document.querySelector('.site-header .mobile-quick-actions .open-notif-btn') ||
-        document.querySelector('.open-notif-btn');
-      if (notifBtn && !document.getElementById('r3-sc-hdr-btn')) {
+      // 1. Insert right after EVERY .open-notif-btn (both mobile bar & desktop header)
+      document.querySelectorAll('.open-notif-btn').forEach(notifBtn => {
+        const parent = notifBtn.parentElement;
+        if (!parent || parent.querySelector('.r3-sc-hdr-btn')) return;
         const hdrBtn = document.createElement('button');
         hdrBtn.type = 'button';
-        hdrBtn.id = 'r3-sc-hdr-btn';
-        hdrBtn.className = 'btn-header bell-btn';
+        hdrBtn.className = 'btn-header bell-btn r3-sc-hdr-btn' +
+          (notifBtn.classList.contains('desktop-only-btn') ? ' desktop-only-btn' : '');
         hdrBtn.title = 'Study Chat';
         hdrBtn.setAttribute('aria-label', 'Open Study Chat');
         hdrBtn.setAttribute('data-r3-sc-proxy', '1');
         hdrBtn.innerHTML =
           CHAT_SVG +
-          '<span id="r3-sc-dot-hdr" class="r3-sc-dot" hidden aria-hidden="true"></span>' +
-          '<span id="r3-sc-unread-hdr" class="r3-sc-unread" hidden></span>';
+          '<span class="r3-sc-dot" hidden aria-hidden="true"></span>' +
+          '<span class="r3-sc-unread" hidden></span>';
         hdrBtn.addEventListener('click', openStudyChat);
         notifBtn.insertAdjacentElement('afterend', hdrBtn);
-      }
+      });
 
-      // 2. Sidebar row right after Rody AI (#sb-open-ai-btn)
+      // 2. Sidebar row right below Rody AI (#sb-open-ai-btn)
       const rodySb = document.getElementById('sb-open-ai-btn');
       if (rodySb && !document.getElementById('r3-sc-sb-btn')) {
         const sbBtn = document.createElement('button');
@@ -34905,8 +35395,6 @@ let pubFetchInFlight = false;
     }
 
     function nudgeDefaultFabSpawn() {
-      // If a user opts into the draggable bubble with no custom dragged top/left,
-      // spawn it cleanly above Ask Rody AI's avatar head instead of covering it.
       const fab = document.getElementById('studio-community-fab');
       if (!fab || fab.dataset.r3SpawnNudged === '1') return;
       if (fab.style.left || fab.style.top) {
@@ -34962,14 +35450,15 @@ let pubFetchInFlight = false;
       }
       const unreadTxt = unread > 99 ? '99+' : String(unread);
 
-      const dotHdr = document.getElementById('r3-sc-dot-hdr');
-      if (dotHdr) dotHdr.hidden = online <= 0;
-
-      const unreadHdr = document.getElementById('r3-sc-unread-hdr');
-      if (unreadHdr) {
-        unreadHdr.hidden = unread <= 0;
-        if (unread > 0 && unreadHdr.textContent !== unreadTxt) unreadHdr.textContent = unreadTxt;
-      }
+      document.querySelectorAll('.r3-sc-hdr-btn').forEach(btn => {
+        const dot = btn.querySelector('.r3-sc-dot');
+        if (dot) dot.hidden = online <= 0;
+        const badge = btn.querySelector('.r3-sc-unread');
+        if (badge) {
+          badge.hidden = unread <= 0;
+          if (unread > 0 && badge.textContent !== unreadTxt) badge.textContent = unreadTxt;
+        }
+      });
 
       const onlineSb = document.getElementById('r3-sc-online-sb');
       if (onlineSb) {
@@ -34992,7 +35481,6 @@ let pubFetchInFlight = false;
     }
     setTimeout(syncBadges, 400);
     setTimeout(syncBadges, 1500);
-    // Lightweight safety check in case Script 0 rebuilds #studio-community-fab
     setInterval(syncBadges, 2500);
   })();
 </script>
