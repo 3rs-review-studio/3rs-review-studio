@@ -34231,7 +34231,7 @@ let pubFetchInFlight = false;
     let n;
     while ((n = w.nextNode())) {
       const p = n.parentElement;
-      if (!p || p.closest('svg, #r3-sb-style-shop-btn')) continue;
+      if (!p || p.closest('svg, #r3-sb-style-shop-btn, #sb-pill-quizzes, #sb-pill-handouts')) continue;
       const raw = n.nodeValue || '';
       const trimmed = raw.replace(/\s+/g, '');
       // Preserve Rody AI's "24/7" badge
