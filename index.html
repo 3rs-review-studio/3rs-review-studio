@@ -7139,7 +7139,8 @@ if (viewName === 'all') {
                 '</div>' +
                 '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px">' +
                   '<label>Quiz Title<input id="hm-tq-title" placeholder="e.g. Prof Ed Set 1" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
-                  '<label>Subject<select id="hm-tq-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option>General Education</option><option>Professional Education</option><option>Major in English</option><option>Mock Boards</option></select></label>' +
+                  '<label>Subject<select id="hm-tq-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option value="General Education">General Education</option><option value="Professional Education">Professional Education</option><option value="Specialization">Specialization (by Track)</option><option value="Mock Boards">Mock Boards</option></select></label>' +
+                  '<label>Target Track<select id="hm-tq-track" style="display:block;width:100%;padding:9px;margin-top:4px" disabled><option value="ALL">All Tracks (Shared)</option></select><span id="hm-tq-track-hint" style="display:block;font-weight:400;font-size:11px;color:#94a3b8;margin-top:3px;">Shared automatically across all 17 PRC tracks.</span></label>' +
                   '<label>Module Code<select id="hm-tq-code" style="display:block;width:100%;padding:9px;margin-top:4px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;"><option value="">-- Select Subject --</option></select></label>' +
                   '<label>Timer (Minutes)<input id="hm-tq-duration" type="number" min="1" max="300" value="60" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
                   '<label>Who Can Open<select id="hm-tq-tier" style="display:block;width:100%;padding:9px;margin-top:4px"><option value="FREE">FREE (Everyone)</option><option value="ENROLLED">ENROLLED (Code Only)</option></select></label>' +
@@ -7490,11 +7491,23 @@ if (viewName === 'all') {
             if (!title) throw new Error('Enter a quiz title.');
             if (!parsedTimedQuizItems.length) throw new Error('Upload a valid CSV or JSON quiz file first.');
             $('hm-tq-save-btn').disabled = true;
+            const chosenTqSubject = $('hm-tq-subject').value;
+            const chosenTqTrackId = $('hm-tq-track') ? $('hm-tq-track').value : 'ALL';
+            if (chosenTqSubject === 'Specialization' && (!chosenTqTrackId || chosenTqTrackId === 'ALL')) {
+              throw new Error('Wait for the Target Track list to load, then select a specialization track.');
+            }
+            const tqUploadSubject = (chosenTqSubject === 'Specialization' && chosenTqTrackId === 'sec_eng')
+              ? 'Major in English'
+              : chosenTqSubject;
+            const tqUploadTrackId = (chosenTqSubject === 'Specialization' || chosenTqSubject === 'Mock Boards')
+              ? (chosenTqTrackId || 'ALL')
+              : 'ALL';
             $('hm-tq-msg').textContent = 'Saving ' + parsedTimedQuizItems.length + ' items securely to Drive...';
             const d = await api({
               action: 'adminSaveTimedQuiz', token,
               title,
-              subject: $('hm-tq-subject').value,
+              subject: tqUploadSubject,
+              trackId: tqUploadTrackId,
               moduleCode: $('hm-tq-code').value.trim(),
               durationMin: Number($('hm-tq-duration').value) || 60,
               accessTier: $('hm-tq-tier').value,
@@ -13352,8 +13365,8 @@ renderStudioHub('mocks');
     let nonEnglishSpec = false;
     let loadingSpec = false;
 
-    if (areaId === 'hm-subject' && areaKey === 'Specialization') {
-      const trackEl = document.getElementById('hm-track');
+    if ((areaId === 'hm-subject' || areaId === 'hm-tq-subject') && areaKey === 'Specialization') {
+      const trackEl = document.getElementById(areaId === 'hm-tq-subject' ? 'hm-tq-track' : 'hm-track');
       const tid = trackEl ? String(trackEl.value || '').trim() : '';
       if (tid === 'sec_eng') {
         areaKey = 'Major in English';
@@ -13396,8 +13409,157 @@ renderStudioHub('mocks');
       : opt.text.trim();
   }
 
+  // Track selector sync for Timed Quizzes uploader (mirrors Mock Boards / Handouts)
+  let tqTracksLoaded = [];
+  let tqTracksFailed = false;
+  let tqTracksLoading = false;
+
+  function escapeTqOpt(str) {
+    return String(str || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function buildTqTrackOptions(list, includeAll) {
+    const elem = list.filter(t => String(t.level || '').toLowerCase() === 'elementary');
+    const sec = list.filter(t => String(t.level || '').toLowerCase() === 'secondary');
+    const other = list.filter(t => {
+      const lv = String(t.level || '').toLowerCase();
+      return lv !== 'elementary' && lv !== 'secondary';
+    });
+    const renderGroup = (label, arr) => {
+      if (!arr.length) return '';
+      const opts = arr.map(t => {
+        const name = String(t.name || t.shortName || t.id || '') + (t.legacy ? ' (Legacy)' : '');
+        return `<option value="${escapeTqOpt(t.id)}">${escapeTqOpt(name)}</option>`;
+      }).join('');
+      return `<optgroup label="${escapeTqOpt(label)}">${opts}</optgroup>`;
+    };
+    return (includeAll ? '<option value="ALL">All Tracks (Shared)</option>' : '') +
+      renderGroup('Elementary', elem) +
+      renderGroup('Secondary', sec) +
+      renderGroup('Other Tracks', other);
+  }
+
+  function syncTqTrackDropdown() {
+    const subjEl = document.getElementById('hm-tq-subject');
+    const trackEl = document.getElementById('hm-tq-track');
+    const hintEl = document.getElementById('hm-tq-track-hint');
+    if (!subjEl || !trackEl || !hintEl) return;
+
+    if (!tqTracksLoaded.length) {
+      const cached = (Array.isArray(window.__3RS_TRACKS__) && window.__3RS_TRACKS__.length)
+        ? window.__3RS_TRACKS__
+        : ((Array.isArray(window.TRACKS_LIST) && window.TRACKS_LIST.length) ? window.TRACKS_LIST : []);
+      if (cached.length) {
+        tqTracksLoaded = cached;
+        tqTracksFailed = false;
+      }
+    }
+
+    const subj = subjEl.value;
+    const prevVal = trackEl.value;
+    if (subj === 'General Education' || subj === 'Professional Education') {
+      trackEl.innerHTML = '<option value="ALL">All Tracks (Shared)</option>';
+      trackEl.value = 'ALL';
+      trackEl.disabled = true;
+      hintEl.textContent = 'Shared automatically across all 17 PRC tracks.';
+      return;
+    }
+
+    if (!tqTracksLoaded.length) {
+      if (subj === 'Mock Boards') {
+        trackEl.innerHTML = '<option value="ALL">All Tracks (Shared)</option>';
+        trackEl.value = 'ALL';
+        trackEl.disabled = false;
+        hintEl.textContent = tqTracksFailed
+          ? 'Could not load individual tracks — reopen tab to retry.'
+          : 'Loading PRC tracks...';
+      } else {
+        trackEl.innerHTML = `<option value="">${tqTracksFailed ? 'Tracks failed to load' : 'Loading tracks...'}</option>`;
+        trackEl.value = '';
+        trackEl.disabled = true;
+        hintEl.textContent = tqTracksFailed
+          ? 'Could not load specialization tracks — click this tab again to retry.'
+          : 'Fetching PRC specialization tracks...';
+      }
+      return;
+    }
+
+    if (subj === 'Specialization') {
+      const majorTracks = tqTracksLoaded.filter(t => t && t.id && t.hasMajor !== false);
+      trackEl.innerHTML = buildTqTrackOptions(majorTracks, false);
+      trackEl.disabled = false;
+      if (prevVal && majorTracks.some(t => t.id === prevVal)) {
+        trackEl.value = prevVal;
+      } else if (majorTracks.some(t => t.id === 'sec_eng')) {
+        trackEl.value = 'sec_eng';
+      } else if (majorTracks[0]) {
+        trackEl.value = majorTracks[0].id;
+      }
+      hintEl.textContent = 'BEEd Generalist is excluded (no specialization).';
+      return;
+    }
+
+    const validAll = tqTracksLoaded.filter(t => t && t.id);
+    trackEl.innerHTML = buildTqTrackOptions(validAll, true);
+    trackEl.disabled = false;
+    if (prevVal && (prevVal === 'ALL' || validAll.some(t => t.id === prevVal))) {
+      trackEl.value = prevVal;
+    } else {
+      trackEl.value = 'ALL';
+    }
+    hintEl.textContent = 'Choose All Tracks or target one specific PRC track.';
+  }
+
+  async function loadTqTracks(forceRetry) {
+    if (tqTracksLoading || !document.getElementById('hm-tq-subject')) return;
+    if (!forceRetry && tqTracksLoaded.length) {
+      syncTqTrackDropdown();
+      return;
+    }
+    const cached = (Array.isArray(window.__3RS_TRACKS__) && window.__3RS_TRACKS__.length)
+      ? window.__3RS_TRACKS__
+      : ((Array.isArray(window.TRACKS_LIST) && window.TRACKS_LIST.length) ? window.TRACKS_LIST : []);
+    if (cached.length) {
+      tqTracksLoaded = cached;
+      tqTracksFailed = false;
+      syncTqTrackDropdown();
+      return;
+    }
+    if (typeof STUDIO_API_URL !== 'string' || !STUDIO_API_URL) {
+      tqTracksFailed = true;
+      syncTqTrackDropdown();
+      return;
+    }
+    tqTracksLoading = true;
+    tqTracksFailed = false;
+    syncTqTrackDropdown();
+    try {
+      const r = await fetch(STUDIO_API_URL + '?action=getTracks&v=' + Date.now(), { cache: 'no-store' });
+      const d = await r.json();
+      const list = Array.isArray(d) ? d : (d.tracks || d.rows || d.data || []);
+      if (Array.isArray(list) && list.length) {
+        tqTracksLoaded = list;
+        tqTracksFailed = false;
+        if (!Array.isArray(window.__3RS_TRACKS__) || !window.__3RS_TRACKS__.length) {
+          window.__3RS_TRACKS__ = list;
+        }
+      } else {
+        tqTracksFailed = true;
+      }
+    } catch (err) {
+      tqTracksFailed = true;
+    } finally {
+      tqTracksLoading = false;
+      syncTqTrackDropdown();
+      fillModuleDropdown('hm-tq-subject', 'hm-tq-code');
+    }
+  }
+
   function syncAllDropdowns() {
     fillModuleDropdown('hm-subject', 'hm-topic');
+    syncTqTrackDropdown();
     fillModuleDropdown('hm-tq-subject', 'hm-tq-code');
   }
 
@@ -13406,7 +13568,14 @@ renderStudioHub('mocks');
     const id = e.target && e.target.id;
     if (id === 'hm-subject' || id === 'hm-track') fillModuleDropdown('hm-subject', 'hm-topic');
     if (id === 'hm-topic') autoFillTitleFromSelect(e.target, 'hm-title');
-    if (id === 'hm-tq-subject') fillModuleDropdown('hm-tq-subject', 'hm-tq-code');
+    if (id === 'hm-tq-subject') {
+      syncTqTrackDropdown();
+      if (e.target.value !== 'General Education' && e.target.value !== 'Professional Education' && !tqTracksLoaded.length) {
+        loadTqTracks(true);
+      }
+      fillModuleDropdown('hm-tq-subject', 'hm-tq-code');
+    }
+    if (id === 'hm-tq-track') fillModuleDropdown('hm-tq-subject', 'hm-tq-code');
     if (id === 'hm-tq-code') autoFillTitleFromSelect(e.target, 'hm-tq-title');
   });
 
@@ -13414,10 +13583,16 @@ renderStudioHub('mocks');
   document.addEventListener('click', e => {
     const tab = e.target && e.target.dataset && e.target.dataset.tab;
     if (tab === 'handouts' || tab === 'timedquizzes') {
-      setTimeout(syncAllDropdowns, 80);
+      setTimeout(() => {
+        syncAllDropdowns();
+        if (tab === 'timedquizzes' && !tqTracksLoaded.length) loadTqTracks(true);
+      }, 80);
     }
   });
-
+  if (document.getElementById('hm-tq-subject')) {
+    syncTqTrackDropdown();
+    loadTqTracks(false);
+  }
   // Fetch live Handouts & Timed Quizzes (Tests) from Code.gs into the 3-panel hubs
   async function loadLiveHubData() {
     if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
