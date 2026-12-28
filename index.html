@@ -22044,7 +22044,12 @@ renderStudioHub('mocks');
     document.body.appendChild(overlay);
 
     try {
-      const res = await fetch(`${STUDIO_API_URL}?action=getMockBoard&id=${encodeURIComponent(id)}`).then(r => r.json());
+      const res = await window.post3RsAuthed_('getMockBoard', { id: id });
+      if (res && !res.ok && (res.requiresAuth || res.requiresEnrollment)) {
+        overlay.remove();
+        if (typeof window.prompt3RsAccessGate_ === 'function') window.prompt3RsAccessGate_(res);
+        return;
+      }
       if (!res || !res.ok || !Array.isArray(res.items) || !res.items.length) {
         throw new Error((res && res.error) || 'No questions found in this mock board.');
       }
@@ -22880,7 +22885,12 @@ renderStudioHub('mocks');
     document.body.appendChild(overlay);
 
     try {
-      const res = await fetch(`${STUDIO_API_URL}?action=getTimedQuiz&id=${encodeURIComponent(id)}`).then(r => r.json());
+      const res = await window.post3RsAuthed_('getTimedQuiz', { id: id });
+      if (res && !res.ok && (res.requiresAuth || res.requiresEnrollment)) {
+        overlay.remove();
+        if (typeof window.prompt3RsAccessGate_ === 'function') window.prompt3RsAccessGate_(res);
+        return;
+      }
       if (!res || !res.ok || !Array.isArray(res.items) || !res.items.length) {
         throw new Error((res && res.error) || 'No questions found in this test.');
       }
