@@ -4457,10 +4457,15 @@ function updateProgressCounters() {
   }
 }
       function renderDynamicHandoutShelf(subject) {
-      const handouts = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject);
-      const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => f.subject === subject && !String(f.moduleCode || '').trim());
-      const quizzes = (DYNAMIC_QUIZZES || []).filter(q => q.subject === subject && !String(q.moduleCode || '').trim());
-      if (!handouts.length && !flashcards.length && !quizzes.length) return '';
+        const matchesTrack = item => (
+          typeof window.r3ItemMatchesStudentTrack === 'function'
+            ? window.r3ItemMatchesStudentTrack(item)
+            : true
+        );
+        const handouts = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject && matchesTrack(h));
+        const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => f.subject === subject && !String(f.moduleCode || '').trim() && matchesTrack(f));
+        const quizzes = (DYNAMIC_QUIZZES || []).filter(q => q.subject === subject && !String(q.moduleCode || '').trim() && matchesTrack(q));
+        if (!handouts.length && !flashcards.length && !quizzes.length) return '';
 
       const canOpen = item => item.accessTier !== 'ENROLLED' || isEnrolledUser();
       const renderItemBtn = (item, icon, cls, kind) => {
