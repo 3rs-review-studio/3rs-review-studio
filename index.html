@@ -11762,19 +11762,80 @@ function renderFlashcardHub3Panels(decks) {
   const grid = document.getElementById('fcHubGrid');
   if (!grid) return;
 
+  const esc = v => (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v || ''));
+
+  const sess = (typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null) || {};
+  const activeTrackId = String(
+    sess.trackId ||
+    (typeof state !== 'undefined' && state && state.trackId) ||
+    ''
+  ).trim();
+  const activeTrackNorm = activeTrackId.toLowerCase();
+
+  const cachedTracks = Array.isArray(window.__3RS_TRACKS__)
+    ? window.__3RS_TRACKS__
+    : (Array.isArray(window.TRACKS_LIST) ? window.TRACKS_LIST : []);
+  const activeTrackObj = (sess.track && typeof sess.track === 'object' ? sess.track : null)
+    || cachedTracks.find(t => String(t.id || '').toLowerCase() === activeTrackNorm)
+    || null;
+
+  const isBeedNoMajor = activeTrackNorm === 'beed_gen'
+    || sess.hasMajor === false
+    || (activeTrackObj && activeTrackObj.hasMajor === false);
+  const isEnglishTrack = activeTrackNorm === 'sec_eng';
+  const hasSelectedTrack = Boolean(activeTrackNorm && activeTrackNorm !== 'all');
+
+  const majorDisplayTitle = isEnglishTrack
+    ? 'Major in English'
+    : (
+        (activeTrackObj && (activeTrackObj.name || activeTrackObj.shortName)) ||
+        sess.trackName ||
+        sess.shortName ||
+        (hasSelectedTrack ? 'Field of Specialization' : 'Specialization')
+      );
+
   const curriculum = getFlashcardCurriculum_();
-  const allDomains = ['General Education', 'Professional Education', 'Major in English'];
-  const visibleDomains = window.FC_FOCUS_DOMAIN === 'ALL'
-    ? allDomains
-    : [window.FC_FOCUS_DOMAIN];
+  const allPanels = [
+    { key: 'General Education', title: 'General Education', isMajor: false },
+    { key: 'Professional Education', title: 'Professional Education', isMajor: false }
+  ];
+  if (!isBeedNoMajor) {
+    allPanels.push({ key: 'Major in English', title: majorDisplayTitle, isMajor: true });
+  }
 
-  grid.classList.toggle('focus-single', visibleDomains.length === 1);
+  const focusKey = window.FC_FOCUS_DOMAIN || 'ALL';
+  const visiblePanels = focusKey === 'ALL'
+    ? allPanels
+    : allPanels.filter(p => p.key === focusKey);
+  const finalPanels = visiblePanels.length ? visiblePanels : allPanels;
 
-  grid.innerHTML = visibleDomains.map(domain => {
-    const subjects = curriculum[domain] || [];
-    const domainDecks = window.__LAST_FLASHCARD_DECKS__.filter(
-      d => String(d.subject || '').toLowerCase() === domain.toLowerCase()
-    );
+  grid.classList.toggle('focus-single', finalPanels.length === 1);
+  grid.dataset.panelCount = String(finalPanels.length);
+
+  const matchesTrack = item => (
+    typeof window.r3ItemMatchesStudentTrack === 'function'
+      ? window.r3ItemMatchesStudentTrack(item, activeTrackId)
+      : true
+  );
+
+  const isSharedSubject = subj => {
+    const s = String(subj || '').trim().toLowerCase();
+    return s === 'general education' || s === 'professional education' || s === 'gen ed' || s === 'prof ed' || s === 'gened' || s === 'profed';
+  };
+
+  grid.innerHTML = finalPanels.map(panel => {
+    const subjects = !panel.isMajor
+      ? (curriculum[panel.key] || [])
+      : (isEnglishTrack ? (curriculum['Major in English'] || []) : []);
+
+    const domainDecks = window.__LAST_FLASHCARD_DECKS__.filter(d => {
+      if (!matchesTrack(d)) return false;
+      const ds = String(d.subject || '').trim().toLowerCase();
+      if (!panel.isMajor) {
+        return ds === panel.key.toLowerCase();
+      }
+      return !isSharedSubject(ds);
+    });
 
     const normCode = v => {
       const s = String(v || '').trim().toLowerCase();
@@ -11804,8 +11865,17 @@ function renderFlashcardHub3Panels(decks) {
 
     const readyCount = rows.filter(r => !!r.deck).length;
     const totalCount = subjects.length || rows.length;
-    const mode = window.FC_FILTER_MODE[domain] || 'ALL';
+    const badgeText = subjects.length > 0
+      ? `${readyCount} / ${totalCount} ready`
+      : `${readyCount} ready`;
+    const mode = window.FC_FILTER_MODE[panel.key] || 'ALL';
     const shownRows = mode === 'READY' ? rows.filter(r => !!r.deck) : rows;
+
+    const emptyMsg = panel.isMajor && !hasSelectedTrack
+      ? 'Log in and select your PRC track to view your specialization decks.'
+      : (panel.isMajor && !isEnglishTrack
+          ? `No uploaded decks yet for ${esc(panel.title)}. New decks will appear here once published.`
+          : 'No uploaded decks yet in this area.');
 
     const cardsHtml = shownRows.length
       ? shownRows.map(({ sub, deck }) => {
@@ -11813,37 +11883,37 @@ function renderFlashcardHub3Panels(decks) {
             return `
               <div class="fc-subject-card is-ready">
                 <div class="fc-subject-top">
-                  <span style="font-weight:700;color:#fbbf24;">${deck.accessTier || 'FREE'}</span>
+                  <span style="font-weight:700;color:#fbbf24;">${esc(deck.accessTier || 'FREE')}</span>
                   <span>${deck.cardCount || 0} cards</span>
                 </div>
-                <div class="fc-subject-name">${deck.title}</div>
+                <div class="fc-subject-name">${esc(deck.title)}</div>
                 <button
                   type="button"
                   style="margin-top:8px;width:100%;padding:7px 10px;border:0;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:700;cursor:pointer;"
-                  data-open-deck="${deck.id}"
+                  data-open-deck="${esc(deck.id)}"
                 >Start Flashcards</button>
               </div>`;
           }
           return `
             <div class="fc-subject-card is-soon">
               <div class="fc-subject-top">
-                <span>${sub.code || 'Subject'}</span>
+                <span>${esc(sub.code || 'Subject')}</span>
                 <span class="fc-soon-pill">Coming Soon</span>
               </div>
-              <div class="fc-subject-name">${sub.title}</div>
+              <div class="fc-subject-name">${esc(sub.title)}</div>
             </div>`;
         }).join('')
-      : `<div class="fc-subject-card is-soon" style="text-align:center;">No uploaded decks yet in this area.</div>`;
+      : `<div class="fc-subject-card is-soon" style="text-align:center;">${emptyMsg}</div>`;
 
     return `
       <div class="fc-domain-panel">
         <div class="fc-domain-header">
-          <div class="fc-domain-title">${domain}</div>
+          <div class="fc-domain-title">${esc(panel.title)}</div>
           <div class="fc-domain-meta">
-            <span class="fc-ready-badge">${readyCount} / ${totalCount} ready</span>
+            <span class="fc-ready-badge">${badgeText}</span>
             <div class="fc-toggle-btn">
-              <button type="button" class="${mode === 'ALL' ? 'active' : ''}" onclick="setFlashcardFilterMode('${domain}','ALL')">All</button>
-              <button type="button" class="${mode === 'READY' ? 'active' : ''}" onclick="setFlashcardFilterMode('${domain}','READY')">Ready</button>
+              <button type="button" class="${mode === 'ALL' ? 'active' : ''}" onclick="setFlashcardFilterMode('${panel.key}','ALL')">All</button>
+              <button type="button" class="${mode === 'READY' ? 'active' : ''}" onclick="setFlashcardFilterMode('${panel.key}','READY')">Ready</button>
             </div>
           </div>
         </div>
@@ -11851,7 +11921,7 @@ function renderFlashcardHub3Panels(decks) {
       </div>`;
   }).join('');
 }
-
+  
 function syncAdminFlashcardSubjectDropdown(areaSelectId, moduleSelectId) {
   const areaEl = document.getElementById(areaSelectId);
   const modEl = document.getElementById(moduleSelectId);
