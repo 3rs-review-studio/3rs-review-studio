@@ -10186,9 +10186,12 @@ if (lastEl) {
             return;
           }
           try {
-            const res = await fetch(STUDIO_API_URL + '?action=timedQuizItems&id=' + encodeURIComponent(quizId));
-            const d = await res.json();
-            if (!d.ok) throw new Error(d.error || 'Could not load test.');
+            const d = await window.post3RsAuthed_('timedQuizItems', { id: quizId });
+            if (d && !d.ok && (d.requiresAuth || d.requiresEnrollment)) {
+              if (typeof window.prompt3RsAccessGate_ === 'function') window.prompt3RsAccessGate_(d);
+              return;
+            }
+            if (!d || !d.ok) throw new Error((d && d.error) || 'Could not load test.');
             activeServerQuiz = d;
             const prev = (window.StudioReview && window.StudioReview.getAttemptsForExam)
               ? window.StudioReview.getAttemptsForExam('test', d.quiz.id)
