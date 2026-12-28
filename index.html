@@ -4475,7 +4475,7 @@ function updateProgressCounters() {
 
   const hasMajor = activeTrackObj && typeof activeTrackObj.hasMajor === 'boolean'
     ? activeTrackObj.hasMajor
-    : activeTrackId !== 'elem_beed';
+    : activeTrackId !== 'beed_gen';
 
   const sbPe = document.getElementById('sb-pill-profed');
   if (sbPe) sbPe.textContent = `${countDone(PROF_ED_MODULES)}/${PROF_ED_MODULES.length}`;
@@ -13386,7 +13386,7 @@ renderStudioHub('mocks');
 
     const hasMajor = activeTrackObj && typeof activeTrackObj.hasMajor === 'boolean'
       ? activeTrackObj.hasMajor
-      : activeTrackId !== 'elem_beed';
+      : activeTrackId !== 'beed_gen';
 
     const profLen = (typeof PROF_ED_MODULES !== 'undefined' && Array.isArray(PROF_ED_MODULES))
       ? PROF_ED_MODULES.length
@@ -29184,7 +29184,7 @@ if (remote['3rs_style_v1'] && typeof remote['3rs_style_v1'] === 'object') {
 
     const hasMajor = activeTrackObj && typeof activeTrackObj.hasMajor === 'boolean'
       ? activeTrackObj.hasMajor
-      : activeTrackId !== 'elem_beed';
+      :: activeTrackId !== 'beed_gen';
 
     const profLen = (typeof PROF_ED_MODULES !== 'undefined' && Array.isArray(PROF_ED_MODULES))
       ? PROF_ED_MODULES.length
