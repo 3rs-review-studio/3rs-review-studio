@@ -12033,59 +12033,121 @@ function renderStudioHub(hubKey) {
   const st = window.STUDIO_HUB_STATE[hubKey];
   if (!cfg || !st || typeof getFlashcardCurriculum_ !== 'function') return;
 
+  const esc = v => (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v || ''));
   const curriculum = getFlashcardCurriculum_();
   const container = getHubContainer_(hubKey);
-  const domains = Object.keys(curriculum);
-  const visibleDomains = st.focus === 'ALL' ? domains : domains.filter(d => d === st.focus);
+
+  const sess = (typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null) || {};
+  const activeTrackId = String(
+    sess.trackId ||
+    (typeof state !== 'undefined' && state && state.trackId) ||
+    ''
+  ).trim();
+  const activeTrackNorm = activeTrackId.toLowerCase();
+
+  const cachedTracks = Array.isArray(window.__3RS_TRACKS__)
+    ? window.__3RS_TRACKS__
+    : (Array.isArray(window.TRACKS_LIST) ? window.TRACKS_LIST : []);
+  const activeTrackObj = (sess.track && typeof sess.track === 'object' ? sess.track : null)
+    || cachedTracks.find(t => String(t.id || '').toLowerCase() === activeTrackNorm)
+    || null;
+
+  const isBeedNoMajor = activeTrackNorm === 'beed_gen'
+    || sess.hasMajor === false
+    || (activeTrackObj && activeTrackObj.hasMajor === false);
+  const isEnglishTrack = activeTrackNorm === 'sec_eng';
+  const hasSelectedTrack = Boolean(activeTrackNorm && activeTrackNorm !== 'all');
+
+  const majorDisplayTitle = isEnglishTrack
+    ? 'Major in English'
+    : (
+        (activeTrackObj && (activeTrackObj.name || activeTrackObj.shortName)) ||
+        sess.trackName ||
+        sess.shortName ||
+        (hasSelectedTrack ? 'Field of Specialization' : 'Specialization')
+      );
+
+  const matchesTrack = item => (
+    typeof window.r3ItemMatchesStudentTrack === 'function'
+      ? window.r3ItemMatchesStudentTrack(item, activeTrackId)
+      : true
+  );
+
+  const isSharedSubject = subj => {
+    const s = String(subj || '').trim().toLowerCase();
+    return s === 'general education' || s === 'professional education' || s === 'gen ed' || s === 'prof ed' || s === 'gened' || s === 'profed';
+  };
+
+  const allPanels = [
+    { key: 'General Education', title: 'General Education', isMajor: false },
+    { key: 'Professional Education', title: 'Professional Education', isMajor: false }
+  ];
+  const hasStrayTrackItems = isBeedNoMajor && (st.items || []).some(item =>
+    matchesTrack(item) && !isSharedSubject(item.subject)
+  );
+  if (!isBeedNoMajor || hasStrayTrackItems) {
+    allPanels.push({ key: 'Major in English', title: majorDisplayTitle, isMajor: true });
+  }
 
   let totalReadyAll = 0;
   let totalSubjectsAll = 0;
-
   const isAreaOnly = hubKey === 'mocks';
 
-  const panelsHtml = visibleDomains.map(domain => {
-    const domainItems = (st.items || []).filter(item =>
-      String(item.subject || '').trim().toLowerCase() === domain.toLowerCase()
-    );
+  const panelsData = allPanels.map(panel => {
+    const domainItems = (st.items || []).filter(item => {
+      if (!matchesTrack(item)) return false;
+      const ds = String(item.subject || '').trim().toLowerCase();
+      if (!panel.isMajor) return ds === panel.key.toLowerCase();
+      return !isSharedSubject(ds);
+    });
 
-    // ---- MOCK BOARDS: 3 Area Panels Only (no per-subject list) ----
+    // ---- MOCK BOARDS: Area Panels Only (no per-subject list) ----
     if (isAreaOnly) {
       totalReadyAll += domainItems.length;
+      const emptyMockMsg = panel.isMajor && !hasSelectedTrack
+        ? 'Log in and select your PRC track to view specialization mock boards.'
+        : `No mock boards uploaded for ${esc(panel.title)} yet.`;
       const cardsHtml = domainItems.length
-     ? domainItems.map(item => {
-         const isDone = (typeof isStudioItemDone === 'function') && isStudioItemDone('mb_', item.id);
-         return `
-         <div class="fc-subject-card is-ready">
-           <div class="fc-subject-top">
-             <span style="font-weight:700;color:#fbbf24;">${item.accessTier === 'ENROLLED' ? '★ ENROLLED' : 'FREE'}</span>
-             <span class="fc-ready-badge" style="${isDone ? 'background:#059669;color:#fff;' : ''}">${isDone ? '✓ Done' : 'Ready'}</span>
-           </div>
-           <div class="fc-subject-name">${item.title}</div>
-           ${item.description ? `<div style="font-size:0.75rem;opacity:.75;margin-top:4px;">${item.description}</div>` : ''}
-           <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
-             ${item.url
-               ? `<a href="${item.url}" target="_blank" rel="noopener" style="font-size:0.75rem;font-weight:700;padding:5px 11px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open Mock Board ↗</a>`
-               : `<button type="button" onclick="openMockBoardExam('${item.id}')" style="font-size:0.75rem;font-weight:700;padding:6px 12px;border-radius:8px;background:#f59e0b;color:#0f172a;border:0;cursor:pointer;">Start Mock Board (${item.itemCount || 0} items • ${item.durationMin || 60} min)</button>`
-             }
-           </div>
-         </div>`;
-       }).join('')
-     : `<div style="font-size:0.8rem;opacity:.68;padding:12px 4px;">No mock boards uploaded for ${domain} yet.</div>`;
+        ? domainItems.map(item => {
+            const isDone = (typeof isStudioItemDone === 'function') && isStudioItemDone('mb_', item.id);
+            return `
+            <div class="fc-subject-card is-ready">
+              <div class="fc-subject-top">
+                <span style="font-weight:700;color:#fbbf24;">${item.accessTier === 'ENROLLED' ? '★ ENROLLED' : 'FREE'}</span>
+                <span class="fc-ready-badge" style="${isDone ? 'background:#059669;color:#fff;' : ''}">${isDone ? '✓ Done' : 'Ready'}</span>
+              </div>
+              <div class="fc-subject-name">${esc(item.title)}</div>
+              ${item.description ? `<div style="font-size:0.75rem;opacity:.75;margin-top:4px;">${esc(item.description)}</div>` : ''}
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                ${item.url
+                  ? `<a href="${esc(item.url)}" target="_blank" rel="noopener" style="font-size:0.75rem;font-weight:700;padding:5px 11px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open Mock Board ↗</a>`
+                  : `<button type="button" onclick="openMockBoardExam('${esc(item.id)}')" style="font-size:0.75rem;font-weight:700;padding:6px 12px;border-radius:8px;background:#f59e0b;color:#0f172a;border:0;cursor:pointer;">Start Mock Board (${item.itemCount || 0} items • ${item.durationMin || 60} min)</button>`
+                }
+              </div>
+            </div>`;
+          }).join('')
+        : `<div style="font-size:0.8rem;opacity:.68;padding:12px 4px;">${emptyMockMsg}</div>`;
 
-      return `
-        <div class="fc-domain-panel">
-          <div class="fc-domain-header">
-            <div class="fc-domain-title">${domain}</div>
-            <div class="fc-domain-meta">
-              <span class="fc-ready-badge">${domainItems.length} Uploaded</span>
+      return {
+        panel,
+        html: `
+          <div class="fc-domain-panel">
+            <div class="fc-domain-header">
+              <div class="fc-domain-title">${esc(panel.title)}</div>
+              <div class="fc-domain-meta">
+                <span class="fc-ready-badge">${domainItems.length} Uploaded</span>
+              </div>
             </div>
-          </div>
-          <div class="fc-domain-scroll">${cardsHtml}</div>
-        </div>`;
+            <div class="fc-domain-scroll">${cardsHtml}</div>
+          </div>`
+      };
     }
 
-    // ---- HANDOUTS & TESTS: Per-Subject Panels (9 / 10 / 26) ----
-    const subjects = curriculum[domain] || [];
+    // ---- HANDOUTS & TESTS: Per-Subject Panels ----
+    const subjects = !panel.isMajor
+      ? (curriculum[panel.key] || [])
+      : (isEnglishTrack ? (curriculum['Major in English'] || []) : []);
+
     const matchedIds = new Set();
     const rows = subjects.map(sub => {
       const sc = normHubCode_(sub.code);
@@ -12100,87 +12162,122 @@ function renderStudioHub(hubKey) {
       return { sub, item: match };
     });
 
+    // Include any uploaded items not tied to a preset checklist code (including non-English tracks)
+    domainItems.forEach(d => {
+      if (!matchedIds.has(d.id)) {
+        rows.unshift({ sub: { code: d.moduleCode || '', title: d.title }, item: d });
+      }
+    });
+
     const readyCount = rows.filter(r => r.item).length;
     totalReadyAll += readyCount;
-    totalSubjectsAll += subjects.length;
+    totalSubjectsAll += (subjects.length || rows.length);
 
-    const filterMode = st.filter[domain] || 'ALL';
+    const filterMode = st.filter[panel.key] || 'ALL';
     const filteredRows = filterMode === 'READY' ? rows.filter(r => r.item) : rows;
+    const emptyHubMsg = panel.isMajor && !hasSelectedTrack
+      ? `Log in and select your PRC track to view specialization ${esc(cfg.title.replace(' Hub', '').toLowerCase())}.`
+      : (panel.isMajor && !isEnglishTrack
+          ? `No uploaded items yet for ${esc(panel.title)}. New items will appear here once published.`
+          : 'No ready items yet in this domain.');
 
     const cardsHtml = filteredRows.length
       ? filteredRows.map(({ sub, item }) => {
           const isReady = !!item;
           const donePrefix = hubKey === 'handouts' ? 'ho_' : 'tq_';
-       const isDone = isReady && (typeof isStudioItemDone === 'function') && isStudioItemDone(donePrefix, item.id);
-       const clickAttr = (isReady && hubKey === 'handouts')
-         ? ` onclick="markHandoutAutoDone('${item.id}')"`
-         : '';
-       const actionBtn = isReady
-         ? (item.url
-             ? `<a href="${item.url}" target="_blank" rel="noopener"${clickAttr} style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open ${cfg.title.replace(' Hub', '')} ↗</a>`
-             : (hubKey === 'tests'
-                 ? `<button type="button" onclick="openTimedQuizExam('${item.id}')" style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:5px 11px;border-radius:8px;background:#f59e0b;color:#0f172a;border:0;cursor:pointer;">Start Test (${item.itemCount || 0} items • ${item.durationMin || 60} min)</button>`
-                 : ''))
-         : '';
-       const badgeHtml = !isReady
-         ? '<span class="fc-soon-pill">Coming Soon</span>'
-         : (isDone
-             ? `<span class="fc-ready-badge" style="background:#059669;color:#fff;">${hubKey === 'handouts' ? '✓ Opened' : '✓ Done'}</span>`
-             : '<span class="fc-ready-badge">Ready</span>');
-       return `
-         <div class="fc-subject-card ${isReady ? 'is-ready' : 'is-soon'}">
-           <div class="fc-subject-top">
-             <span style="font-weight:700;color:#fbbf24;">${sub.code}</span>
-             ${badgeHtml}
-           </div>
-           <div class="fc-subject-name">${sub.title}</div>
-           ${actionBtn}
-         </div>`;
+          const isDone = isReady && (typeof isStudioItemDone === 'function') && isStudioItemDone(donePrefix, item.id);
+          const clickAttr = (isReady && hubKey === 'handouts')
+            ? ` onclick="markHandoutAutoDone('${esc(item.id)}')"`
+            : '';
+          const actionBtn = isReady
+            ? (item.url
+                ? `<a href="${esc(item.url)}" target="_blank" rel="noopener"${clickAttr} style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open ${esc(cfg.title.replace(' Hub', ''))} ↗</a>`
+                : (hubKey === 'tests'
+                    ? `<button type="button" onclick="openTimedQuizExam('${esc(item.id)}')" style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:5px 11px;border-radius:8px;background:#f59e0b;color:#0f172a;border:0;cursor:pointer;">Start Test (${item.itemCount || 0} items • ${item.durationMin || 60} min)</button>`
+                    : ''))
+            : '';
+          const badgeHtml = !isReady
+            ? '<span class="fc-soon-pill">Coming Soon</span>'
+            : (isDone
+                ? `<span class="fc-ready-badge" style="background:#059669;color:#fff;">${hubKey === 'handouts' ? '✓ Opened' : '✓ Done'}</span>`
+                : '<span class="fc-ready-badge">Ready</span>');
+          return `
+            <div class="fc-subject-card ${isReady ? 'is-ready' : 'is-soon'}">
+              <div class="fc-subject-top">
+                <span style="font-weight:700;color:#fbbf24;">${esc(sub.code || 'Subject')}</span>
+                ${badgeHtml}
+              </div>
+              <div class="fc-subject-name">${esc(sub.title)}</div>
+              ${actionBtn}
+            </div>`;
         }).join('')
-      : `<div style="font-size:0.8rem;opacity:.7;padding:12px 4px;">No ready items yet in this domain.</div>`;
+      : `<div style="font-size:0.8rem;opacity:.7;padding:12px 4px;">${emptyHubMsg}</div>`;
 
-    return `
-      <div class="fc-domain-panel">
-        <div class="fc-domain-header">
-          <div class="fc-domain-title">${domain}</div>
-          <div class="fc-domain-meta">
-            <span class="fc-ready-badge">${readyCount} / ${subjects.length}</span>
-            <div class="fc-toggle-btn">
-              <button type="button" class="${filterMode === 'ALL' ? 'active' : ''}" onclick="setHubFilter('${hubKey}','${domain}','ALL')">All</button>
-              <button type="button" class="${filterMode === 'READY' ? 'active' : ''}" onclick="setHubFilter('${hubKey}','${domain}','READY')">Ready</button>
+    const panelBadgeText = subjects.length > 0
+      ? `${readyCount} / ${subjects.length}`
+      : `${readyCount} ready`;
+
+    return {
+      panel,
+      html: `
+        <div class="fc-domain-panel">
+          <div class="fc-domain-header">
+            <div class="fc-domain-title">${esc(panel.title)}</div>
+            <div class="fc-domain-meta">
+              <span class="fc-ready-badge">${panelBadgeText}</span>
+              <div class="fc-toggle-btn">
+                <button type="button" class="${filterMode === 'ALL' ? 'active' : ''}" onclick="setHubFilter('${hubKey}','${panel.key}','ALL')">All</button>
+                <button type="button" class="${filterMode === 'READY' ? 'active' : ''}" onclick="setHubFilter('${hubKey}','${panel.key}','READY')">Ready</button>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="fc-domain-scroll">${cardsHtml}</div>
-      </div>`;
-  }).join('');
+          <div class="fc-domain-scroll">${cardsHtml}</div>
+        </div>`
+    };
+  });
+
+  const finalPanelsData = st.focus === 'ALL'
+    ? panelsData
+    : panelsData.filter(p => p.panel.key === st.focus);
+  const shownPanelsData = finalPanelsData.length ? finalPanelsData : panelsData;
+  const panelsHtml = shownPanelsData.map(p => p.html).join('');
 
   const pillEl = document.getElementById(cfg.pillId);
   if (pillEl) pillEl.textContent = isAreaOnly ? String(totalReadyAll) : `${totalReadyAll}/${totalSubjectsAll}`;
 
   const subtitle = isAreaOnly
-    ? 'Full-area mock board exams grouped by General Education, Professional Education, and Major in English'
-    : 'Organized across Gen Ed (9), Prof Ed (10), and Major in English (26)';
+    ? (isBeedNoMajor && !hasStrayTrackItems
+        ? 'Full-area mock board exams grouped by General Education (40%) and Professional Education (60%)'
+        : `Full-area mock board exams grouped by General Education, Professional Education, and ${majorDisplayTitle}`)
+    : (isBeedNoMajor && !hasStrayTrackItems
+        ? 'Organized across Gen Ed (9) and Prof Ed (10) — BEEd Generalist'
+        : (isEnglishTrack
+            ? 'Organized across Gen Ed (9), Prof Ed (10), and Major in English (26)'
+            : `Organized across Gen Ed (9), Prof Ed (10), and ${majorDisplayTitle}`));
 
   container.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
       <div>
         <h2 style="margin:0;font-size:1.35rem;">${cfg.icon} ${cfg.title}</h2>
-        <div style="font-size:0.82rem;opacity:.78;margin-top:2px;">${subtitle}</div>
+        <div style="font-size:0.82rem;opacity:.78;margin-top:2px;">${esc(subtitle)}</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${['ALL', ...domains].map(d => `
-          <button type="button" onclick="openHubDomain('${hubKey}','${d}')"
-            style="padding:5px 11px;border-radius:999px;border:1px solid rgba(148,163,184,0.3);font-size:0.75rem;font-weight:700;cursor:pointer;background:${st.focus === d ? '#f59e0b' : 'transparent'};color:${st.focus === d ? '#0f172a' : 'inherit'};">
-            ${d === 'ALL' ? (isAreaOnly ? 'All Areas' : 'All Domains') : d}
-          </button>`).join('')}
+        ${['ALL', ...allPanels.map(p => p.key)].map(d => {
+          const label = d === 'ALL'
+            ? (isAreaOnly ? 'All Areas' : 'All Domains')
+            : ((allPanels.find(p => p.key === d) || {}).title || d);
+          return `
+            <button type="button" onclick="openHubDomain('${hubKey}','${d}')"
+              style="padding:5px 11px;border-radius:999px;border:1px solid rgba(148,163,184,0.3);font-size:0.75rem;font-weight:700;cursor:pointer;background:${st.focus === d ? '#f59e0b' : 'transparent'};color:${st.focus === d ? '#0f172a' : 'inherit'};">
+              ${esc(label)}
+            </button>`;
+        }).join('')}
       </div>
     </div>
     <div class="fc-hub-wrap">
-      <div class="fc-hub-grid ${st.focus !== 'ALL' ? 'focus-single' : ''}">${panelsHtml}</div>
+      <div class="fc-hub-grid ${shownPanelsData.length === 1 ? 'focus-single' : ''}" data-panel-count="${shownPanelsData.length}">${panelsHtml}</div>
     </div>`;
 }
-
 window.toggleHubSubmenu = function(hubKey) {
   const cfg = HUB_CONFIG[hubKey];
   if (!cfg) return;
