@@ -4216,6 +4216,11 @@ async function post3RsAuthed_(action, extra) {
             hideNamePublic: true,
             tier: 'FREE',
             unlockedCode: '',
+            trackId: '',
+            level: '',
+            trackLockedAt: '',
+            trackLocked: false,
+            needsTrackSelection: false,
             done: {},
             examDate: '2027-03-21',
             targetRating: 80.00,
@@ -4229,6 +4234,11 @@ async function post3RsAuthed_(action, extra) {
             hideNamePublic: true,
             tier: 'FREE',
             unlockedCode: '',
+            trackId: '',
+            level: '',
+            trackLockedAt: '',
+            trackLocked: false,
+            needsTrackSelection: false,
             done: {},
             examDate: '2027-03-21',
             targetRating: 80.00,
@@ -4236,6 +4246,11 @@ async function post3RsAuthed_(action, extra) {
             attempts: []
           };
         }
+        state.trackId = String(state.trackId || '').trim();
+        state.level = String(state.level || '').trim();
+        state.trackLockedAt = String(state.trackLockedAt || '').trim();
+        state.trackLocked = state.trackLocked === true || state.trackLocked === 'true';
+        state.needsTrackSelection = state.needsTrackSelection === true || state.needsTrackSelection === 'true';
         updateHomeHeroGreeting(state);
 
         try {
