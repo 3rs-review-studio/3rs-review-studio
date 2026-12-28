@@ -12600,6 +12600,10 @@ renderStudioHub('mocks');
     const hmApp = document.getElementById('hm-app');
     if (!tabBar || !hmApp) return;
 
+    const escAttr = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
     const newBtn = document.createElement('button');
     newBtn.type = 'button';
     newBtn.id = 'admin-mb-tab-btn';
@@ -12628,8 +12632,15 @@ renderStudioHub('mocks');
           <select id="admin-mb-area" style="display:block;width:100%;padding:9px;margin-top:4px;border-radius:8px;">
             <option value="General Education">General Education</option>
             <option value="Professional Education">Professional Education</option>
-            <option value="Major in English">Major in English</option>
+            <option value="Specialization">Specialization (by Track)</option>
+            <option value="Mock Board">Mock Board (Full / Combined)</option>
           </select>
+        </label>
+        <label style="font-size:0.78rem;font-weight:700;">Target Track
+          <select id="admin-mb-track" style="display:block;width:100%;padding:9px;margin-top:4px;border-radius:8px;">
+            <option value="ALL">All Tracks (Shared)</option>
+          </select>
+          <span id="admin-mb-track-hint" style="display:block;font-weight:400;font-size:11px;color:#94a3b8;margin-top:3px;">Shared automatically across all 17 PRC tracks.</span>
         </label>
         <label style="font-size:0.78rem;font-weight:700;">Timer (Minutes)
           <input id="admin-mb-duration" type="number" min="1" max="300" value="60" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box;border-radius:8px;" />
@@ -12671,6 +12682,131 @@ renderStudioHub('mocks');
     hmApp.appendChild(panel);
 
     let parsedMockItems = [];
+    let loadedTracks = [];
+    let tracksFailed = false;
+
+    const areaEl = document.getElementById('admin-mb-area');
+    const trackEl = document.getElementById('admin-mb-track');
+    const hintEl = document.getElementById('admin-mb-track-hint');
+
+    function buildTrackOptions(list, includeAllOption) {
+      const parts = [];
+      if (includeAllOption) {
+        parts.push('<option value="ALL">All Tracks (Shared)</option>');
+      }
+      const elem = list.filter(t => String(t.level || '').toLowerCase() === 'elementary');
+      const sec = list.filter(t => String(t.level || '').toLowerCase() === 'secondary');
+      const other = list.filter(t => {
+        const lv = String(t.level || '').toLowerCase();
+        return lv !== 'elementary' && lv !== 'secondary';
+      });
+      const renderGroup = (label, arr) => {
+        if (!arr.length) return '';
+        const opts = arr.map(t => {
+          const name = String(t.name || t.shortName || t.id || '') + (t.legacy ? ' (Legacy)' : '');
+          return `<option value="${escAttr(t.id)}">${escAttr(name)}</option>`;
+        }).join('');
+        return `<optgroup label="${escAttr(label)}">${opts}</optgroup>`;
+      };
+      if (elem.length) parts.push(renderGroup('Elementary', elem));
+      if (sec.length) parts.push(renderGroup('Secondary', sec));
+      if (other.length) parts.push(renderGroup('Other Tracks', other));
+      return parts.join('');
+    }
+
+    function syncTrackDropdown() {
+      const area = areaEl.value;
+      const prevVal = trackEl.value;
+      if (area === 'General Education' || area === 'Professional Education') {
+        trackEl.innerHTML = '<option value="ALL">All Tracks (Shared)</option>';
+        trackEl.value = 'ALL';
+        trackEl.disabled = true;
+        hintEl.textContent = 'Shared automatically across all 17 PRC tracks.';
+        return;
+      }
+
+      if (!loadedTracks.length) {
+        if (area === 'Mock Board') {
+          trackEl.innerHTML = '<option value="ALL">All Tracks (Shared)</option>';
+          trackEl.value = 'ALL';
+          trackEl.disabled = false;
+          hintEl.textContent = tracksFailed
+            ? 'Could not load individual tracks — refresh or reopen tab to retry.'
+            : 'Loading PRC tracks...';
+        } else {
+          trackEl.innerHTML = `<option value="">${tracksFailed ? 'Tracks failed to load' : 'Loading tracks...'}</option>`;
+          trackEl.value = '';
+          trackEl.disabled = true;
+          hintEl.textContent = tracksFailed
+            ? 'Could not load specialization tracks — refresh or reopen tab to retry.'
+            : 'Fetching PRC specialization tracks...';
+        }
+        return;
+      }
+
+      if (area === 'Specialization') {
+        const majorTracks = loadedTracks.filter(t => t && t.id && t.hasMajor !== false);
+        trackEl.innerHTML = buildTrackOptions(majorTracks, false);
+        trackEl.disabled = false;
+        if (prevVal && majorTracks.some(t => t.id === prevVal)) {
+          trackEl.value = prevVal;
+        } else if (majorTracks.some(t => t.id === 'sec_eng')) {
+          trackEl.value = 'sec_eng';
+        } else if (majorTracks[0]) {
+          trackEl.value = majorTracks[0].id;
+        }
+        hintEl.textContent = 'BEEd Generalist is excluded (no specialization).';
+        return;
+      }
+
+      const validAll = loadedTracks.filter(t => t && t.id);
+      trackEl.innerHTML = buildTrackOptions(validAll, true);
+      trackEl.disabled = false;
+      if (prevVal && (prevVal === 'ALL' || validAll.some(t => t.id === prevVal))) {
+        trackEl.value = prevVal;
+      } else {
+        trackEl.value = 'ALL';
+      }
+      hintEl.textContent = 'Choose All Tracks or target one specific PRC track.';
+    }
+
+    async function loadTracksForDropdown() {
+      const cached = Array.isArray(window.__3RS_TRACKS__) && window.__3RS_TRACKS__.length
+        ? window.__3RS_TRACKS__
+        : (Array.isArray(window.TRACKS_LIST) && window.TRACKS_LIST.length ? window.TRACKS_LIST : []);
+      if (cached.length) {
+        loadedTracks = cached;
+        tracksFailed = false;
+        syncTrackDropdown();
+        return;
+      }
+      if (typeof STUDIO_API_URL !== 'string' || !STUDIO_API_URL) {
+        tracksFailed = true;
+        syncTrackDropdown();
+        return;
+      }
+      try {
+        const r = await fetch(STUDIO_API_URL + '?action=getTracks&v=' + Date.now(), { cache: 'no-store' });
+        const d = await r.json();
+        const list = Array.isArray(d) ? d : (d.tracks || d.rows || d.data || []);
+        if (Array.isArray(list) && list.length) {
+          loadedTracks = list;
+          tracksFailed = false;
+          if (!Array.isArray(window.__3RS_TRACKS__) || !window.__3RS_TRACKS__.length) {
+            window.__3RS_TRACKS__ = list;
+          }
+        } else {
+          tracksFailed = true;
+        }
+      } catch (err) {
+        tracksFailed = true;
+      }
+      syncTrackDropdown();
+    }
+
+    areaEl.addEventListener('change', syncTrackDropdown);
+    syncTrackDropdown();
+    loadTracksForDropdown();
 
     function parseCsvLine(line) {
       const out = [];
@@ -12715,9 +12851,9 @@ renderStudioHub('mocks');
             return { question: c[0] || '', A: c[1] || '', B: c[2] || '', C: c[3] || '', D: c[4] || '', answer: c[5] || '', rationalization: c[6] || '' };
           }).filter(x => x.question);
         }
-        prev.innerHTML = `<span style="color:#86efac;font-weight:700;">Loaded ${parsedMockItems.length} items</span> from <b>${file.name}</b>`;
+        prev.innerHTML = `<span style="color:#86efac;font-weight:700;">Loaded ${parsedMockItems.length} items</span> from <b>${escAttr(file.name)}</b>`;
       } catch (err) {
-        prev.innerHTML = `<span style="color:#fda4af;">Could not parse file: ${err.message}</span>`;
+        prev.innerHTML = `<span style="color:#fda4af;">Could not parse file: ${escAttr(err.message)}</span>`;
       }
     });
 
@@ -12736,6 +12872,7 @@ renderStudioHub('mocks');
         sec.hidden = (sec.id !== 'admin-mb-panel');
       });
 
+      if (!loadedTracks.length) loadTracksForDropdown();
       await loadPublicMockBoards();
       renderAdminMockList();
     });
@@ -12751,7 +12888,10 @@ renderStudioHub('mocks');
     });
 
     document.getElementById('admin-mb-save-btn').addEventListener('click', async () => {
-      const subject = document.getElementById('admin-mb-area').value;
+      const subject = areaEl.value;
+      const trackId = (subject === 'General Education' || subject === 'Professional Education')
+        ? 'ALL'
+        : trackEl.value;
       const title = document.getElementById('admin-mb-title').value.trim();
       const durationMin = Number(document.getElementById('admin-mb-duration').value) || 60;
       const accessTier = document.getElementById('admin-mb-tier').value;
@@ -12760,6 +12900,14 @@ renderStudioHub('mocks');
       const msgEl = document.getElementById('admin-mb-msg');
 
       if (!title) { alert('Please enter a Mock Board Title.'); return; }
+      if (subject === 'Specialization' && (!trackId || trackId === 'ALL')) {
+        alert('Please select a specialization track first.');
+        return;
+      }
+      if (subject === 'Mock Board' && !trackId) {
+        alert('Please select a target track (All Tracks or a specific PRC track).');
+        return;
+      }
       if (!parsedMockItems.length && !url) {
         alert('Please upload a CSV/JSON file OR paste an External URL.');
         return;
@@ -12773,7 +12921,7 @@ renderStudioHub('mocks');
         const res = await postAdmin({
           action: 'adminAddMockBoard',
           token: window.__ADMIN_TOKEN || '',
-          subject, title, durationMin, accessTier, url, description,
+          subject, trackId, title, durationMin, accessTier, url, description,
           items: parsedMockItems
         });
         if (res && res.ok) {
@@ -12785,7 +12933,7 @@ renderStudioHub('mocks');
           document.getElementById('admin-mb-desc').value = '';
           document.getElementById('admin-mb-file').value = '';
           document.getElementById('admin-mb-preview').textContent = 'Published! Ready for another upload.';
-          msgEl.textContent = 'Saved to Mock_Boards sheet!';
+          msgEl.textContent = `Saved to Mock_Boards sheet (${res.trackId || trackId})!`;
         } else {
           alert((res && res.error) || 'Could not publish mock board.');
         }
