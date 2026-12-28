@@ -3433,7 +3433,66 @@ button:active .rody-btn-avatar,
       </div>
     </div>
   </div>
+<!-- ===================================================================== -->
+  <!-- MODAL 1B: NON-DISMISSIBLE PRC LEPT TRACK SELECTION GATE               -->
+  <!-- ===================================================================== -->
+  <div id="track-gate-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="track-gate-title" style="z-index:100000;">
+    <div class="modal-card" style="max-width:560px; max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+        <span class="access-badge tier-enrolled">Required Step • One-Time Setup</span>
+        <span id="track-gate-level-pill" class="access-badge tier-free">17 PRC Tracks</span>
+      </div>
 
+      <h3 id="track-gate-title" style="margin:0 0 4px 0; font-size:1.18rem; font-weight:900;">Select Your PRC LEPT Track &amp; Major</h3>
+      <p style="margin:0 0 12px 0; font-size:0.8rem; color:var(--text-muted); line-height:1.45;">
+        Choose your exact board exam track so your readiness weights, handouts, flashcards, and leaderboard are tailored correctly.
+      </p>
+
+      <div id="track-gate-loading" style="padding:18px; text-align:center; font-size:0.84rem; color:var(--text-muted);">
+        Loading official PRC LEPT tracks...
+      </div>
+
+      <div id="track-gate-body" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label for="track-gate-select" style="font-size:0.78rem; font-weight:800;">Official PRC LEPT Track</label>
+          <select id="track-gate-select" class="form-field" style="margin-top:4px; height:42px; font-weight:700;">
+            <option value="">-- Choose your Elementary or Secondary track --</option>
+          </select>
+        </div>
+
+        <div id="track-gate-preview" class="hidden" style="padding:12px 14px; border-radius:12px; background:var(--surface-alt); border:1px solid var(--border); font-size:0.8rem;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <strong id="track-gate-preview-name" style="font-size:0.9rem;"></strong>
+            <span id="track-gate-preview-badge" class="access-badge tier-free"></span>
+          </div>
+          <div id="track-gate-weights-line" style="font-weight:700; color:var(--gold);"></div>
+          <div id="track-gate-legacy-note" class="hidden" style="margin-top:6px; font-size:0.74rem; color:var(--text-muted);">
+            Note: MAPEH is an old-curriculum track. Select this only if you are taking the old curriculum board exam.
+          </div>
+        </div>
+
+        <div style="padding:10px 12px; border-radius:10px; background:var(--gold-bg); border:1px solid var(--gold-border); font-size:0.76rem; line-height:1.45;">
+          <strong>Important:</strong> Once confirmed, your track is <strong>locked</strong> and your readiness score will be recalculated using your track's official PRC weights. Only an admin can unlock or change your track later.
+        </div>
+
+        <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.78rem; font-weight:700; cursor:pointer;">
+          <input type="checkbox" id="track-gate-confirm-check" style="margin-top:3px;" />
+          <span>I confirm this is my exact PRC LEPT track and understand it will be locked after submission.</span>
+        </label>
+
+        <p id="track-gate-error-msg" class="hidden" style="margin:0; font-size:0.76rem; font-weight:700; color:var(--rose);"></p>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" id="track-gate-submit-btn" class="btn-header btn-login-primary" style="width:100%; height:42px; font-size:0.86rem;" disabled>
+            Lock My Track &amp; Enter Studio
+          </button>
+          <button type="button" id="track-gate-logout-btn" class="btn-header" style="width:100%; font-size:0.78rem; color:var(--text-muted);">
+            Switch / Log Out of Account
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
   <!-- ===================================================================== -->
   <!-- MODAL 2: ENROLLEE EXCLUSIVE LOCK PROMPT                               -->
   <!-- ===================================================================== -->
@@ -4021,6 +4080,11 @@ async function post3RsAuthed_(action, extra) {
         hideNamePublic: true,
         tier: 'FREE',
         unlockedCode: '',
+        trackId: '',
+        level: '',
+        trackLockedAt: '',
+        trackLocked: false,
+        needsTrackSelection: false,
         done: {},
         examDate: '2027-03-21',
         targetRating: 80.00,
@@ -4032,7 +4096,7 @@ async function post3RsAuthed_(action, extra) {
       let announcements = DEFAULT_ANNOUNCEMENTS.slice();
       let liveLeaderboardRows = [];
       let lbFilterMode = 'all';
-window.GEN_ED_MODULES = GEN_ED_MODULES;
+      window.GEN_ED_MODULES = GEN_ED_MODULES;
       window.PROF_ED_MODULES = PROF_ED_MODULES;
       window.MAJORSHIP_SUBJECTS = MAJORSHIP_SUBJECTS;
       function getAllModulesList() {
@@ -4054,6 +4118,10 @@ window.GEN_ED_MODULES = GEN_ED_MODULES;
         const g = parseFloat(scores?.gened) || 0;
         const p = parseFloat(scores?.profed) || 0;
         const m = parseFloat(scores?.major) || 0;
+        const tid = String((state && state.trackId) || '').trim().toLowerCase();
+        if (tid === 'beed_gen') {
+          return g * 0.40 + p * 0.60;
+        }
         return g * 0.20 + p * 0.40 + m * 0.40;
       }
 
