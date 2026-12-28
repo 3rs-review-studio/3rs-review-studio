@@ -4356,10 +4356,15 @@ async function post3RsAuthed_(action, extra) {
         const subtitleHtml = mod.subtitle
           ? `<div style="font-size:0.74rem; color:var(--text-muted); margin-top:3px; line-height:1.35;">${highlightSearchMatch(mod.subtitle, searchQuery)}</div>`
           : '';
-const matchCode = v => String(v || '').trim().toLowerCase();
+const matchesTrack = item => (
+          typeof window.r3ItemMatchesStudentTrack === 'function'
+            ? window.r3ItemMatchesStudentTrack(item)
+            : true
+        );
+        const matchCode = v => String(v || '').trim().toLowerCase();
         const modCodeNorm = matchCode(mod.code);
-        const modExtraQuizzes = (DYNAMIC_QUIZZES || []).filter(q => matchCode(q.moduleCode) && (matchCode(q.moduleCode) === modCodeNorm || matchCode(q.moduleCode) === matchCode(mod.id)));
-        const modExtraFlash = (DYNAMIC_FLASHCARDS || []).filter(f => matchCode(f.moduleCode) && (matchCode(f.moduleCode) === modCodeNorm || matchCode(f.moduleCode) === matchCode(mod.id)));
+        const modExtraQuizzes = (DYNAMIC_QUIZZES || []).filter(q => matchesTrack(q) && matchCode(q.moduleCode) && (matchCode(q.moduleCode) === modCodeNorm || matchCode(q.moduleCode) === matchCode(mod.id)));
+        const modExtraFlash = (DYNAMIC_FLASHCARDS || []).filter(f => matchesTrack(f) && matchCode(f.moduleCode) && (matchCode(f.moduleCode) === modCodeNorm || matchCode(f.moduleCode) === matchCode(mod.id)));
         const renderExtraBtn = (item, icon, cls, kind) => {
         const allowed = item.accessTier !== 'ENROLLED' || isEnrolledUser();
         if (!allowed) {
