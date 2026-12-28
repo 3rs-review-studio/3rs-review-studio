@@ -2386,11 +2386,16 @@ button:active .rody-btn-avatar,
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
-.fc-hub-grid.focus-single {
+.fc-hub-grid.focus-single,
+.fc-hub-grid[data-panel-count="1"] {
   grid-template-columns: 1fr;
 }
+.fc-hub-grid[data-panel-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 @media (max-width: 980px) {
-  .fc-hub-grid {
+  .fc-hub-grid,
+  .fc-hub-grid[data-panel-count="2"] {
     grid-template-columns: 1fr;
   }
 }
@@ -4514,9 +4519,17 @@ function updateProgressCounters() {
             ? window.r3ItemMatchesStudentTrack(item)
             : true
         );
-        const handouts = (DYNAMIC_HANDOUTS || []).filter(h => h.subject === subject && matchesTrack(h));
-        const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => f.subject === subject && !String(f.moduleCode || '').trim() && matchesTrack(f));
-        const quizzes = (DYNAMIC_QUIZZES || []).filter(q => q.subject === subject && !String(q.moduleCode || '').trim() && matchesTrack(q));
+        const isSameArea = itemSubj => {
+          if (itemSubj === subject) return true;
+          if (subject === 'Major in English') {
+            const s = String(itemSubj || '').trim().toLowerCase();
+            return s === 'specialization' || s === 'major';
+          }
+          return false;
+        };
+        const handouts = (DYNAMIC_HANDOUTS || []).filter(h => isSameArea(h.subject) && matchesTrack(h));
+        const flashcards = (DYNAMIC_FLASHCARDS || []).filter(f => isSameArea(f.subject) && !String(f.moduleCode || '').trim() && matchesTrack(f));
+        const quizzes = (DYNAMIC_QUIZZES || []).filter(q => isSameArea(q.subject) && !String(q.moduleCode || '').trim() && matchesTrack(q));
         if (!handouts.length && !flashcards.length && !quizzes.length) return '';
 
       const canOpen = item => item.accessTier !== 'ENROLLED' || isEnrolledUser();
@@ -6054,7 +6067,42 @@ if (currentAuthMode === 'register') {
           }
         }
       }
+// Sync sidebar submenu labels & hide Major/Specialization button for BEEd Generalist
+      const isEngTrack = String(trackMeta.trackId || '').trim().toLowerCase() === 'sec_eng';
+      const hasTrackSelected = Boolean(trackMeta.trackId && String(trackMeta.trackId).toLowerCase() !== 'all');
+      const shortClean = trackMeta.shortName ? String(trackMeta.shortName).trim() : '';
+      const subMajorLabel = isEngTrack
+        ? 'Major in English (26)'
+        : (shortClean
+            ? (/^(major|specialization)\b/i.test(shortClean) ? shortClean : `${isElemWithMajor ? 'Specialization' : 'Major'} — ${shortClean}`)
+            : 'Major / Specialization');
+      const mockMajorLabel = isEngTrack
+        ? 'Major in English'
+        : (shortClean
+            ? (/^(major|specialization)\b/i.test(shortClean) ? shortClean : `${isElemWithMajor ? 'Specialization' : 'Major'} — ${shortClean}`)
+            : 'Major / Specialization');
+      const allDomainsLabel = !hasMajor
+        ? 'All Domains (19)'
+        : (isEngTrack ? 'All Domains (45)' : 'All Domains');
 
+      [
+        { id: 'hoSidebarSubmenu', sel: "button[onclick*=\"'Major in English'\"]", allSel: "button[onclick*=\"'ALL'\"]", lbl: subMajorLabel, allLbl: allDomainsLabel },
+        { id: 'tsSidebarSubmenu', sel: "button[onclick*=\"'Major in English'\"]", allSel: "button[onclick*=\"'ALL'\"]", lbl: subMajorLabel, allLbl: allDomainsLabel },
+        { id: 'fcSidebarSubmenu', sel: 'button[data-fc-focus="Major in English"]', allSel: 'button[data-fc-focus="ALL"]', lbl: subMajorLabel, allLbl: allDomainsLabel },
+        { id: 'mbSidebarSubmenu', sel: "button[onclick*=\"'Major in English'\"]", allSel: null, lbl: mockMajorLabel, allLbl: null }
+      ].forEach(cfg => {
+        const box = document.getElementById(cfg.id);
+        if (!box) return;
+        const mBtn = box.querySelector(cfg.sel);
+        if (mBtn) {
+          mBtn.style.display = hasMajor ? '' : 'none';
+          if (hasMajor) mBtn.textContent = cfg.lbl;
+        }
+        if (cfg.allSel && cfg.allLbl && hasTrackSelected) {
+          const aBtn = box.querySelector(cfg.allSel);
+          if (aBtn) aBtn.textContent = cfg.allLbl;
+        }
+      });
       // Update Readiness Simulator slider labels & hide Major slider for BEEd Generalist
       const slRowG = rG ? rG.closest('.slider-row') : null;
       const slLblG = slRowG ? slRowG.querySelector('span') : null;
