@@ -21745,7 +21745,13 @@ renderStudioHub('mocks');
     }
    if ((rec.kind === 'mock' || rec.kind === 'test') && Array.isArray(rec.compact) && rec.compact.length && typeof STUDIO_API_URL !== 'undefined') {
   const act = rec.kind === 'mock' ? 'getMockBoard' : 'getTimedQuiz';
-  const res = await fetch(`${STUDIO_API_URL}?action=${act}&id=${encodeURIComponent(rec.examId)}`).then(r => r.json());
+  const res = (typeof post3RsAuthed_ === 'function')
+    ? await post3RsAuthed_(act, { id: rec.examId })
+    : null;
+  if (res && !res.ok && (res.requiresAuth || res.requiresEnrollment) && typeof prompt3RsAccessGate_ === 'function') {
+    prompt3RsAccessGate_(res);
+    return [];
+  }
       if (res && res.ok && Array.isArray(res.items)) {
         return rec.compact.map((entry, idx) => {
           // entry: [rawIdx, choicePermStr, pickedDisp, correctDisp, isRight]
