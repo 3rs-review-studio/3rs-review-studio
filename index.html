@@ -4872,11 +4872,21 @@ function updateProgressCounters() {
           loadStateForUser(gmail);
           const profile = result.profile || result.student || {};
           state.gmail = gmail;
-          if (currentAuthMode === 'register') {
+
+if (currentAuthMode === 'register') {
             state.displayName = fullName;
             state.hideNamePublic = hidePublic;
             state.tier = result.tier || profile.tier || (initCode ? 'ENROLLED' : 'FREE');
             state.unlockedCode = result.unlockedCode || profile.redeemedCode || initCode || '';
+            if (typeof window.applyServerTrackToState === 'function') {
+              window.applyServerTrackToState({
+                trackId: '',
+                level: '',
+                trackLockedAt: '',
+                trackLocked: false,
+                needsTrackSelection: true
+              });
+            }
           } else {
             const rawServerName = String(profile.fullName || profile.displayName || '').trim();
             const serverName = (rawServerName && !rawServerName.includes('@')) ? rawServerName : 'Future LPT';
@@ -4907,7 +4917,11 @@ function updateProgressCounters() {
             }
             if (profile.targetRating !== undefined) state.targetRating = Number(profile.targetRating) || 80;
             if (profile.examDate) state.examDate = profile.examDate;
+            if (typeof window.applyServerTrackToState === 'function') {
+              window.applyServerTrackToState(profile);
+            }
           }
+          
           // Write the fresh profile cache locally without overwriting Sheet Progress_JSON before reload pulls __syncV1
           setStore(getProfileStorageKey(gmail), JSON.stringify(state));
           window.location.reload();
@@ -6522,6 +6536,9 @@ if (viewName === 'all') {
           .concat(PRIORITY_MOCKS.map(m => ({ id: m.id, area: 'Mock Boards', code: m.code, title: m.title, defaultFree: !!m.free })))
           .concat(extraMocks.map(m => ({ id: m.id, area: 'Mock Boards', code: m.code, title: m.title, defaultFree: !!m.free })));
       };
+      if (new URLSearchParams(window.location.search).get('admin') !== '1' && typeof window.checkAndEnforceTrackGate === 'function') {
+        window.checkAndEnforceTrackGate();
+      }
       fetchPublicLeaderboard();
       fetchSheetAnnouncements(false);
     })();
@@ -22710,8 +22727,46 @@ const showPhoto = (rawShowPhoto === '1' || rawShowPhoto === '0') ? rawShowPhoto 
 
   function mergeObjectsToLocal(email, remote) {
     if (!remote || typeof remote !== 'object') return;
+
+    const hasRemoteTrack = ['trackId', 'level', 'trackLockedAt', 'trackLocked', 'needsTrackSelection']
+      .some(k => remote[k] !== undefined);
+    const serverTrackPatch = {};
+    if (remote.trackId !== undefined) serverTrackPatch.trackId = String(remote.trackId || '').trim();
+    if (remote.level !== undefined) serverTrackPatch.level = String(remote.level || '').trim();
+    if (remote.trackLockedAt !== undefined) serverTrackPatch.trackLockedAt = String(remote.trackLockedAt || '').trim();
+    if (remote.trackLocked !== undefined) serverTrackPatch.trackLocked = remote.trackLocked === true || remote.trackLocked === 'true';
+    if (remote.needsTrackSelection !== undefined) serverTrackPatch.needsTrackSelection = remote.needsTrackSelection === true || remote.needsTrackSelection === 'true';
+
+    const isAdminPage = (() => {
+      try { return new URLSearchParams(window.location.search).get('admin') === '1'; } catch (_) { return false; }
+    })();
+
+    function syncTrackGateFromServer() {
+      if (!hasRemoteTrack) return;
+      if (typeof window.applyServerTrackToState === 'function') {
+        window.applyServerTrackToState(serverTrackPatch);
+      }
+      if (isAdminPage) return;
+      const gateEl = document.getElementById('track-gate-modal');
+      const gateIsOpen = !!(gateEl && !gateEl.classList.contains('hidden'));
+      if (serverTrackPatch.trackLocked === true) {
+        if (gateIsOpen && typeof window.closeTrackGateModal === 'function') {
+          window.closeTrackGateModal();
+        }
+      } else if (!gateIsOpen && typeof window.checkAndEnforceTrackGate === 'function') {
+        window.checkAndEnforceTrackGate();
+      }
+    }
+
     const bundle = remote.__syncV1;
-    if (!bundle || typeof bundle !== 'object') return;
+    if (!bundle || typeof bundle !== 'object') {
+      if (hasRemoteTrack) {
+        const curProf = readJson(`3rs_profile_${email}`, {}) || {};
+        writeJson(`3rs_profile_${email}`, Object.assign({}, curProf, serverTrackPatch, { gmail: email }));
+        syncTrackGateFromServer();
+      }
+      return;
+    }
 
     // 1. Streak: keep highest current/longest and newest lastDate
     const localS = readJson('3rs_streak_v1', { current: 0, longest: 0, lastDate: '' }) || {};
@@ -22807,7 +22862,7 @@ const showPhoto = (rawShowPhoto === '1' || rawShowPhoto === '0') ? rawShowPhoto 
       localStorage.setItem('3rs_lb_show_photo', bundle.showPhoto);
     }
 
-    // Update local profile cache cleanly without wiping tier/code or higher scores
+    // Update local profile cache cleanly without wiping tier/code, higher scores, or server track fields
   const localProf = readJson(`3rs_profile_${email}`, {}) || {};
 const legacyProf = readJson(`3rs_gmail_profile_${email}`, {}) || {};
 const mergedScores = {
@@ -22820,11 +22875,14 @@ const mergedScores = {
     tier: remote.tier || localProf.tier || 'FREE',
     unlockedCode: remote.unlockedCode || localProf.unlockedCode || '',
     scores: mergedScores
-  });
+  }, serverTrackPatch);
   delete nextProf.__syncV1;
   writeJson(`3rs_profile_${email}`, nextProf);
 
   // Refresh the Readiness screen immediately after syncing from the sheet
+  if (hasRemoteTrack && typeof window.applyServerTrackToState === 'function') {
+    window.applyServerTrackToState(serverTrackPatch);
+  }
   if (typeof state !== 'undefined' && state) {
     state.scores = Object.assign({}, state.scores || {}, mergedScores);
     if (typeof saveState === 'function') saveState();
@@ -22835,9 +22893,10 @@ const mergedScores = {
     setVal('range-gened', g); setVal('num-gened', g);
     setVal('range-profed', p); setVal('num-profed', p);
     setVal('range-major', m); setVal('num-major', m);
+    const effTrackId = String(nextProf.trackId || '').trim().toLowerCase();
     const w = (typeof calcWeighted === 'function')
       ? calcWeighted(mergedScores)
-      : (g * 0.20 + p * 0.40 + m * 0.40);
+      : (effTrackId === 'beed_gen' ? (g * 0.40 + p * 0.60) : (g * 0.20 + p * 0.40 + m * 0.40));
     const scoreEl = document.getElementById('readiness-score-text');
     if (scoreEl) scoreEl.textContent = w.toFixed(2) + '%';
     const fillEl = document.getElementById('readiness-bar-fill');
@@ -22845,6 +22904,7 @@ const mergedScores = {
   }
   if (typeof window.refreshAutoProgressUI === 'function') window.refreshAutoProgressUI();
   if (typeof window.refresh3RsCardBadges === 'function') window.refresh3RsCardBadges();
+  syncTrackGateFromServer();
   }
 
   async function pullFromCloud(force) {
