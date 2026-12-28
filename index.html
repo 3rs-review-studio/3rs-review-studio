@@ -20527,7 +20527,11 @@ renderStudioHub('mocks');
       thXp.className = 'xp-lb-col';
       thXp.textContent = 'CURRENT XP';
 
-      theadRow.append(thRank, thXp);
+   const thTrack = document.createElement('th');
+   thTrack.dataset.xpTh = 'track';
+   thTrack.textContent = 'TRACK';
+
+   theadRow.append(thRank, thXp, thTrack);
     }
 
     // 2. Hide unnecessary old columns by header name (safe even if base app reorders columns)
@@ -20577,53 +20581,71 @@ renderStudioHub('mocks');
       const rowText = (tr.textContent || '').trim();
       const isYou = /\(you\)/i.test(rowText);
       let rowXp = null;
+   let rowTrack = '';
 
-      if (isYou) {
-        isYouPresent = true;
-        rowXp = myState.total;
-        if (myKey) matchedKeys.add(myKey);
-        if (myCleanName) matchedNames.add(myCleanName);
-      } else {
-        const match = findLeaderboardMatch(tr.cells[1], myCleanName);
-        if (match) {
-          rowXp = Number(match.total || 0);
-          if (match.userKey) matchedKeys.add(String(match.userKey).toLowerCase().trim());
-          const mn = cleanMatchName(match.name);
-          if (mn) matchedNames.add(mn);
-        }
-      }
+   if (isYou) {
+     isYouPresent = true;
+     rowXp = myState.total;
+     if (myKey) matchedKeys.add(myKey);
+     if (myCleanName) matchedNames.add(myCleanName);
+     const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+     if (sess && sess.trackId) {
+       const selfMatch = cachedLBUsers.find(r =>
+         (myKey && String(r.userKey || '').toLowerCase().trim() === myKey) ||
+         (myCleanName && cleanMatchName(r.name) === myCleanName)
+       );
+       rowTrack = (selfMatch && (selfMatch.trackName || selfMatch.trackId)) || sess.trackId;
+     }
+   } else {
+     const match = findLeaderboardMatch(tr.cells[1], myCleanName);
+     if (match) {
+       rowXp = Number(match.total || 0);
+       rowTrack = String(match.trackName || match.trackId || '').trim();
+       if (match.userKey) matchedKeys.add(String(match.userKey).toLowerCase().trim());
+       const mn = cleanMatchName(match.name);
+       if (mn) matchedNames.add(mn);
+     }
+   }
 
-      let tdRank = tr.querySelector('[data-xp-td="rank"]');
-      let tdXp = tr.querySelector('[data-xp-td="xp"]');
-      if (!tdRank) {
-        tdRank = document.createElement('td');
-        tdRank.dataset.xpTd = 'rank';
-        tr.appendChild(tdRank);
-      }
-      if (!tdXp) {
-        tdXp = document.createElement('td');
-        tdXp.dataset.xpTd = 'xp';
-        tdXp.className = 'xp-lb-col';
-        tr.appendChild(tdXp);
-      }
+   let tdRank = tr.querySelector('[data-xp-td="rank"]');
+   let tdXp = tr.querySelector('[data-xp-td="xp"]');
+   let tdTrack = tr.querySelector('[data-xp-td="track"]');
+   if (!tdRank) {
+     tdRank = document.createElement('td');
+     tdRank.dataset.xpTd = 'rank';
+     tr.appendChild(tdRank);
+   }
+   if (!tdXp) {
+     tdXp = document.createElement('td');
+     tdXp.dataset.xpTd = 'xp';
+     tdXp.className = 'xp-lb-col';
+     tr.appendChild(tdXp);
+   }
+   if (!tdTrack) {
+     tdTrack = document.createElement('td');
+     tdTrack.dataset.xpTd = 'track';
+     tr.appendChild(tdTrack);
+   }
 
-      Array.from(tr.cells).forEach((td, idx) => {
-        if (td.dataset.xpTd) return;
-        td.classList.toggle('xp-lb-hide', hiddenIdx.has(idx));
-      });
+   Array.from(tr.cells).forEach((td, idx) => {
+     if (td.dataset.xpTd) return;
+     td.classList.toggle('xp-lb-hide', hiddenIdx.has(idx));
+   });
 
-      const rankTitle = rowXp !== null ? getRankInfo(rowXp).title : '';
-      const rowSig = rowXp !== null ? `${rowXp}|${rankTitle}` : 'none';
-      if (tr.dataset.xpSig !== rowSig) {
-        tr.dataset.xpSig = rowSig;
-        tdRank.innerHTML = rowXp !== null
-          ? `<span class="xp-lb-rank">${esc(rankTitle)}</span>`
-          : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
-        tdXp.innerHTML = rowXp !== null
-          ? `<span class="xp-lb-val">${rowXp.toLocaleString()} XP</span>`
-          : `<span style="color:#64748b;font-size:0.7rem;">0 XP</span>`;
-      }
-
+   const rankTitle = rowXp !== null ? getRankInfo(rowXp).title : '';
+   const rowSig = rowXp !== null ? `${rowXp}|${rankTitle}|${rowTrack}` : `none|${rowTrack}`;
+   if (tr.dataset.xpSig !== rowSig) {
+     tr.dataset.xpSig = rowSig;
+     tdRank.innerHTML = rowXp !== null
+       ? `<span class="xp-lb-rank">${esc(rankTitle)}</span>`
+       : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
+     tdXp.innerHTML = rowXp !== null
+       ? `<span class="xp-lb-val">${rowXp.toLocaleString()} XP</span>`
+       : `<span style="color:#64748b;font-size:0.7rem;">0 XP</span>`;
+     tdTrack.innerHTML = rowTrack
+       ? `<span style="font-size:0.72rem;color:#cbd5e1;white-space:nowrap;">${esc(rowTrack)}</span>`
+       : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
+   }
       sortable.push({ tr, xp: rowXp !== null ? rowXp : -1, origIdx });
     });
 
@@ -20655,6 +20677,12 @@ renderStudioHub('mocks');
           td.dataset.xpTd = 'xp';
           td.className = 'xp-lb-col';
           td.innerHTML = `<span class="xp-lb-val">${uXp.toLocaleString()} XP</span>`;
+          } else if (th.dataset.xpTh === 'track') {
+       td.dataset.xpTd = 'track';
+       const uTrack = String(u.trackName || u.trackId || '').trim();
+       td.innerHTML = uTrack
+         ? `<span style="font-size:0.72rem;color:#cbd5e1;white-space:nowrap;">${esc(uTrack)}</span>`
+         : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
         } else if (idx === 0) {
           td.innerHTML = '';
         } else if (/student display name/i.test(th.textContent)) {
