@@ -13143,17 +13143,60 @@ renderStudioHub('mocks');
   let applying = false;
 
   function getTotals_() {
-    const hoTotal = 45;
-    const tsTotal = 45;
-    const fcTotal =
-      document.querySelectorAll('#p3-flashcard-decks-section .fc-subject-card.is-ready').length ||
-      (parseInt((document.getElementById('p3-fc-nav-count') || {}).textContent, 10) || 1);
-    const mbTotal =
-      (window.STUDIO_HUB_STATE &&
-        window.STUDIO_HUB_STATE.mocks &&
-        Array.isArray(window.STUDIO_HUB_STATE.mocks.items))
-        ? window.STUDIO_HUB_STATE.mocks.items.length
-        : 0;
+    const matchesTrack = item => (
+      typeof window.r3ItemMatchesStudentTrack === 'function'
+        ? window.r3ItemMatchesStudentTrack(item)
+        : true
+    );
+
+    const hub = window.STUDIO_HUB_STATE || {};
+    const hoItems = ((hub.handouts && Array.isArray(hub.handouts.items)) ? hub.handouts.items : []).filter(matchesTrack);
+    const tsItems = ((hub.tests && Array.isArray(hub.tests.items)) ? hub.tests.items : []).filter(matchesTrack);
+    const mbItems = ((hub.mocks && Array.isArray(hub.mocks.items)) ? hub.mocks.items : []).filter(matchesTrack);
+    const fcDecks = (Array.isArray(window.__LAST_FLASHCARD_DECKS__)
+      ? window.__LAST_FLASHCARD_DECKS__.filter(Boolean)
+      : []).filter(matchesTrack);
+
+    const sess = (typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null) || {};
+    const activeTrackId = String(
+      sess.trackId ||
+      (typeof state !== 'undefined' && state && state.trackId) ||
+      (window.state && window.state.trackId) ||
+      ''
+    ).trim().toLowerCase();
+
+    const cachedTracks = Array.isArray(window.__3RS_TRACKS__)
+      ? window.__3RS_TRACKS__
+      : (Array.isArray(window.TRACKS_LIST) ? window.TRACKS_LIST : []);
+    const activeTrackObj =
+      (sess.track && typeof sess.track === 'object' ? sess.track : null) ||
+      cachedTracks.find(t => String(t.id || '').toLowerCase() === activeTrackId) ||
+      null;
+
+    const hasMajor = activeTrackObj && typeof activeTrackObj.hasMajor === 'boolean'
+      ? activeTrackObj.hasMajor
+      : activeTrackId !== 'elem_beed';
+
+    const profLen = (typeof PROF_ED_MODULES !== 'undefined' && Array.isArray(PROF_ED_MODULES))
+      ? PROF_ED_MODULES.length
+      : (Array.isArray(window.PROF_ED_MODULES) ? window.PROF_ED_MODULES.length : 0);
+    const genLen = (typeof GEN_ED_MODULES !== 'undefined' && Array.isArray(GEN_ED_MODULES))
+      ? GEN_ED_MODULES.length
+      : (Array.isArray(window.GEN_ED_MODULES) ? window.GEN_ED_MODULES.length : 0);
+    const majorLen = (typeof MAJORSHIP_SUBJECTS !== 'undefined' && Array.isArray(MAJORSHIP_SUBJECTS))
+      ? MAJORSHIP_SUBJECTS.length
+      : (Array.isArray(window.MAJORSHIP_SUBJECTS) ? window.MAJORSHIP_SUBJECTS.length : 0);
+
+    const includeClassicMajor = hasMajor && (!activeTrackId || activeTrackId === 'sec_eng');
+    const baseSubjectTotal = profLen + genLen + (includeClassicMajor ? majorLen : 0);
+
+    const hoTotal = Math.max(baseSubjectTotal, hoItems.length);
+    const tsTotal = Math.max(baseSubjectTotal, tsItems.length);
+    const readyDomFc = document.querySelectorAll('#p3-flashcard-decks-section .fc-subject-card.is-ready').length;
+    const navFcCount = parseInt((document.getElementById('p3-fc-nav-count') || {}).textContent, 10) || 0;
+    const fcTotal = Math.max(fcDecks.length, readyDomFc, navFcCount) || 1;
+    const mbTotal = mbItems.length;
+
     return { hoTotal, fcTotal, tsTotal, mbTotal };
   }
 
@@ -28860,13 +28903,19 @@ if (remote['3rs_style_v1'] && typeof remote['3rs_style_v1'] === 'object') {
     const fcState = safeJson('3rs_fc_state_v2', {}) || {};
     const xpPb = safeJson('3rs_xp_pb_v1', {}) || {};
 
+    const matchesTrack = item => (
+      typeof window.r3ItemMatchesStudentTrack === 'function'
+        ? window.r3ItemMatchesStudentTrack(item)
+        : true
+    );
+
     const hub = window.STUDIO_HUB_STATE || {};
-    const hoItems = (hub.handouts && Array.isArray(hub.handouts.items)) ? hub.handouts.items : [];
-    const tsItems = (hub.tests && Array.isArray(hub.tests.items)) ? hub.tests.items : [];
-    const mbItems = (hub.mocks && Array.isArray(hub.mocks.items)) ? hub.mocks.items : [];
-    const fcDecks = Array.isArray(window.__LAST_FLASHCARD_DECKS__)
+    const hoItems = ((hub.handouts && Array.isArray(hub.handouts.items)) ? hub.handouts.items : []).filter(matchesTrack);
+    const tsItems = ((hub.tests && Array.isArray(hub.tests.items)) ? hub.tests.items : []).filter(matchesTrack);
+    const mbItems = ((hub.mocks && Array.isArray(hub.mocks.items)) ? hub.mocks.items : []).filter(matchesTrack);
+    const fcDecks = (Array.isArray(window.__LAST_FLASHCARD_DECKS__)
       ? window.__LAST_FLASHCARD_DECKS__.filter(Boolean)
-      : [];
+      : []).filter(matchesTrack);
 
     const normHo = id => String(id).replace(/^ho_/i, '');
     const normTs = id => String(id).replace(/^(?:tq_|qz_|test_)+/i, '');
@@ -28907,16 +28956,43 @@ if (remote['3rs_style_v1'] && typeof remote['3rs_style_v1'] === 'object') {
     addReviewCompleted(tsDoneIds, 'test', tsItems, normTs);
     addReviewCompleted(mbDoneIds, 'mock', mbItems, normMb);
 
-    const baseSubjectTotal =
-      ((window.PROF_ED_MODULES || []).length +
-       (window.GEN_ED_MODULES || []).length +
-       (window.MAJORSHIP_SUBJECTS || []).length) || 45;
+    const sess = (typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null) || {};
+    const activeTrackId = String(
+      sess.trackId ||
+      (typeof state !== 'undefined' && state && state.trackId) ||
+      ''
+    ).trim().toLowerCase();
+
+    const cachedTracks = Array.isArray(window.__3RS_TRACKS__)
+      ? window.__3RS_TRACKS__
+      : (Array.isArray(window.TRACKS_LIST) ? window.TRACKS_LIST : []);
+    const activeTrackObj =
+      (sess.track && typeof sess.track === 'object' ? sess.track : null) ||
+      cachedTracks.find(t => String(t.id || '').toLowerCase() === activeTrackId) ||
+      null;
+
+    const hasMajor = activeTrackObj && typeof activeTrackObj.hasMajor === 'boolean'
+      ? activeTrackObj.hasMajor
+      : activeTrackId !== 'elem_beed';
+
+    const profLen = (typeof PROF_ED_MODULES !== 'undefined' && Array.isArray(PROF_ED_MODULES))
+      ? PROF_ED_MODULES.length
+      : (Array.isArray(window.PROF_ED_MODULES) ? window.PROF_ED_MODULES.length : 0);
+    const genLen = (typeof GEN_ED_MODULES !== 'undefined' && Array.isArray(GEN_ED_MODULES))
+      ? GEN_ED_MODULES.length
+      : (Array.isArray(window.GEN_ED_MODULES) ? window.GEN_ED_MODULES.length : 0);
+    const majorLen = (typeof MAJORSHIP_SUBJECTS !== 'undefined' && Array.isArray(MAJORSHIP_SUBJECTS))
+      ? MAJORSHIP_SUBJECTS.length
+      : (Array.isArray(window.MAJORSHIP_SUBJECTS) ? window.MAJORSHIP_SUBJECTS.length : 0);
+
+    const includeClassicMajor = hasMajor && (!activeTrackId || activeTrackId === 'sec_eng');
+    const baseSubjectTotal = profLen + genLen + (includeClassicMajor ? majorLen : 0);
 
     const hoTotal = Math.max(baseSubjectTotal, hoItems.length, hoDoneIds.size);
     const tsTotal = Math.max(baseSubjectTotal, tsItems.length, tsDoneIds.size);
     const readyDomFc = document.querySelectorAll('#p3-flashcard-decks-section .fc-subject-card.is-ready').length;
     const fcTotal = Math.max(fcDecks.length, readyDomFc, Object.keys(fcState).length, fcDoneIds.size);
-    const mbTotal = Math.max(mbItems.length || 66, mbDoneIds.size);
+    const mbTotal = Math.max(mbItems.length, mbDoneIds.size);
 
     const hoDone = hoDoneIds.size;
     const tsDone = tsDoneIds.size;
