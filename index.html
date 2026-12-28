@@ -5780,56 +5780,146 @@ if (currentAuthMode === 'register') {
       });
 
       function updateReadinessUI() {
-        const g = parseFloat(state.scores.gened) || 0;
-        const p = parseFloat(state.scores.profed) || 0;
-        const m = parseFloat(state.scores.major) || 0;
-        const weighted = calcWeighted(state.scores);
-        const goal = parseFloat(state.targetRating) || 80.00;
+      const g = parseFloat(state.scores.gened) || 0;
+      const p = parseFloat(state.scores.profed) || 0;
+      const m = parseFloat(state.scores.major) || 0;
+      const weighted = calcWeighted(state.scores);
+      const goal = parseFloat(state.targetRating) || 80.00;
 
-        const rG = document.getElementById('range-gened');
-        const nG = document.getElementById('num-gened');
-        const rP = document.getElementById('range-profed');
-        const nP = document.getElementById('num-profed');
-        const rM = document.getElementById('range-major');
-        const nM = document.getElementById('num-major');
-        if (rG) rG.value = g;
-        if (nG) nG.value = g;
-        if (rP) rP.value = p;
-        if (nP) nP.value = p;
-        if (rM) rM.value = m;
-        if (nM) nM.value = m;
+      const trackMeta = (typeof window.getStudentTrackMeta === 'function')
+        ? window.getStudentTrackMeta()
+        : (() => {
+            const tid = String((state && state.trackId) || '').trim();
+            const isBeed = tid.toLowerCase() === 'beed_gen';
+            return {
+              trackId: tid,
+              level: String((state && state.level) || '').trim(),
+              shortName: '',
+              isBeed,
+              hasMajor: !isBeed,
+              weights: isBeed ? { gened: 40, profed: 60, major: 0 } : { gened: 20, profed: 40, major: 40 }
+            };
+          })();
 
-        const scoreText = document.getElementById('readiness-score-text');
-        if (scoreText) scoreText.textContent = weighted.toFixed(2) + '%';
+      const gw = (trackMeta.weights && trackMeta.weights.gened !== undefined) ? trackMeta.weights.gened : (trackMeta.isBeed ? 40 : 20);
+      const pw = (trackMeta.weights && trackMeta.weights.profed !== undefined) ? trackMeta.weights.profed : (trackMeta.isBeed ? 60 : 40);
+      const mw = (trackMeta.weights && trackMeta.weights.major !== undefined) ? trackMeta.weights.major : (trackMeta.isBeed ? 0 : 40);
+      const hasMajor = !!trackMeta.hasMajor && mw > 0;
+      const isElemWithMajor = hasMajor && String(trackMeta.level || '').toLowerCase() === 'elementary';
 
-        const barFill = document.getElementById('readiness-bar-fill');
-        if (barFill) barFill.style.width = Math.min(100, Math.max(0, weighted)) + '%';
+      const rG = document.getElementById('range-gened');
+      const nG = document.getElementById('num-gened');
+      const rP = document.getElementById('range-profed');
+      const nP = document.getElementById('num-profed');
+      const rM = document.getElementById('range-major');
+      const nM = document.getElementById('num-major');
+      if (rG) rG.value = g;
+      if (nG) nG.value = g;
+      if (rP) rP.value = p;
+      if (nP) nP.value = p;
+      if (rM) rM.value = m;
+      if (nM) nM.value = m;
 
-        const tierBadge = document.getElementById('readiness-tier-badge');
-        if (tierBadge) {
-          if (weighted >= 90) tierBadge.textContent = '🏆 Topnotcher Pace';
-          else if (weighted >= 85) tierBadge.textContent = '⭐ Honor Track';
-          else if (weighted >= 75) tierBadge.textContent = '✓ Passing Range';
-          else tierBadge.textContent = 'Foundation Stage';
-        }
+      // Update donut subtitle to match active PRC track weights
+      const donutSub = document.querySelector('.md-analytics-card .md-card-sub');
+      if (donutSub) {
+        donutSub.textContent = hasMajor
+          ? `Gen Ed (${gw}%) • Prof Ed (${pw}%) • ${isElemWithMajor ? 'Specialization' : 'Major'} (${mw}%)`
+          : `Gen Ed (${gw}%) • Prof Ed (${pw}%) • No Major`;
+      }
 
-        document.querySelectorAll('.target-rating-label').forEach(el => {
-          el.textContent = goal.toFixed(2) + '%';
-        });
+      // Update donut legend labels & hide Major row for BEEd Generalist
+      const valG = document.getElementById('md-val-gened');
+      const legG = valG ? valG.closest('.md-legend-row')?.querySelector('span:not(.md-dot)') : null;
+      if (legG) legG.textContent = `General Education (${gw}%)`;
 
-        const gapEl = document.getElementById('target-gap-text');
-        if (gapEl) {
-          const diff = goal - weighted;
-          gapEl.textContent = diff <= 0
-            ? `Goal Reached (+${Math.abs(diff).toFixed(2)}%)!`
-            : `${diff.toFixed(2)}% needed to hit goal`;
-        }
+      const valP = document.getElementById('md-val-profed');
+      const legP = valP ? valP.closest('.md-legend-row')?.querySelector('span:not(.md-dot)') : null;
+      if (legP) legP.textContent = `Professional Education (${pw}%)`;
 
-        const aiCtx = document.getElementById('ai-context-scores');
-        if (aiCtx) {
-          aiCtx.textContent = `Readiness: Gen Ed ${g}% • Prof Ed ${p}% • Major ${m}% (Goal: ${goal.toFixed(2)}%)`;
+      const valM = document.getElementById('md-val-major');
+      const rowM = valM ? valM.closest('.md-legend-row') : null;
+      if (rowM) {
+        rowM.style.display = hasMajor ? '' : 'none';
+        const legM = rowM.querySelector('span:not(.md-dot)');
+        if (legM && hasMajor) {
+          if (trackMeta.trackId && trackMeta.shortName) {
+            const sName = String(trackMeta.shortName).trim();
+            legM.textContent = /^(major|specialization)\b/i.test(sName)
+              ? `${sName} (${mw}%)`
+              : `${isElemWithMajor ? 'Specialization' : 'Major'} — ${sName} (${mw}%)`;
+          } else {
+            legM.textContent = `Major / Specialization (${mw}%)`;
+          }
         }
       }
+
+      // Update Readiness Simulator slider labels & hide Major slider for BEEd Generalist
+      const slRowG = rG ? rG.closest('.slider-row') : null;
+      const slLblG = slRowG ? slRowG.querySelector('span') : null;
+      if (slLblG) slLblG.textContent = `Gen Ed (${gw}%)`;
+
+      const slRowP = rP ? rP.closest('.slider-row') : null;
+      const slLblP = slRowP ? slRowP.querySelector('span') : null;
+      if (slLblP) slLblP.textContent = `Prof Ed (${pw}%)`;
+
+      const slRowM = rM ? rM.closest('.slider-row') : null;
+      if (slRowM) {
+        slRowM.style.display = hasMajor ? '' : 'none';
+        const slLblM = slRowM.querySelector('span');
+        if (slLblM) slLblM.textContent = `${isElemWithMajor ? 'Spec.' : 'Major'} (${mw}%)`;
+
+        if (slRowM.parentNode) {
+          let beedNote = document.getElementById('beed-no-major-note');
+          if (!beedNote) {
+            beedNote = document.createElement('div');
+            beedNote.id = 'beed-no-major-note';
+            beedNote.style.cssText = 'font-size:0.78rem; color:var(--text-muted); padding:8px 10px; border-radius:10px; border:1px dashed var(--border); background:rgba(16,185,129,0.08); line-height:1.4;';
+            beedNote.textContent = '✓ BEEd Generalist has no Major exam — your LEPT rating is weighted 40% Gen Ed and 60% Prof Ed.';
+            slRowM.insertAdjacentElement('afterend', beedNote);
+          }
+          beedNote.style.display = hasMajor ? 'none' : '';
+        }
+      }
+
+      const scoreText = document.getElementById('readiness-score-text');
+      if (scoreText) scoreText.textContent = weighted.toFixed(2) + '%';
+
+      const barFill = document.getElementById('readiness-bar-fill');
+      if (barFill) barFill.style.width = Math.min(100, Math.max(0, weighted)) + '%';
+
+      const tierBadge = document.getElementById('readiness-tier-badge');
+      if (tierBadge) {
+        if (weighted >= 90) tierBadge.textContent = '🏆 Topnotcher Pace';
+        else if (weighted >= 85) tierBadge.textContent = '⭐ Honor Track';
+        else if (weighted >= 75) tierBadge.textContent = '✓ Passing Range';
+        else tierBadge.textContent = 'Foundation Stage';
+      }
+
+      document.querySelectorAll('.target-rating-label').forEach(el => {
+        el.textContent = goal.toFixed(2) + '%';
+      });
+
+      const gapEl = document.getElementById('target-gap-text');
+      if (gapEl) {
+        const diff = goal - weighted;
+        gapEl.textContent = diff <= 0
+          ? `Goal Reached (+${Math.abs(diff).toFixed(2)}%)!`
+          : `${diff.toFixed(2)}% needed to hit goal`;
+      }
+
+      const aiCtx = document.getElementById('ai-context-scores');
+      if (aiCtx) {
+        const trackTag = trackMeta.trackId && trackMeta.shortName ? ` [${trackMeta.shortName}]` : '';
+        aiCtx.textContent = hasMajor
+          ? `Readiness${trackTag}: Gen Ed ${g}% • Prof Ed ${p}% • Major ${m}% (Goal: ${goal.toFixed(2)}%)`
+          : `Readiness${trackTag}: Gen Ed ${g}% • Prof Ed ${p}% • No Major (Goal: ${goal.toFixed(2)}%)`;
+      }
+
+      if (typeof window.refreshModernDashboardDonut === 'function') {
+        window.refreshModernDashboardDonut();
+      }
+    }
 window.updateReadinessUI = updateReadinessUI;
       window.applySyncedReadinessScores = function (scores) {
         if (!scores || !state || !state.scores) return;
@@ -7662,52 +7752,353 @@ const catSubjEl = $('hm-cat-subject');
           } catch (err) { alert(err.message); }
         });
 
-        // --- TAB 5: ENROLLEES ROSTER & TIER TOGGLE ---
+        // --- TAB 5: ENROLLEES ROSTER, TIER TOGGLE & PRC TRACK CONTROLS ---
+        let adminTrackCatalogPromise = null;
+        let adminTrackModalEscHandler = null;
+
+        function getAdminTrackCatalog() {
+          return Array.isArray(window.R3_TRACK_CATALOG) ? window.R3_TRACK_CATALOG : [];
+        }
+
+        function findAdminTrack(trackId) {
+          const target = String(trackId || '').trim().toLowerCase();
+          if (!target) return null;
+          return getAdminTrackCatalog().find(t => t && String(t.id || '').toLowerCase() === target) || null;
+        }
+
+        function formatAdminTrackDate(iso) {
+          if (!iso) return '';
+          const dt = new Date(iso);
+          return Number.isNaN(dt.getTime())
+            ? String(iso).slice(0, 10)
+            : dt.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function buildTrackOptGroupsHtml(selectedId, valuePrefix) {
+          const list = getAdminTrackCatalog();
+          const pref = valuePrefix || '';
+          const sel = String(selectedId || '').trim().toLowerCase();
+          const elem = list.filter(t => t && String(t.level || '').toLowerCase() === 'elementary');
+          const sec = list.filter(t => t && String(t.level || '').toLowerCase() === 'secondary');
+          const others = list.filter(t => {
+            const lv = String((t && t.level) || '').toLowerCase();
+            return t && lv !== 'elementary' && lv !== 'secondary';
+          });
+          const renderOpts = arr => arr.map(t => {
+            const isSel = String(t.id || '').toLowerCase() === sel;
+            const label = (t.name || t.shortName || t.id) + (t.legacy ? ' (Old Curriculum)' : '');
+            return '<option value="' + esc(pref + t.id) + '"' + (isSel ? ' selected' : '') + '>' + esc(label) + '</option>';
+          }).join('');
+          return (elem.length ? '<optgroup label="Elementary Tracks">' + renderOpts(elem) + '</optgroup>' : '') +
+            (sec.length ? '<optgroup label="Secondary Tracks">' + renderOpts(sec) + '</optgroup>' : '') +
+            (others.length ? '<optgroup label="Other Tracks">' + renderOpts(others) + '</optgroup>' : '');
+        }
+
+        function populateAdminTrackFilter() {
+          const sel = $('hm-enr-track-filter');
+          if (!sel) return;
+          const prev = sel.value || 'ALL';
+          sel.innerHTML =
+            '<option value="ALL">All Tracks</option>' +
+            '<option value="NEEDS_TRACK">⏳ Needs Track (Unlocked)</option>' +
+            '<option value="HAS_TRACK">🔒 Has Track (Assigned)</option>' +
+            '<option value="LEVEL:Elementary">All Elementary</option>' +
+            '<option value="LEVEL:Secondary">All Secondary</option>' +
+            buildTrackOptGroupsHtml('', 'TRACK:');
+          const stillExists = Array.from(sel.options).some(o => o.value === prev);
+          sel.value = stillExists ? prev : 'ALL';
+        }
+
+        function ensureEnrolleesTrackUi() {
+          const tierFilter = $('hm-enr-filter');
+          if (tierFilter && !$('hm-enr-track-filter')) {
+            const trackSel = document.createElement('select');
+            trackSel.id = 'hm-enr-track-filter';
+            trackSel.style.cssText = 'padding:8px 10px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;max-width:240px';
+            tierFilter.insertAdjacentElement('afterend', trackSel);
+            trackSel.onchange = renderEnrollees;
+            populateAdminTrackFilter();
+          }
+          const headRow = $('hm-enr-list') && $('hm-enr-list').closest('table')
+            ? $('hm-enr-list').closest('table').querySelector('thead tr')
+            : null;
+          if (headRow && !$('hm-enr-th-track') && headRow.children.length >= 2) {
+            const th = document.createElement('th');
+            th.id = 'hm-enr-th-track';
+            th.style.padding = '8px';
+            th.textContent = 'Track';
+            headRow.children[1].insertAdjacentElement('afterend', th);
+          }
+        }
+
+        function ensureAdminTrackCatalog() {
+          if (getAdminTrackCatalog().length > 0) return Promise.resolve(getAdminTrackCatalog());
+          if (adminTrackCatalogPromise) return adminTrackCatalogPromise;
+          adminTrackCatalogPromise = fetch(STUDIO_API_URL + '?action=getTracks', { method: 'GET', cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(data => {
+              const list = Array.isArray(data && data.tracks) ? data.tracks : (Array.isArray(data) ? data : []);
+              if (list.length > 0) {
+                window.R3_TRACK_CATALOG = list;
+                populateAdminTrackFilter();
+                if (enrolleesCache.length) renderEnrollees();
+              }
+              return getAdminTrackCatalog();
+            })
+            .catch(() => getAdminTrackCatalog())
+            .finally(() => { adminTrackCatalogPromise = null; });
+          return adminTrackCatalogPromise;
+        }
+
+        function closeAdminTrackModal() {
+          const existing = $('hm-track-modal');
+          if (existing) existing.remove();
+          if (adminTrackModalEscHandler) {
+            document.removeEventListener('keydown', adminTrackModalEscHandler);
+            adminTrackModalEscHandler = null;
+          }
+        }
+
+        async function openAdminTrackModal(student) {
+          if (!student || !student.gmail) return;
+          closeAdminTrackModal();
+
+          const currentTrackId = String(student.trackId || '').trim();
+          const currentMatch = findAdminTrack(currentTrackId);
+          const currentLabel = currentTrackId
+            ? ((currentMatch ? ((currentMatch.level || student.level || '') + ' • ' + (currentMatch.name || currentMatch.shortName || currentTrackId)) : ((student.level ? student.level + ' • ' : '') + currentTrackId)) +
+               (currentMatch && currentMatch.legacy ? ' (Old Curriculum)' : ''))
+            : 'Not selected yet (Track Gate will appear)';
+          const lockDate = formatAdminTrackDate(student.trackLockedAt);
+
+          const overlay = document.createElement('div');
+          overlay.id = 'hm-track-modal';
+          overlay.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(2,6,23,0.78);display:flex;align-items:center;justify-content:center;padding:16px;';
+          overlay.innerHTML =
+            '<div style="width:100%;max-width:480px;background:#111c2e;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">' +
+              '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px">' +
+                '<div>' +
+                  '<h3 style="margin:0 0 3px;font-size:16px">Manage Student PRC Track</h3>' +
+                  '<div style="font-size:12px;color:#94a3b8">' + esc(student.fullName || 'Reviewee') + ' · ' + esc(student.gmail) + '</div>' +
+                '</div>' +
+                '<button id="hm-tm-close" type="button" style="padding:4px 9px;border-radius:6px;background:#1e293b;color:#e2e8f0;border:1px solid #475569;cursor:pointer">✕</button>' +
+              '</div>' +
+              '<div style="padding:10px 12px;border-radius:10px;background:#0f172a;border:1px solid #334155;font-size:12px;margin-bottom:14px">' +
+                '<div style="color:#94a3b8;margin-bottom:2px">Current Status</div>' +
+                '<div style="font-weight:700;color:' + (currentTrackId ? '#fde68a' : '#cbd5e1') + '">' + (currentTrackId ? '🔒 ' : '⏳ ') + esc(currentLabel) + '</div>' +
+                (lockDate ? '<div style="color:#94a3b8;margin-top:2px">Locked on ' + esc(lockDate) + '</div>' : '') +
+              '</div>' +
+              '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:10px">Assign PRC LEPT Track' +
+                '<select id="hm-tm-select" style="display:block;width:100%;padding:9px 10px;margin-top:5px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #475569;font-size:13px">' +
+                  '<option value="">Loading PRC tracks...</option>' +
+                '</select>' +
+              '</label>' +
+              '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:12px">Reason / Note (optional, saved to archive history)' +
+                '<input id="hm-tm-reason" type="text" maxlength="180" placeholder="e.g. Verified COR — switched to BEEd Generalist" style="display:block;width:100%;padding:9px 10px;margin-top:5px;box-sizing:border-box;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #475569;font-size:13px">' +
+              '</label>' +
+              '<div id="hm-tm-msg" style="min-height:18px;font-size:12px;color:#fda4af;margin-bottom:10px"></div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+                (currentTrackId
+                  ? '<button id="hm-tm-unlock" type="button" style="padding:8px 12px;border-radius:8px;cursor:pointer;background:#7f1d1d;color:#fecaca;border:1px solid #991b1b;font-size:12px;font-weight:700">Unlock / Reset Track</button>'
+                  : '<span></span>') +
+                '<div style="display:flex;gap:8px;margin-left:auto">' +
+                  '<button id="hm-tm-cancel" type="button" style="padding:8px 12px;border-radius:8px;cursor:pointer;background:#1e293b;color:#e2e8f0;border:1px solid #475569;font-size:12px">Cancel</button>' +
+                  '<button id="hm-tm-save" type="button" style="padding:8px 14px;border-radius:8px;cursor:pointer;background:#059669;color:#ffffff;border:0;font-size:12px;font-weight:700">Save Track</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          wrap.appendChild(overlay);
+          let isSaving = false;
+          const setBusy = busy => {
+            isSaving = busy;
+            ['hm-tm-save', 'hm-tm-unlock', 'hm-tm-cancel', 'hm-tm-close', 'hm-tm-select', 'hm-tm-reason'].forEach(id => {
+              const el = $(id);
+              if (el) el.disabled = busy;
+            });
+          };
+
+          const safeClose = () => { if (!isSaving) closeAdminTrackModal(); };
+          $('hm-tm-close').onclick = safeClose;
+          $('hm-tm-cancel').onclick = safeClose;
+          overlay.addEventListener('click', ev => { if (ev.target === overlay) safeClose(); });
+          adminTrackModalEscHandler = ev => { if (ev.key === 'Escape') safeClose(); };
+          document.addEventListener('keydown', adminTrackModalEscHandler);
+
+          const selEl = $('hm-tm-select');
+          const msgEl = $('hm-tm-msg');
+          const saveBtn = $('hm-tm-save');
+          saveBtn.disabled = true;
+
+          const tracks = await ensureAdminTrackCatalog();
+          if (!overlay.isConnected) return;
+          if (!tracks.length) {
+            selEl.innerHTML = '<option value="">Could not load tracks — close and retry</option>';
+            msgEl.textContent = 'Could not fetch the 17 PRC tracks from the backend.';
+          } else {
+            selEl.innerHTML = '<option value="">-- Choose a PRC LEPT Track --</option>' + buildTrackOptGroupsHtml(currentTrackId, '');
+            saveBtn.disabled = false;
+          }
+
+          saveBtn.onclick = async () => {
+            const nextTrackId = selEl.value;
+            if (!nextTrackId) {
+              msgEl.style.color = '#fda4af';
+              msgEl.textContent = 'Please select a PRC LEPT track first.';
+              return;
+            }
+            const nextObj = findAdminTrack(nextTrackId);
+            const nextLabel = nextObj ? (nextObj.level + ' • ' + (nextObj.name || nextObj.shortName)) : nextTrackId;
+            const confirmMsg = currentTrackId
+              ? 'Change ' + student.gmail + ' to ' + nextLabel + '?\n\nTheir previous track & readiness snapshot will be archived automatically.'
+              : 'Assign and lock ' + student.gmail + ' to ' + nextLabel + '?';
+            if (!confirm(confirmMsg)) return;
+            try {
+              setBusy(true);
+              msgEl.style.color = '#a7f3d0';
+              msgEl.textContent = 'Saving track...';
+              const reason = ($('hm-tm-reason').value || '').trim();
+              const payload = { action: 'adminSetStudentTrack', token, gmail: student.gmail, trackId: nextTrackId };
+              if (reason) payload.reason = reason;
+              const res = await api(payload);
+              if (!res || !res.ok) throw new Error((res && res.error) || 'Failed to update student track.');
+              setBusy(false);
+              closeAdminTrackModal();
+              await loadEnrollees();
+            } catch (err) {
+              setBusy(false);
+              msgEl.style.color = '#fda4af';
+              msgEl.textContent = err.message || 'Could not save track.';
+            }
+          };
+
+          const unlockBtn = $('hm-tm-unlock');
+          if (unlockBtn) {
+            unlockBtn.onclick = async () => {
+              if (!confirm('Unlock and reset the track for ' + student.gmail + '?\n\nThey will see the Track Selection Gate again on their next load, and their previous snapshot will be archived.')) return;
+              try {
+                setBusy(true);
+                msgEl.style.color = '#fde68a';
+                msgEl.textContent = 'Unlocking track...';
+                const reason = ($('hm-tm-reason').value || '').trim();
+                const payload = { action: 'adminSetStudentTrack', token, gmail: student.gmail, unlock: true };
+                if (reason) payload.reason = reason;
+                const res = await api(payload);
+                if (!res || !res.ok) throw new Error((res && res.error) || 'Failed to unlock student track.');
+                setBusy(false);
+                closeAdminTrackModal();
+                await loadEnrollees();
+              } catch (err) {
+                setBusy(false);
+                msgEl.style.color = '#fda4af';
+                msgEl.textContent = err.message || 'Could not unlock track.';
+              }
+            };
+          }
+        }
+
         function renderEnrollees() {
+          ensureEnrolleesTrackUi();
           const q = ($('hm-enr-search').value || '').trim().toLowerCase();
           const filt = $('hm-enr-filter').value || 'ALL';
+          const tFilt = ($('hm-enr-track-filter') && $('hm-enr-track-filter').value) || 'ALL';
+
           const total = enrolleesCache.length;
           const enrolledCount = enrolleesCache.filter(x => x.tier === 'ENROLLED').length;
+          const withTrackCount = enrolleesCache.filter(x => !!x.trackId).length;
           const onlineCount = enrolleesCache.filter(x => x.isOnline).length;
           $('hm-enr-stats').innerHTML =
             'Total: ' + total +
             '  |  Enrolled: ' + enrolledCount +
             '  |  Free: ' + (total - enrolledCount) +
+            '  |  <span style="color:#93c5fd">With Track: ' + withTrackCount + '</span>' +
+            '  |  <span style="color:#cbd5e1">Needs Track: ' + (total - withTrackCount) + '</span>' +
             '  |  <span style="color:#86efac">● Online Now: ' + onlineCount + '</span>';
+
           const rows = enrolleesCache.filter(x => {
             if (filt !== 'ALL' && x.tier !== filt) return false;
-            if (q && !(x.fullName + ' ' + x.gmail + ' ' + (x.redeemedCode || '')).toLowerCase().includes(q)) return false;
+            if (tFilt === 'NEEDS_TRACK' && x.trackId) return false;
+            if (tFilt === 'HAS_TRACK' && !x.trackId) return false;
+            if (tFilt.indexOf('LEVEL:') === 0) {
+              const wantLv = tFilt.slice(6).toLowerCase();
+              if (String(x.level || '').toLowerCase() !== wantLv) return false;
+            }
+            if (tFilt.indexOf('TRACK:') === 0) {
+              const wantId = tFilt.slice(6).toLowerCase();
+              if (String(x.trackId || '').toLowerCase() !== wantId) return false;
+            }
+            if (q) {
+              const tm = findAdminTrack(x.trackId);
+              const trackText = tm ? ((tm.name || '') + ' ' + (tm.shortName || '')) : '';
+              const hay = (x.fullName + ' ' + x.gmail + ' ' + (x.redeemedCode || '') + ' ' + (x.trackId || '') + ' ' + (x.level || '') + ' ' + trackText).toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
             return true;
           });
+
           $('hm-enr-list').innerHTML = rows.map(x => {
             const isEnr = x.tier === 'ENROLLED';
             const nextTier = isEnr ? 'FREE' : 'ENROLLED';
+            const hasTrack = Boolean(x.trackId);
+            const tm = hasTrack ? findAdminTrack(x.trackId) : null;
+            const lvShort = String((tm && tm.level) || x.level || '').toLowerCase() === 'elementary'
+              ? 'Elem'
+              : (String((tm && tm.level) || x.level || '').toLowerCase() === 'secondary' ? 'Sec' : (x.level || ''));
+            const trackName = hasTrack
+              ? ((tm ? (tm.shortName || tm.name) : x.trackId) + (tm && tm.legacy ? ' (Old)' : ''))
+              : '';
+            const lockDate = formatAdminTrackDate(x.trackLockedAt);
+            const isElemTrack = String((tm && tm.level) || x.level || '').toLowerCase() === 'elementary';
+            const badgeBg = !hasTrack ? '#1e293b' : (isElemTrack ? '#0c4a6e' : '#312e81');
+            const badgeColor = !hasTrack ? '#cbd5e1' : (isElemTrack ? '#bae6fd' : '#c7d2fe');
+            const trackCellHtml = hasTrack
+              ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:' + badgeBg + ';color:' + badgeColor + '">' + (x.trackLocked ? '🔒 ' : '🎓 ') + esc((lvShort ? lvShort + ' • ' : '') + trackName) + '</span>' +
+                (lockDate ? '<div style="font-size:11px;color:#94a3b8;margin-top:2px">' + esc(lockDate) + '</div>' : '')
+              : '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#1e293b;color:#cbd5e1;border:1px solid #475569">⏳ Needs Track</span>';
+
             return '<tr style="border-bottom:1px solid #334155">' +
               '<td style="padding:8px">' +
                 '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (x.isOnline ? '#22c55e' : '#475569') + ';margin-right:6px"></span>' +
                 '<strong>' + esc(x.fullName) + '</strong><br><span style="color:#9ca3af;font-size:12px">' + esc(x.gmail) + '</span>' +
               '</td>' +
               '<td style="padding:8px"><span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:' + (isEnr ? '#78350f' : '#064e3b') + ';color:' + (isEnr ? '#fde68a' : '#a7f3d0') + '">' + (isEnr ? 'ENROLLED' : 'FREE') + '</span></td>' +
+              '<td style="padding:8px">' + trackCellHtml + '</td>' +
               '<td style="padding:8px;color:#cbd5e1">' + esc(x.redeemedCode || '-') + '</td>' +
               '<td style="padding:8px">' + Number(x.readiness || 0).toFixed(2) + '% (' + (Number(x.quizzesDone) || 0) + ' qz)</td>' +
               '<td style="padding:8px;color:#fde68a">' + (Number(x.weeklyMinutes) || 0) + ' min</td>' +
-              '<td style="padding:8px;text-align:right"><button type="button" data-tier-gmail="' + esc(x.gmail) + '" data-next-tier="' + nextTier + '" style="padding:6px 10px;border-radius:6px;cursor:pointer;background:' + (isEnr ? '#7f1d1d' : '#1d4ed8') + ';color:#fff;border:0;font-size:12px">' + (isEnr ? 'Set Free' : 'Set Enrolled') + '</button></td>' +
+              '<td style="padding:8px;text-align:right;white-space:nowrap">' +
+                '<div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
+                  '<button type="button" data-track-gmail="' + esc(x.gmail) + '" style="padding:6px 10px;border-radius:6px;cursor:pointer;background:#334155;color:#f8fafc;border:1px solid #475569;font-size:12px">' + (hasTrack ? 'Edit Track' : 'Set Track') + '</button>' +
+                  '<button type="button" data-tier-gmail="' + esc(x.gmail) + '" data-next-tier="' + nextTier + '" style="padding:6px 10px;border-radius:6px;cursor:pointer;background:' + (isEnr ? '#7f1d1d' : '#1d4ed8') + ';color:#fff;border:0;font-size:12px">' + (isEnr ? 'Set Free' : 'Set Enrolled') + '</button>' +
+                '</div>' +
+              '</td>' +
             '</tr>';
-          }).join('') || '<tr><td colspan="6" style="padding:12px;color:#9ca3af">No matching students found.</td></tr>';
+          }).join('') || '<tr><td colspan="7" style="padding:12px;color:#9ca3af">No matching students found.</td></tr>';
         }
+
         async function loadEnrollees() {
           try {
-            $('hm-enr-list').innerHTML = '<tr><td colspan="6" style="padding:12px;color:#9ca3af">Loading...</td></tr>';
+            ensureEnrolleesTrackUi();
+            ensureAdminTrackCatalog();
+            $('hm-enr-list').innerHTML = '<tr><td colspan="7" style="padding:12px;color:#9ca3af">Loading...</td></tr>';
             const d = await api({ action: 'adminListEnrollees', token });
             if (!d.ok) return alert(d.error || 'Could not load student roster.');
             enrolleesCache = Array.isArray(d.enrollees) ? d.enrollees : [];
             renderEnrollees();
           } catch (e) { alert(e.message); }
         }
+
         $('hm-enr-refresh').onclick = loadEnrollees;
         $('hm-enr-search').oninput = renderEnrollees;
         $('hm-enr-filter').onchange = renderEnrollees;
         $('hm-enr-list').addEventListener('click', async e => {
+          const trackBtn = e.target.closest('button[data-track-gmail]');
+          if (trackBtn) {
+            const gmail = String(trackBtn.dataset.trackGmail || '').toLowerCase();
+            const student = enrolleesCache.find(x => String(x.gmail || '').toLowerCase() === gmail);
+            if (student) openAdminTrackModal(student);
+            return;
+          }
           const btn = e.target.closest('button[data-tier-gmail]');
           if (!btn) return;
           const gmail = btn.dataset.tierGmail;
