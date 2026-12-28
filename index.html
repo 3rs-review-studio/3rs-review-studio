@@ -7987,20 +7987,170 @@ if (viewName === 'all') {
           '<div style="color:#fda4af;font-size:13px">Error: ' + esc(err.message) + '</div>';
       }
     }
-const catSubjEl = $('hm-cat-subject');
+// Track selector sync for Flashcards & Quizzes Catalog (mirrors Handouts / Mock Boards)
+       let catTracksLoaded = [];
+       let catTracksFailed = false;
+       let catTracksLoading = false;
+
+       function escapeCatOpt(str) {
+         return String(str || '').replace(/[&<>"']/g, c => ({
+           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+         }[c]));
+       }
+
+       function buildCatTrackOptions(list) {
+         const elem = list.filter(t => String(t.level || '').toLowerCase() === 'elementary');
+         const sec = list.filter(t => String(t.level || '').toLowerCase() === 'secondary');
+         const other = list.filter(t => {
+           const lv = String(t.level || '').toLowerCase();
+           return lv !== 'elementary' && lv !== 'secondary';
+         });
+         const renderGroup = (label, arr) => {
+           if (!arr.length) return '';
+           const opts = arr.map(t => {
+             const name = String(t.name || t.shortName || t.id || '') + (t.legacy ? ' (Legacy)' : '');
+             return `<option value="${escapeCatOpt(t.id)}">${escapeCatOpt(name)}</option>`;
+           }).join('');
+           return `<optgroup label="${escapeCatOpt(label)}">${opts}</optgroup>`;
+         };
+         return [
+           renderGroup('Elementary', elem),
+           renderGroup('Secondary', sec),
+           renderGroup('Other Tracks', other)
+         ].join('');
+       }
+
+       function syncCatTrackDropdown() {
+         const subjEl = $('hm-cat-subject');
+         const trackEl = $('hm-cat-track');
+         const hintEl = $('hm-cat-track-hint');
+         if (!subjEl || !trackEl || !hintEl) return;
+
+         if (!catTracksLoaded.length) {
+           const cached = (Array.isArray(window.__3RS_TRACKS__) && window.__3RS_TRACKS__.length)
+             ? window.__3RS_TRACKS__
+             : ((Array.isArray(window.TRACKS_LIST) && window.TRACKS_LIST.length) ? window.TRACKS_LIST : []);
+           if (cached.length) {
+             catTracksLoaded = cached;
+             catTracksFailed = false;
+           }
+         }
+
+         const subj = subjEl.value;
+         const prevVal = trackEl.value;
+         if (subj === 'General Education' || subj === 'Professional Education') {
+           trackEl.innerHTML = '<option value="ALL">All Tracks (Shared)</option>';
+           trackEl.value = 'ALL';
+           trackEl.disabled = true;
+           hintEl.textContent = 'Shared automatically across all 17 PRC tracks.';
+           return;
+         }
+
+         if (!catTracksLoaded.length) {
+           trackEl.innerHTML = `<option value="">${catTracksFailed ? 'Tracks failed to load' : 'Loading tracks...'}</option>`;
+           trackEl.value = '';
+           trackEl.disabled = true;
+           hintEl.textContent = catTracksFailed
+             ? 'Could not load specialization tracks — click this tab again to retry.'
+             : 'Fetching PRC specialization tracks...';
+           return;
+         }
+
+         const majorTracks = catTracksLoaded.filter(t => t && t.id && t.hasMajor !== false);
+         trackEl.innerHTML = buildCatTrackOptions(majorTracks);
+         trackEl.disabled = false;
+         if (prevVal && majorTracks.some(t => t.id === prevVal)) {
+           trackEl.value = prevVal;
+         } else if (majorTracks.some(t => t.id === 'sec_eng')) {
+           trackEl.value = 'sec_eng';
+         } else if (majorTracks[0]) {
+           trackEl.value = majorTracks[0].id;
+         }
+         hintEl.textContent = 'BEEd Generalist is excluded (no specialization).';
+       }
+
+       async function loadCatTracks(forceRetry) {
+         if (catTracksLoading) return;
+         if (!forceRetry && catTracksLoaded.length) {
+           syncCatTrackDropdown();
+           return;
+         }
+         const cached = (Array.isArray(window.__3RS_TRACKS__) && window.__3RS_TRACKS__.length)
+           ? window.__3RS_TRACKS__
+           : ((Array.isArray(window.TRACKS_LIST) && window.TRACKS_LIST.length) ? window.TRACKS_LIST : []);
+         if (cached.length) {
+           catTracksLoaded = cached;
+           catTracksFailed = false;
+           syncCatTrackDropdown();
+           return;
+         }
+         if (typeof STUDIO_API_URL !== 'string' || !STUDIO_API_URL) {
+           catTracksFailed = true;
+           syncCatTrackDropdown();
+           return;
+         }
+         catTracksLoading = true;
+         catTracksFailed = false;
+         syncCatTrackDropdown();
+         try {
+           const r = await fetch(STUDIO_API_URL + '?action=getTracks&v=' + Date.now(), { cache: 'no-store' });
+           const d = await r.json();
+           const list = Array.isArray(d) ? d : (d.tracks || d.rows || d.data || []);
+           if (Array.isArray(list) && list.length) {
+             catTracksLoaded = list;
+             catTracksFailed = false;
+             if (!Array.isArray(window.__3RS_TRACKS__) || !window.__3RS_TRACKS__.length) {
+               window.__3RS_TRACKS__ = list;
+             }
+           } else {
+             catTracksFailed = true;
+           }
+         } catch (err) {
+           catTracksFailed = true;
+         } finally {
+           catTracksLoading = false;
+           syncCatTrackDropdown();
+           if (typeof syncAdminFlashcardSubjectDropdown === 'function') {
+             syncAdminFlashcardSubjectDropdown('hm-cat-subject', 'hm-cat-code');
+           }
+         }
+       }
+
+       const catSubjEl = $('hm-cat-subject');
        const catCodeEl = $('hm-cat-code');
        if (catSubjEl && catCodeEl) {
          const updateCatModules = () => {
+           syncCatTrackDropdown();
+           if (catSubjEl.value === 'Specialization' && !catTracksLoaded.length) {
+             loadCatTracks(true);
+           }
            if (typeof syncAdminFlashcardSubjectDropdown === 'function') {
              syncAdminFlashcardSubjectDropdown('hm-cat-subject', 'hm-cat-code');
            }
          };
          catSubjEl.addEventListener('change', updateCatModules);
+         if ($('hm-cat-track')) {
+           $('hm-cat-track').addEventListener('change', () => {
+             if (typeof syncAdminFlashcardSubjectDropdown === 'function') {
+               syncAdminFlashcardSubjectDropdown('hm-cat-subject', 'hm-cat-code');
+             }
+           });
+         }
          catCodeEl.addEventListener('change', () => {
            const opt = catCodeEl.options[catCodeEl.selectedIndex];
            if (!opt || !opt.value) return;
            const cleanTitle = opt.text.includes('—') ? opt.text.split('—').slice(1).join('—').trim() : opt.text.trim();
            if ($('hm-cat-title')) $('hm-cat-title').value = cleanTitle;
+         });
+         document.addEventListener('click', e => {
+           const tab = e.target && e.target.dataset && e.target.dataset.tab;
+           const txt = (e.target && e.target.textContent) || '';
+           if (tab === 'flashcards' || tab === 'quizzes' || tab === 'catalog' || /flashcards|quizzes/i.test(txt)) {
+             setTimeout(() => {
+               updateCatModules();
+               if (!catTracksLoaded.length) loadCatTracks(true);
+             }, 60);
+           }
          });
          if (typeof syncAdminFlashcardSubjectDropdown === 'function') {
            updateCatModules();
@@ -8009,12 +8159,22 @@ const catSubjEl = $('hm-cat-subject');
          } else {
            window.addEventListener('load', updateCatModules, { once: true });
          }
+         loadCatTracks(false);
        }
        $('hm-cat-save-btn').onclick = async () => {
           try {
             const title = $('hm-cat-title').value.trim();
             if (!title) throw new Error('Enter a title first.');
             const rType = $('hm-cat-type').value;
+            const chosenCatSubject = $('hm-cat-subject').value;
+            const chosenCatTrackId = $('hm-cat-track') ? $('hm-cat-track').value : 'ALL';
+            if (chosenCatSubject === 'Specialization' && (!chosenCatTrackId || chosenCatTrackId === 'ALL')) {
+              throw new Error('Wait for the Target Track list to load, then select a specialization track.');
+            }
+            const catUploadSubject = (chosenCatSubject === 'Specialization' && chosenCatTrackId === 'sec_eng')
+              ? 'Major in English'
+              : chosenCatSubject;
+            const catUploadTrackId = chosenCatSubject === 'Specialization' ? chosenCatTrackId : 'ALL';
 
             // Flashcard FILE upload:
             // - .csv / .json (or .txt with | / tabs) -> instant import via adminSaveFlashcardDeck (0 AI quota)
@@ -8069,7 +8229,7 @@ const catSubjEl = $('hm-cat-subject');
                   action: 'adminSaveFlashcardDeck',
                   token,
                   title,
-                  subject: $('hm-cat-subject').value,
+                  subject: catUploadSubject, trackId: catUploadTrackId,
                   moduleCode: $('hm-cat-code').value.trim(),
                   description: $('hm-cat-desc').value.trim(),
                   accessTier: $('hm-cat-tier').value,
@@ -8085,7 +8245,7 @@ const catSubjEl = $('hm-cat-subject');
                   action: 'adminConvertFileToFlashcards',
                   token,
                   title,
-                  subject: $('hm-cat-subject').value,
+                  subject: catUploadSubject, trackId: catUploadTrackId,
                   moduleCode: $('hm-cat-code').value.trim(),
                   description: $('hm-cat-desc').value.trim(),
                   accessTier: $('hm-cat-tier').value,
@@ -8110,7 +8270,7 @@ const catSubjEl = $('hm-cat-subject');
             // Everything else (external links & quiz files) works as before
             const payload = {
               action: 'adminSaveCatalogItem', token, kind: activeCatalogKind,
-              title, subject: $('hm-cat-subject').value, moduleCode: $('hm-cat-code').value.trim(),
+              title, subject: catUploadSubject, trackId: catUploadTrackId, moduleCode: $('hm-cat-code').value.trim(),
               description: $('hm-cat-desc').value.trim(), resourceType: rType,
               accessTier: $('hm-cat-tier').value, published: true, indexForAI: $('hm-cat-ai').checked
             };
