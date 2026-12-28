@@ -4307,10 +4307,14 @@ async function post3RsAuthed_(action, extra) {
           passcodeHash: h,
           tier: isVIP ? 'ENROLLED' : 'FREE',
           name: (st && st.displayName) ? st.displayName : 'Reviewee',
-          hideNamePublic: !!(st && st.hideNamePublic)
+          hideNamePublic: !!(st && st.hideNamePublic),
+          trackId: st ? String(st.trackId || '').trim() : '',
+          level: st ? String(st.level || '').trim() : '',
+          trackLockedAt: st ? String(st.trackLockedAt || '').trim() : '',
+          trackLocked: !!(st && (st.trackLocked === true || st.trackLocked === 'true')),
+          needsTrackSelection: !!(st && (st.needsTrackSelection === true || st.needsTrackSelection === 'true'))
         };
       };
-
       // ===================================================================
       // 4. MODULE CARD & EMBEDDED QUIZ RENDERERS
       // ===================================================================
@@ -4980,6 +4984,306 @@ function updateProgressCounters() {
         window.location.reload();
       });
 
+// ===================================================================
+      // 6B. PRC LEPT TRACK SELECTION GATE CONTROLLER
+      // ===================================================================
+      let trackGateCatalog = null;
+      let trackGateSubmitting = false;
+
+      function getTrackGateSelectedObj() {
+        const selectEl = document.getElementById('track-gate-select');
+        const chosenId = selectEl ? String(selectEl.value || '').trim() : '';
+        if (!chosenId || !Array.isArray(trackGateCatalog)) return null;
+        return trackGateCatalog.find(t => t && t.id === chosenId) || null;
+      }
+
+      function syncTrackGateSubmitState() {
+        const submitBtn = document.getElementById('track-gate-submit-btn');
+        const checkEl = document.getElementById('track-gate-confirm-check');
+        if (!submitBtn) return;
+        const chosen = getTrackGateSelectedObj();
+        const ready = Boolean(chosen && checkEl && checkEl.checked && !trackGateSubmitting);
+        submitBtn.disabled = !ready;
+        submitBtn.style.opacity = ready ? '1' : '0.55';
+      }
+
+      function showTrackGateError(msg) {
+        const errEl = document.getElementById('track-gate-error-msg');
+        if (!errEl) return;
+        if (!msg) {
+          errEl.textContent = '';
+          errEl.classList.add('hidden');
+          return;
+        }
+        errEl.textContent = String(msg);
+        errEl.classList.remove('hidden');
+      }
+
+      function triggerTrackGateLogout() {
+        const realLogout = document.getElementById('logout-btn');
+        if (realLogout) {
+          realLogout.click();
+          return;
+        }
+        window.__3rsSwitchingAccount = true;
+        activePasscodeHash = '';
+        window.clear3RsSharedUserKeys();
+        window.__3rsSetActiveIdentity('');
+        loadStateForUser('');
+        window.location.reload();
+      }
+
+      function updateTrackGatePreview() {
+        const chosen = getTrackGateSelectedObj();
+        const previewEl = document.getElementById('track-gate-preview');
+        const nameEl = document.getElementById('track-gate-preview-name');
+        const badgeEl = document.getElementById('track-gate-preview-badge');
+        const weightsEl = document.getElementById('track-gate-weights-line');
+        const legacyEl = document.getElementById('track-gate-legacy-note');
+        const levelPill = document.getElementById('track-gate-level-pill');
+
+        showTrackGateError('');
+        if (!chosen) {
+          if (previewEl) previewEl.classList.add('hidden');
+          if (legacyEl) legacyEl.classList.add('hidden');
+          if (levelPill) levelPill.textContent = Array.isArray(trackGateCatalog) ? (trackGateCatalog.length + ' PRC Tracks') : '17 PRC Tracks';
+          syncTrackGateSubmitState();
+          return;
+        }
+
+        const w = chosen.weights || {};
+        const gw = Math.round((Number(w.gened) || 0) * 100);
+        const pw = Math.round((Number(w.profed) || 0) * 100);
+        const mw = Math.round((Number(w.major) || 0) * 100);
+
+        if (nameEl) nameEl.textContent = chosen.name || chosen.shortName || chosen.id;
+        if (badgeEl) badgeEl.textContent = chosen.level || 'PRC Track';
+        if (levelPill) levelPill.textContent = chosen.level || 'PRC Track';
+        if (weightsEl) {
+          weightsEl.textContent = (chosen.hasMajor === false || mw === 0)
+            ? `Weights: Gen Ed ${gw}% • Prof Ed ${pw}% • No Majorship`
+            : `Weights: Gen Ed ${gw}% • Prof Ed ${pw}% • Major ${mw}%`;
+        }
+        if (legacyEl) legacyEl.classList.toggle('hidden', !chosen.legacy);
+        if (previewEl) previewEl.classList.remove('hidden');
+        syncTrackGateSubmitState();
+      }
+
+      function populateTrackGateSelect(tracks) {
+        const selectEl = document.getElementById('track-gate-select');
+        if (!selectEl) return;
+        selectEl.innerHTML = '';
+
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '-- Choose your Elementary or Secondary track --';
+        selectEl.appendChild(placeholder);
+
+        const elemTracks = tracks.filter(t => t && t.level === 'Elementary');
+        const secTracks = tracks.filter(t => t && t.level === 'Secondary');
+
+        const appendGroup = (label, list) => {
+          if (!list.length) return;
+          const grp = document.createElement('optgroup');
+          grp.label = label;
+          list.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = t.name + (t.legacy ? ' (Old Curriculum)' : '');
+            grp.appendChild(opt);
+          });
+          selectEl.appendChild(grp);
+        };
+
+        appendGroup('Elementary Tracks', elemTracks);
+        appendGroup('Secondary Tracks (Majorships)', secTracks);
+
+        // If any track uses a different level label, include it safely so nothing is lost
+        const otherTracks = tracks.filter(t => t && t.level !== 'Elementary' && t.level !== 'Secondary');
+        appendGroup('Other PRC Tracks', otherTracks);
+      }
+
+      async function loadTrackGateCatalog() {
+        const loadingEl = document.getElementById('track-gate-loading');
+        const bodyEl = document.getElementById('track-gate-body');
+        if (Array.isArray(trackGateCatalog) && trackGateCatalog.length > 0) {
+          populateTrackGateSelect(trackGateCatalog);
+          if (loadingEl) loadingEl.classList.add('hidden');
+          if (bodyEl) bodyEl.classList.remove('hidden');
+          updateTrackGatePreview();
+          return true;
+        }
+
+        if (loadingEl) {
+          loadingEl.classList.remove('hidden');
+          loadingEl.textContent = 'Loading official PRC LEPT tracks...';
+        }
+        if (bodyEl) bodyEl.classList.add('hidden');
+
+        try {
+          const res = await fetch(STUDIO_API_URL + '?action=getTracks', { method: 'GET', cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const list = Array.isArray(data && data.tracks) ? data.tracks : (Array.isArray(data) ? data : []);
+          if (!list.length) throw new Error('No tracks returned.');
+          trackGateCatalog = list;
+          window.R3_TRACK_CATALOG = list;
+          populateTrackGateSelect(list);
+          if (loadingEl) loadingEl.classList.add('hidden');
+          if (bodyEl) bodyEl.classList.remove('hidden');
+          updateTrackGatePreview();
+          return true;
+        } catch (err) {
+          if (loadingEl) {
+            loadingEl.innerHTML =
+              '<div style="color:var(--rose); font-weight:700; margin-bottom:10px;">Could not load the PRC LEPT track list. Please check your connection and try again.</div>' +
+              '<div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">' +
+                '<button type="button" id="track-gate-retry-btn" class="btn-header btn-login-primary">Try Again</button>' +
+                '<button type="button" id="track-gate-load-logout-btn" class="btn-header" style="color:var(--text-muted);">Switch / Log Out</button>' +
+              '</div>';
+            const retryBtn = document.getElementById('track-gate-retry-btn');
+            if (retryBtn) retryBtn.addEventListener('click', loadTrackGateCatalog);
+            const loadLogoutBtn = document.getElementById('track-gate-load-logout-btn');
+            if (loadLogoutBtn) loadLogoutBtn.addEventListener('click', triggerTrackGateLogout);
+          }
+          return false;
+        }
+      }
+
+      function applyServerTrackToState(src) {
+        if (!src || typeof src !== 'object') return;
+        if (src.trackId !== undefined) state.trackId = String(src.trackId || '').trim();
+        if (src.level !== undefined) state.level = String(src.level || '').trim();
+        if (src.trackLockedAt !== undefined) state.trackLockedAt = String(src.trackLockedAt || '').trim();
+        if (src.trackLocked !== undefined) state.trackLocked = src.trackLocked === true || src.trackLocked === 'true';
+        if (src.needsTrackSelection !== undefined) state.needsTrackSelection = src.needsTrackSelection === true || src.needsTrackSelection === 'true';
+      }
+
+      function shouldShowTrackGate() {
+        if (!activeGmail || !activePasscodeHash) return false;
+        return state.needsTrackSelection === true && state.trackLocked !== true;
+      }
+
+      function closeTrackGateModal() {
+        const modal = document.getElementById('track-gate-modal');
+        if (modal) modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      function openTrackGateModal() {
+        const modal = document.getElementById('track-gate-modal');
+        if (!modal) return;
+        const authModalEl = document.getElementById('auth-modal');
+        if (authModalEl) authModalEl.classList.add('hidden');
+
+        const checkEl = document.getElementById('track-gate-confirm-check');
+        if (checkEl) checkEl.checked = false;
+        showTrackGateError('');
+        trackGateSubmitting = false;
+
+        const submitBtn = document.getElementById('track-gate-submit-btn');
+        if (submitBtn) submitBtn.textContent = 'Lock My Track & Enter Studio';
+
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        syncTrackGateSubmitState();
+        loadTrackGateCatalog();
+      }
+
+      function checkAndEnforceTrackGate() {
+        if (shouldShowTrackGate()) {
+          openTrackGateModal();
+          return true;
+        }
+        return false;
+      }
+
+      onEl('track-gate-select', 'change', updateTrackGatePreview);
+      onEl('track-gate-confirm-check', 'change', syncTrackGateSubmitState);
+      onEl('track-gate-logout-btn', 'click', triggerTrackGateLogout);
+
+      onEl('track-gate-submit-btn', 'click', async function () {
+        if (trackGateSubmitting) return;
+        const chosen = getTrackGateSelectedObj();
+        const checkEl = document.getElementById('track-gate-confirm-check');
+        if (!chosen) return showTrackGateError('Please choose your PRC LEPT track first.');
+        if (!checkEl || !checkEl.checked) return showTrackGateError('Please tick the confirmation box first.');
+
+        const submitBtn = document.getElementById('track-gate-submit-btn');
+        trackGateSubmitting = true;
+        showTrackGateError('');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.style.opacity = '0.7';
+          submitBtn.textContent = 'Locking Track...';
+        }
+
+        try {
+          const resp = await post3RsAuthed_('selectTrack', { trackId: chosen.id });
+          if (resp && resp.ok === true) {
+            applyServerTrackToState({
+              trackId: resp.trackId || chosen.id,
+              level: resp.level || chosen.level,
+              trackLockedAt: resp.trackLockedAt || '',
+              trackLocked: true,
+              needsTrackSelection: false
+            });
+            if (resp.stats && typeof resp.stats === 'object') {
+              state.scores = Object.assign({}, state.scores, {
+                gened: Number(resp.stats.gened) || 0,
+                profed: Number(resp.stats.profed) || 0,
+                major: Number(resp.stats.major) || 0
+              });
+              ['gened', 'profed', 'major'].forEach(k => {
+                const rEl = document.getElementById('range-' + k);
+                const nEl = document.getElementById('num-' + k);
+                if (rEl) rEl.value = state.scores[k];
+                if (nEl) nEl.value = state.scores[k];
+              });
+            }
+            if (activeGmail) setStore(getProfileStorageKey(activeGmail), JSON.stringify(state));
+            closeTrackGateModal();
+            if (typeof syncAuthDisplay === 'function') syncAuthDisplay();
+            if (typeof updateReadinessUI === 'function') updateReadinessUI();
+            if (typeof renderAll === 'function') renderAll(typeof searchInput !== 'undefined' && searchInput ? searchInput.value : '');
+            return;
+          }
+
+          if (resp && resp.locked && resp.trackId) {
+            applyServerTrackToState({
+              trackId: resp.trackId,
+              level: resp.level || '',
+              trackLockedAt: resp.trackLockedAt || '',
+              trackLocked: true,
+              needsTrackSelection: false
+            });
+            if (activeGmail) setStore(getProfileStorageKey(activeGmail), JSON.stringify(state));
+            showTrackGateError((resp.error || 'Your track is already locked.') + ' Updating your screen...');
+            setTimeout(() => {
+              closeTrackGateModal();
+              if (typeof syncAuthDisplay === 'function') syncAuthDisplay();
+              if (typeof updateReadinessUI === 'function') updateReadinessUI();
+              if (typeof renderAll === 'function') renderAll();
+            }, 1600);
+            return;
+          }
+
+          showTrackGateError((resp && resp.error) ? resp.error : 'Could not lock your track right now. Please try again.');
+        } catch (err) {
+          showTrackGateError('Connection error while saving your track. Please try again.');
+        } finally {
+          trackGateSubmitting = false;
+          if (submitBtn) submitBtn.textContent = 'Lock My Track & Enter Studio';
+          syncTrackGateSubmitState();
+        }
+      });
+
+      window.openTrackGateModal = openTrackGateModal;
+      window.closeTrackGateModal = closeTrackGateModal;
+      window.shouldShowTrackGate = shouldShowTrackGate;
+      window.checkAndEnforceTrackGate = checkAndEnforceTrackGate;
+      window.applyServerTrackToState = applyServerTrackToState;
+    
       // ===================================================================
       // 7. LEADERBOARD & GOOGLE SHEET ANNOUNCEMENTS SYNC
       // ===================================================================
