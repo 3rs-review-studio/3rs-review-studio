@@ -12324,49 +12324,63 @@ function renderFlashcardHub3Panels(decks) {
 function syncAdminFlashcardSubjectDropdown(areaSelectId, moduleSelectId) {
   const areaEl = document.getElementById(areaSelectId);
   const modEl = document.getElementById(moduleSelectId);
-  if (!areaEl || !modEl) return;
+  if (!areaEl || !modEl || typeof getFlashcardCurriculum_ !== 'function') return;
 
   const curriculum = getFlashcardCurriculum_();
-  const list = curriculum[areaEl.value] || [];
+  let areaKey = areaEl.value;
+  let nonEnglishSpec = false;
+  let loadingSpec = false;
+
+  if (areaSelectId === 'hm-cat-subject' && areaKey === 'Specialization') {
+    const trackEl = document.getElementById('hm-cat-track');
+    const tid = trackEl ? String(trackEl.value || '').trim() : '';
+    if (tid === 'sec_eng') {
+      areaKey = 'Major in English';
+    } else if (!tid || tid === 'ALL') {
+      loadingSpec = true;
+    } else {
+      nonEnglishSpec = true;
+    }
+  }
+
+  const currentVal = modEl.value;
+  if (loadingSpec) {
+    modEl.innerHTML = `<option value="">-- Select a Target Track first --</option>`;
+    return;
+  }
+  if (nonEnglishSpec) {
+    modEl.innerHTML = `<option value="">-- Optional (type Title manually) --</option>`;
+    return;
+  }
+
+  const list = curriculum[areaKey] || [];
   modEl.innerHTML = `<option value="">-- Select Subject --</option>` +
     list.map(sub => {
       const val = sub.code || sub.title;
       const label = sub.code ? `${sub.code} — ${sub.title}` : sub.title;
       return `<option value="${val}">${label}</option>`;
     }).join('');
+
+  if (currentVal && [...modEl.options].some(o => o.value === currentVal)) {
+    modEl.value = currentVal;
+  }
 }
   // Ensure Admin Center Subject -> Module dropdown always populates & auto-fills Title
 (function wireAdminFlashcardDropdownNow() {
   function populateNow() {
-    const areaEl = document.getElementById('hm-cat-subject');
-    const modEl = document.getElementById('hm-cat-code');
-    if (!areaEl || !modEl || typeof getFlashcardCurriculum_ !== 'function') return;
-
-    const curriculum = getFlashcardCurriculum_();
-    const list = curriculum[areaEl.value] || [];
-    const currentVal = modEl.value;
-
-    modEl.innerHTML = `<option value="">-- Select Subject --</option>` +
-      list.map(sub => {
-        const val = sub.code || sub.title;
-        const label = sub.code ? `${sub.code} — ${sub.title}` : sub.title;
-        return `<option value="${val}">${label}</option>`;
-      }).join('');
-
-    if (currentVal && [...modEl.options].some(o => o.value === currentVal)) {
-      modEl.value = currentVal;
-    }
+    syncAdminFlashcardSubjectDropdown('hm-cat-subject', 'hm-cat-code');
   }
 
   // Run immediately once the page is ready
   populateNow();
 
-  // Re-populate whenever Subject changes, and auto-fill Title when Module changes
+  // Re-populate whenever Subject or Target Track changes, and auto-fill Title when Module changes
   document.addEventListener('change', e => {
-    if (e.target && e.target.id === 'hm-cat-subject') {
+    const id = e.target && e.target.id;
+    if (id === 'hm-cat-subject' || id === 'hm-cat-track') {
       populateNow();
     }
-    if (e.target && e.target.id === 'hm-cat-code') {
+    if (id === 'hm-cat-code') {
       const modEl = e.target;
       const opt = modEl.options[modEl.selectedIndex];
       const titleEl = document.getElementById('hm-cat-title');
@@ -12378,9 +12392,11 @@ function syncAdminFlashcardSubjectDropdown(areaSelectId, moduleSelectId) {
     }
   });
 
-  // Also refresh if the Admin Center Flashcards tab is clicked later
+  // Also refresh if the Admin Center Flashcards or Quizzes tab is clicked later
   document.addEventListener('click', e => {
-    if (e.target && /flashcards/i.test(e.target.textContent || '')) {
+    const tab = e.target && e.target.dataset && e.target.dataset.tab;
+    const txt = (e.target && e.target.textContent) || '';
+    if (tab === 'flashcards' || tab === 'quizzes' || /flashcards|quizzes/i.test(txt)) {
       setTimeout(populateNow, 80);
     }
   });
