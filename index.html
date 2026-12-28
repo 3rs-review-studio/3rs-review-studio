@@ -12591,7 +12591,9 @@ renderStudioHub('mocks');
           moduleCode: h.topic || h.moduleCode || '',
           description: h.description || '',
           url: h.url || h.viewUrl || '',
-          accessTier: h.accessTier || 'FREE'
+          accessTier: h.accessTier || 'FREE',
+          trackId: h.trackId || h.track_id || '',
+          level: h.level || ''
         }));
         if (typeof renderStudioHub === 'function') renderStudioHub('handouts');
       }
@@ -12606,7 +12608,9 @@ renderStudioHub('mocks');
           url: q.url || '',
           accessTier: q.accessTier || 'FREE',
           durationMin: Number(q.durationMin) || 60,
-          itemCount: Number(q.itemCount) || 0
+          itemCount: Number(q.itemCount) || 0,
+          trackId: q.trackId || q.track_id || '',
+          level: q.level || ''
         }));
         if (typeof renderStudioHub === 'function') renderStudioHub('tests');
       }
@@ -12614,7 +12618,6 @@ renderStudioHub('mocks');
       console.warn('Hub data fetch warning:', err);
     }
   }
-
   window.refreshStudioHubs = loadLiveHubData;
   syncAllDropdowns();
   loadLiveHubData();
