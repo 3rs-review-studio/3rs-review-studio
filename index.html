@@ -14583,7 +14583,7 @@ renderStudioHub('mocks');
   const AREAS = [
     { key: 'gened',  label: 'Gen Ed' },
     { key: 'profed', label: 'Prof Ed' },
-    { key: 'major',  label: 'Major in English' }
+    { key: 'major',  label: 'Major / Specialization' }
   ];
 
   function escHtml(s) {
@@ -26980,7 +26980,7 @@ function positionLogoOrnament(frame) {
     const s = String(subject || '').trim().toLowerCase();
     if (/gen\s*ed|general\s*ed|\bged\b/.test(s)) return 'General Education';
     if (/prof\s*ed|professional\s*ed|\bped\b/.test(s)) return 'Professional Education';
-    if (/major|english/.test(s)) return 'Major in English';
+    if (/major|english|special/.test(s)) return 'Major in English';
     return 'Other';
   }
 
