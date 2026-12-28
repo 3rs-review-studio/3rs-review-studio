@@ -3194,6 +3194,9 @@ button:active .rody-btn-avatar,
                   <div class="btn-group">
                     <button type="button" id="lb-filter-all" class="nav-pill" style="border-color:var(--gold); color:var(--gold);">All + Studio Benchmarks</button>
                     <button type="button" id="lb-filter-registered" class="nav-pill">Registered Students Only</button>
+                  <button type="button" id="lb-filter-elementary" class="nav-pill">Elementary</button>
+                <button type="button" id="lb-filter-secondary" class="nav-pill">Secondary</button>
+                <button type="button" id="lb-filter-mytrack" class="nav-pill">My Track</button>
                   </div>
                 </div>
 
@@ -5545,44 +5548,101 @@ if (currentAuthMode === 'register') {
         }).join('');
       }
 
-      async function fetchPublicLeaderboard() {
-        try {
-          const url = `https://docs.google.com/spreadsheets/d/${STUDIO_SHEET_ID}/gviz/tq?tqx=out:json&sheet=Students`;
-          const res = await fetch(url);
-          if (res.ok) {
-            const text = await res.text();
-            const parsed = parseGvizJson(text);
-            const rows = parsed?.table?.rows || [];
-            const sheetStudents = [];
-            rows.forEach(r => {
-              const c = r.c || [];
-              const fullName = c[2]?.v ? String(c[2].v) : '';
-              const alias = c[3]?.v ? String(c[3].v) : '';
-              const hideName = c[4]?.v === true || String(c[4]?.v).toUpperCase() === 'TRUE';
-              const tier = c[6]?.v ? String(c[6].v).toUpperCase() : 'FREE';
-              const readiness = parseFloat(c[8]?.v) || 0;
-              const target = parseFloat(c[9]?.v) || 80;
-              const quizzes = parseInt(c[13]?.v, 10) || 0;
-              const accuracy = parseInt(c[14]?.v, 10) || 0;
-              const timeSec = parseInt(c[15]?.v, 10) || 0;
-              if (fullName && fullName !== 'Full_Name') {
-                sheetStudents.push({
-                  name: hideName ? (alias || maskDisplayName(fullName)) : fullName,
-                  tier: tier,
-                  readiness: readiness,
-                  target: target,
-                  quizzes: quizzes,
-                  accuracy: accuracy,
-                  timeSec: timeSec,
-                  isBenchmark: false
-                });
-              }
-            });
-            if (sheetStudents.length > 0) {
-              liveLeaderboardRows = sheetStudents;
-            }
+      function getLbTrackMeta_(trackId, levelVal) {
+        const tid = String(trackId || '').trim().toLowerCase();
+        let lvl = String(levelVal || '').trim().toLowerCase();
+        let tName = '';
+        const cachedTracks = Array.isArray(window.__3RS_TRACKS__)
+          ? window.__3RS_TRACKS__
+          : (Array.isArray(window.TRACKS_LIST) ? window.TRACKS_LIST : []);
+        if (tid && cachedTracks.length) {
+          const hit = cachedTracks.find(t => String(t.id || '').toLowerCase() === tid);
+          if (hit) {
+            if (!lvl && hit.level) lvl = String(hit.level).trim().toLowerCase();
+            tName = hit.name || hit.shortName || '';
           }
-        } catch (e) {}
+        }
+        return { trackId: tid, level: lvl, trackName: tName };
+      }
+
+      async function fetchPublicLeaderboard() {
+        let loadedFromApi = false;
+        if (typeof STUDIO_API_URL !== 'undefined' && STUDIO_API_URL) {
+          try {
+            const apiRes = await fetch(STUDIO_API_URL + '?v=' + Date.now());
+            if (apiRes.ok) {
+              const data = await apiRes.json();
+              if (data && data.ok && Array.isArray(data.rows)) {
+                loadedFromApi = true;
+                window.__R3_LB_UNASSIGNED__ = Number(data.unassignedCount) || 0;
+                const mapped = data.rows.map(r => {
+                  const meta = getLbTrackMeta_(r.trackId, r.level);
+                  return {
+                    name: String(r.publicName || 'Student'),
+                    tier: String(r.tier || 'FREE').toUpperCase(),
+                    readiness: parseFloat(r.weighted) || 0,
+                    target: parseFloat(r.target) || 80,
+                    quizzes: parseInt(r.quizzes, 10) || 0,
+                    accuracy: parseInt(r.avgAcc, 10) || 0,
+                    timeSec: parseInt(r.totalSec, 10) || 0,
+                    trackId: meta.trackId,
+                    trackName: String(r.trackName || meta.trackName || '').trim(),
+                    level: meta.level,
+                    isBenchmark: false
+                  };
+                });
+                if (mapped.length > 0) {
+                  liveLeaderboardRows = mapped;
+                }
+              }
+            }
+          } catch (e) {}
+        }
+
+        // Backup reader: only runs if Apps Script is temporarily unreachable
+        if (!loadedFromApi) {
+          try {
+            const url = `https://docs.google.com/spreadsheets/d/${STUDIO_SHEET_ID}/gviz/tq?tqx=out:json&sheet=Students`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const text = await res.text();
+              const parsed = parseGvizJson(text);
+              const rows = parsed?.table?.rows || [];
+              const sheetStudents = [];
+              rows.forEach(r => {
+                const c = r.c || [];
+                const fullName = c[2]?.v ? String(c[2].v) : '';
+                const alias = c[3]?.v ? String(c[3].v) : '';
+                const hideName = c[4]?.v === true || String(c[4]?.v).toUpperCase() === 'TRUE';
+                const tier = c[6]?.v ? String(c[6].v).toUpperCase() : 'FREE';
+                const readiness = parseFloat(c[8]?.v) || 0;
+                const target = parseFloat(c[9]?.v) || 80;
+                const quizzes = parseInt(c[13]?.v, 10) || 0;
+                const accuracy = parseInt(c[14]?.v, 10) || 0;
+                const timeSec = parseInt(c[15]?.v, 10) || 0;
+                if (fullName && fullName !== 'Full_Name') {
+                  sheetStudents.push({
+                    name: hideName ? (alias || maskDisplayName(fullName)) : fullName,
+                    tier: tier,
+                    readiness: readiness,
+                    target: target,
+                    quizzes: quizzes,
+                    accuracy: accuracy,
+                    timeSec: timeSec,
+                    trackId: '',
+                    trackName: '',
+                    level: '',
+                    isBenchmark: false
+                  });
+                }
+              });
+              if (sheetStudents.length > 0) {
+                liveLeaderboardRows = sheetStudents;
+              }
+            }
+          } catch (e) {}
+        }
+
         renderLeaderboard();
       }
 
@@ -5590,10 +5650,27 @@ if (currentAuthMode === 'register') {
         const tbody = document.getElementById('leaderboard-tbody');
         if (!tbody) return;
 
+        const sess = (typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null) || {};
+        const myRawTrackId = String(
+          sess.trackId ||
+          (typeof state !== 'undefined' && state && state.trackId) ||
+          ''
+        ).trim();
+        const myRawLevel = String(
+          sess.level ||
+          (sess.track && typeof sess.track === 'object' ? sess.track.level : '') ||
+          ''
+        ).trim();
+        const myMeta = getLbTrackMeta_(myRawTrackId, myRawLevel);
+        const myTrackName = String(
+          (sess.track && typeof sess.track === 'object' && (sess.track.name || sess.track.shortName)) ||
+          sess.trackName ||
+          sess.shortName ||
+          myMeta.trackName ||
+          ''
+        ).trim();
+
         let rows = liveLeaderboardRows.length ? liveLeaderboardRows.slice() : SEEDED_BENCHMARKS.slice();
-        if (lbFilterMode === 'registered') {
-          rows = rows.filter(r => !r.isBenchmark);
-        }
 
         const myWeighted = parseFloat(calcWeighted(state.scores).toFixed(2));
         const myNameDisplay = state.hideNamePublic ? maskDisplayName(state.displayName) : state.displayName;
@@ -5612,8 +5689,45 @@ if (currentAuthMode === 'register') {
             quizzes: state.attempts.length,
             accuracy: myAvgAcc,
             timeSec: myTotalTime,
+            trackId: myMeta.trackId,
+            trackName: myTrackName,
+            level: myMeta.level,
+            isBenchmark: false,
             isMe: true
           });
+        }
+
+        if (lbFilterMode === 'registered') {
+          rows = rows.filter(r => !r.isBenchmark);
+        } else if (lbFilterMode === 'elementary') {
+          rows = rows.filter(r => !r.isBenchmark && getLbTrackMeta_(r.trackId, r.level).level === 'elementary');
+        } else if (lbFilterMode === 'secondary') {
+          rows = rows.filter(r => !r.isBenchmark && getLbTrackMeta_(r.trackId, r.level).level === 'secondary');
+        } else if (lbFilterMode === 'mytrack') {
+          if (!myMeta.trackId || myMeta.trackId === 'all') {
+            rows = [];
+          } else {
+            rows = rows.filter(r => !r.isBenchmark && String(r.trackId || '').trim().toLowerCase() === myMeta.trackId);
+          }
+        }
+
+        if (!rows.length) {
+          const unassigned = Number(window.__R3_LB_UNASSIGNED__) || 0;
+          const unassignedNote = unassigned > 0
+            ? ` (${unassigned} student${unassigned === 1 ? '' : 's'} still need a track assigned — visible under <strong>All + Studio Benchmarks</strong>.)`
+            : '';
+          let emptyMsg = 'No students to display yet.';
+          if (lbFilterMode === 'elementary') {
+            emptyMsg = 'No Elementary students ranked yet.' + unassignedNote;
+          } else if (lbFilterMode === 'secondary') {
+            emptyMsg = 'No Secondary students ranked yet.' + unassignedNote;
+          } else if (lbFilterMode === 'mytrack') {
+            emptyMsg = (!myMeta.trackId || myMeta.trackId === 'all')
+              ? 'Log in and select your PRC track first to see rankings for your specialization.'
+              : `No students in <strong>${escapeHtml(myTrackName || myMeta.trackId)}</strong> ranked yet.` + unassignedNote;
+          }
+          tbody.innerHTML = `<tr data-r3-empty="1"><td colspan="8" style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.86rem;">${emptyMsg}</td></tr>`;
+          return;
         }
 
         rows.sort((a, b) => (b.readiness - a.readiness) || (b.accuracy - a.accuracy) || (b.timeSec - a.timeSec));
@@ -5622,7 +5736,7 @@ if (currentAuthMode === 'register') {
           const rankNum = idx + 1;
           const medal = rankNum === 1 ? '🥇 1' : (rankNum === 2 ? '🥈 2' : (rankNum === 3 ? '🥉 3' : `#${rankNum}`));
           return `
-            <tr class="${row.isMe ? 'is-me' : ''}">
+            <tr class="${row.isMe ? 'is-me' : ''}" data-track-id="${escapeHtml(row.trackId || '')}" data-level="${escapeHtml(row.level || '')}">
               <td><span class="medal-pill">${medal}</span></td>
               <td><strong>${escapeHtml(row.name)}</strong></td>
               <td>${row.tier === 'ENROLLED'
@@ -5638,34 +5752,34 @@ if (currentAuthMode === 'register') {
         }).join('');
       }
 
-      onEl('lb-filter-all', 'click', function () {
-        lbFilterMode = 'all';
-        this.style.borderColor = 'var(--gold)';
-        this.style.color = 'var(--gold)';
-        const regBtn = document.getElementById('lb-filter-registered');
-        if (regBtn) {
-          regBtn.style.borderColor = 'var(--border)';
-          regBtn.style.color = 'var(--text)';
-        }
-        renderLeaderboard();
-      });
+      const lbFilterBtnIds = {
+        all: 'lb-filter-all',
+        registered: 'lb-filter-registered',
+        elementary: 'lb-filter-elementary',
+        secondary: 'lb-filter-secondary',
+        mytrack: 'lb-filter-mytrack'
+      };
 
-      onEl('lb-filter-registered', 'click', function () {
-        lbFilterMode = 'registered';
-        this.style.borderColor = 'var(--gold)';
-        this.style.color = 'var(--gold)';
-        const allBtn = document.getElementById('lb-filter-all');
-        if (allBtn) {
-          allBtn.style.borderColor = 'var(--border)';
-          allBtn.style.color = 'var(--text)';
-        }
+      function setActiveLbFilter(mode) {
+        lbFilterMode = mode;
+        Object.keys(lbFilterBtnIds).forEach(key => {
+          const btn = document.getElementById(lbFilterBtnIds[key]);
+          if (!btn) return;
+          btn.style.borderColor = key === mode ? 'var(--gold)' : 'var(--border)';
+          btn.style.color = key === mode ? 'var(--gold)' : 'var(--text)';
+        });
         renderLeaderboard();
-      });
+      }
+
+      onEl('lb-filter-all', 'click', function () { setActiveLbFilter('all'); });
+      onEl('lb-filter-registered', 'click', function () { setActiveLbFilter('registered'); });
+      onEl('lb-filter-elementary', 'click', function () { setActiveLbFilter('elementary'); });
+      onEl('lb-filter-secondary', 'click', function () { setActiveLbFilter('secondary'); });
+      onEl('lb-filter-mytrack', 'click', function () { setActiveLbFilter('mytrack'); });
 
       onEl('sync-leaderboard-btn', 'click', function () {
         fetchPublicLeaderboard();
       });
-
       // Phase 4 helper: strict track visibility check (matches server r3CanAccessTrack)
       // Inactive until upcoming steps call it inside hubs and shelves.
       window.r3ItemMatchesStudentTrack = function (item, overrideTrackId) {
