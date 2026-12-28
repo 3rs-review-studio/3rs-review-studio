@@ -4746,9 +4746,88 @@ function updateProgressCounters() {
         if (subBtn) subBtn.textContent = isReg ? 'Create Account & Sync' : 'Log In & Sync Progress';
       }
 
+      let r3CatalogFetchPromise = null;
+
+      function getStudentTrackMeta() {
+        const trackId = String((state && state.trackId) || '').trim();
+        const level = String((state && state.level) || '').trim();
+        const locked = !!(state && state.trackLocked === true && trackId);
+        const list = Array.isArray(window.R3_TRACK_CATALOG) ? window.R3_TRACK_CATALOG : [];
+        const match = trackId ? (list.find(t => t && t.id === trackId) || null) : null;
+        const normId = trackId.toLowerCase();
+        const isBeed = normId === 'beed_gen' || (match && match.hasMajor === false);
+        const w = (match && match.weights)
+          ? match.weights
+          : (isBeed ? { gened: 0.40, profed: 0.60, major: 0 } : { gened: 0.20, profed: 0.40, major: 0.40 });
+        const gw = Math.round((Number(w.gened) || 0) * 100);
+        const pw = Math.round((Number(w.profed) || 0) * 100);
+        const mw = Math.round((Number(w.major) || 0) * 100);
+        const resolvedLevel = (match && match.level) ? match.level : level;
+        const resolvedName = match
+          ? (match.name || match.shortName || trackId)
+          : (trackId ? (resolvedLevel ? `${resolvedLevel} Track` : 'Selected PRC Track') : '');
+        const resolvedShort = match
+          ? (match.shortName || match.name || trackId)
+          : resolvedName;
+        const weightsLine = (!isBeed && mw > 0)
+          ? `Gen Ed ${gw}% • Prof Ed ${pw}% • Major ${mw}%`
+          : `Gen Ed ${gw}% • Prof Ed ${pw}% • No Major`;
+        return {
+          trackId,
+          level: resolvedLevel,
+          name: resolvedName,
+          shortName: resolvedShort,
+          hasMajor: !isBeed && mw > 0,
+          isBeed,
+          locked,
+          legacy: !!(match && match.legacy),
+          weights: { gened: gw, profed: pw, major: mw },
+          weightsLine,
+          badgeText: trackId
+            ? ((resolvedLevel ? `${resolvedLevel} • ${resolvedName}` : resolvedName) + ((match && match.legacy) ? ' (Old Curriculum)' : ''))
+            : ''
+        };
+      }
+      window.getStudentTrackMeta = getStudentTrackMeta;
+
+      function ensureTrackCatalogLoadedForDisplay() {
+        if (Array.isArray(window.R3_TRACK_CATALOG) && window.R3_TRACK_CATALOG.length > 0) return;
+        if (r3CatalogFetchPromise) return;
+        if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return;
+        r3CatalogFetchPromise = fetch(STUDIO_API_URL + '?action=getTracks', { method: 'GET', cache: 'no-store' })
+          .then(r => (r.ok ? r.json() : null))
+          .then(data => {
+            const list = Array.isArray(data && data.tracks) ? data.tracks : (Array.isArray(data) ? data : []);
+            if (list.length > 0) {
+              window.R3_TRACK_CATALOG = list;
+              if (typeof syncAuthDisplay === 'function') syncAuthDisplay();
+              if (typeof updateReadinessUI === 'function') updateReadinessUI();
+            }
+          })
+          .catch(() => {})
+          .finally(() => { r3CatalogFetchPromise = null; });
+      }
+
+      function upsertTrackElAfter(anchorEl, id, cssText) {
+        if (!anchorEl || !anchorEl.parentNode) return null;
+        let el = document.getElementById(id);
+        if (!el) {
+          el = document.createElement('div');
+          el.id = id;
+          el.style.cssText = cssText;
+          anchorEl.insertAdjacentElement('afterend', el);
+        }
+        return el;
+      }
+
       function syncAuthDisplay() {
         const loggedIn = !!activeGmail;
         const enrolled = isEnrolledUser();
+        const trackMeta = getStudentTrackMeta();
+
+        if (loggedIn && trackMeta.trackId && !(Array.isArray(window.R3_TRACK_CATALOG) && window.R3_TRACK_CATALOG.length > 0)) {
+          ensureTrackCatalogLoadedForDisplay();
+        }
 
         document.querySelectorAll('.auth-label').forEach(el => {
           el.textContent = loggedIn ? (state.displayName.split(' ')[0] || 'Account') : 'Student Log In';
@@ -4760,15 +4839,41 @@ function updateProgressCounters() {
         const sbTier = document.getElementById('sb-user-tier');
         if (sbTier) sbTier.textContent = enrolled ? '★ Enrolled VIP Access' : (loggedIn ? 'Free Gmail Account' : 'Free Tier Access');
 
+        const sbTrack = upsertTrackElAfter(
+          sbTier,
+          'sb-user-track',
+          'font-size:0.7rem; font-weight:700; color:var(--gold); margin-top:2px; line-height:1.3; word-break:break-word;'
+        );
+        if (sbTrack) {
+          sbTrack.textContent = (loggedIn && trackMeta.trackId) ? `🎓 ${trackMeta.badgeText}` : '';
+          sbTrack.classList.toggle('hidden', !(loggedIn && trackMeta.trackId));
+        }
+
         const heroUser = document.getElementById('hero-user-text');
         if (heroUser) {
+          const trackSuffix = (loggedIn && trackMeta.trackId) ? ` • ${trackMeta.shortName}` : '';
           heroUser.textContent = loggedIn
-            ? `${state.displayName} (${enrolled ? '★ Enrolled VIP' : 'Free Gmail Tier'})`
+            ? `${state.displayName} (${enrolled ? '★ Enrolled VIP' : 'Free Gmail Tier'})${trackSuffix}`
             : 'Guest Session (Free Tier)';
         }
 
         const vaultUser = document.getElementById('vault-user-display');
         if (vaultUser) vaultUser.textContent = loggedIn ? state.displayName : 'Guest Session';
+
+        const vaultTrack = upsertTrackElAfter(
+          vaultUser,
+          'vault-track-line',
+          'font-size:0.74rem; font-weight:700; color:var(--accent); margin-top:2px;'
+        );
+        if (vaultTrack) {
+          if (loggedIn && trackMeta.trackId) {
+            vaultTrack.textContent = `🎓 ${trackMeta.badgeText} (${trackMeta.weightsLine})`;
+            vaultTrack.classList.remove('hidden');
+          } else {
+            vaultTrack.textContent = '';
+            vaultTrack.classList.add('hidden');
+          }
+        }
 
         const vaultBadge = document.getElementById('vault-tier-badge');
         if (vaultBadge) {
@@ -4791,7 +4896,35 @@ function updateProgressCounters() {
           activePanel.classList.remove('hidden');
 
           document.getElementById('active-user-heading').textContent = state.displayName;
-          document.getElementById('active-user-sub').textContent = activeGmail;
+          const activeSub = document.getElementById('active-user-sub');
+          if (activeSub) activeSub.textContent = activeGmail;
+
+          const modalTrack = upsertTrackElAfter(
+            activeSub,
+            'modal-track-badge',
+            'margin-top:8px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:rgba(245,158,11,0.10); font-size:0.76rem; line-height:1.4;'
+          );
+          if (modalTrack) {
+            modalTrack.textContent = '';
+            const line1 = document.createElement('div');
+            line1.style.cssText = 'font-weight:800; color:var(--text);';
+            line1.textContent = trackMeta.trackId
+              ? `${trackMeta.locked ? '🔒' : '🎓'} PRC LEPT Track: ${trackMeta.badgeText}`
+              : '⏳ PRC LEPT Track: Not selected yet';
+            modalTrack.appendChild(line1);
+
+            if (trackMeta.trackId) {
+              const line2 = document.createElement('div');
+              line2.style.cssText = 'color:var(--gold); font-weight:700; margin-top:2px;';
+              line2.textContent = `Weights: ${trackMeta.weightsLine}`;
+              modalTrack.appendChild(line2);
+
+              const line3 = document.createElement('div');
+              line3.style.cssText = 'color:var(--text-muted); font-size:0.7rem; margin-top:2px;';
+              line3.textContent = 'Need a track correction? Contact the administrator.';
+              modalTrack.appendChild(line3);
+            }
+          }
 
           const modalBadge = document.getElementById('modal-tier-badge');
           modalBadge.textContent = enrolled ? '★ Enrolled VIP' : 'Free Tier';
@@ -15692,14 +15825,33 @@ renderStudioHub('mocks');
 <script>
 (function initModernDashboardDonut() {
   const C = 2 * Math.PI * 46; // 289.03
+
+  function getActiveWeights() {
+    if (typeof window.getStudentTrackMeta === 'function') {
+      const meta = window.getStudentTrackMeta();
+      if (meta && meta.weights) {
+        const wg = (Number(meta.weights.gened) || 0) / 100;
+        const wp = (Number(meta.weights.profed) || 0) / 100;
+        const wm = (Number(meta.weights.major) || 0) / 100;
+        return { gened: wg, profed: wp, major: wm, hasMajor: !!meta.hasMajor && wm > 0 };
+      }
+    }
+    const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+    const isBeed = String((sess && sess.trackId) || '').trim().toLowerCase() === 'beed_gen';
+    return isBeed
+      ? { gened: 0.40, profed: 0.60, major: 0, hasMajor: false }
+      : { gened: 0.20, profed: 0.40, major: 0.40, hasMajor: true };
+  }
+
   function updateDonut() {
     const g = Math.max(0, Math.min(100, parseFloat(document.getElementById('range-gened')?.value || 0)));
     const p = Math.max(0, Math.min(100, parseFloat(document.getElementById('range-profed')?.value || 0)));
     const m = Math.max(0, Math.min(100, parseFloat(document.getElementById('range-major')?.value || 0)));
+    const wt = getActiveWeights();
 
-    const wg = g * 0.20;
-    const wp = p * 0.40;
-    const wm = m * 0.40;
+    const wg = g * wt.gened;
+    const wp = p * wt.profed;
+    const wm = wt.hasMajor ? (m * wt.major) : 0;
     const total = wg + wp + wm;
 
     const lenG = (wg / 100) * C;
@@ -15710,12 +15862,15 @@ renderStudioHub('mocks');
     const rp = document.getElementById('md-ring-profed');
     const rm = document.getElementById('md-ring-major');
     if (rg && rp && rm) {
+      rg.style.display = lenG > 0 ? '' : 'none';
       rg.setAttribute('stroke-dasharray', `${lenG} ${C}`);
       rg.setAttribute('stroke-dashoffset', '0');
 
+      rp.style.display = lenP > 0 ? '' : 'none';
       rp.setAttribute('stroke-dasharray', `${lenP} ${C}`);
       rp.setAttribute('stroke-dashoffset', String(-lenG));
 
+      rm.style.display = (wt.hasMajor && lenM > 0) ? '' : 'none';
       rm.setAttribute('stroke-dasharray', `${lenM} ${C}`);
       rm.setAttribute('stroke-dashoffset', String(-(lenG + lenP)));
     }
@@ -15724,8 +15879,10 @@ renderStudioHub('mocks');
     if (totEl) totEl.textContent = total.toFixed(1) + '%';
     const vg = document.getElementById('md-val-gened'); if (vg) vg.textContent = wg.toFixed(1) + '%';
     const vp = document.getElementById('md-val-profed'); if (vp) vp.textContent = wp.toFixed(1) + '%';
-    const vm = document.getElementById('md-val-major');  if (vm) vm.textContent = wm.toFixed(1) + '%';
+    const vm = document.getElementById('md-val-major');  if (vm) vm.textContent = wt.hasMajor ? (wm.toFixed(1) + '%') : '—';
   }
+
+  window.refreshModernDashboardDonut = updateDonut;
 
   ['range-gened','num-gened','range-profed','num-profed','range-major','num-major'].forEach(id => {
     const el = document.getElementById(id);
