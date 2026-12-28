@@ -5656,6 +5656,46 @@ if (currentAuthMode === 'register') {
         fetchPublicLeaderboard();
       });
 
+      // Phase 4 helper: strict track visibility check (matches server r3CanAccessTrack)
+      // Inactive until upcoming steps call it inside hubs and shelves.
+      window.r3ItemMatchesStudentTrack = function (item, overrideTrackId) {
+        if (!item) return false;
+        const rawActive = (overrideTrackId !== undefined && overrideTrackId !== null)
+          ? String(overrideTrackId)
+          : (
+              (typeof window.__get3RsSession === 'function' && (window.__get3RsSession() || {}).trackId) ||
+              (typeof state !== 'undefined' && state && state.trackId) ||
+              ''
+            );
+        const activeTrack = rawActive.trim().toLowerCase();
+
+        const rawTrack = String(item.trackId || item.track_id || '').trim().toLowerCase();
+        const rawSubject = String(item.subject || item.area || '').trim().toLowerCase();
+
+        // Shared across all 17 tracks
+        if (rawTrack === 'all') return true;
+
+        // Specific track tagged on the item
+        if (rawTrack) {
+          return Boolean(activeTrack && activeTrack !== 'all' && rawTrack === activeTrack);
+        }
+
+        // Safe fallback when Track_ID is blank (handouts/catalog legacy rows)
+        if (
+          rawSubject === 'general education' ||
+          rawSubject === 'professional education' ||
+          rawSubject === 'gen ed' ||
+          rawSubject === 'prof ed' ||
+          rawSubject === 'gened' ||
+          rawSubject === 'profed'
+        ) {
+          return true;
+        }
+        if (rawSubject === 'major in english') {
+          return activeTrack === 'sec_eng';
+        }
+        return false;
+      };
       // ===================================================================
       // 8. LIVE SEARCH DRAWER (EXACT + RELATED MODULE JUMP)
       // ===================================================================
