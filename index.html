@@ -4475,7 +4475,7 @@ function updateProgressCounters() {
 
   const hasMajor = activeTrackObj && typeof activeTrackObj.hasMajor === 'boolean'
     ? activeTrackObj.hasMajor
-    : activeTrackId !== 'beed_gen';
+    : activeTrackId !== 'elem_beed';
 
   const sbPe = document.getElementById('sb-pill-profed');
   if (sbPe) sbPe.textContent = `${countDone(PROF_ED_MODULES)}/${PROF_ED_MODULES.length}`;
@@ -6629,7 +6629,21 @@ if (viewName === 'all') {
           aiMessages.push({
             role: 'assistant',
             isGreeting: true,
-            text: `Kumusta, **${firstName}**! I'm **Rody AI**, your 24/7 intelligent study companion at **3Rs: Rodnick Rotoni's Review Studio**.\n\nIf Coach Rodnick isn't available right now, ask me **any question**—no matter how basic or advanced! I can solve math problems step-by-step, explain any LEPT item or concept, analyze distractors, or create practice drills across:\n• **Gen Ed (20%):** Mathematics, Science, Filipino, Purposive Communication, Readings in Philippine History, Rizal (RA 1425), Ethics, Contemporary World\n• **Prof Ed (40%):** Child & Adolescent Development, Facilitating Learning, Curriculum, Assessment of Learning, Teaching Profession, DepEd Orders & Education Laws\n• **English Majorship (40%):** Linguistics, Phonology/Morphology/Syntax/Semantics/Pragmatics, SLA, Philippine/Afro-Asian/English & American/World Literature, Literary Criticism, Campus Journalism`
+            text: (() => {
+              const t = (typeof window.r3GetActiveTrack === 'function') ? window.r3GetActiveTrack() : null;
+              const tid = (t && t.id) || (typeof state !== 'undefined' && state.trackId) || '';
+              const isBeed = (t && t.hasMajor === false) || tid === 'beed_gen';
+              const isEng = !tid || tid === 'sec_eng';
+              const gW = isBeed ? '40%' : '20%';
+              const pW = isBeed ? '60%' : '40%';
+              const mName = (t && t.name) ? t.name : 'your PRC Specialization';
+              const majorLine = isBeed
+                ? ''
+                : (isEng
+                    ? `\n• **English Majorship (40%):** Linguistics, Phonology/Morphology/Syntax/Semantics/Pragmatics, SLA, Philippine/Afro-Asian/English & American/World Literature, Literary Criticism, Campus Journalism`
+                    : `\n• **${mName} (40%):** Core concepts, HOTS board scenarios, and practice drills for your selected PRC track`);
+              return `Kumusta, **${firstName}**! I'm **Rody AI**, your 24/7 intelligent study companion at **3Rs: Rodnick Rotoni's Review Studio**.\n\nIf Coach Rodnick isn't available right now, ask me **any question**—no matter how basic or advanced! I can solve math problems step-by-step, explain any LEPT item or concept, analyze distractors, or create practice drills across:\n• **Gen Ed (${gW}):** Mathematics, Science, Filipino, Purposive Communication, Readings in Philippine History, Rizal (RA 1425), Ethics, Contemporary World\n• **Prof Ed (${pW}):** Child & Adolescent Development, Facilitating Learning, Curriculum, Assessment of Learning, Teaching Profession, DepEd Orders & Education Laws${majorLine}`;
+            })()
           });
         }
         renderAIChatFeed();
@@ -6721,15 +6735,31 @@ if (viewName === 'all') {
         const doneCount = allMods.filter(mod => state.done && state.done[mod.id]).length;
         const recentAttempts = (state.attempts || []).slice(0, 3).map(a => `${a.quizTitle}: ${a.score}/${a.total} (${a.pct}%)`).join('; ');
 
+        const t = (typeof window.r3GetActiveTrack === 'function') ? window.r3GetActiveTrack() : null;
+        const tid = (t && t.id) || (typeof state !== 'undefined' && state.trackId) || '';
+        const isBeed = (t && t.hasMajor === false) || tid === 'beed_gen';
+        const isEng = !tid || tid === 'sec_eng';
+        const trackLabel = (t && t.name) ? t.name : (isBeed ? 'BEEd Generalist (No Specialization)' : (isEng ? 'English Majorship' : 'your PRC Specialization'));
+        const gW = isBeed ? '40%' : '20%';
+        const pW = isBeed ? '60%' : '40%';
+        const coverageDesc = isBeed
+          ? `General Education (40%) and Professional Education (60%) for the ${trackLabel} track`
+          : (isEng
+              ? `General Education (20%), Professional Education (40%), English Majorship (40% aligned with CMO No. 75, s. 2017, PPST Domains, and 2025 Amended TOS)`
+              : `General Education (20%), Professional Education (40%), and ${trackLabel} (40%)`);
+        const scoreSummary = isBeed
+          ? `Gen Ed (${gW})=${g}%, Prof Ed (${pW})=${p}%`
+          : `Gen Ed (${gW})=${g}%, Prof Ed (${pW})=${p}%, ${trackLabel} (40%)=${m}%`;
+
         return [
           "You are Rody AI, the brilliant, supportive, and deeply knowledgeable 24/7 AI study companion and review mentor at '3Rs: Rodnick Rotoni's Review Studio' (founded by Coach Rodnick N. Rotoni, LPT) for the Philippine Licensure Examination for Professional Teachers (LEPT / LET).",
           "CORE RESPONSIBILITIES:",
-          "1. Answer ANY question accurately, thoroughly, and directly—whether basic foundational concepts (e.g., GEMDAS, basic grammar, definitions) or advanced Higher-Order Thinking Skills (HOTS) board exam scenarios across General Education (20%), Professional Education (40%), English Majorship (40% aligned with CMO No. 75, s. 2017, PPST Domains, and 2025 Amended TOS), or any general academic topic.",
+          `1. Answer ANY question accurately, thoroughly, and directly—whether basic foundational concepts (e.g., GEMDAS, basic grammar, definitions) or advanced Higher-Order Thinking Skills (HOTS) board exam scenarios across ${coverageDesc}, or any general academic topic.`,
           "2. Never refuse or give vague generic answers. Always solve the exact problem or answer the exact question the student asked.",
           "3. For math or quantitative problems: show clear step-by-step calculations and verify your arithmetic carefully before stating the final answer.",
-          "4. For multiple-choice or situational LEPT questions: clearly identify the **Correct Answer**, explain **why it is correct** (citing relevant laws, DepEd Orders, theorists, or linguistic/literary rules when applicable), briefly explain **why the other options are distractors**, and end with a short **Board Exam Tip / Mnemonic**.",
+          "4. For multiple-choice or situational LEPT questions: clearly identify the **Correct Answer**, explain **why it is correct** (citing relevant laws, DepEd Orders, theorists, or subject-specific rules when applicable), briefly explain **why the other options are distractors**, and end with a short **Board Exam Tip / Mnemonic**.",
           "5. Formatting rules: Use **bold** for key terms and bullet points starting with '• ' for lists so your answer renders cleanly in the mobile chat drawer. Avoid raw markdown tables.",
-          `LIVE STUDENT CONTEXT: Name=${studentName} | Tier=${isEnrolledUser() ? 'Enrolled VIP' : 'Free Tier'} | Scores: Gen Ed (20%)=${g}%, Prof Ed (40%)=${p}%, English Majorship (40%)=${m}% | Projected Weighted GWA=${weighted}% | Target Board Rating=${goal}% | Modules Completed=${doneCount}/${allMods.length}${recentAttempts ? ' | Recent Quizzes: ' + recentAttempts : ''}.`
+          `LIVE STUDENT CONTEXT: Name=${studentName} | Track=${trackLabel} | Tier=${isEnrolledUser() ? 'Enrolled VIP' : 'Free Tier'} | Scores: ${scoreSummary} | Projected Weighted GWA=${weighted}% | Target Board Rating=${goal}% | Modules Completed=${doneCount}/${allMods.length}${recentAttempts ? ' | Recent Quizzes: ' + recentAttempts : ''}.`
         ].join('\n');
       }
 
@@ -6774,14 +6804,31 @@ if (viewName === 'all') {
         const goal = (parseFloat(state.targetRating) || 80.00).toFixed(2);
 
         if (q.includes('weakest') || q.includes('analyze') || q.includes('readiness')) {
-          const domains = [
-            { name: 'General Education (20% weight)', score: g, tip: 'Review GED 1 (Free) and GED 9: Mathematics, plus the Free Gen Ed Diagnostic Quiz.' },
-            { name: 'Professional Education (40% weight)', score: p, tip: 'Focus on PROF ED 1 (Free) and HOTS classroom scenarios on DepEd Order 8, ZPD, and Assessment.' },
-            { name: 'English Majorship (40% weight)', score: m, tip: 'Follow the 3-step sequence: Concept Recall (LOTS) → Classroom Application (HOTS) → Flashcards.' }
-          ];
+          const t = (typeof window.r3GetActiveTrack === 'function') ? window.r3GetActiveTrack() : null;
+          const tid = (t && t.id) || (typeof state !== 'undefined' && state.trackId) || '';
+          const isBeed = (t && t.hasMajor === false) || tid === 'beed_gen';
+          const isEng = !tid || tid === 'sec_eng';
+          const trackLabel = (t && t.name) ? t.name : (isEng ? 'English Majorship' : 'your PRC Specialization');
+
+          const domains = isBeed
+            ? [
+                { name: 'General Education (40% weight)', score: g, tip: 'Review GED 1 (Free) and GED 9: Mathematics, plus the Free Gen Ed Diagnostic Quiz.' },
+                { name: 'Professional Education (60% weight)', score: p, tip: 'Focus on PROF ED 1 (Free) and HOTS classroom scenarios on DepEd Order 8, ZPD, and Assessment.' }
+              ]
+            : [
+                { name: 'General Education (20% weight)', score: g, tip: 'Review GED 1 (Free) and GED 9: Mathematics, plus the Free Gen Ed Diagnostic Quiz.' },
+                { name: 'Professional Education (40% weight)', score: p, tip: 'Focus on PROF ED 1 (Free) and HOTS classroom scenarios on DepEd Order 8, ZPD, and Assessment.' },
+                { name: `${trackLabel} (40% weight)`, score: m, tip: 'Follow the 3-step sequence: Concept Recall (LOTS) → Classroom Application (HOTS) → Flashcards.' }
+              ];
           domains.sort((a, b) => a.score - b.score);
           const weakest = domains[0];
-          return `**📊 Personalized LEPT Readiness Diagnostic**\n• **Current Projected GWA:** ${weighted}% (Goal: **${goal}%**)\n• **Domain Breakdown:** Gen Ed **${g}%** | Prof Ed **${p}%** | Majorship **${m}%**\n• **Priority Focus Area:** **${weakest.name}** (currently at **${weakest.score}%**)\n\n**Recommended Action Plan:**\n• ${weakest.tip}\n• Remember: **Prof Ed (40%) + Majorship (40%) = 80%** of your total board rating.`;
+          const breakdown = isBeed
+            ? `Gen Ed **${g}%** | Prof Ed **${p}%**`
+            : `Gen Ed **${g}%** | Prof Ed **${p}%** | ${trackLabel} **${m}%**`;
+          const reminder = isBeed
+            ? `Remember: **Gen Ed (40%) + Prof Ed (60%) = 100%** of your BEEd board rating.`
+            : `Remember: **Prof Ed (40%) + ${trackLabel} (40%) = 80%** of your total board rating.`;
+          return `**📊 Personalized LEPT Readiness Diagnostic**\n• **Current Projected GWA:** ${weighted}% (Goal: **${goal}%**)\n• **Domain Breakdown:** ${breakdown}\n• **Priority Focus Area:** **${weakest.name}** (currently at **${weakest.score}%**)\n\n**Recommended Action Plan:**\n• ${weakest.tip}\n• ${reminder}`;
         }
 
         // Safe arithmetic fallback if user asks a pure math expression while offline
@@ -6885,10 +6932,19 @@ if (viewName === 'all') {
       document.querySelectorAll('.ai-chip').forEach(chip => {
         chip.addEventListener('click', function () {
           const kind = this.getAttribute('data-ai-chip');
+          const t = (typeof window.r3GetActiveTrack === 'function') ? window.r3GetActiveTrack() : null;
+          const tid = (t && t.id) || (typeof state !== 'undefined' && state.trackId) || '';
+          const isBeed = (t && t.hasMajor === false) || tid === 'beed_gen';
+          const isEng = !tid || tid === 'sec_eng';
+          const trackLabel = (t && t.name) ? t.name : (isEng ? 'English Majorship' : 'my PRC Specialization');
           const prompts = {
             weakest: 'Analyze my weakest domain based on my current LEPT readiness scores and give me a personalized study plan.',
-            hots: 'Generate 3 board-style HOTS practice items (1 Gen Ed, 1 Prof Ed, 1 English Majorship) with correct answers and rationales.',
-            mnemonic: 'Give me high-yield memory mnemonics for Gen Ed, Prof Ed, and English Majorship.',
+            hots: isBeed
+              ? 'Generate 3 board-style HOTS practice items for BEEd Generalist (1 Gen Ed, 2 Prof Ed) with correct answers and rationales.'
+              : `Generate 3 board-style HOTS practice items (1 Gen Ed, 1 Prof Ed, 1 ${trackLabel}) with correct answers and rationales.`,
+            mnemonic: isBeed
+              ? 'Give me high-yield memory mnemonics for Gen Ed and Prof Ed (BEEd Generalist).'
+              : `Give me high-yield memory mnemonics for Gen Ed, Prof Ed, and ${trackLabel}.`,
             gemdas: 'Explain GEMDAS step-by-step with a classic LEPT trap example.'
           };
           handleUserAIMessage(prompts[kind] || this.textContent);
@@ -7008,7 +7064,8 @@ if (viewName === 'all') {
                 '<h3 style="margin-top:0">Upload a Handout (PDF, DOCX, TXT; max 6 MB)</h3>' +
                 '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">' +
                   '<label>Title<input id="hm-title" style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' +
-                  '<label>Subject<select id="hm-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option>General Education</option><option>Professional Education</option><option>Major in English</option></select></label>' +
+                  '<label>Subject<select id="hm-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option value="General Education">General Education</option><option value="Professional Education">Professional Education</option><option value="Specialization">Specialization (by Track)</option></select></label>' +
+                    '<label>Target Track<select id="hm-track" style="display:block;width:100%;padding:9px;margin-top:4px" disabled><option value="ALL">All Tracks (Shared)</option></select><span id="hm-track-hint" style="display:block;font-weight:400;font-size:11px;color:#94a3b8;margin-top:3px;">Shared automatically across all 17 PRC tracks.</span></label>' +
                   '<label>Subject / Module<select id="hm-topic" style="display:block;width:100%;padding:9px;margin-top:4px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;"><option value="">-- Select Subject --</option></select></label>' +
                   '<label>File<input id="hm-file" type="file" accept=".pdf,.docx,.txt" style="display:block;width:100%;margin-top:6px"></label>' +
                 '</div>' +
@@ -7625,9 +7682,163 @@ if (viewName === 'all') {
             refreshPublic();
           } catch (err) { alert(err.message); }
         });
+        // Track selector sync for Handouts uploader (mirrors Mock Boards pattern)
+        let handoutTracksLoaded = [];
+        let handoutTracksFailed = false;
+        let handoutTracksLoading = false;
+
+        function escapeHandoutOpt(str) {
+          return String(str || '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+          }[c]));
+        }
+
+        function buildHandoutTrackOptions(list) {
+          const elem = list.filter(t => String(t.level || '').toLowerCase() === 'elementary');
+          const sec = list.filter(t => String(t.level || '').toLowerCase() === 'secondary');
+          const other = list.filter(t => {
+            const lv = String(t.level || '').toLowerCase();
+            return lv !== 'elementary' && lv !== 'secondary';
+          });
+          const renderGroup = (label, arr) => {
+            if (!arr.length) return '';
+            const opts = arr.map(t => {
+              const name = String(t.name || t.shortName || t.id || '') + (t.legacy ? ' (Legacy)' : '');
+              return `<option value="${escapeHandoutOpt(t.id)}">${escapeHandoutOpt(name)}</option>`;
+            }).join('');
+            return `<optgroup label="${escapeHandoutOpt(label)}">${opts}</optgroup>`;
+          };
+          return [
+            renderGroup('Elementary', elem),
+            renderGroup('Secondary', sec),
+            renderGroup('Other Tracks', other)
+          ].join('');
+        }
+
+        function syncHandoutTrackDropdown() {
+          const subjEl = $('hm-subject');
+          const trackEl = $('hm-track');
+          const hintEl = $('hm-track-hint');
+          if (!subjEl || !trackEl || !hintEl) return;
+
+          if (!handoutTracksLoaded.length) {
+            const cached = (Array.isArray(window.__3RS_TRACKS__) && window.__3RS_TRACKS__.length)
+              ? window.__3RS_TRACKS__
+              : ((Array.isArray(window.TRACKS_LIST) && window.TRACKS_LIST.length) ? window.TRACKS_LIST : []);
+            if (cached.length) {
+              handoutTracksLoaded = cached;
+              handoutTracksFailed = false;
+            }
+          }
+
+          const subj = subjEl.value;
+          const prevVal = trackEl.value;
+          if (subj === 'General Education' || subj === 'Professional Education') {
+            trackEl.innerHTML = '<option value="ALL">All Tracks (Shared)</option>';
+            trackEl.value = 'ALL';
+            trackEl.disabled = true;
+            hintEl.textContent = 'Shared automatically across all 17 PRC tracks.';
+            return;
+          }
+
+          if (!handoutTracksLoaded.length) {
+            trackEl.innerHTML = `<option value="">${handoutTracksFailed ? 'Tracks failed to load' : 'Loading tracks...'}</option>`;
+            trackEl.value = '';
+            trackEl.disabled = true;
+            hintEl.textContent = handoutTracksFailed
+              ? 'Could not load specialization tracks — click the Handouts tab again to retry.'
+              : 'Fetching PRC specialization tracks...';
+            return;
+          }
+
+          const majorTracks = handoutTracksLoaded.filter(t => t && t.id && t.hasMajor !== false);
+          trackEl.innerHTML = buildHandoutTrackOptions(majorTracks);
+          trackEl.disabled = false;
+          if (prevVal && majorTracks.some(t => t.id === prevVal)) {
+            trackEl.value = prevVal;
+          } else if (majorTracks.some(t => t.id === 'sec_eng')) {
+            trackEl.value = 'sec_eng';
+          } else if (majorTracks[0]) {
+            trackEl.value = majorTracks[0].id;
+          }
+          hintEl.textContent = 'BEEd Generalist is excluded (no specialization).';
+        }
+
+        async function loadHandoutTracks(forceRetry) {
+          if (handoutTracksLoading) return;
+          if (!forceRetry && handoutTracksLoaded.length) {
+            syncHandoutTrackDropdown();
+            return;
+          }
+          const cached = (Array.isArray(window.__3RS_TRACKS__) && window.__3RS_TRACKS__.length)
+            ? window.__3RS_TRACKS__
+            : ((Array.isArray(window.TRACKS_LIST) && window.TRACKS_LIST.length) ? window.TRACKS_LIST : []);
+          if (cached.length) {
+            handoutTracksLoaded = cached;
+            handoutTracksFailed = false;
+            syncHandoutTrackDropdown();
+            return;
+          }
+          if (typeof STUDIO_API_URL !== 'string' || !STUDIO_API_URL) {
+            handoutTracksFailed = true;
+            syncHandoutTrackDropdown();
+            return;
+          }
+          handoutTracksLoading = true;
+          handoutTracksFailed = false;
+          syncHandoutTrackDropdown();
+          try {
+            const r = await fetch(STUDIO_API_URL + '?action=getTracks&v=' + Date.now(), { cache: 'no-store' });
+            const d = await r.json();
+            const list = Array.isArray(d) ? d : (d.tracks || d.rows || d.data || []);
+            if (Array.isArray(list) && list.length) {
+              handoutTracksLoaded = list;
+              handoutTracksFailed = false;
+              if (!Array.isArray(window.__3RS_TRACKS__) || !window.__3RS_TRACKS__.length) {
+                window.__3RS_TRACKS__ = list;
+              }
+            } else {
+              handoutTracksFailed = true;
+            }
+          } catch (err) {
+            handoutTracksFailed = true;
+          } finally {
+            handoutTracksLoading = false;
+            syncHandoutTrackDropdown();
+          }
+        }
+
+        if ($('hm-subject')) {
+          $('hm-subject').addEventListener('change', () => {
+            syncHandoutTrackDropdown();
+            if ($('hm-subject').value === 'Specialization' && !handoutTracksLoaded.length) {
+              loadHandoutTracks(true);
+            }
+          });
+        }
+        document.addEventListener('click', e => {
+          const tab = e.target && e.target.dataset && e.target.dataset.tab;
+          if (tab === 'handouts') {
+            setTimeout(() => {
+              syncHandoutTrackDropdown();
+              if (!handoutTracksLoaded.length) loadHandoutTracks(true);
+            }, 60);
+          }
+        });
+        syncHandoutTrackDropdown();
+        loadHandoutTracks(false);
+
         $('hm-upload-btn').onclick = async () => {
           try {
             if (!$('hm-title').value.trim()) throw new Error('Enter a handout title first.');
+            const chosenSubject = $('hm-subject').value;
+            const chosenTrackId = $('hm-track') ? $('hm-track').value : 'ALL';
+            if (chosenSubject === 'Specialization' && (!chosenTrackId || chosenTrackId === 'ALL')) {
+              throw new Error('Wait for the Target Track list to load, then select a specialization track.');
+            }
+            const uploadSubject = (chosenSubject === 'Specialization' && chosenTrackId === 'sec_eng')
+              ? 'Major in English'
+              : chosenSubject;
             const file = $('hm-file').files[0];
             if (!file) throw new Error('Choose a file first.');
             if (file.size > 6 * 1024 * 1024) throw new Error('Maximum file size is 6 MB.');
@@ -7637,7 +7848,8 @@ if (viewName === 'all') {
             $('hm-message').textContent = 'Uploading and extracting text...';
             const d = await api({
               action: 'adminUploadHandout', token,
-              title: $('hm-title').value, subject: $('hm-subject').value,
+              title: $('hm-title').value, subject: uploadSubject,
+              trackId: chosenSubject === 'Specialization' ? chosenTrackId : 'ALL',
               topic: $('hm-topic').value, description: $('hm-description').value,
               fileName: file.name, mimeType: file.type, base64
             });
@@ -7649,7 +7861,6 @@ if (viewName === 'all') {
             $('hm-message').textContent = e.message; alert(e.message);
           } finally { $('hm-upload-btn').disabled = false; }
         };
-
         // --- TAB 2: SUBJECT LOCK / UNLOCK ---
         function renderModules() {
           const filt = $('hm-mod-area').value || 'ALL';
@@ -12960,9 +13171,33 @@ renderStudioHub('mocks');
     if (!areaEl || !modEl || typeof getFlashcardCurriculum_ !== 'function') return;
 
     const curriculum = getFlashcardCurriculum_();
-    const list = curriculum[areaEl.value] || [];
-    const currentVal = modEl.value;
+    let areaKey = areaEl.value;
+    let nonEnglishSpec = false;
+    let loadingSpec = false;
 
+    if (areaId === 'hm-subject' && areaKey === 'Specialization') {
+      const trackEl = document.getElementById('hm-track');
+      const tid = trackEl ? String(trackEl.value || '').trim() : '';
+      if (tid === 'sec_eng') {
+        areaKey = 'Major in English';
+      } else if (!tid || tid === 'ALL') {
+        loadingSpec = true;
+      } else {
+        nonEnglishSpec = true;
+      }
+    }
+
+    const currentVal = modEl.value;
+    if (loadingSpec) {
+      modEl.innerHTML = `<option value="">-- Select a Target Track first --</option>`;
+      return;
+    }
+    if (nonEnglishSpec) {
+      modEl.innerHTML = `<option value="">-- Optional (type Title manually) --</option>`;
+      return;
+    }
+
+    const list = curriculum[areaKey] || [];
     modEl.innerHTML = `<option value="">-- Select Subject --</option>` +
       list.map(sub => {
         const val = sub.code || sub.title;
@@ -12989,10 +13224,10 @@ renderStudioHub('mocks');
     fillModuleDropdown('hm-tq-subject', 'hm-tq-code');
   }
 
-  // Re-populate on Subject change & auto-fill Title on Module change
+  // Re-populate on Subject / Track change & auto-fill Title on Module change
   document.addEventListener('change', e => {
     const id = e.target && e.target.id;
-    if (id === 'hm-subject') fillModuleDropdown('hm-subject', 'hm-topic');
+    if (id === 'hm-subject' || id === 'hm-track') fillModuleDropdown('hm-subject', 'hm-topic');
     if (id === 'hm-topic') autoFillTitleFromSelect(e.target, 'hm-title');
     if (id === 'hm-tq-subject') fillModuleDropdown('hm-tq-subject', 'hm-tq-code');
     if (id === 'hm-tq-code') autoFillTitleFromSelect(e.target, 'hm-tq-title');
@@ -13386,7 +13621,7 @@ renderStudioHub('mocks');
 
     const hasMajor = activeTrackObj && typeof activeTrackObj.hasMajor === 'boolean'
       ? activeTrackObj.hasMajor
-      : activeTrackId !== 'beed_gen';
+      : activeTrackId !== 'elem_beed';
 
     const profLen = (typeof PROF_ED_MODULES !== 'undefined' && Array.isArray(PROF_ED_MODULES))
       ? PROF_ED_MODULES.length
@@ -29184,7 +29419,7 @@ if (remote['3rs_style_v1'] && typeof remote['3rs_style_v1'] === 'object') {
 
     const hasMajor = activeTrackObj && typeof activeTrackObj.hasMajor === 'boolean'
       ? activeTrackObj.hasMajor
-      :: activeTrackId !== 'beed_gen';
+      : activeTrackId !== 'elem_beed';
 
     const profLen = (typeof PROF_ED_MODULES !== 'undefined' && Array.isArray(PROF_ED_MODULES))
       ? PROF_ED_MODULES.length
