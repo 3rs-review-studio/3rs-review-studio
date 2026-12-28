@@ -24259,11 +24259,20 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
           history: isFollowUp ? chatHistory.slice(-6) : []
         }
       };
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      }).then(r => r.json());
+      const res = (typeof post3RsAuthed_ === 'function')
+        ? await post3RsAuthed_('askAI', {
+            prompt: payload.prompt,
+            tier: payload.tier,
+            context: payload.context
+          })
+        : await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          }).then(r => r.json());
+      if (res && !res.ok && res.requiresAuth && typeof prompt3RsAccessGate_ === 'function') {
+        prompt3RsAccessGate_(res);
+      }
       if (res && res.ok && res.reply) return String(res.reply).trim();
       throw new Error((res && res.error) || 'Rody AI unavailable');
     }
