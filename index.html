@@ -2832,7 +2832,7 @@ button:active .rody-btn-avatar,
 
                   <p class="hero-desc">
                     
-                    Welcome to 3Rs: Rodnick Rotoni's Review Studio, future LPTs! I personally compiled and created this interactive reviewer to support your journey toward passing—and topping—the Licensure Examination for Teachers across <strong>General Education (20%)</strong>, <strong>Professional Education (40%)</strong>, and <strong>Majorship in English (40%)</strong>.
+                    Welcome to <strong>3Rs: Rodnick Rotoni's Review Studio</strong>, future LPTs! Designed as an interactive LEPT review portal, 3Rs supports Elementary and Secondary candidates with structured reviewers, timed tests, flashcards, mock boards, and 24/7 AI mentoring—tailored to your PRC track across <strong>General Education</strong>, <strong>Professional Education</strong>, and your chosen <strong>Specialization / Majorship</strong>.
                   </p>
                     <p style="margin: 10px 0 0; font-weight: 600;">
   Create an account or log in to get started and track your LEPT review progress.
@@ -20626,7 +20626,6 @@ renderStudioHub('mocks');
     baseRows.forEach((tr, origIdx) => {
       const rowText = (tr.textContent || '').trim();
       const isYou = /\(you\)/i.test(rowText);
-      let rowXp = null;
    let rowXp = null;
    let rowTrack = '';
 
@@ -36882,7 +36881,7 @@ let pubFetchInFlight = false;
       const feats = document.createElement('div');
       feats.id = 'r3-guest-features';
       [
-        [ICONS.layers, 'Gen Ed • Prof Ed • English'],
+        [ICONS.layers, 'Gen Ed • Prof Ed • All PRC Tracks'],
         [ICONS.award, 'Timed Tests & Mock Boards'],
         [ICONS.bot, '24/7 Rody AI Tutor']
       ].forEach(([svg, text]) => {
@@ -37920,26 +37919,35 @@ let pubFetchInFlight = false;
       if (!isFinite(n)) return 0;
       return n <= 1 ? Math.round(n * 100) : Math.round(n);
     };
+    var isGuestView = !tid && !(w && (Number(w.gened) > 0 || Number(w.profed) > 0));
     var hasMajor = true;
-    var pw = 40, gw = 20, mw = 40;
-    if (tid === 'beed_gen' || (sess && sess.track && sess.track.hasMajor === false)) {
+    var pw = '40%', gw = '20%', mw = '40%', mLabel = 'Majorship';
+    if (isGuestView) {
+      pw = '40–60%';
+      gw = '20–40%';
+      mw = '0–40%';
+      mLabel = 'Major / Track';
+    } else if (tid === 'beed_gen' || (sess && sess.track && sess.track.hasMajor === false)) {
       hasMajor = false;
-      pw = (w && Number(w.profed) > 0) ? toPct(w.profed) : 60;
-      gw = (w && Number(w.gened) > 0) ? toPct(w.gened) : 40;
-      mw = 0;
+      pw = ((w && Number(w.profed) > 0) ? toPct(w.profed) : 60) + '%';
+      gw = ((w && Number(w.gened) > 0) ? toPct(w.gened) : 40) + '%';
+      mw = '—';
+      mLabel = 'No Major';
     } else if (w && (Number(w.gened) > 0 || Number(w.profed) > 0)) {
-      pw = toPct(w.profed);
-      gw = toPct(w.gened);
-      mw = toPct(w.major);
-      hasMajor = mw > 0;
+      pw = toPct(w.profed) + '%';
+      gw = toPct(w.gened) + '%';
+      var mNum = toPct(w.major);
+      hasMajor = mNum > 0;
+      mw = hasMajor ? (mNum + '%') : '—';
+      mLabel = hasMajor ? 'Majorship' : 'No Major';
     }
-    var sig = pw + '|' + gw + '|' + (hasMajor ? mw : 'none');
+    var sig = pw + '|' + gw + '|' + mw + '|' + mLabel;
     if (grid.dataset.wSig === sig) return;
     grid.dataset.wSig = sig;
     grid.innerHTML =
-      '<div class="weight-tile"><strong>' + pw + '%</strong><span>Prof Ed</span></div>' +
-      '<div class="weight-tile"><strong>' + gw + '%</strong><span>Gen Ed</span></div>' +
-      '<div class="weight-tile"><strong>' + (hasMajor ? (mw + '%') : '—') + '</strong><span>' + (hasMajor ? 'Majorship' : 'No Major') + '</span></div>';
+      '<div class="weight-tile"><strong>' + pw + '</strong><span>Prof Ed</span></div>' +
+      '<div class="weight-tile"><strong>' + gw + '</strong><span>Gen Ed</span></div>' +
+      '<div class="weight-tile"><strong>' + mw + '</strong><span>' + mLabel + '</span></div>';
   }
 
   checkAccountSwitch();
