@@ -4792,7 +4792,7 @@ function updateProgressCounters() {
         .concat(quizzes.map(q => renderItemBtn(q, '📝', 'res-test', 'quizzes')))
         .join('');
 
-      return `<section class="module-card" style="margin:12px 0;border-style:dashed"><div class="module-top"><div><h4 class="module-title">📚 Studio Resources — ${escapeHtml(subject)}</h4><div style="font-size:.74rem;color:var(--text-muted)">Handouts, flashcards & quizzes published from your Google Sheet</div></div><span class="access-badge tier-free">${totalCount} Resource${totalCount===1?'':'s'}</span></div><div class="btn-group">${buttonsHtml}</div></section>`;
+      return `<section class="module-card" style="margin:12px 0;border-style:dashed"><div class="module-top"><div><h4 class="module-title">📚 Studio Resources — ${escapeHtml((() => { if (subject !== 'Major in English') return subject; const tid = (typeof state !== 'undefined' && state && state.trackId) ? String(state.trackId).trim() : ''; const cat = Array.isArray(window.__3RS_TRACKS__) ? window.__3RS_TRACKS__ : (Array.isArray(window.R3_TRACK_CATALOG) ? window.R3_TRACK_CATALOG : []); const hit = tid ? cat.find(t => t && t.id === tid) : null; return (hit && hit.hasMajor !== false) ? ('Specialization — ' + (hit.shortName || hit.name)) : 'Specialization'; })())}</h4><div style="font-size:.74rem;color:var(--text-muted)">Handouts, flashcards & quizzes published from your Google Sheet</div></div><span class="access-badge tier-free">${totalCount} Resource${totalCount===1?'':'s'}</span></div><div class="btn-group">${buttonsHtml}</div></section>`;
     }
 
       function renderAll(searchQuery) {
@@ -7350,16 +7350,26 @@ if (viewName === 'all') {
               '</div>' +
             '</div>' +
             '<div id="hm-app" hidden style="margin-top:18px">' +
-              '<div id="hm-tabs" style="display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #334155;padding-bottom:12px;margin-bottom:16px">' +
-                '<button type="button" data-tab="handouts" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Handouts</button>' +
-                '<button type="button" data-tab="modules" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Subjects (Lock/Unlock)</button>' +
-                '<button type="button" data-tab="flashcards" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Flashcards</button>' +
-                '<button type="button" data-tab="enrollees" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Enrollees</button>' +
-          '<button type="button" data-tab="community" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Community</button>' +
-          '<button type="button" data-tab="timedquizzes" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Tests</button>' +
-          '<button type="button" data-tab="notifications" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Notifications</button>' +
-          '<button type="button" data-tab="feedback" style="padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">Feedback</button>' +
-              '</div>' +
+              '<aside id="hm-sidebar" aria-label="Admin navigation">' +
+                '<div class="hm-sb-head">' +
+                  '<span class="hm-sb-title">Studio Menu</span>' +
+                  '<button id="hm-sidebar-toggle" type="button" title="Collapse / expand menu" aria-label="Toggle sidebar" aria-expanded="true">«</button>' +
+                '</div>' +
+                '<div id="hm-tabs">' +
+                  '<div class="hm-nav-group-label" style="order:10">Study Library</div>' +
+                  '<button type="button" data-tab="handouts" title="Handouts" aria-label="Handouts">Handouts</button>' +
+                  '<button type="button" data-tab="modules" title="Subjects (Lock/Unlock)" aria-label="Subjects (Lock/Unlock)">Subjects (Lock/Unlock)</button>' +
+                  '<button type="button" data-tab="flashcards" title="Flashcards" aria-label="Flashcards">Flashcards</button>' +
+                  '<div class="hm-nav-group-label" style="order:20">Assessments &amp; Exams</div>' +
+                  '<button type="button" data-tab="timedquizzes" title="Tests" aria-label="Tests">Tests</button>' +
+                  '<div class="hm-nav-group-label" style="order:30">Students &amp; Community</div>' +
+                  '<button type="button" data-tab="enrollees" title="Enrollees" aria-label="Enrollees">Enrollees</button>' +
+                  '<button type="button" data-tab="community" title="Community" aria-label="Community">Community</button>' +
+                  '<div class="hm-nav-group-label" style="order:40">Updates &amp; Support</div>' +
+                  '<button type="button" data-tab="notifications" title="Notifications" aria-label="Notifications">Notifications</button>' +
+                  '<button type="button" data-tab="feedback" title="Feedback" aria-label="Feedback">Feedback</button>' +
+                '</div>' +
+              '</aside>' +
 
               '<section id="hm-pane-handouts">' +
                 '<h3 style="margin-top:0">Upload a Handout (PDF, DOCX, TXT; max 6 MB)</h3>' +
@@ -7487,6 +7497,28 @@ if (viewName === 'all') {
           '</div>';
 
         document.body.appendChild(wrap);
+        (function initHmSidebarToggle() {
+          const appEl = document.getElementById('hm-app');
+          const togBtn = document.getElementById('hm-sidebar-toggle');
+          if (!appEl || !togBtn) return;
+          const KEY = '3rs_admin_sb_collapsed_v1';
+          const applyState = collapsed => {
+            appEl.classList.toggle('hm-sb-collapsed', !!collapsed);
+            togBtn.textContent = collapsed ? '»' : '«';
+            togBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            togBtn.title = collapsed ? 'Expand menu' : 'Collapse menu';
+          };
+          let saved = false;
+          try { saved = localStorage.getItem(KEY) === '1'; } catch (_) {}
+          applyState(window.innerWidth > 900 ? saved : false);
+          togBtn.addEventListener('click', () => {
+            const next = !appEl.classList.contains('hm-sb-collapsed');
+            applyState(next);
+            if (window.innerWidth > 900) {
+              try { localStorage.setItem(KEY, next ? '1' : '0'); } catch (_) {}
+            }
+          });
+        })();
         let token = '';
        window.__ADMIN_TOKEN = token;
         let activeTab = 'handouts';
@@ -13341,6 +13373,8 @@ renderStudioHub('mocks');
     newBtn.id = 'admin-mb-tab-btn';
     newBtn.style.cssText = 'padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700;background:#1e293b;color:#e5e7eb;border:1px solid #475569;position:relative;z-index:2;';
     newBtn.textContent = 'Mock Boards';
+    newBtn.title = 'Mock Boards';
+    newBtn.setAttribute('aria-label', 'Mock Boards');
     tabBar.appendChild(newBtn);
 
     const panel = document.createElement('section');
@@ -17454,7 +17488,7 @@ renderStudioHub('mocks');
   }
 
   #three-rs-handout-admin > div {
-    max-width: 1120px !important;
+    max-width: 1440px !important;
     background: rgba(15, 23, 42, 0.94) !important;
     border: 1px solid rgba(148, 163, 184, 0.2) !important;
     border-radius: 20px !important;
@@ -17500,31 +17534,187 @@ renderStudioHub('mocks');
     border-color: #94a3b8 !important;
   }
 
-  /* Clean Segmented Tab Bar */
+  /* Collapsible Left-Sidebar Shell (mirrors Student View categories) */
+  #hm-app:not([hidden]) {
+    display: grid !important;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+  }
+  #hm-app.hm-sb-collapsed:not([hidden]) {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  #hm-app > section {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+  #hm-app > section[hidden] {
+    display: none !important;
+  }
+
+  #hm-sidebar {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: 16px;
+    background: rgba(2, 6, 23, 0.62);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    padding: 10px;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .hm-sb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 2px 4px 10px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .hm-sb-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #hm-sidebar-toggle {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: #1e293b;
+    color: #e2e8f0;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #hm-sidebar-toggle:hover {
+    border-color: #fbbf24;
+    color: #fde68a;
+  }
+
   #hm-tabs {
     display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
-    background: rgba(2, 6, 23, 0.55) !important;
-    border: 1px solid rgba(148, 163, 184, 0.16) !important;
-    border-radius: 14px !important;
-    padding: 6px !important;
-    margin-bottom: 22px !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .hm-nav-group-label {
+    font-size: 0.66rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    padding: 10px 8px 3px;
+    user-select: none;
+  }
+  .hm-nav-group-label:first-child {
+    padding-top: 2px;
   }
 
   #hm-tabs button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 9px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    text-align: left !important;
+    line-height: 1.25 !important;
     border-radius: 10px !important;
-    padding: 8px 14px !important;
+    padding: 9px 11px !important;
     font-size: 0.82rem !important;
     font-weight: 600 !important;
-    border: 1px solid transparent !important;
-    transition: all 0.15s ease !important;
+    transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease !important;
     box-shadow: none !important;
   }
-
   #hm-tabs button:hover {
     filter: brightness(1.12);
-    transform: translateY(-1px);
+  }
+  #hm-tabs button::before {
+    font-size: 1rem;
+    line-height: 1;
+    flex-shrink: 0;
+    width: 20px;
+    text-align: center;
+  }
+
+  /* Logical order & icons (places injected Mock Boards cleanly under Assessments) */
+  #hm-tabs button[data-tab="handouts"]      { order: 11; }
+  #hm-tabs button[data-tab="modules"]       { order: 12; }
+  #hm-tabs button[data-tab="flashcards"]    { order: 13; }
+  #hm-tabs button[data-tab="timedquizzes"]  { order: 21; }
+  #hm-tabs #admin-mb-tab-btn                { order: 22; }
+  #hm-tabs button[data-tab="enrollees"]     { order: 31; }
+  #hm-tabs button[data-tab="community"]     { order: 32; }
+  #hm-tabs button[data-tab="notifications"] { order: 41; }
+  #hm-tabs button[data-tab="feedback"]      { order: 42; }
+
+  #hm-tabs button[data-tab="handouts"]::before      { content: "📄"; }
+  #hm-tabs button[data-tab="modules"]::before       { content: "🔒"; }
+  #hm-tabs button[data-tab="flashcards"]::before    { content: "🃏"; }
+  #hm-tabs button[data-tab="timedquizzes"]::before  { content: "📝"; }
+  #hm-tabs #admin-mb-tab-btn::before                { content: "🏆"; }
+  #hm-tabs button[data-tab="enrollees"]::before     { content: "👥"; }
+  #hm-tabs button[data-tab="community"]::before     { content: "💬"; }
+  #hm-tabs button[data-tab="notifications"]::before { content: "🔔"; }
+  #hm-tabs button[data-tab="feedback"]::before      { content: "💌"; }
+
+  /* Extra active highlight bar for both static tabs & Mock Boards */
+  #hm-tabs button[style*="245, 158, 11"],
+  #hm-tabs button[style*="f59e0b"] {
+    box-shadow: inset 3px 0 0 #fef3c7 !important;
+  }
+
+  /* Collapsed Icon Rail (Desktop only) */
+  @media (min-width: 901px) {
+    #hm-app.hm-sb-collapsed #hm-sidebar { padding: 10px 7px; }
+    #hm-app.hm-sb-collapsed .hm-sb-head { justify-content: center; padding-bottom: 8px; }
+    #hm-app.hm-sb-collapsed .hm-sb-title,
+    #hm-app.hm-sb-collapsed .hm-nav-group-label { display: none !important; }
+    #hm-app.hm-sb-collapsed #hm-tabs button {
+      font-size: 0 !important;
+      gap: 0 !important;
+      padding: 10px 0 !important;
+      justify-content: center !important;
+    }
+    #hm-app.hm-sb-collapsed #hm-tabs button::before {
+      font-size: 1.15rem !important;
+      width: auto;
+    }
+  }
+
+  /* Responsive Tablet / Mobile Stack */
+  @media (max-width: 900px) {
+    #hm-app:not([hidden]),
+    #hm-app.hm-sb-collapsed:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+    #hm-sidebar { position: static; grid-column: 1; grid-row: 1; }
+    #hm-app > section { grid-column: 1; grid-row: 2; }
+    #hm-app.hm-sb-collapsed #hm-tabs { display: none !important; }
+    #hm-tabs {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 6px !important;
+    }
+    .hm-nav-group-label { grid-column: 1 / -1; padding: 6px 4px 1px; }
   }
 
   /* Uniform Modern Inputs, Selects & Textareas */
