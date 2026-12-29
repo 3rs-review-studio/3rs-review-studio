@@ -3677,7 +3677,7 @@ RATIONALE: Morphology analyzes morphemes, roots, and affixes."></textarea>
             <span class="rody-avatar" style="width:26px; height:26px; margin-right:6px;"></span> Rody AI • Your 24/7 Study Assistant
           </h3>
           <div style="font-size:0.72rem; color:#e2e8f0; margin-top:3px; line-height:1.36;">
-            Coach Rodnick not available right now? Ask me (<strong>Rody AI</strong>) any question—no matter how basic or advanced across Gen Ed, Prof Ed, English Majorship, or any LEPT topic!
+            Coach Rodnick not available right now? Ask me (<strong>Rody AI</strong>) any question—no matter how basic or advanced across Gen Ed, Prof Ed, your Specialization / Majorship, or any LEPT topic!
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
@@ -10771,7 +10771,7 @@ if (lastEl) {
 
             '<div id="p2-pane-guide" hidden>' +
               '<div style="display:flex;flex-direction:column;gap:10px;font-size:0.84rem;color:#cbd5e1">' +
-                '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px"><strong>📚 LEPT Domains (☰ Left Menu)</strong><br>Access Prof Ed (40%), Gen Ed (20%), Majorship in English (40%), and Mock Boards anytime.</div>' +
+               '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px"><strong>📚 LEPT Domains (☰ Left Menu)</strong><br>Access General Education, Professional Education, your PRC Track Specialization / Majorship, and Mock Boards anytime—weighted automatically for your track.</div>' +
                 '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px"><strong>⏱️ Timed Quizzes, Streaks & Readiness</strong><br>Timed quizzes are graded securely on the server, update your Weighted Readiness Rating automatically, track Personal Bests, and keep your 🔥 Day Streak lit.</div>' +
                 '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px"><strong>👤 Your Profile & Analytics</strong><br>Click your name/photo in the upper-right header to upload a profile picture, pick an icon, enter your Major & School, and check your Quiz Analytics. Gold border = Enrolled VIP; Blue border = Free account.</div>' +
                 '<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px"><strong>🤖 Rody AI (Bottom-Right)</strong><br>Your 24/7 LEPT mentor for explanations, rationales, and study drills grounded in studio handouts.</div>' +
@@ -20488,12 +20488,13 @@ renderStudioHub('mocks');
 
   function findLeaderboardMatch(nameCellEl, myCleanName) {
     if (!nameCellEl || !cachedLBUsers.length) return null;
-    const rawFull = (nameCellEl.textContent || '').trim();
+    const cleanCellClone = nameCellEl.cloneNode(true);
+    cleanCellClone.querySelectorAll('.r3-lb-avatar, .r3-monogram-disc, .r3-pin-strip-v2').forEach(el => el.remove());
+    const rawFull = (cleanCellClone.textContent || '').trim();
     if (LB_BENCHMARK_RE.test(rawFull)) return null;
 
     const primaryRaw =
-      nameCellEl.querySelector('strong, b, [class*="name" i]')?.textContent ||
-      nameCellEl.firstChild?.textContent ||
+      nameCellEl.querySelector('strong, b')?.textContent ||
       rawFull;
     const normPrimary = normLbMaskName(primaryRaw);
     const normFull = normLbMaskName(rawFull);
@@ -20607,7 +20608,7 @@ renderStudioHub('mocks');
 
     // Check if anything actually changed (keeps CPU near zero)
     const lbSig = cachedLBUsers.map(r => `${String(r.userKey || r.name).toLowerCase()}:${Number(r.total || 0)}`).sort().join(',');
-    const baseSig = baseRows.map(tr => cleanMatchName(tr.cells[1]?.textContent || '') + (/\(you\)/i.test(tr.textContent || '') ? '*you' : '')).join('|');
+    const baseSig = baseRows.map(tr => cleanMatchName(tr.cells[1]?.querySelector('strong, b')?.textContent || tr.cells[1]?.textContent || '') + (/[(]you[)]/i.test(tr.textContent || '') ? '*you' : '')).join('|');
     const activeLbFilter = String(window.__R3_LB_FILTER__ || 'all').trim().toLowerCase();
     const mySessForSig = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
     const myFilterTrackId = String((mySessForSig && mySessForSig.trackId) || '').trim().toLowerCase();
@@ -20634,7 +20635,7 @@ renderStudioHub('mocks');
      rowXp = myState.total;
      if (myKey) matchedKeys.add(myKey);
      if (myCleanName) matchedNames.add(myCleanName);
-     const myCellNorm = normLbMaskName((tr.cells[1] && tr.cells[1].textContent) || '');
+     const myCellNorm = normLbMaskName(tr.cells[1]?.querySelector('strong, b')?.textContent || tr.cells[1]?.textContent || '');
      const selfMatch = cachedLBUsers.find(r =>
        (myKey && String(r.userKey || '').toLowerCase().trim() === myKey) ||
        (myCellNorm && normLbMaskName(r.name) === myCellNorm) ||
