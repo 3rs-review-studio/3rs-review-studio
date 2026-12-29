@@ -27525,11 +27525,120 @@ function positionLogoOrnament(frame) {
 (function () {
   if (window.__3rsExamAdmin) return;
 
-  const AREAS = [
+  const TEST_AREAS = [
     { key: 'General Education', short: 'GED · General Education' },
     { key: 'Professional Education', short: 'PED · Professional Education' },
-    { key: 'Major in English', short: 'MAJOR · Major in English' }
+    { key: 'Specialization', short: 'SPEC · Specialization (16 Majors)' }
   ];
+  const MOCK_AREAS = TEST_AREAS.concat([
+    { key: 'Mock Board', short: 'MOCK · Full / Combined' }
+  ]);
+  const AREAS = TEST_AREAS;
+
+  function getAreasForKind(kind) {
+    return kind === 'mock' ? MOCK_AREAS : TEST_AREAS;
+  }
+
+  let exaTracksCache = null;
+  let exaTracksPromise = null;
+
+  function normalizeTracksList(raw) {
+    if (!raw) return [];
+    const arr = Array.isArray(raw)
+      ? raw
+      : (Array.isArray(raw.tracks)
+          ? raw.tracks
+          : (Array.isArray(raw.list) ? raw.list : Object.values(raw)));
+    return arr.filter(t => t && typeof t === 'object' && t.id);
+  }
+
+  function getLoadedTracksSync() {
+    if (exaTracksCache && exaTracksCache.length) return exaTracksCache;
+    const fromWin = normalizeTracksList(window.__3RS_TRACKS__);
+    if (fromWin.length) {
+      exaTracksCache = fromWin;
+      return fromWin;
+    }
+    return [];
+  }
+
+  async function ensureExaTracks() {
+    const sync = getLoadedTracksSync();
+    if (sync.length) return sync;
+    if (exaTracksPromise) return exaTracksPromise;
+    if (typeof STUDIO_API_URL === 'undefined' || !STUDIO_API_URL) return [];
+    exaTracksPromise = fetch(STUDIO_API_URL + '?action=getTracks&v=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.json())
+      .then(data => {
+        const list = normalizeTracksList(data && data.tracks ? data.tracks : data);
+        if (list.length) exaTracksCache = list;
+        return list;
+      })
+      .catch(() => [])
+      .finally(() => { exaTracksPromise = null; });
+    return exaTracksPromise;
+  }
+
+  function buildExaTrackOptions(list, opts) {
+    const cfg = opts || {};
+    const parts = [];
+    if (cfg.placeholder) {
+      parts.push('<option value="">' + escHtml(cfg.placeholder) + '</option>');
+    }
+    if (cfg.includeAllOption) {
+      parts.push('<option value="ALL">' + escHtml(cfg.allLabel || 'All Tracks (Shared)') + '</option>');
+    }
+    if (cfg.includeSharedFilter) {
+      parts.push('<option value="SHARED">Shared Only (Gen Ed / Prof Ed / All)</option>');
+    }
+    if (cfg.includeUntaggedFilter) {
+      parts.push('<option value="UNTAGGED">Untagged / Legacy</option>');
+    }
+    const elem = list.filter(t => String(t.level || '').toLowerCase() === 'elementary');
+    const sec = list.filter(t => String(t.level || '').toLowerCase() === 'secondary');
+    const other = list.filter(t => {
+      const lv = String(t.level || '').toLowerCase();
+      return lv !== 'elementary' && lv !== 'secondary';
+    });
+    const renderGrp = (label, arr) => {
+      if (!arr.length) return '';
+      return '<optgroup label="' + escHtml(label) + '">' + arr.map(t => {
+        const name = String(t.name || t.shortName || t.id) + (t.legacy ? ' (Legacy)' : '');
+        return '<option value="' + escHtml(t.id) + '">' + escHtml(name) + '</option>';
+      }).join('') + '</optgroup>';
+    };
+    if (elem.length) parts.push(renderGrp('Elementary', elem));
+    if (sec.length) parts.push(renderGrp('Secondary', sec));
+    if (other.length) parts.push(renderGrp('Other Tracks', other));
+    return parts.join('');
+  }
+
+  function inferTrackId(item) {
+    if (!item) return '';
+    const raw = String(item.trackId || '').trim();
+    if (raw) return raw.toUpperCase() === 'ALL' ? 'ALL' : raw;
+    const area = normArea(item.subject);
+    if (area === 'General Education' || area === 'Professional Education' || area === 'Mock Board') {
+      return 'ALL';
+    }
+    if (area === 'Specialization' && /major\s+in\s+english/i.test(String(item.subject || ''))) {
+      return 'sec_eng';
+    }
+    return '';
+  }
+
+  function getTrackBadgeInfo(item) {
+    const tid = inferTrackId(item);
+    if (!tid) return { label: 'Untagged — Edit to set track', cls: 'is-warn' };
+    if (tid === 'ALL') return { label: 'Shared · All 17 Tracks', cls: 'is-shared' };
+    const t = getLoadedTracksSync().find(x => x.id === tid);
+    if (t) {
+      const lv = String(t.level || '').toLowerCase() === 'elementary' ? 'Elem' : (String(t.level || '').toLowerCase() === 'secondary' ? 'Sec' : '');
+      const name = String(t.shortName || t.name || tid);
+      return { label: (lv ? lv + ' · ' : '') + name, cls: 'is-track' };
+    }
+    return { label: tid, cls: 'is-track' };
+  }
 
   const boards = {};
 
@@ -27546,7 +27655,8 @@ function positionLogoOrnament(frame) {
     const s = String(subject || '').trim().toLowerCase();
     if (/gen\s*ed|general\s*ed|\bged\b/.test(s)) return 'General Education';
     if (/prof\s*ed|professional\s*ed|\bped\b/.test(s)) return 'Professional Education';
-    if (/major|english|special/.test(s)) return 'Major in English';
+    if (/mock|combined|full/.test(s)) return 'Mock Board';
+    if (/major|english|filipino|math|science|social|values|tle|btled|tvled|mapeh|bped|bcaed|bsned|early|special|agricult|fisheries|home econ|industrial|tech/.test(s)) return 'Specialization';
     return 'Other';
   }
 
@@ -27689,13 +27799,55 @@ function positionLogoOrnament(frame) {
         border-color: #e11d48;
         color: #fff;
       }
+      .exa-toolbar { box-sizing: border-box; max-width: 100%; }
+      .exa-btn { white-space: nowrap; flex-shrink: 0; }
+      .exa-filter-select {
+        padding: 5px 8px;
+        border-radius: 7px;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #e2e8f0;
+        font-size: 12px;
+        max-width: 240px;
+      }
+      .exa-badge-track {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 999px;
+        line-height: 1.3;
+      }
+      .exa-badge-track.is-shared {
+        background: rgba(56, 189, 248, 0.14);
+        color: #bae6fd;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+      }
+      .exa-badge-track.is-track {
+        background: rgba(16, 185, 129, 0.14);
+        color: #a7f3d0;
+        border: 1px solid rgba(16, 185, 129, 0.38);
+      }
+      .exa-badge-track.is-warn {
+        background: rgba(244, 63, 94, 0.18);
+        color: #fecdd3;
+        border: 1px solid rgba(244, 63, 94, 0.45);
+      }
       .exa-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
         align-items: start;
       }
-      @media (max-width: 960px) {
+      .exa-grid[data-exa-filtered="1"] .exa-pos-input,
+      .exa-grid[data-exa-filtered="1"] [data-exa-action="up"],
+      .exa-grid[data-exa-filtered="1"] [data-exa-action="down"],
+      .exa-grid[data-exa-filtered="1"] [data-exa-action="sort-az"] {
+        opacity: 0.4;
+      }
+      @media (max-width: 860px) {
         .exa-grid { grid-template-columns: 1fr; }
       }
       .exa-col {
@@ -27780,19 +27932,27 @@ function positionLogoOrnament(frame) {
         align-items: center;
         gap: 4px;
       }
+      #three-rs-handout-admin .exa-pos-input,
       .exa-pos-input {
-        width: 44px;
-        padding: 3px 4px;
+        width: 58px;
+        min-width: 54px;
+        padding: 4px 6px;
         border-radius: 6px;
         border: 1px solid #475569;
         background: #0f172a;
         color: #f8fafc;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 700;
         text-align: center;
         box-sizing: border-box;
+        -moz-appearance: textfield;
         user-select: text;
         -webkit-user-select: text;
+      }
+      .exa-pos-input::-webkit-inner-spin-button,
+      .exa-pos-input::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
       }
       .exa-mini-btn {
         padding: 3px 6px;
@@ -27989,22 +28149,24 @@ function positionLogoOrnament(frame) {
     const groups = {
       'General Education': [],
       'Professional Education': [],
-      'Major in English': [],
+      'Specialization': [],
+      'Mock Board': [],
       'Other': []
     };
     (items || []).forEach(it => {
       const k = normArea(it.subject);
-      groups[k].push(it);
+      groups[groups[k] ? k : 'Other'].push(it);
     });
     return groups;
   }
 
   function flattenGroups(groups) {
     return []
-      .concat(groups['General Education'])
-      .concat(groups['Professional Education'])
-      .concat(groups['Major in English'])
-      .concat(groups['Other']);
+      .concat(groups['General Education'] || [])
+      .concat(groups['Professional Education'] || [])
+      .concat(groups['Specialization'] || [])
+      .concat(groups['Mock Board'] || [])
+      .concat(groups['Other'] || []);
   }
 
   function bindBoardEvents(container) {
@@ -28020,6 +28182,9 @@ function positionLogoOrnament(frame) {
       const action = btn.dataset.exaAction;
       const id = btn.dataset.exaId || '';
       const area = btn.dataset.exaArea || '';
+      if (st.trackFilter && st.trackFilter !== 'ALL_VIEW' && (action === 'up' || action === 'down' || action === 'sort-az')) {
+        return;
+      }
 
       if (action === 'up' || action === 'down') {
         const groups = groupItems(st.items);
@@ -28095,7 +28260,7 @@ function positionLogoOrnament(frame) {
       }
 
       if (action === 'organize-folders') {
-        if (!confirm('Move all existing Mock Boards and Tests into Gen Ed / Prof Ed / Major subfolders in Google Drive?\n\nFile IDs stay identical, so Daily Dice and student records will NOT break.')) return;
+        if (!confirm('Move all existing Mock Boards and Tests into Gen Ed / Prof Ed / Track-specific Specialization / Mock Board subfolders in Google Drive?\n\nFile IDs stay identical, so Daily Dice and student records will NOT break.')) return;
         const token = st.cfg.getToken();
         const apiPost = st.cfg.apiPost || defaultPost;
         st.status = 'Organizing Drive folders...';
@@ -28205,6 +28370,8 @@ function positionLogoOrnament(frame) {
             : ((Number(item.itemCount) || 0) + ' items · ' + (Number(item.durationMin) || 60) + ' min'))
         : ((Number(item.itemCount) || 0) + ' items · ' + (Number(item.durationMin) || 60) + ' min');
 
+      const trkBadge = getTrackBadgeInfo(item);
+      const trackBadgeHtml = '<span class="exa-badge-track ' + trkBadge.cls + '">' + escHtml(trkBadge.label) + '</span>';
       const topBadge = isMock
         ? '<span class="exa-badge-tier">' + escHtml(item.accessTier || 'FREE') + '</span>'
         : (item.moduleCode
@@ -28246,6 +28413,7 @@ function positionLogoOrnament(frame) {
             topBadge +
           '</div>' +
           '<div class="exa-card-title">' + escHtml(item.title || '(Untitled)') + '</div>' +
+          trackBadgeHtml +
           '<div class="exa-card-meta">' + escHtml(metaText) + '</div>' +
           '<div class="exa-card-actions">' + actionsHtml + '</div>' +
         '</div>'
@@ -28276,18 +28444,47 @@ function positionLogoOrnament(frame) {
       prevScroll[el.dataset.exaScrollArea] = el.scrollTop;
     });
 
-    const groups = groupItems(st.items);
+    const isMockKind = st.cfg.kind === 'mock';
+    const boardAreas = getAreasForKind(st.cfg.kind);
+    const activeFilter = st.trackFilter || 'ALL_VIEW';
+    const isFiltered = activeFilter !== 'ALL_VIEW';
+    const tracksList = getLoadedTracksSync();
+    const hasUntagged = st.items.some(it => !inferTrackId(it));
+    const visibleItems = isFiltered
+      ? st.items.filter(it => {
+          const tid = inferTrackId(it);
+          if (activeFilter === 'SHARED') return tid === 'ALL';
+          if (activeFilter === 'UNTAGGED') return !tid;
+          return tid === activeFilter;
+        })
+      : st.items;
+    const groups = groupItems(visibleItems);
     const statusCls = st.tone === 'dirty' ? 'is-dirty' : (st.tone === 'ok' ? 'is-ok' : (st.tone === 'err' ? 'is-err' : ''));
-    const statusText = st.status || (st.items.length + ' total · Use ▲ ▼ or # to reorder, then click Save Order.');
+    const statusText = st.status || (
+      isFiltered
+        ? ('Showing ' + visibleItems.length + ' of ' + st.items.length + ' · Switch to All Tracks to reorder safely.')
+        : (st.items.length + ' total · Use ▲ ▼ or # to reorder, then click Save Order.')
+    );
 
-    const colsHtml = AREAS.map(a => renderColumnHtml(a.key, a.short, groups[a.key], st.cfg.kind)).join('');
-    const otherHtml = groups.Other.length
-      ? '<div class="exa-other-wrap">' + renderColumnHtml('Other', 'Other / Unclassified Area', groups.Other, st.cfg.kind) + '</div>'
+    const filterOptsHtml =
+      '<option value="ALL_VIEW">All Tracks (Show Everything)</option>' +
+      buildExaTrackOptions(tracksList, {
+        includeSharedFilter: true,
+        includeUntaggedFilter: hasUntagged
+      });
+
+    const colsHtml = boardAreas.map(a => renderColumnHtml(a.key, a.short, groups[a.key] || [], st.cfg.kind)).join('');
+    const legacyMockHtml = (!isMockKind && groups['Mock Board'].length)
+      ? '<div class="exa-other-wrap">' + renderColumnHtml('Mock Board', 'Legacy Mock Board Area', groups['Mock Board'], st.cfg.kind) + '</div>'
       : '';
+    const otherHtml = legacyMockHtml + (groups.Other.length
+      ? '<div class="exa-other-wrap">' + renderColumnHtml('Other', 'Other / Unclassified Area', groups.Other, st.cfg.kind) + '</div>'
+      : '');
 
     container.innerHTML =
       '<div class="exa-toolbar">' +
         '<div class="exa-toolbar-left">' +
+          '<select class="exa-filter-select" data-exa-track-filter="1" aria-label="Filter by PRC track">' + filterOptsHtml + '</select>' +
           '<span class="exa-status ' + statusCls + '">' + escHtml(statusText) + '</span>' +
         '</div>' +
         '<div class="exa-toolbar-right">' +
@@ -28299,8 +28496,24 @@ function positionLogoOrnament(frame) {
           '</button>' +
         '</div>' +
       '</div>' +
-      '<div class="exa-grid">' + colsHtml + '</div>' +
+      '<div class="exa-grid" data-exa-filtered="' + (isFiltered ? '1' : '0') + '">' + colsHtml + '</div>' +
       otherHtml;
+
+    const tfEl = container.querySelector('[data-exa-track-filter]');
+    if (tfEl) {
+      tfEl.value = activeFilter;
+      if (tfEl.value !== activeFilter) tfEl.value = 'ALL_VIEW';
+      tfEl.addEventListener('change', () => {
+        st.trackFilter = tfEl.value || 'ALL_VIEW';
+        renderBoardInner(st);
+      });
+    }
+    if (isFiltered) {
+      container.querySelectorAll('[data-exa-action="up"], [data-exa-action="down"], [data-exa-action="sort-az"], [data-exa-order]').forEach(el => {
+        el.disabled = true;
+        el.title = 'Switch Track Filter to All Tracks to reorder safely';
+      });
+    }
 
     container.querySelectorAll('[data-exa-scroll-area]').forEach(el => {
       const k = el.dataset.exaScrollArea;
@@ -28328,6 +28541,7 @@ function positionLogoOrnament(frame) {
       container: cfg.container,
       cfg: cfg,
       items: Array.isArray(cfg.items) ? cfg.items.slice() : [],
+      trackFilter: (prev && prev.trackFilter) ? prev.trackFilter : 'ALL_VIEW',
       dirty: false,
       organizing: false,
       status: '',
@@ -28340,8 +28554,12 @@ function positionLogoOrnament(frame) {
     }
     boards[cfg.container.id] = st;
     renderBoardInner(st);
+    if (!getLoadedTracksSync().length) {
+      ensureExaTracks().then(list => {
+        if (list.length && boards[cfg.container.id] === st) renderBoardInner(st);
+      });
+    }
   }
-
   function downloadCsvBackup(title, items) {
     const csvCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const lines = ['Question,A,B,C,D,Answer,Rationalization'];
@@ -28426,6 +28644,22 @@ function positionLogoOrnament(frame) {
       return;
     }
 
+    const edTracks = await ensureExaTracks();
+    const edAreas = getAreasForKind(opts.kind);
+    const metaArea = normArea(meta.subject);
+    const hasMatchingArea = edAreas.some(a => a.key === metaArea);
+    let initialTrackId = String(meta.trackId || '').trim();
+    if (!initialTrackId) {
+      for (const bk of Object.keys(boards)) {
+        const hit = (boards[bk].items || []).find(x => x && x.id === opts.id);
+        if (hit && hit.trackId) {
+          initialTrackId = String(hit.trackId).trim();
+          break;
+        }
+      }
+    }
+    if (!initialTrackId) initialTrackId = inferTrackId(meta);
+
     const isLinkOnly = isMock && String(meta.mode || '').toUpperCase() === 'LINK' && !items.length;
 
     backdrop.innerHTML =
@@ -28444,8 +28678,13 @@ function positionLogoOrnament(frame) {
             '</label>' +
             '<label class="exa-field">Area' +
               '<select id="ed-subject" class="exa-select">' +
-                AREAS.map(a => '<option value="' + escHtml(a.key) + '"' + (normArea(meta.subject) === a.key ? ' selected' : '') + '>' + escHtml(a.key) + '</option>').join('') +
+                (!hasMatchingArea ? '<option value="" selected>-- Select Area (was: ' + escHtml(meta.subject || 'Other') + ') --</option>' : '') +
+                edAreas.map(a => '<option value="' + escHtml(a.key) + '"' + (hasMatchingArea && metaArea === a.key ? ' selected' : '') + '>' + escHtml(a.key) + '</option>').join('') +
               '</select>' +
+            '</label>' +
+            '<label class="exa-field">Target Track' +
+              '<select id="ed-track" class="exa-select"></select>' +
+              '<span id="ed-track-hint" style="display:block;font-size:10px;color:#94a3b8;font-weight:400;margin-top:3px;"></span>' +
             '</label>' +
             (isMock ? '' : (
               '<label class="exa-field">Module Code (keeps card link)' +
@@ -28510,7 +28749,78 @@ function positionLogoOrnament(frame) {
     const saveMsg = backdrop.querySelector('#ed-save-msg');
     const saveBtn = backdrop.querySelector('#ed-save-btn');
     const urlWrap = backdrop.querySelector('#ed-url-wrap');
+    const edSubjectEl = backdrop.querySelector('#ed-subject');
+    const edTrackEl = backdrop.querySelector('#ed-track');
+    const edTrackHintEl = backdrop.querySelector('#ed-track-hint');
 
+    function syncEditorTrackDropdown(preferredVal) {
+      if (!edSubjectEl || !edTrackEl) return;
+      const area = edSubjectEl.value;
+      const want = preferredVal !== undefined ? String(preferredVal || '').trim() : String(edTrackEl.value || '').trim();
+      if (!area) {
+        edTrackEl.innerHTML = '<option value="">Select an Area first</option>';
+        edTrackEl.value = '';
+        edTrackEl.disabled = true;
+        if (edTrackHintEl) edTrackHintEl.textContent = 'Pick a valid Area to choose its track.';
+        return;
+      }
+      if (area === 'General Education' || area === 'Professional Education') {
+        edTrackEl.innerHTML = '<option value="ALL">All Tracks (Shared)</option>';
+        edTrackEl.value = 'ALL';
+        edTrackEl.disabled = true;
+        if (edTrackHintEl) edTrackHintEl.textContent = 'Shared automatically across all 17 PRC tracks.';
+        return;
+      }
+      if (area === 'Specialization') {
+        const majors = edTracks.filter(t => t && t.id && t.hasMajor !== false && t.id !== 'beed_gen');
+        if (!majors.length) {
+          if (want && want !== 'ALL' && want !== 'beed_gen') {
+            edTrackEl.innerHTML = '<option value="' + escHtml(want) + '">' + escHtml(want) + ' (Current)</option>';
+            edTrackEl.value = want;
+            edTrackEl.disabled = false;
+            if (edTrackHintEl) edTrackHintEl.textContent = 'Track list unavailable — current track preserved.';
+          } else {
+            edTrackEl.innerHTML = '<option value="">Tracks failed to load</option>';
+            edTrackEl.value = '';
+            edTrackEl.disabled = true;
+            if (edTrackHintEl) edTrackHintEl.textContent = 'Reload page to load specialization tracks.';
+          }
+          return;
+        }
+        edTrackEl.innerHTML = buildExaTrackOptions(majors, { placeholder: '-- Select Specialization Track --' });
+        edTrackEl.disabled = false;
+        edTrackEl.value = majors.some(t => t.id === want) ? want : '';
+        if (edTrackHintEl) edTrackHintEl.textContent = 'BEEd Generalist is excluded (no specialization).';
+        return;
+      }
+      const allList = edTracks.filter(t => t && t.id);
+      if (!allList.length && want && want !== 'ALL') {
+        edTrackEl.innerHTML =
+          '<option value="ALL">All Tracks (Shared)</option>' +
+          '<option value="' + escHtml(want) + '">' + escHtml(want) + ' (Current)</option>';
+        edTrackEl.value = want;
+        edTrackEl.disabled = false;
+        if (edTrackHintEl) edTrackHintEl.textContent = 'Track list unavailable — current track preserved.';
+        return;
+      }
+      edTrackEl.innerHTML = buildExaTrackOptions(allList, { includeAllOption: true });
+      edTrackEl.disabled = false;
+      edTrackEl.value = (want === 'ALL' || allList.some(t => t.id === want)) ? want : 'ALL';
+      if (edTrackHintEl) edTrackHintEl.textContent = 'Choose All Tracks or target one specific PRC track.';
+    }
+
+    syncEditorTrackDropdown(initialTrackId);
+    if (edSubjectEl) {
+      edSubjectEl.addEventListener('change', () => {
+        syncEditorTrackDropdown(edTrackEl ? edTrackEl.value : '');
+        if (typeof markDirty === 'function') markDirty();
+      });
+    }
+    if (edTrackEl) {
+      edTrackEl.addEventListener('change', () => {
+        if (typeof markDirty === 'function') markDirty();
+      });
+    }
     function updateCounts() {
       let invalid = 0, noRat = 0;
       items.forEach(it => {
@@ -28730,11 +29040,24 @@ function positionLogoOrnament(frame) {
     saveBtn.addEventListener('click', async () => {
       const title = backdrop.querySelector('#ed-title').value.trim();
       const subject = backdrop.querySelector('#ed-subject').value;
+      let trackId = backdrop.querySelector('#ed-track') ? backdrop.querySelector('#ed-track').value : '';
       const durationMin = Math.max(1, Math.min(300, Number(backdrop.querySelector('#ed-duration').value) || 60));
       const accessTier = backdrop.querySelector('#ed-tier').value;
       const description = backdrop.querySelector('#ed-desc').value.trim();
 
       if (!title) { alert('Title cannot be empty.'); return; }
+      if (!subject) { alert('Please select a valid Area.'); return; }
+      if (!isMock && subject === 'Mock Board') { alert('Tests cannot use the Mock Board area.'); return; }
+      if (subject === 'General Education' || subject === 'Professional Education') {
+        trackId = 'ALL';
+      } else if (subject === 'Specialization') {
+        if (!trackId || trackId === 'ALL' || trackId === 'beed_gen') {
+          alert('Please select a valid specialization track (BEEd Generalist has no specialization).');
+          return;
+        }
+      } else if (subject === 'Mock Board' && !trackId) {
+        trackId = 'ALL';
+      }
 
       if (items.length > 0) {
         const badIdx = items.findIndex(isItemInvalid);
@@ -28761,13 +29084,13 @@ function positionLogoOrnament(frame) {
             action: 'adminEditMockBoard',
             token,
             id: opts.id,
-            title, subject, durationMin, accessTier, description
+            title, subject, trackId, durationMin, accessTier, description
           }
         : {
             action: 'adminEditTimedQuiz',
             token,
             id: opts.id,
-            title, subject,
+            title, subject, trackId,
             moduleCode: codeEl ? codeEl.value.trim() : '',
             durationMin, accessTier, description
           };
