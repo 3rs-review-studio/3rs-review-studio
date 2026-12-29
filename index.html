@@ -20488,13 +20488,13 @@ renderStudioHub('mocks');
 
   function findLeaderboardMatch(nameCellEl, myCleanName) {
     if (!nameCellEl || !cachedLBUsers.length) return null;
-    const cleanCellClone = nameCellEl.cloneNode(true);
-    cleanCellClone.querySelectorAll('.r3-lb-avatar, .r3-monogram-disc, .r3-pin-strip-v2').forEach(el => el.remove());
-    const rawFull = (cleanCellClone.textContent || '').trim();
+    const cleanClone = nameCellEl.cloneNode(true);
+    cleanClone.querySelectorAll('.r3-lb-avatar, .r3-monogram-disc, .r3-emblem-disc, .r3-pin-strip-v2').forEach(el => el.remove());
+    const rawFull = (cleanClone.textContent || '').trim();
     if (LB_BENCHMARK_RE.test(rawFull)) return null;
 
     const primaryRaw =
-      nameCellEl.querySelector('strong, b')?.textContent ||
+      cleanClone.querySelector('strong, b')?.textContent ||
       rawFull;
     const normPrimary = normLbMaskName(primaryRaw);
     const normFull = normLbMaskName(rawFull);
@@ -20529,7 +20529,6 @@ renderStudioHub('mocks');
              (cleanPrimary.length >= 3 && n.includes(cleanPrimary));
     }) || null;
   }
-
   function renderRankBadge(cell, num) {
     if (!cell || cell.dataset.xpRankNum === String(num)) return;
     cell.dataset.xpRankNum = String(num);
@@ -20725,7 +20724,7 @@ renderStudioHub('mocks');
    if (activeLbFilter === 'elementary' && uLevel !== 'elementary') return;
    if (activeLbFilter === 'secondary' && uLevel !== 'secondary') return;
    if (activeLbFilter === 'mytrack' && (!myFilterTrackId || myFilterTrackId === 'all' || uTrackId !== myFilterTrackId)) return;
-   if (activeLbFilter === 'registered' && u.inStudents === false) return;
+   if (u.inStudents === false) return;
    if (uKey && matchedKeys.has(uKey)) return;
    if (uNorm && uNorm !== 'reviewee' && uNorm !== 'test reviewee' && matchedNames.has(uNorm)) return;
    if (uName && uName !== 'reviewee' && uName !== 'test reviewee' && matchedNames.has(uName)) return;
@@ -22562,18 +22561,24 @@ renderStudioHub('mocks');
   }
 
   function ensureTestsReviewsBar() {
+    const hubContainer = document.getElementById('studio-hub-tests');
     const xpBanner = document.getElementById('xp-tests-banner');
-    if (!xpBanner || !xpBanner.parentElement) return;
-    const headerRow = xpBanner.parentElement;
-    const hubContainer = headerRow.parentElement;
-    if (!hubContainer) return;
+    const anchorWrap = hubContainer ? hubContainer.querySelector('.fc-hub-wrap') : null;
+    const targetParent = anchorWrap
+      ? anchorWrap.parentElement
+      : (xpBanner && xpBanner.parentElement ? xpBanner.parentElement.parentElement : null);
+    if (!targetParent) return;
 
-    if (!hubContainer.querySelector('.r3-mb-reviews-bar[data-r3-bar="test"]')) {
+    if (!targetParent.querySelector('.r3-mb-reviews-bar[data-r3-bar="test"]')) {
       const bar = buildReviewsBar(
         'test',
         'Every submitted Test saves your full 1–N Review copy, Strengths &amp; Weaknesses, and Retest reshuffle.'
       );
-      headerRow.insertAdjacentElement('afterend', bar);
+      if (anchorWrap) {
+        targetParent.insertBefore(bar, anchorWrap);
+      } else if (xpBanner && xpBanner.parentElement) {
+        xpBanner.parentElement.insertAdjacentElement('afterend', bar);
+      }
     }
 
     // Hide the old floating top-right button above the Scantron card once the hub bar is live
@@ -22582,7 +22587,6 @@ renderStudioHub('mocks');
       oldBtn.style.display = 'none';
     }
   }
-
   function getHubCardKind(card) {
     if (card.dataset.r3MbId || card.querySelector('button[onclick*="openMockBoardExam("]')) return 'mock';
     if (card.dataset.r3TqId || card.querySelector('button[onclick*="openTimedQuizExam("]')) return 'test';
@@ -25101,7 +25105,7 @@ const mergedScores = {
   try { localStorage.removeItem('3rs_seasonal_prefs_v1'); } catch (_) {}
 
   const osReducedMotion = Boolean(
-    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.matchMedia && window.matchMedia('not all').matches
   );
 
   const DEFAULT_CFG = {
@@ -30368,7 +30372,7 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
         0%   { transform: scale(0.6); opacity: 0.4; }
         100% { transform: scale(1); opacity: 1; }
       }
-      @media (prefers-reduced-motion: reduce) {
+      @media not all {
         #studio-community-fab.r3-messenger-fab .r3-fab-dot,
         #studio-community-fab.r3-messenger-fab #sc-unread-badge {
           animation: none !important;
@@ -31602,7 +31606,7 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
         box-shadow: 0 12px 30px rgba(0,0,0,.45); font-weight: 800; font-size: .85rem;
         animation: r3CoinPop .28s cubic-bezier(.22,1,.36,1); pointer-events: none;
       }
-      @media (prefers-reduced-motion: reduce) {
+      @media not all {
         .r3-frame::before, .r3-frame > .r3-frame-svg { animation: none !important; }
       }
     `;
@@ -32860,7 +32864,7 @@ let pubFetchInFlight = false;
           height: 260px;
         }
       }
-      @media (prefers-reduced-motion: reduce) {
+      @media not all {
         .r3-rs-fx-rays, .r3-rs-fx-motes, .r3-rs-fx-sheen, .r3-rs-crest, .r3-rs-name-glint {
           animation: none !important;
         }
@@ -35026,7 +35030,7 @@ let pubFetchInFlight = false;
   // =====================================================================
   function playEpicFx(fxId) {
     const id = fxId || V.getState().eqFx || 'fx_confetti';
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = window.matchMedia && window.matchMedia('not all').matches;
     const old = document.getElementById('r3-epic-fx-canvas');
     if (old) old.remove();
 
@@ -37231,7 +37235,7 @@ let pubFetchInFlight = false;
   }
 
   /* 3. Respect low-motion / battery-saver preferences */
-  @media (prefers-reduced-motion: reduce) {
+  @media not all {
     .r3-ambient-layer .r3-vparticle {
       animation: none !important;
     }
