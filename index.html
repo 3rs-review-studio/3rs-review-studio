@@ -7353,7 +7353,7 @@ if (viewName === 'all') {
               '<aside id="hm-sidebar" aria-label="Admin navigation">' +
                 '<div class="hm-sb-head">' +
                   '<span class="hm-sb-title">Studio Menu</span>' +
-                  '<button id="hm-sidebar-toggle" type="button" title="Collapse / expand menu" aria-label="Toggle sidebar" aria-expanded="true">«</button>' +
+                  '<button id="hm-sidebar-toggle" type="button" title="Collapse / expand menu" aria-label="Toggle sidebar" aria-expanded="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>' +
                 '</div>' +
                 '<div id="hm-tabs">' +
                   '<div class="hm-nav-group-label" style="order:10">Study Library</div>' +
@@ -7504,7 +7504,6 @@ if (viewName === 'all') {
           const KEY = '3rs_admin_sb_collapsed_v1';
           const applyState = collapsed => {
             appEl.classList.toggle('hm-sb-collapsed', !!collapsed);
-            togBtn.textContent = collapsed ? '»' : '«';
             togBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
             togBtn.title = collapsed ? 'Expand menu' : 'Collapse menu';
           };
@@ -17646,12 +17645,27 @@ renderStudioHub('mocks');
   #hm-tabs button:hover {
     filter: brightness(1.12);
   }
+  #hm-sidebar-toggle svg {
+    display: block;
+    transition: transform 0.2s ease;
+  }
+  #hm-app.hm-sb-collapsed #hm-sidebar-toggle svg {
+    transform: rotate(180deg);
+  }
   #hm-tabs button::before {
-    font-size: 1rem;
-    line-height: 1;
+    content: "";
+    display: inline-block;
     flex-shrink: 0;
-    width: 20px;
-    text-align: center;
+    width: 17px;
+    height: 17px;
+    background-color: currentColor;
+    opacity: 0.9;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-position: center;
+    mask-position: center;
   }
 
   /* Logical order & icons (places injected Mock Boards cleanly under Assessments) */
@@ -17665,15 +17679,42 @@ renderStudioHub('mocks');
   #hm-tabs button[data-tab="notifications"] { order: 41; }
   #hm-tabs button[data-tab="feedback"]      { order: 42; }
 
-  #hm-tabs button[data-tab="handouts"]::before      { content: "📄"; }
-  #hm-tabs button[data-tab="modules"]::before       { content: "🔒"; }
-  #hm-tabs button[data-tab="flashcards"]::before    { content: "🃏"; }
-  #hm-tabs button[data-tab="timedquizzes"]::before  { content: "📝"; }
-  #hm-tabs #admin-mb-tab-btn::before                { content: "🏆"; }
-  #hm-tabs button[data-tab="enrollees"]::before     { content: "👥"; }
-  #hm-tabs button[data-tab="community"]::before     { content: "💬"; }
-  #hm-tabs button[data-tab="notifications"]::before { content: "🔔"; }
-  #hm-tabs button[data-tab="feedback"]::before      { content: "💌"; }
+  #hm-tabs button[data-tab="handouts"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h5'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h5'/%3E%3C/svg%3E");
+  }
+  #hm-tabs button[data-tab="modules"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
+  }
+  #hm-tabs button[data-tab="flashcards"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 2 9 5-9 5-9-5 9-5z'/%3E%3Cpath d='m3 12 9 5 9-5'/%3E%3Cpath d='m3 17 9 5 9-5'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 2 9 5-9 5-9-5 9-5z'/%3E%3Cpath d='m3 12 9 5 9-5'/%3E%3Cpath d='m3 17 9 5 9-5'/%3E%3C/svg%3E");
+  }
+  #hm-tabs button[data-tab="timedquizzes"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='4' width='14' height='17' rx='2'/%3E%3Cpath d='M9 4V2h6v2'/%3E%3Cpath d='m9 13 2 2 4-4'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='4' width='14' height='17' rx='2'/%3E%3Cpath d='M9 4V2h6v2'/%3E%3Cpath d='m9 13 2 2 4-4'/%3E%3C/svg%3E");
+  }
+  #hm-tabs #admin-mb-tab-btn::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='9' r='6'/%3E%3Cpath d='m8.5 14-1.5 8 5-3 5 3-1.5-8'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='9' r='6'/%3E%3Cpath d='m8.5 14-1.5 8 5-3 5 3-1.5-8'/%3E%3C/svg%3E");
+  }
+  #hm-tabs button[data-tab="enrollees"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E");
+  }
+  #hm-tabs button[data-tab="community"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E");
+  }
+  #hm-tabs button[data-tab="notifications"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E");
+  }
+  #hm-tabs button[data-tab="feedback"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E");
+  }
 
   /* Extra active highlight bar for both static tabs & Mock Boards */
   #hm-tabs button[style*="245, 158, 11"],
@@ -17694,8 +17735,8 @@ renderStudioHub('mocks');
       justify-content: center !important;
     }
     #hm-app.hm-sb-collapsed #hm-tabs button::before {
-      font-size: 1.15rem !important;
-      width: auto;
+      width: 19px !important;
+      height: 19px !important;
     }
   }
 
@@ -17708,6 +17749,8 @@ renderStudioHub('mocks');
     }
     #hm-sidebar { position: static; grid-column: 1; grid-row: 1; }
     #hm-app > section { grid-column: 1; grid-row: 2; }
+    #hm-sidebar-toggle svg { transform: rotate(90deg); }
+    #hm-app.hm-sb-collapsed #hm-sidebar-toggle svg { transform: rotate(-90deg); }
     #hm-app.hm-sb-collapsed #hm-tabs { display: none !important; }
     #hm-tabs {
       display: grid !important;
