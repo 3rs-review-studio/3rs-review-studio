@@ -29527,6 +29527,7 @@ function positionLogoOrnament(frame) {
 </style>
 <script id="3rs-guest-hero-fix-js">
   (function () {
+    if (window.__3RS_IS_ADMIN) return;
     let royalAnchor = null;
     let guestAnchor = null;
     let observer = null;
@@ -32463,6 +32464,7 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
   let rafPending = false;
   const scheduleApply = () => { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; applyAll(); }); };
 
+  if (window.__3RS_IS_ADMIN) return;
   applyAll();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyAll, { once: true });
   window.addEventListener('load', () => { applyAll(); setTimeout(applyAll, 600); setTimeout(applyAll, 1800); }, { once: true });
@@ -32992,6 +32994,7 @@ let pubFetchInFlight = false;
     }, 1200);
   }
 
+  if (window.__3RS_IS_ADMIN) return;
   syncAll();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncAll, { once: true });
   window.addEventListener('load', () => { syncAll(); setTimeout(syncAll, 700); setTimeout(syncAll, 2000); }, { once: true });
