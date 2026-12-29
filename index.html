@@ -2565,6 +2565,191 @@ button:active .rody-btn-avatar,
   padding: 32px !important;
 }
   </style>
+  <script id="r3-rewards-core">
+(function () {
+  const R3_REWARD_CONFIG = {
+    firstAttempt: {
+      shortTestMaxItems: 24,
+      fullMockMinItems: 100,
+      shortTest: [
+        { minPct: 90, xp: 30 }, { minPct: 80, xp: 20 }, { minPct: 70, xp: 12 }, { minPct: 0, xp: 5 }
+      ],
+      longTest: [
+        { minPct: 90, xp: 75 }, { minPct: 80, xp: 50 }, { minPct: 70, xp: 30 }, { minPct: 0, xp: 12 }
+      ],
+      shortMock: [
+        { minPct: 90, xp: 110 }, { minPct: 80, xp: 75 }, { minPct: 70, xp: 45 }, { minPct: 0, xp: 20 }
+      ],
+      fullMock: [
+        { minPct: 90, xp: 180 }, { minPct: 80, xp: 125 }, { minPct: 70, xp: 75 }, { minPct: 0, xp: 35 }
+      ]
+    },
+    rankCoins: [
+      { minXp: 5000,   coins: 150,  label: 'Focused Scholar' },
+      { minXp: 15000,  coins: 400,  label: 'Board Ready' },
+      { minXp: 35000,  coins: 800,  label: 'Topnotcher Caliber' },
+      { minXp: 100000, coins: 2000, label: '3Rs Legend' }
+    ],
+    marathon: {
+      requiredMins: 180,
+      breakGraceMs: 10 * 60 * 1000,
+      maxPerDay: 2,
+      xpPerSession: 120
+    },
+    fixedPhHolidays: [
+      '01-01', '04-09', '05-01', '06-12', '08-21',
+      '11-01', '11-02', '11-30', '12-08', '12-24', '12-25', '12-30', '12-31'
+    ],
+    // Add 'YYYY-MM-DD' dates here for PRC board exams, Eid, typhoons, or studio events:
+    specialEventDates: []
+  };
+
+  const DYNAMIC_CACHE = {};
+  const CLAIM_KEY = '3rs_fa_xp_claimed_v1';
+  let claimingNow = false;
+
+  function phtTodayKey(ms) {
+    return new Date((ms === undefined ? Date.now() : ms) + 8 * 3600000).toISOString().slice(0, 10);
+  }
+
+  function normalizeDateKey(val) {
+    if (!val) return '';
+    if (val instanceof Date && !isNaN(val.getTime())) return phtTodayKey(val.getTime());
+    const s = String(val).trim();
+    if (!s) return '';
+    const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (m) return m[1];
+    const ms = Date.parse(s);
+    return isNaN(ms) ? '' : phtTodayKey(ms);
+  }
+
+  function easterSundayUtc(year) {
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+    const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31);
+    const day = ((h + l - 7 * m + 114) % 31) + 1;
+    return Date.UTC(year, month - 1, day);
+  }
+
+  function getDynamicHolidays(year) {
+    if (DYNAMIC_CACHE[year]) return DYNAMIC_CACHE[year];
+    const set = new Set();
+    const easterMs = easterSundayUtc(year);
+    [-3, -2, -1].forEach(offset => {
+      set.add(new Date(easterMs + offset * 86400000).toISOString().slice(0, 10));
+    });
+    // National Heroes Day: last Monday of August
+    const aug31 = new Date(Date.UTC(year, 7, 31));
+    const backToMon = (aug31.getUTCDay() + 6) % 7;
+    set.add(new Date(aug31.getTime() - backToMon * 86400000).toISOString().slice(0, 10));
+    DYNAMIC_CACHE[year] = set;
+    return set;
+  }
+
+  function isProtectedRestDay(rawKey) {
+    const key = normalizeDateKey(rawKey);
+    if (!key) return false;
+    const dt = new Date(key + 'T00:00:00Z');
+    if (dt.getUTCDay() === 0) return true; // Sunday
+    if (R3_REWARD_CONFIG.fixedPhHolidays.indexOf(key.slice(5)) !== -1) return true;
+    if (R3_REWARD_CONFIG.specialEventDates.indexOf(key) !== -1) return true;
+    return getDynamicHolidays(dt.getUTCFullYear()).has(key);
+  }
+
+  function isStreakGapProtected(prevRaw, nextRaw) {
+    const prevKey = normalizeDateKey(prevRaw);
+    const nextKey = normalizeDateKey(nextRaw);
+    if (!prevKey || !nextKey) return false;
+    const prevMs = Date.parse(prevKey + 'T00:00:00Z');
+    const nextMs = Date.parse(nextKey + 'T00:00:00Z');
+    if (isNaN(prevMs) || isNaN(nextMs)) return false;
+    const diff = Math.round((nextMs - prevMs) / 86400000);
+    if (diff <= 1) return true;
+    if (diff > 31) return false;
+    for (let d = 1; d < diff; d++) {
+      const midKey = new Date(prevMs + d * 86400000).toISOString().slice(0, 10);
+      if (!isProtectedRestDay(midKey)) return false;
+    }
+    return true;
+  }
+
+  function calcFirstAttemptXp(examKey, attempt) {
+    const key = String(examKey || '').trim();
+    if (!key || /__smoke_test_/i.test(key)) return 0;
+    const m = key.match(/^(test|mock):(.+)$/i);
+    if (!m || !attempt) return 0;
+    const kind = m[1].toLowerCase();
+    const total = Number(attempt.total) || 0;
+    const pct = Number(attempt.pct) || 0;
+    if (total <= 0) return 0;
+    const fa = R3_REWARD_CONFIG.firstAttempt;
+    const table = kind === 'mock'
+      ? (total >= fa.fullMockMinItems ? fa.fullMock : fa.shortMock)
+      : (total > fa.shortTestMaxItems ? fa.longTest : fa.shortTest);
+    const hit = table.find(t => pct >= t.minPct);
+    return hit ? hit.xp : 0;
+  }
+
+  async function claimFirstAttempts(attemptsObj) {
+    if (claimingNow || !attemptsObj || typeof attemptsObj !== 'object') return;
+    if (!window.StudioXP || typeof window.StudioXP.award !== 'function') return;
+    const auth = typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
+    if (!auth || !auth.gmail) return;
+    const email = String(auth.gmail).trim().toLowerCase();
+    let cache = {};
+    try { cache = JSON.parse(localStorage.getItem(CLAIM_KEY) || '{}') || {}; } catch (_) {}
+    const mine = (cache[email] && typeof cache[email] === 'object') ? cache[email] : {};
+    const queue = Object.keys(attemptsObj).filter(k => {
+      if (mine[k] || /__smoke_test_/i.test(k)) return false;
+      return calcFirstAttemptXp(k, attemptsObj[k]) > 0;
+    });
+    if (!queue.length) return;
+    claimingNow = true;
+    try {
+      for (let i = 0; i < queue.length; i++) {
+        const examKey = queue[i];
+        const a = attemptsObj[examKey];
+        const xp = calcFirstAttemptXp(examKey, a);
+        if (xp <= 0) continue;
+        const pctLabel = Number(a.pct || 0).toFixed(0) + '%';
+        const res = await window.StudioXP.award(
+          'first_attempt',
+          'fa_' + examKey,
+          xp,
+          `1st attempt (${pctLabel})`,
+          { skipSpotlight: i < queue.length - 1 }
+        );
+        if (res && res.ok) {
+          mine[examKey] = 1;
+          cache[email] = mine;
+          try { localStorage.setItem(CLAIM_KEY, JSON.stringify(cache)); } catch (_) {}
+        }
+        if (i < queue.length - 1) {
+          await new Promise(r => setTimeout(r, 250));
+        }
+      }
+    } finally {
+      claimingNow = false;
+    }
+  }
+
+  window.R3_REWARD_CONFIG = R3_REWARD_CONFIG;
+  window.R3Rewards = {
+    config: R3_REWARD_CONFIG,
+    phtTodayKey,
+    normalizeDateKey,
+    isProtectedRestDay,
+    isStreakGapProtected,
+    calcFirstAttemptXp,
+    claimFirstAttempts
+  };
+})();
+</script>
 </head>
 <body>
 
@@ -11101,11 +11286,26 @@ let lastLoadedProfileGmail = '';
            if (accountChanged || !majorEl.value) majorEl.value = myProfile.major || '';
            if (accountChanged || !schoolEl.value) schoolEl.value = myProfile.school || '';
          }
+            const normDate = d => (window.R3Rewards && window.R3Rewards.normalizeDateKey)
+              ? window.R3Rewards.normalizeDateKey(d)
+              : (String(d || '').match(/^\d{4}-\d{2}-\d{2}/) ? String(d).slice(0, 10) : '');
             const localS = JSON.parse(localStorage.getItem('3rs_streak_v1') || '{}') || {};
+            const localDate = normDate(localS.lastDate);
+            const serverDate = normDate(myProfile.lastStreakDate);
+            const localCur = Number(localS.current) || 0;
+            const serverCur = Number(myProfile.currentStreak) || 0;
+            const mergedLastDate = (!serverDate || (localDate && localDate >= serverDate)) ? localDate : serverDate;
+            let mergedCurrent = 0;
+            if (localDate && serverDate) {
+              mergedCurrent = localDate > serverDate ? localCur
+                : (serverDate > localDate ? serverCur : Math.max(localCur, serverCur));
+            } else {
+              mergedCurrent = localDate ? localCur : (serverDate ? serverCur : Math.max(localCur, serverCur));
+            }
             localStorage.setItem('3rs_streak_v1', JSON.stringify({
-              current: Math.max(Number(localS.current) || 0, Number(myProfile.currentStreak) || 0),
-              longest: Math.max(Number(localS.longest) || 0, Number(myProfile.longestStreak) || 0),
-              lastDate: (localS.lastDate || '') >= (myProfile.lastStreakDate || '') ? (localS.lastDate || '') : (myProfile.lastStreakDate || '')
+              current: mergedCurrent,
+              longest: Math.max(Number(localS.longest) || 0, Number(myProfile.longestStreak) || 0, mergedCurrent),
+              lastDate: mergedLastDate
             }));
             const localPB = JSON.parse(localStorage.getItem('3rs_personal_best_v1') || '{}') || {};
             localStorage.setItem('3rs_personal_best_v1', JSON.stringify({
@@ -14965,34 +15165,34 @@ renderStudioHub('mocks');
     );
   }
 
-  function computeStreakFromDates(dateKeys) {
-    const uniq = Array.from(new Set(dateKeys.filter(Boolean))).sort();
+ function computeStreakFromDates(dateKeys) {
+    const rw = window.R3Rewards;
+    const norm = d => (rw && rw.normalizeDateKey) ? rw.normalizeDateKey(d) : String(d || '').slice(0, 10);
+    const gapOk = (a, b) => (rw && rw.isStreakGapProtected)
+      ? rw.isStreakGapProtected(a, b)
+      : Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000) <= 1;
+
+    const uniq = Array.from(new Set(dateKeys.map(norm).filter(Boolean))).sort();
     if (!uniq.length) return null;
 
     let longest = 1;
     let run = 1;
     for (let i = 1; i < uniq.length; i++) {
-      const prev = new Date(uniq[i - 1] + 'T00:00:00Z').getTime();
-      const curr = new Date(uniq[i] + 'T00:00:00Z').getTime();
-      const diff = Math.round((curr - prev) / 86400000);
-      if (diff === 1) {
+      if (gapOk(uniq[i - 1], uniq[i])) {
         run++;
         if (run > longest) longest = run;
-      } else if (diff > 1) {
+      } else {
         run = 1;
       }
     }
 
     const lastDate = uniq[uniq.length - 1];
     const today = pstDateKey();
-    const yesterday = pstDateKey(Date.now() - 86400000);
     let current = 0;
-    if (lastDate === today || lastDate === yesterday) {
+    if (lastDate === today || gapOk(lastDate, today)) {
       current = 1;
       for (let i = uniq.length - 1; i > 0; i--) {
-        const curr = new Date(uniq[i] + 'T00:00:00Z').getTime();
-        const prev = new Date(uniq[i - 1] + 'T00:00:00Z').getTime();
-        if (Math.round((curr - prev) / 86400000) === 1) current++;
+        if (gapOk(uniq[i - 1], uniq[i])) current++;
         else break;
       }
     }
@@ -15021,10 +15221,13 @@ renderStudioHub('mocks');
   function refreshStreakPillsUI(profiles, attempts) {
     injectBreakdownStyles();
     const s = loadJson(STREAK_KEY);
+    const rw = window.R3Rewards;
     const today = pstDateKey();
-    const yesterday = pstDateKey(Date.now() - 86400000);
-    const isLit = s.lastDate === today;
-    const alive = isLit || s.lastDate === yesterday;
+    const normLast = (rw && rw.normalizeDateKey) ? rw.normalizeDateKey(s.lastDate) : String(s.lastDate || '').slice(0, 10);
+    const isLit = normLast === today;
+    const alive = isLit || (!!normLast && ((rw && rw.isStreakGapProtected)
+      ? rw.isStreakGapProtected(normLast, today)
+      : normLast === pstDateKey(Date.now() - 86400000)));
     const current = alive ? (Number(s.current) || 0) : 0;
     const longest = Number(s.longest) || 0;
 
@@ -15108,19 +15311,22 @@ renderStudioHub('mocks');
           streak.longest = computed.longest;
           streakChanged = true;
         }
-        if (!streak.lastDate || computed.lastDate > streak.lastDate) {
-          const prevMs = streak.lastDate ? Date.parse(streak.lastDate + 'T00:00:00Z') : NaN;
-          const nextMs = Date.parse(computed.lastDate + 'T00:00:00Z');
-          const dayDiff = (!isNaN(prevMs) && !isNaN(nextMs)) ? Math.round((nextMs - prevMs) / 86400000) : 0;
+        const rwS = window.R3Rewards;
+        const normPrevS = (rwS && rwS.normalizeDateKey) ? rwS.normalizeDateKey(streak.lastDate) : String(streak.lastDate || '').slice(0, 10);
+        const gapOkS = (a, b) => (rwS && rwS.isStreakGapProtected)
+          ? rwS.isStreakGapProtected(a, b)
+          : Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000) === 1;
+        if (!normPrevS || computed.lastDate > normPrevS) {
+          const continues = !!normPrevS && gapOkS(normPrevS, computed.lastDate);
           streak.lastDate = computed.lastDate;
-          streak.current = dayDiff === 1
+          streak.current = continues
             ? Math.max(computed.current, (Number(streak.current) || 0) + 1)
             : computed.current;
           if (streak.current > (Number(streak.longest) || 0)) {
             streak.longest = streak.current;
           }
           streakChanged = true;
-        } else if (computed.lastDate === streak.lastDate && computed.current > (Number(streak.current) || 0)) {
+        } else if (computed.lastDate === normPrevS && computed.current > (Number(streak.current) || 0)) {
           streak.current = computed.current;
           if (streak.current > (Number(streak.longest) || 0)) {
             streak.longest = streak.current;
@@ -15142,10 +15348,14 @@ renderStudioHub('mocks');
     lastFcMastered = fcInfo.masteredCount;
 
     if (progressedNow) {
+      const rwP = window.R3Rewards;
       const today = pstDateKey();
-      const yesterday = pstDateKey(Date.now() - 86400000);
-      if (streak.lastDate !== today) {
-        streak.current = (streak.lastDate === yesterday) ? ((Number(streak.current) || 0) + 1) : 1;
+      const normPrevP = (rwP && rwP.normalizeDateKey) ? rwP.normalizeDateKey(streak.lastDate) : String(streak.lastDate || '').slice(0, 10);
+      const continuesP = !!normPrevP && ((rwP && rwP.isStreakGapProtected)
+        ? rwP.isStreakGapProtected(normPrevP, today)
+        : normPrevP === pstDateKey(Date.now() - 86400000));
+      if (normPrevP !== today) {
+        streak.current = continuesP ? ((Number(streak.current) || 0) + 1) : 1;
         streak.lastDate = today;
         if (streak.current > (Number(streak.longest) || 0)) {
           streak.longest = streak.current;
@@ -19355,14 +19565,17 @@ renderStudioHub('mocks');
         `<div class="xp-rate-box"><strong>Flashcards</strong><span>+20 XP per deck</span><small>Legacy mastered cards credited at +2 XP (cap 100/deck)</small></div>` +
         `<div class="xp-rate-box"><strong>Timed Tests</strong><span>5 XP × correct</span><small>+30 XP bonus if score is 80% or higher</small></div>` +
         `<div class="xp-rate-box"><strong>Mock Boards</strong><span>10 XP × correct</span><small>+150 XP bonus if score is 75% or higher</small></div>` +
-        `<div class="xp-rate-box"><strong>Streak &amp; Active Time</strong><span>+10 XP/day • +5 XP/10m</span><small>Idle timer pauses after 2 min (max 60 XP/day)</small></div>` +
+        `<div class="xp-rate-box"><strong>First-Attempt Bonus</strong><span>+5 to +180 XP once</span><small>Short &lt;25: +5–30 • Long 25+: +12–75 • Mock &lt;100: +20–110 • Full 100+: +35–180 (by score tier)</small></div>` +
+        `<div class="xp-rate-box"><strong>3Rs Marathon (3-Hr Focus)</strong><span>+120 XP per 180 mins</span><small>Max 2×/day (+240 XP) • 10-min break grace</small></div>` +
+        `<div class="xp-rate-box"><strong>Streak &amp; Active Time</strong><span>+10 XP/day • +5 XP/10m</span><small>Idle timer pauses after 2 min (max 60 XP/day) • Sundays &amp; PH holidays protected</small></div>` +
       `</div>` +
       `<div class="xp-policy-head">${SVG.shield}<span>Fair Play &amp; Anti-Farming Rules</span></div>` +
       `<ul class="xp-policy-list">` +
         `<li><strong>No Dice Farming:</strong> Each of the 4 dice faces locks server-side once answered until the next 12-hour PHT reset (clearing browser cache or using Incognito will not reset claimed XP).</li>` +
-        `<li><strong>No Duplicate Claims:</strong> Handouts, flashcard decks, and migrated items are deduplicated by unique <code>refId</code> on the server.</li>` +
-        `<li><strong>Personal Best Only on Retakes:</strong> Re-taking a Test or Mock Board only awards the <em>difference</em> if you beat your previous Personal Best.</li>` +
-        `<li><strong>Rank Ladder:</strong> Rookie Reviewee (0+) • Focused Scholar (5,000+) • Board Ready (15,000+) • Topnotcher Caliber (35,000+) • 3Rs Legend (100,000+).</li>` +
+        `<li><strong>No Duplicate Claims:</strong> Handouts, flashcard decks, first-attempt bonuses, marathons, and migrated items are deduplicated by unique <code>refId</code> on the server.</li>` +
+        `<li><strong>Personal Best Only on Retakes:</strong> Re-taking a Test or Mock Board only awards the <em>difference</em> if you beat your previous Personal Best. Your locked 1st-attempt bonus is never revoked.</li>` +
+        `<li><strong>Sunday &amp; Holiday Streak Grace:</strong> Sundays never break your streak (and studying on Sunday adds +1). Fixed PH holidays, Maundy Thursday–Black Saturday, National Heroes Day, and studio event dates are also protected.</li>` +
+        `<li><strong>Rank Ladder &amp; Bonus Coins:</strong> Rookie Reviewee (0+) • Focused Scholar (5,000+ / +150 coins) • Board Ready (15,000+ / +400 coins) • Topnotcher Caliber (35,000+ / +800 coins) • 3Rs Legend (100,000+ / +2,000 coins).</li>` +
       `</ul>` +
       `<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid #334155;">` +
         `<span style="font-size:0.72rem;color:#cbd5e1;">Leaderboard Photo Visibility</span>` +
@@ -20372,14 +20585,37 @@ renderStudioHub('mocks');
     window.addEventListener(evt, () => { lastActivity = Date.now(); }, { passive: true })
   );
   setInterval(() => {
-    if (document.hidden || (Date.now() - lastActivity) > 120000) return;
-    const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    const now = Date.now();
+    if (document.hidden || (now - lastActivity) > 120000) return;
+    const today = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
     const saved = readLS(TIME_KEY);
-    const mins = (saved && saved.date === today) ? Number(saved.mins || 0) + 1 : 1;
-    localStorage.setItem(TIME_KEY, JSON.stringify({ date: today, mins }));
+    const sameDay = saved && saved.date === today;
+    const mins = sameDay ? Number(saved.mins || 0) + 1 : 1;
+    const mCfg = (window.R3_REWARD_CONFIG && window.R3_REWARD_CONFIG.marathon) ||
+      { requiredMins: 180, breakGraceMs: 600000, maxPerDay: 2, xpPerSession: 120 };
+    const lastTickTs = sameDay ? (Number(saved.lastTickTs) || 0) : 0;
+    const withinGrace = lastTickTs > 0 && (now - lastTickTs) <= mCfg.breakGraceMs;
+    let continuousMins = (sameDay && withinGrace) ? (Number(saved.continuousMins) || 0) + 1 : 1;
+    let marathonAwarded = sameDay ? (Number(saved.marathonAwarded) || 0) : 0;
+    let awardSlot = 0;
+    if (marathonAwarded < mCfg.maxPerDay && continuousMins >= mCfg.requiredMins) {
+      marathonAwarded += 1;
+      awardSlot = marathonAwarded;
+      continuousMins = 0;
+    }
+    localStorage.setItem(TIME_KEY, JSON.stringify({
+      date: today,
+      mins,
+      continuousMins,
+      lastTickTs: now,
+      marathonAwarded
+    }));
     if (mins % 10 === 0 && mins <= 120 && window.StudioXP) {
       const slot = Math.floor(mins / 10);
       window.StudioXP.award('time', `${today}_s${slot}`, 5, '10m active');
+    }
+    if (awardSlot > 0 && window.StudioXP) {
+      window.StudioXP.award('marathon', `${today}_m${awardSlot}`, mCfg.xpPerSession, `3-hr marathon #${awardSlot}`);
     }
   }, 60000);
 
@@ -23571,17 +23807,16 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     const auth = typeof window.get3RsAuth === 'function' ? window.get3RsAuth() : null;
     if (!url || !auth || !auth.gmail || !auth.passcodeHash) return;
     try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'firstAttemptLeaders',
-          gmail: auth.gmail,
-          passcodeHash: auth.passcodeHash
-        })
-      }).then(r => r.json());
-      if (res && res.ok && res.leaders) {
-        leaders = res.leaders;
+      const tMeta = (typeof window.getStudentTrackMeta === 'function') ? window.getStudentTrackMeta() : null;
+      const lvl = tMeta && tMeta.level ? String(tMeta.level).trim() : '';
+      const qs = new URLSearchParams({ action: 'firstAttemptLeaders', _t: String(Date.now()) });
+      if (lvl) qs.set('level', lvl);
+      const res = await fetch(url + '?' + qs.toString()).then(r => r.json());
+      if (res && res.ok) {
+        const lKey = lvl.toLowerCase();
+        leaders = (lKey === 'elementary' && res.elementary)
+          ? res.elementary
+          : ((lKey === 'secondary' && res.secondary) ? res.secondary : (res.leaders || {}));
         renderBadges();
       }
     } catch (_) {}
@@ -23607,6 +23842,9 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
       if (res && res.ok && res.attempts) {
         myAttempts = res.attempts;
         renderBadges();
+        if (window.R3Rewards && typeof window.R3Rewards.claimFirstAttempts === 'function') {
+          window.R3Rewards.claimFirstAttempts(myAttempts);
+        }
       }
     } catch (_) {}
   }
@@ -31479,12 +31717,21 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
     const bonusHo = hoIds.size * 5, bonusTs = tsIds.size * 10, bonusFc = fcIds.size * 15, bonusMb = mbIds.size * 25;
     const longest = Math.max(Number(streak.longest) || 0, Number(streak.current) || 0, Number(auto.streakDays) || 0);
     const bonusStreak = (longest >= 3 ? 15 : 0) + (longest >= 7 ? 35 : 0) + (longest >= 14 ? 75 : 0) + (longest >= 30 ? 150 : 0);
-    const earned = xpBase + bonusHo + bonusTs + bonusFc + bonusMb + bonusStreak;
+    const rankMilestones = (window.R3_REWARD_CONFIG && Array.isArray(window.R3_REWARD_CONFIG.rankCoins))
+      ? window.R3_REWARD_CONFIG.rankCoins
+      : [
+          { minXp: 5000, coins: 150 },
+          { minXp: 15000, coins: 400 },
+          { minXp: 35000, coins: 800 },
+          { minXp: 100000, coins: 2000 }
+        ];
+    const bonusRank = rankMilestones.reduce((sum, m) => sum + (xpTotal >= m.minXp ? m.coins : 0), 0);
+    const earned = xpBase + bonusHo + bonusTs + bonusFc + bonusMb + bonusStreak + bonusRank;
     const vPrices = window.__3rsVaultPrices || {};
     const vSpent = (Array.isArray(style.vOwn) ? style.vOwn : []).reduce((acc, id) => acc + Math.max(0, Number(vPrices[id]) || 0), 0);
     const spent = (style.own || []).reduce((acc, id) => acc + (PRICE_MAP[id] || 0), 0) + vSpent + Math.max(0, Number(style.spentC) || 0);
     return {
-      xpTotal, xpBase, bonusHo, bonusTs, bonusFc, bonusMb, bonusStreak,
+      xpTotal, xpBase, bonusHo, bonusTs, bonusFc, bonusMb, bonusStreak, bonusRank,
       counts: { ho: hoIds.size, ts: tsIds.size, fc: fcIds.size, mb: mbIds.size, longest },
       earned, spent, balance: Math.max(0, earned - spent)
     };
@@ -32073,6 +32320,7 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
         `<tr><td>Flashcard Decks Mastered</td><td>+15 each (${coins.counts.fc} done)</td><td>+${coins.bonusFc}</td></tr>` +
         `<tr><td>Mock Boards Completed</td><td>+25 each (${coins.counts.mb} done)</td><td>+${coins.bonusMb}</td></tr>` +
         `<tr><td>Streak Milestones</td><td>3d +15 • 7d +35 • 14d +75 • 30d +150 (best ${coins.counts.longest}d)</td><td>+${coins.bonusStreak}</td></tr>` +
+`<tr><td>Rank-Up Milestones</td><td>5k +150 • 15k +400 • 35k +800 • 100k +2,000 (${Number(coins.xpTotal || 0).toLocaleString()} XP)</td><td>+${coins.bonusRank}</td></tr>`
         `<tr><td colspan="2"><strong>Total Spent in Shop</strong></td><td style="color:#fb7185;">−${coins.spent.toLocaleString()}</td></tr>` +
         `<tr><td colspan="2"><strong>Available Balance</strong></td><td style="color:#facc15;">${coins.balance.toLocaleString()} 3Rs Coins</td></tr></table>`;
     }
