@@ -2750,6 +2750,54 @@ button:active .rody-btn-avatar,
   };
 })();
 </script>
+  <script id="r3-admin-mode-boot">
+    (function () {
+      try {
+        const isAdm = new URLSearchParams(window.location.search).get('admin') === '1';
+        window.__3RS_IS_ADMIN = isAdm;
+        if (isAdm) document.documentElement.classList.add('r3-admin-mode');
+      } catch (_) {
+        window.__3RS_IS_ADMIN = /[?&]admin=1(?:&|$)/.test(window.location.search || '');
+        if (window.__3RS_IS_ADMIN) document.documentElement.classList.add('r3-admin-mode');
+      }
+    })();
+  </script>
+  <style id="r3-admin-mode-css">
+    html.r3-admin-mode body { background: #0b1220 !important; }
+    html.r3-admin-mode body > #sidebar-backdrop,
+    html.r3-admin-mode body > .app-root,
+    html.r3-admin-mode body > #notif-modal,
+    html.r3-admin-mode body > #auth-modal,
+    html.r3-admin-mode body > #track-gate-modal,
+    html.r3-admin-mode body > #locked-modal,
+    html.r3-admin-mode body > #target-modal,
+    html.r3-admin-mode body > #quiz-modal,
+    html.r3-admin-mode body > #history-modal,
+    html.r3-admin-mode body > #create-quiz-modal,
+    html.r3-admin-mode body > #reset-modal,
+    html.r3-admin-mode body > #ai-fab-btn,
+    html.r3-admin-mode body > #ai-drawer-backdrop,
+    html.r3-admin-mode body > #ai-drawer,
+    html.r3-admin-mode body > #streak-popover-modal,
+    html.r3-admin-mode body > #p2-settings-modal,
+    html.r3-admin-mode body > .p2-chat-dock,
+    html.r3-admin-mode body > #p2-chat-drawer,
+    html.r3-admin-mode body > #p2-fc-modal,
+    html.r3-admin-mode body > #p3-trash-zone,
+    html.r3-admin-mode body > #p3-bubble-toast,
+    html.r3-admin-mode body > .r3-top-strand,
+    html.r3-admin-mode body > .r3-ambient-layer {
+      display: none !important;
+      animation: none !important;
+      transition: none !important;
+    }
+    html.r3-admin-mode body > .app-root *,
+    html.r3-admin-mode body > .r3-top-strand *,
+    html.r3-admin-mode body > .r3-ambient-layer * {
+      animation: none !important;
+      transition: none !important;
+    }
+  </style>
 </head>
 <body>
 
@@ -4834,13 +4882,16 @@ function updateProgressCounters() {
         document.getElementById('quiz-modal').classList.remove('hidden');
 
         if (quizTimerInterval) clearInterval(quizTimerInterval);
-        quizTimerInterval = setInterval(() => {
-          if (!quizSubmitted) {
-            quizElapsedSec++;
-            const disp = document.getElementById('quiz-timer-display');
-            if (disp) disp.textContent = '⏱️ ' + formatTimerClock(quizElapsedSec);
-          }
-        }, 1000);
+        const quizStartMs = Date.now() - (Math.max(0, quizElapsedSec) * 1000);
+        const syncQuizClock = () => {
+          if (quizSubmitted) return;
+          const nextElapsed = Math.max(0, Math.floor((Date.now() - quizStartMs) / 1000));
+          if (nextElapsed === quizElapsedSec) return;
+          quizElapsedSec = nextElapsed;
+          const disp = document.getElementById('quiz-timer-display');
+          if (disp) disp.textContent = '⏱️ ' + formatTimerClock(quizElapsedSec);
+        };
+        quizTimerInterval = setInterval(syncQuizClock, 250);
       }
 
       function updateQuizAnsweredCounter() {
@@ -10462,17 +10513,28 @@ if (lastEl) {
             '</div>';
           document.body.appendChild(overlay);
 
-          let remaining = totalSec;
+          let remaining = Math.max(0, Math.floor(Number(totalSec) || 0));
+          const srvEndMs = Date.now() + remaining * 1000;
+          let srvLastShown = remaining;
           if (activeServerTimer) clearInterval(activeServerTimer);
-          activeServerTimer = setInterval(() => {
-            remaining--;
+          const syncSrvClock = () => {
             const el = document.getElementById('srv-quiz-timer');
-            if (el) el.innerHTML = I.clock + ' <span>' + formatSec(Math.max(0, remaining)) + '</span>';
-            if (remaining <= 0) {
+            if (!el) {
+              if (activeServerTimer) { clearInterval(activeServerTimer); activeServerTimer = null; }
+              return;
+            }
+            const nextRem = Math.max(0, Math.ceil((srvEndMs - Date.now()) / 1000));
+            if (nextRem === srvLastShown && nextRem > 0) return;
+            remaining = nextRem;
+            srvLastShown = nextRem;
+            el.innerHTML = I.clock + ' <span>' + formatSec(nextRem) + '</span>';
+            if (nextRem <= 0) {
               clearInterval(activeServerTimer);
+              activeServerTimer = null;
               submitServerQuiz(true);
             }
-          }, 1000);
+          };
+          activeServerTimer = setInterval(syncSrvClock, 250);
 
           document.getElementById('srv-quiz-cancel').onclick = () => {
             if (activeServerTimer) clearInterval(activeServerTimer);
@@ -22729,19 +22791,41 @@ renderStudioHub('mocks');
       });
 
       const timerEl = overlay.querySelector('#mb-exam-timer');
-      mbTimerId = setInterval(() => {
-        remainingSec--;
-        if (remainingSec <= 0) {
-          timerEl.innerHTML = `${ICONS.clock} <span>00:00</span>`;
+      const mbEndMs = Date.now() + Math.max(0, Number(remainingSec) || 0) * 1000;
+      let mbLastShown = Math.ceil(Math.max(0, Number(remainingSec) || 0));
+      let mbAutoDone = false;
+      if (mbTimerId) { clearInterval(mbTimerId); mbTimerId = null; }
+      const syncMbClock = () => {
+        if (mbAutoDone || !overlay.isConnected) {
+          if (mbTimerId) { clearInterval(mbTimerId); mbTimerId = null; }
+          return;
+        }
+        const nextRem = Math.max(0, Math.ceil((mbEndMs - Date.now()) / 1000));
+        if (nextRem === mbLastShown && nextRem > 0) return;
+        remainingSec = nextRem;
+        mbLastShown = nextRem;
+        if (nextRem <= 0) {
+          mbAutoDone = true;
+          if (mbTimerId) { clearInterval(mbTimerId); mbTimerId = null; }
+          if (timerEl) timerEl.innerHTML = `${ICONS.clock} <span>00:00</span>`;
           gradeMock(true);
-        } else {
-          timerEl.innerHTML = `${ICONS.clock} <span>${fmtSec(remainingSec)}</span>`;
-          if (remainingSec <= 300) {
+        } else if (timerEl) {
+          timerEl.innerHTML = `${ICONS.clock} <span>${fmtSec(nextRem)}</span>`;
+          if (nextRem <= 300) {
             timerEl.style.background = '#7f1d1d';
             timerEl.style.color = '#fecaca';
           }
         }
-      }, 1000);
+      };
+      const onMbVis = () => {
+        if (mbAutoDone || !overlay.isConnected) {
+          document.removeEventListener('visibilitychange', onMbVis);
+          return;
+        }
+        if (!document.hidden) syncMbClock();
+      };
+      document.addEventListener('visibilitychange', onMbVis);
+      mbTimerId = setInterval(syncMbClock, 250);
     } catch (err) {
       overlay.innerHTML = `
         <div style="max-width:520px;margin:80px auto;background:#111c2e;border:1px solid #7f1d1d;border-radius:14px;padding:24px;text-align:center;">
@@ -23588,19 +23672,41 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
       });
 
       const timerEl = overlay.querySelector('#tq-exam-timer');
-      tqTimerId = setInterval(() => {
-        remainingSec--;
-        if (remainingSec <= 0) {
-          timerEl.innerHTML = `${ICONS.clock} <span>00:00</span>`;
+      const tqEndMs = Date.now() + Math.max(0, Number(remainingSec) || 0) * 1000;
+      let tqLastShown = Math.ceil(Math.max(0, Number(remainingSec) || 0));
+      let tqAutoDone = false;
+      if (tqTimerId) { clearInterval(tqTimerId); tqTimerId = null; }
+      const syncTqClock = () => {
+        if (tqAutoDone || !overlay.isConnected) {
+          if (tqTimerId) { clearInterval(tqTimerId); tqTimerId = null; }
+          return;
+        }
+        const nextRem = Math.max(0, Math.ceil((tqEndMs - Date.now()) / 1000));
+        if (nextRem === tqLastShown && nextRem > 0) return;
+        remainingSec = nextRem;
+        tqLastShown = nextRem;
+        if (nextRem <= 0) {
+          tqAutoDone = true;
+          if (tqTimerId) { clearInterval(tqTimerId); tqTimerId = null; }
+          if (timerEl) timerEl.innerHTML = `${ICONS.clock} <span>00:00</span>`;
           gradeTest(true);
-        } else {
-          timerEl.innerHTML = `${ICONS.clock} <span>${fmtSec(remainingSec)}</span>`;
-          if (remainingSec <= 300) {
+        } else if (timerEl) {
+          timerEl.innerHTML = `${ICONS.clock} <span>${fmtSec(nextRem)}</span>`;
+          if (nextRem <= 300) {
             timerEl.style.background = '#7f1d1d';
             timerEl.style.color = '#fecaca';
           }
         }
-      }, 1000);
+      };
+      const onTqVis = () => {
+        if (tqAutoDone || !overlay.isConnected) {
+          document.removeEventListener('visibilitychange', onTqVis);
+          return;
+        }
+        if (!document.hidden) syncTqClock();
+      };
+      document.addEventListener('visibilitychange', onTqVis);
+      tqTimerId = setInterval(syncTqClock, 250);
     } catch (err) {
       overlay.innerHTML = `
         <div style="max-width:520px;margin:80px auto;background:#111c2e;border:1px solid #7f1d1d;border-radius:14px;padding:24px;text-align:center;">
@@ -26014,7 +26120,7 @@ const mergedScores = {
   }
 
   function startMusicLoop() {
-    if (!unlocked || !cfg.musicOn || document.hidden) return;
+    if (window.__3RS_IS_ADMIN || !unlocked || !cfg.musicOn || document.hidden) return;
     const ctx = ensureCtx();
     if (!ctx) return;
     applyGains();
@@ -26912,12 +27018,14 @@ function positionLogoOrnament(frame) {
   }
 
   function unlock() {
+    if (window.__3RS_IS_ADMIN) return;
     unlocked = true;
     ensureCtx();
     if (cfg.musicOn && !document.hidden && !schedTimer) startMusicLoop();
   }
 
   function resume() {
+    if (window.__3RS_IS_ADMIN) return;
     if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
     if (unlocked && cfg.musicOn && !document.hidden && !schedTimer) startMusicLoop();
   }
@@ -26931,7 +27039,7 @@ function positionLogoOrnament(frame) {
   document.addEventListener('keydown', unlockOnce, { passive: true });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopMusicLoop();
+    if (window.__3RS_IS_ADMIN || document.hidden) stopMusicLoop();
     else if (unlocked && cfg.musicOn) startMusicLoop();
   });
 // ---- Global Click, Daily Dice, Dice Result & Instant Rody Evaluation Hook ----
@@ -37712,10 +37820,14 @@ let pubFetchInFlight = false;
     opacity: 0.92 !important;
   }
 
-  /* 2. Pause ambient drifting particles while Style Shop or any modal is open */
+  /* 2. Pause ambient drifting particles while Style Shop, Admin, exams, or any modal is open */
+  html.r3-admin-mode .r3-ambient-layer .r3-vparticle,
   body:has(#r3-style-shop-modal:not(.hidden)) .r3-ambient-layer .r3-vparticle,
   body:has(#p2-settings-modal:not(.hidden)) .r3-ambient-layer .r3-vparticle,
-  body:has(#p2-fc-modal:not(.hidden)) .r3-ambient-layer .r3-vparticle {
+  body:has(#p2-fc-modal:not(.hidden)) .r3-ambient-layer .r3-vparticle,
+  body:has(#quiz-modal:not(.hidden)) .r3-ambient-layer .r3-vparticle,
+  body:has(#mb-exam-overlay) .r3-ambient-layer .r3-vparticle,
+  body:has(#tq-exam-overlay) .r3-ambient-layer .r3-vparticle {
     animation-play-state: paused !important;
   }
 
