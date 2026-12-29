@@ -2873,7 +2873,7 @@ button:active .rody-btn-avatar,
                     />
                   </div>
                   <div class="hero-studio-caption">Rodnick Rotoni's Review Studio</div>
-                  <div class="weight-grid">
+                  <div class="weight-grid" id="hero-weight-grid">
                     <div class="weight-tile"><strong>40%</strong><span>Prof Ed</span></div>
                     <div class="weight-tile"><strong>20%</strong><span>Gen Ed</span></div>
                     <div class="weight-tile"><strong>40%</strong><span>Majorship</span></div>
@@ -5811,16 +5811,18 @@ if (currentAuthMode === 'register') {
       };
 
       function setActiveLbFilter(mode) {
-        lbFilterMode = mode;
-        Object.keys(lbFilterBtnIds).forEach(key => {
-          const btn = document.getElementById(lbFilterBtnIds[key]);
-          if (!btn) return;
-          btn.style.borderColor = key === mode ? 'var(--gold)' : 'var(--border)';
-          btn.style.color = key === mode ? 'var(--gold)' : 'var(--text)';
-        });
-        renderLeaderboard();
-      }
-
+     lbFilterMode = mode;
+     window.__R3_LB_FILTER__ = mode;
+     Object.keys(lbFilterBtnIds).forEach(key => {
+       const btn = document.getElementById(lbFilterBtnIds[key]);
+       if (!btn) return;
+       btn.style.borderColor = key === mode ? 'var(--gold)' : 'var(--border)';
+       btn.style.color = key === mode ? 'var(--gold)' : 'var(--text)';
+     });
+     const lbBody = document.getElementById('leaderboard-tbody');
+     if (lbBody) lbBody.dataset.xpSortSig = '';
+     renderLeaderboard();
+   }
       onEl('lb-filter-all', 'click', function () { setActiveLbFilter('all'); });
       onEl('lb-filter-registered', 'click', function () { setActiveLbFilter('registered'); });
       onEl('lb-filter-elementary', 'click', function () { setActiveLbFilter('elementary'); });
@@ -20458,15 +20460,56 @@ renderStudioHub('mocks');
     }
   }
 
+  function normLbMaskName(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s*[(]you[)]\s*/gi, ' ')
+      .replace(/[^a-z0-9*]+/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function resolveFriendlyTrack(trackName, trackId, level) {
+    const rawName = String(trackName || '').trim();
+    if (rawName && !/^(beed_|sec_)[a-z0-9_]+$/i.test(rawName)) return rawName;
+    const tid = String(trackId || rawName || '').trim().toLowerCase();
+    if (!tid || tid === 'all') return '';
+    if (tid === 'beed_gen') return 'Generalist (No Specialization)';
+    if (typeof getLbTrackMeta_ === 'function') {
+      const meta = getLbTrackMeta_(tid, level || '');
+      if (meta && meta.trackName && !/^(beed_|sec_)[a-z0-9_]+$/i.test(meta.trackName)) {
+        return meta.trackName;
+      }
+    }
+    return '';
+  }
+
   function findLeaderboardMatch(nameCellEl, myCleanName) {
     if (!nameCellEl || !cachedLBUsers.length) return null;
     const rawFull = (nameCellEl.textContent || '').trim();
-    if (LB_BENCHMARK_RE.test(rawFull) || /\*{2,}/.test(rawFull)) return null;
+    if (LB_BENCHMARK_RE.test(rawFull)) return null;
 
     const primaryRaw =
       nameCellEl.querySelector('strong, b, [class*="name" i]')?.textContent ||
       nameCellEl.firstChild?.textContent ||
       rawFull;
+    const normPrimary = normLbMaskName(primaryRaw);
+    const normFull = normLbMaskName(rawFull);
+    if (normPrimary.length < 2 && normFull.length < 2) return null;
+
+    // 1. Exact normalized match preserving asterisks (merges masked base + XP rows)
+    const maskedExact = cachedLBUsers.find(row => {
+      const n = normLbMaskName(row.name);
+      if (n.length < 2) return false;
+      return n === normPrimary || n === normFull;
+    });
+    if (maskedExact) return maskedExact;
+
+    // 2. Never fuzzy-match masked strings (prevents merging two different students)
+    if (/\*{2,}/.test(normPrimary) || /\*{2,}/.test(normFull)) return null;
+
     const cleanPrimary = cleanMatchName(primaryRaw);
     const cleanFull = cleanMatchName(rawFull);
     if (cleanPrimary.length < 2 && cleanFull.length < 2) return null;
@@ -20565,7 +20608,10 @@ renderStudioHub('mocks');
     // Check if anything actually changed (keeps CPU near zero)
     const lbSig = cachedLBUsers.map(r => `${String(r.userKey || r.name).toLowerCase()}:${Number(r.total || 0)}`).sort().join(',');
     const baseSig = baseRows.map(tr => cleanMatchName(tr.cells[1]?.textContent || '') + (/\(you\)/i.test(tr.textContent || '') ? '*you' : '')).join('|');
-    const sortSig = `${baseRows.length}#${baseSig}#${myState.total}#${lbSig}`;
+    const activeLbFilter = String(window.__R3_LB_FILTER__ || 'all').trim().toLowerCase();
+    const mySessForSig = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+    const myFilterTrackId = String((mySessForSig && mySessForSig.trackId) || '').trim().toLowerCase();
+    const sortSig = `${activeLbFilter}#${myFilterTrackId}#${baseRows.length}#${baseSig}#${myState.total}#${lbSig}`;
     const needsCells = baseRows.some(tr => !tr.querySelector('[data-xp-td="xp"]'));
 
     if (!needsCells && tbody.dataset.xpSortSig === sortSig) return;
@@ -20581,6 +20627,7 @@ renderStudioHub('mocks');
       const rowText = (tr.textContent || '').trim();
       const isYou = /\(you\)/i.test(rowText);
       let rowXp = null;
+   let rowXp = null;
    let rowTrack = '';
 
    if (isYou) {
@@ -20588,25 +20635,39 @@ renderStudioHub('mocks');
      rowXp = myState.total;
      if (myKey) matchedKeys.add(myKey);
      if (myCleanName) matchedNames.add(myCleanName);
-     const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
-     if (sess && sess.trackId) {
-       const selfMatch = cachedLBUsers.find(r =>
-         (myKey && String(r.userKey || '').toLowerCase().trim() === myKey) ||
-         (myCleanName && cleanMatchName(r.name) === myCleanName)
-       );
-       rowTrack = (selfMatch && (selfMatch.trackName || selfMatch.trackId)) || sess.trackId;
+     const myCellNorm = normLbMaskName((tr.cells[1] && tr.cells[1].textContent) || '');
+     const selfMatch = cachedLBUsers.find(r =>
+       (myKey && String(r.userKey || '').toLowerCase().trim() === myKey) ||
+       (myCellNorm && normLbMaskName(r.name) === myCellNorm) ||
+       (myCleanName && cleanMatchName(r.name) === myCleanName)
+     );
+     if (selfMatch) {
+       if (selfMatch.userKey) matchedKeys.add(String(selfMatch.userKey).toLowerCase().trim());
+       const sn = normLbMaskName(selfMatch.name);
+       if (sn && sn !== 'reviewee' && sn !== 'test reviewee') matchedNames.add(sn);
      }
+     const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+     const sessTrackObjName = sess && sess.track && typeof sess.track === 'object'
+       ? (sess.track.name || sess.track.shortName || '') : '';
+     rowTrack = resolveFriendlyTrack(
+       (selfMatch && selfMatch.trackName) || sessTrackObjName || (sess && sess.trackName) || '',
+       (selfMatch && selfMatch.trackId) || (sess && sess.trackId) || tr.dataset.trackId || '',
+       (selfMatch && selfMatch.level) || (sess && sess.level) || tr.dataset.level || ''
+     );
    } else {
      const match = findLeaderboardMatch(tr.cells[1], myCleanName);
      if (match) {
        rowXp = Number(match.total || 0);
-       rowTrack = String(match.trackName || match.trackId || '').trim();
+       rowTrack = resolveFriendlyTrack(match.trackName, match.trackId, match.level);
        if (match.userKey) matchedKeys.add(String(match.userKey).toLowerCase().trim());
        const mn = cleanMatchName(match.name);
-       if (mn) matchedNames.add(mn);
+       if (mn && mn !== 'reviewee' && mn !== 'test reviewee') matchedNames.add(mn);
+       const mNorm = normLbMaskName(match.name);
+       if (mNorm && mNorm !== 'reviewee' && mNorm !== 'test reviewee') matchedNames.add(mNorm);
+     } else if (tr.dataset.trackId) {
+       rowTrack = resolveFriendlyTrack('', tr.dataset.trackId, tr.dataset.level || '');
      }
    }
-
    let tdRank = tr.querySelector('[data-xp-td="rank"]');
    let tdXp = tr.querySelector('[data-xp-td="xp"]');
    let tdTrack = tr.querySelector('[data-xp-td="track"]');
@@ -20653,15 +20714,22 @@ renderStudioHub('mocks');
     tbody.querySelectorAll('tr[data-xp-injected="1"]').forEach(tr => tr.remove());
     let extraIdx = baseRows.length;
 
-    cachedLBUsers.forEach(u => {
-      const uKey = String(u.userKey || '').toLowerCase().trim();
-      const uName = cleanMatchName(u.name);
-      const uXp = Number(u.total || 0);
-      if (uXp <= 0) return;
-      if (uKey && matchedKeys.has(uKey)) return;
-      if (uName && matchedNames.has(uName)) return;
-      if (isYouPresent && ((uKey && myKey && uKey === myKey) || (uName && myCleanName && uName === myCleanName))) return;
-
+   cachedLBUsers.forEach(u => {
+   const uKey = String(u.userKey || '').toLowerCase().trim();
+   const uName = cleanMatchName(u.name);
+   const uNorm = normLbMaskName(u.name);
+   const uXp = Number(u.total || 0);
+   const uLevel = String(u.level || '').trim().toLowerCase();
+   const uTrackId = String(u.trackId || '').trim().toLowerCase();
+   if (uXp <= 0) return;
+   if (activeLbFilter === 'elementary' && uLevel !== 'elementary') return;
+   if (activeLbFilter === 'secondary' && uLevel !== 'secondary') return;
+   if (activeLbFilter === 'mytrack' && (!myFilterTrackId || myFilterTrackId === 'all' || uTrackId !== myFilterTrackId)) return;
+   if (activeLbFilter === 'registered' && u.inStudents === false) return;
+   if (uKey && matchedKeys.has(uKey)) return;
+   if (uNorm && uNorm !== 'reviewee' && uNorm !== 'test reviewee' && matchedNames.has(uNorm)) return;
+   if (uName && uName !== 'reviewee' && uName !== 'test reviewee' && matchedNames.has(uName)) return;
+   if (isYouPresent && ((uKey && myKey && uKey === myKey) || (uName && myCleanName && uName === myCleanName))) return;
       const tr = document.createElement('tr');
       tr.dataset.xpInjected = '1';
       const rankTitle = getRankInfo(uXp).title;
@@ -20679,7 +20747,7 @@ renderStudioHub('mocks');
           td.innerHTML = `<span class="xp-lb-val">${uXp.toLocaleString()} XP</span>`;
           } else if (th.dataset.xpTh === 'track') {
        td.dataset.xpTd = 'track';
-       const uTrack = String(u.trackName || u.trackId || '').trim();
+       const uTrack = resolveFriendlyTrack(u.trackName, u.trackId, u.level);
        td.innerHTML = uTrack
          ? `<span style="font-size:0.72rem;color:#cbd5e1;white-space:nowrap;">${esc(uTrack)}</span>`
          : `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
@@ -24609,7 +24677,19 @@ const showPhoto = (rawShowPhoto === '1' || rawShowPhoto === '0') ? rawShowPhoto 
     writeJson('3rs_streak_v1', mergedStreak);
 
     // 2. XP: keep highest total, and only compare weekly XP within the same weekKey
-  const localXp = readJson('3rs_xp_state_v1', { total: 0, weekly: 0, weekKey: '' }) || {};
+  const curXpEmail = String(localStorage.getItem('3rs_active_gmail') || '').trim().toLowerCase();
+  const prevXpOwner = String(localStorage.getItem('3rs_xp_owner_v1') || '').trim().toLowerCase();
+  const switchedXpOwner = Boolean(curXpEmail && prevXpOwner && curXpEmail !== prevXpOwner);
+  if (switchedXpOwner) {
+    [
+      '3rs_xp_state_v1', '3rs_style_v1', '3rs_streak_v1', '3rs_auto_progress_v1',
+      '3rs_xp_pb_v1', '3rs_personal_best_v1', '3rs_fc_state_v2', '3rs_active_min_v1',
+      '3rs_xp_migrated_v3', '3rs_xp_migrated_refs_v3'
+    ].forEach(k => localStorage.removeItem(k));
+  }
+  const localXp = switchedXpOwner
+    ? { total: 0, weekly: 0, weekKey: '' }
+    : (readJson('3rs_xp_state_v1', { total: 0, weekly: 0, weekKey: '' }) || {});
   const remXp = bundle.xp || {};
   const localWk = String(localXp.weekKey || '');
   const remWk = String(remXp.weekKey || '');
@@ -24629,7 +24709,7 @@ const showPhoto = (rawShowPhoto === '1' || rawShowPhoto === '0') ? rawShowPhoto 
     weekly: nextWeekly,
     weekKey: nextWeekKey
   });
-
+  if (curXpEmail) localStorage.setItem('3rs_xp_owner_v1', curXpEmail);
     // 3. Auto Progress: union done{}, keep latest fcProgress per deck, merge streak & scores
     const localAuto = readJson('3rs_auto_progress_v1', {}) || {};
     const remAuto = bundle.auto || {};
@@ -29393,7 +29473,18 @@ if (remote['3rs_style_v1'] && typeof remote['3rs_style_v1'] === 'object') {
 
     // 3. XP State (week-aware so old weekly XP never overwrites a fresh week)
     if (remote['3rs_xp_state_v1'] && typeof remote['3rs_xp_state_v1'] === 'object') {
-      const loc = readJson('3rs_xp_state_v1', {}) || {};
+      const curXpEmail = String(localStorage.getItem('3rs_active_gmail') || '').trim().toLowerCase();
+      const prevXpOwner = String(localStorage.getItem('3rs_xp_owner_v1') || '').trim().toLowerCase();
+      const switchedXpOwner = Boolean(curXpEmail && prevXpOwner && curXpEmail !== prevXpOwner);
+      if (switchedXpOwner) {
+        [
+          '3rs_xp_state_v1', '3rs_style_v1', '3rs_streak_v1', '3rs_auto_progress_v1',
+          '3rs_xp_pb_v1', '3rs_personal_best_v1', '3rs_fc_state_v2', '3rs_active_min_v1',
+          '3rs_xp_migrated_v3', '3rs_xp_migrated_refs_v3'
+        ].forEach(k => localStorage.removeItem(k));
+      }
+      const rawLoc = readJson('3rs_xp_state_v1', {}) || {};
+      const loc = switchedXpOwner ? {} : rawLoc;
       const rem = remote['3rs_xp_state_v1'];
       const curWk = currentWeekKeyPHT();
       const lWk = loc.weekKey || curWk;
@@ -29411,10 +29502,11 @@ if (remote['3rs_style_v1'] && typeof remote['3rs_style_v1'] === 'object') {
         weekly: mergedWeekly,
         weekKey: lWk >= rWk ? lWk : rWk
       };
-      if (JSON.stringify(loc) !== JSON.stringify(merged)) {
+      if (JSON.stringify(rawLoc) !== JSON.stringify(merged)) {
         setLocalQuiet('3rs_xp_state_v1', JSON.stringify(merged));
         changed = true;
       }
+      if (curXpEmail) localStorage.setItem('3rs_xp_owner_v1', curXpEmail);
     }
 
     // 4. XP Personal Bests & Test Personal Bests
@@ -35823,7 +35915,7 @@ let pubFetchInFlight = false;
   function getMyDisplayName() {
     try {
       // 1. Prefer verified Leaderboard self marker if rendered
-      const selfAv = document.querySelector('#leaderboard-tbody [data-r3-lb-sig$="|1"]');
+      const selfAv = document.querySelector('#leaderboard-tbody tr.is-me [data-r3-lb-sig]');
       if (selfAv) {
         const parts = (selfAv.getAttribute('data-r3-lb-sig') || '').split('|');
         if (parts[4] && parts[4].trim()) return parts[4].trim();
@@ -35926,7 +36018,7 @@ let pubFetchInFlight = false;
           if (!flex || !av) return;
           const parts = (av.getAttribute('data-r3-lb-sig') || '').split('|');
           const name = (parts[4] || '').trim();
-          const isMe = parts[5] === '1';
+          const isMe = tr.classList.contains('is-me') || /[(]you[)]/i.test((tr.cells[1] && tr.cells[1].textContent) || '');
           const pins = lookupPinsForName(name, isMe);
           const existing = flex.querySelector('.r3-pin-strip-v2');
           const anchor = flex.querySelector('strong');
@@ -37793,6 +37885,70 @@ let pubFetchInFlight = false;
     setTimeout(syncBadges, 1500);
     setInterval(syncBadges, 2500);
   })();
+</script>
+  <script>
+(function () {
+  var SCOPED_KEYS = [
+    '3rs_xp_state_v1', '3rs_style_v1', '3rs_streak_v1',
+    '3rs_auto_progress_v1', '3rs_xp_pb_v1', '3rs_personal_best_v1',
+    '3rs_fc_state_v2', '3rs_active_min_v1',
+    '3rs_xp_migrated_v3', '3rs_xp_migrated_refs_v3'
+  ];
+
+  function checkAccountSwitch() {
+    try {
+      var cur = String(localStorage.getItem('3rs_active_gmail') || '').trim().toLowerCase();
+      if (!cur) return;
+      var prev = String(localStorage.getItem('3rs_xp_owner_v1') || '').trim().toLowerCase();
+      if (prev && prev !== cur) {
+        SCOPED_KEYS.forEach(function (k) { localStorage.removeItem(k); });
+      }
+      if (prev !== cur) {
+        localStorage.setItem('3rs_xp_owner_v1', cur);
+      }
+    } catch (_) {}
+  }
+
+  function syncHeroWeights() {
+    var grid = document.getElementById('hero-weight-grid');
+    if (!grid) return;
+    var sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+    var tid = String((sess && sess.trackId) || '').trim().toLowerCase();
+    var w = (sess && sess.track && sess.track.weights) || null;
+    var toPct = function (v) {
+      var n = Number(v);
+      if (!isFinite(n)) return 0;
+      return n <= 1 ? Math.round(n * 100) : Math.round(n);
+    };
+    var hasMajor = true;
+    var pw = 40, gw = 20, mw = 40;
+    if (tid === 'beed_gen' || (sess && sess.track && sess.track.hasMajor === false)) {
+      hasMajor = false;
+      pw = (w && Number(w.profed) > 0) ? toPct(w.profed) : 60;
+      gw = (w && Number(w.gened) > 0) ? toPct(w.gened) : 40;
+      mw = 0;
+    } else if (w && (Number(w.gened) > 0 || Number(w.profed) > 0)) {
+      pw = toPct(w.profed);
+      gw = toPct(w.gened);
+      mw = toPct(w.major);
+      hasMajor = mw > 0;
+    }
+    var sig = pw + '|' + gw + '|' + (hasMajor ? mw : 'none');
+    if (grid.dataset.wSig === sig) return;
+    grid.dataset.wSig = sig;
+    grid.innerHTML =
+      '<div class="weight-tile"><strong>' + pw + '%</strong><span>Prof Ed</span></div>' +
+      '<div class="weight-tile"><strong>' + gw + '%</strong><span>Gen Ed</span></div>' +
+      '<div class="weight-tile"><strong>' + (hasMajor ? (mw + '%') : '—') + '</strong><span>' + (hasMajor ? 'Majorship' : 'No Major') + '</span></div>';
+  }
+
+  checkAccountSwitch();
+  syncHeroWeights();
+  setInterval(function () {
+    checkAccountSwitch();
+    syncHeroWeights();
+  }, 500);
+})();
 </script>
 </body>
 </html>
