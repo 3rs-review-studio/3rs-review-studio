@@ -7367,8 +7367,8 @@ if (viewName === 'all') {
                   '<select id="hm-enr-filter" style="padding:8px 10px;border-radius:6px"><option value="ALL">All Students</option><option value="ENROLLED">Enrolled Only</option><option value="FREE">Free Only</option></select>' +
                 '</div>' +
                 '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">' +
-                  '<thead><tr style="border-bottom:1px solid #475569;text-align:left;color:#9ca3af"><th style="padding:8px">Student</th><th style="padding:8px">Tier</th><th style="padding:8px">Code</th><th style="padding:8px">Readiness</th><th style="padding:8px">Weekly</th><th style="padding:8px;text-align:right">Action</th></tr></thead>' +
-'<tbody id="hm-enr-list"><tr><td colspan="6" style="padding:12px;color:#9ca3af">Loading...</td></tr></tbody>' +
+                  '<thead><tr style="border-bottom:1px solid #475569;text-align:left;color:#9ca3af"><th style="padding:8px">Student</th><th style="padding:8px">Tier</th><th style="padding:8px">Track</th><th style="padding:8px">Code</th><th style="padding:8px">Readiness</th><th style="padding:8px">Mock Boards</th><th style="padding:8px">Weekly</th><th style="padding:8px;text-align:right">Action</th></tr></thead>' +
+'<tbody id="hm-enr-list"><tr><td colspan="8" style="padding:12px;color:#9ca3af">Loading...</td></tr></tbody>' +
                 '</table></div>' +
               '</section>' +
           '<section id="hm-pane-community" hidden>' +
@@ -8901,6 +8901,7 @@ if (viewName === 'all') {
               '<td style="padding:8px">' + trackCellHtml + '</td>' +
               '<td style="padding:8px;color:#cbd5e1">' + esc(x.redeemedCode || '-') + '</td>' +
               '<td style="padding:8px">' + Number(x.readiness || 0).toFixed(2) + '% (' + (Number(x.quizzesDone) || 0) + ' qz)</td>' +
+              '<td style="padding:8px;color:#c4b5fd">' + ((Number(x.mockBoardsDone) || 0) > 0 ? (Number(x.mockAvgAccuracy || 0).toFixed(2) + '% (' + Number(x.mockBoardsDone) + ' mb)') : '-') + '</td>' +
               '<td style="padding:8px;color:#fde68a">' + (Number(x.weeklyMinutes) || 0) + ' min</td>' +
               '<td style="padding:8px;text-align:right;white-space:nowrap">' +
                 '<div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
@@ -8909,7 +8910,7 @@ if (viewName === 'all') {
                 '</div>' +
               '</td>' +
             '</tr>';
-          }).join('') || '<tr><td colspan="7" style="padding:12px;color:#9ca3af">No matching students found.</td></tr>';
+          }).join('') || '<tr><td colspan="8" style="padding:12px;color:#9ca3af">No matching students found.</td></tr>';
         }
 
         async function loadEnrollees() {
