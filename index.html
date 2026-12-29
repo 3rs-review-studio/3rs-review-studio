@@ -31495,9 +31495,17 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
     if (b.minXp && xp < b.minXp) return false;
     return style.own.includes(b.id);
   }
+  function getHighestRankBorderId(xp) {
+    let best = 'b_rookie';
+    for (let i = 0; i < RANK_BORDERS.length; i++) {
+      if (xp >= RANK_BORDERS[i].reqXp) best = RANK_BORDERS[i].id;
+    }
+    return best;
+  }
   function getActiveBorderId(style, xp) {
     const f = ALL_BORDERS.find(b => b.id === style.eqB);
-    return (f && isBorderUnlocked(f, style, xp)) ? f.id : 'b_rookie';
+    if (f && f.id !== 'b_rookie' && isBorderUnlocked(f, style, xp)) return f.id;
+    return getHighestRankBorderId(xp);
   }
 
   // ---- 5. CSS Layer (Upright Sculptural SVG + Swirling Energy Halo) ----
@@ -32249,11 +32257,27 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
     return window.__3rsPublicProfiles || window.__scProfiles || {};
   }
 
+  function maskPubWord(w) {
+    if (!w) return '';
+    if (w.length === 1) return w;
+    if (w.length === 2) return w[0] + '*';
+    return w[0] + '*'.repeat(w.length - 2) + w[w.length - 1];
+  }
+  function maskPubKey(name, stripDots) {
+    let clean = cleanName(name).toLowerCase();
+    if (stripDots) clean = clean.replace(/\./g, '');
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    if (parts.length === 1) return maskPubWord(parts[0]);
+    const out = parts.slice(0, -1).map(maskPubWord);
+    out.push(parts[parts.length - 1][0] + '.');
+    return out.join(' ');
+  }
   function lookupProfile(name) {
     const key = cleanName(name).toLowerCase();
     if (!key) return null;
     const map = getPublicProfilesMap();
-    return map[key] || null;
+    return map[key] || map[maskPubKey(key, false)] || map[maskPubKey(key, true)] || null;
   }
 
   // Supports compact "borderId|emblemId" format (future Code.gs field) or direct fields
@@ -32353,7 +32377,8 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
       const rankPill = card.querySelector('.rs-rank-pill')?.textContent || '';
       const prof = lookupProfile(winnerName);
       const pub = parsePublicStyle(prof);
-      const borderId = pub.eqB || rankBorderFromXpOrTitle(prof?.totalXp || prof?.xp, rankPill) || 'b_rookie';
+      const rankB = rankBorderFromXpOrTitle(prof?.totalXp || prof?.xp, rankPill);
+      const borderId = (pub.eqB && pub.eqB !== 'b_rookie') ? pub.eqB : (rankB || pub.eqB || 'b_rookie');
 
       shop.applyFrame(ring, borderId);
       if (pub.eqE && shop.applyShopEmblem) {
@@ -32394,8 +32419,12 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
         eqE = pub.eqE;
         photoUrl = (prof && prof.avatarType === 'image') ? safeUrl(prof.avatarValue) : '';
         ico = (prof && prof.avatarType === 'icon' && prof.avatarValue) ? String(prof.avatarValue) : '';
-        const rankB = rankBorderFromXpOrTitle(prof?.totalXp || prof?.xp, prof?.rankTitle || '');
-        borderId = pub.eqB || rankB || (isEnrolled ? 'b_rookie' : '');
+        const rowXpText = tr.querySelector('[data-xp-td="xp"]')?.textContent || '';
+        const rowXpNum = parseInt(rowXpText.replace(/[^0-9]/g, ''), 10) || 0;
+        const rowRankText = tr.querySelector('[data-xp-td="rank"]')?.textContent || '';
+        const bestXp = Math.max(Number(prof?.totalXp || prof?.xp) || 0, rowXpNum);
+        const rankB = rankBorderFromXpOrTitle(bestXp, prof?.rankTitle || rowRankText);
+        borderId = (pub.eqB && pub.eqB !== 'b_rookie') ? pub.eqB : (rankB || pub.eqB || (isEnrolled ? 'b_rookie' : ''));
       }
 
       let wrap = nameCell.querySelector(':scope > .r3-lb-name-flex');
@@ -32484,7 +32513,7 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
       } else {
         eqE = pub.eqE;
         const rankB = rankBorderFromXpOrTitle(prof?.totalXp || prof?.xp, prof?.rankTitle || '');
-        borderId = pub.eqB || rankB || (isVipStyle ? 'b_rookie' : '');
+        borderId = (pub.eqB && pub.eqB !== 'b_rookie') ? pub.eqB : (rankB || pub.eqB || (isVipStyle ? 'b_rookie' : ''));
       }
 
       // Upgrade any raw emoji text span inside scAvatarHtml() to our modern vector emblem
@@ -32561,7 +32590,7 @@ let pubFetchInFlight = false;
     const now = Date.now();
     const hasProfiles = Object.keys(getPublicProfilesMap()).length > 0;
     if (pubFetchInFlight) return;
-    if (!force && hasProfiles && (now - pubLastFetchAt) < 120000) return;
+   if (!force && hasProfiles && (now - pubLastFetchAt) < 45000) return;
     if (!force && !hasProfiles && (now - pubLastFetchAt) < 15000) return;
     const url = resolveStudioApiUrl();
     if (!url) return;
@@ -32582,17 +32611,35 @@ let pubFetchInFlight = false;
   }
   window.StudioStyleSocial = {
     refresh: syncAll,
+    refreshPublicProfiles: () => ensurePublicProfilesLoaded(true),
     getPublicStyleCode: () => {
       const st = window.StudioStyleShop?.getState?.() || { eqB: 'b_rookie', eqE: '' };
       const eqB = window.StudioStyleShop?.getActiveBorderId?.() || st.eqB || 'b_rookie';
-      return eqB + (st.eqE ? '|' + st.eqE : '');
+      const pins = Array.isArray(st.pins) ? st.pins.slice(0, 3).join(',') : '';
+      return [eqB, st.eqE || '', st.eqBu || '', st.eqNp || '', st.eqT || '', st.eqBn || '', pins].join('|');
     }
   };
+
+  let pubSyncTimer = 0;
+  function onStyleOrVaultChanged() {
+    schedule();
+    clearTimeout(pubSyncTimer);
+    pubSyncTimer = setTimeout(async () => {
+      if (window.__3rsSwitchingAccount) return;
+      try {
+        if (typeof window.__3rsFlushCurrentAccount === 'function') {
+          await window.__3rsFlushCurrentAccount(1500);
+        }
+      } catch (_) {}
+      ensurePublicProfilesLoaded(true);
+    }, 1200);
+  }
 
   syncAll();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncAll, { once: true });
   window.addEventListener('load', () => { syncAll(); setTimeout(syncAll, 700); setTimeout(syncAll, 2000); }, { once: true });
-  window.addEventListener('3rs:styleUpdated', schedule);
+  window.addEventListener('3rs:styleUpdated', onStyleOrVaultChanged);
+  window.addEventListener('3rs:vaultUpdated', onStyleOrVaultChanged);
   window.addEventListener('3rs:progressUpdated', schedule);
   window.addEventListener('storage', schedule);
   ensurePublicProfilesLoaded(false);
@@ -33801,6 +33848,33 @@ let pubFetchInFlight = false;
     return window.__3rsPublicProfiles || window.__scProfiles || {};
   }
 
+  function cleanSocialName(raw) {
+    return String(raw || '')
+      .replace(/^(?:🏆|🥈|🥉|🥇|\s)+/, '')
+      .replace(/^\d+\.\s*/, '')
+      .replace(/\(\s*you\s*\)/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function maskSocialWord(w) {
+    if (!w) return '';
+    if (w.length === 1) return w;
+    if (w.length === 2) return w[0] + '*';
+    return w[0] + '*'.repeat(w.length - 2) + w[w.length - 1];
+  }
+
+  function maskSocialKey(name, stripDots) {
+    let clean = cleanSocialName(name).toLowerCase();
+    if (stripDots) clean = clean.replace(/\./g, '');
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    if (parts.length === 1) return maskSocialWord(parts[0]);
+    const out = parts.slice(0, -1).map(maskSocialWord);
+    out.push(parts[parts.length - 1][0] + '.');
+    return out.join(' ');
+  }
+
   function getUserSocial(name, isMe) {
     if (isMe) {
       const s = V.getState();
@@ -33811,29 +33885,62 @@ let pubFetchInFlight = false;
         eqBn: s.eqBn && BN_IDS.has(s.eqBn) ? s.eqBn : ''
       };
     }
-    const key = String(name || '').trim().toLowerCase();
-    const prof = key ? getPubMap()[key] : null;
+    const key = cleanSocialName(name).toLowerCase();
+    const map = getPubMap();
+    const prof = key ? (map[key] || map[maskSocialKey(key, false)] || map[maskSocialKey(key, true)]) : null;
     if (!prof || !prof.style) return null;
     return parsePubStyle(prof.style);
   }
 
   function getMyDisplayName() {
     try {
-      const p = JSON.parse(localStorage.getItem('3rs_profile_v1') || localStorage.getItem('3rs_user_profile') || '{}');
-      return String(p.displayName || p.name || '').trim().toLowerCase();
-    } catch (_) { return ''; }
+      const sp = window.__3rsSelfPrivacy || {};
+      if (sp.realName) return cleanSocialName(sp.realName).toLowerCase();
+      const selfAv = document.querySelector('#leaderboard-tbody tr.is-me [data-r3-lb-sig]');
+      if (selfAv) {
+        const parts = (selfAv.getAttribute('data-r3-lb-sig') || '').split('|');
+        if (parts[4] && parts[4].trim()) return cleanSocialName(parts[4]).toLowerCase();
+      }
+      const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
+      if (sess && sess.name) return cleanSocialName(sess.name).toLowerCase();
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('3rs_profile_')) {
+          const obj = JSON.parse(localStorage.getItem(k) || 'null');
+          if (obj && (obj.displayName || obj.name)) {
+            return cleanSocialName(obj.displayName || obj.name).toLowerCase();
+          }
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function isSelfSocialName(raw) {
+    const key = cleanSocialName(raw).toLowerCase();
+    if (!key || key === 'reviewee' || key === 'test reviewee') return false;
+    const sp = window.__3rsSelfPrivacy || {};
+    const me = getMyDisplayName();
+    const cands = new Set([
+      me,
+      sp.realName ? cleanSocialName(sp.realName).toLowerCase() : '',
+      sp.maskedName ? cleanSocialName(sp.maskedName).toLowerCase() : '',
+      me ? maskSocialKey(me, false) : '',
+      me ? maskSocialKey(me, true) : ''
+    ].filter(Boolean));
+    return cands.has(key);
   }
 
   function applyBannerToRoyal() {
     const card = document.querySelector('.royal-spotlight-card');
     if (!card) return;
     const nameEl = card.querySelector('.rs-name');
-    const name = nameEl ? nameEl.textContent.trim() : '';
-    const me = getMyDisplayName();
-    const soc = getUserSocial(name, Boolean(me && name.toLowerCase() === me));
+    const name = nameEl ? cleanSocialName(nameEl.textContent) : '';
+    const isMe = Boolean(card.querySelector('.rs-privacy-btn, [data-xp-photo-toggle]')) || isSelfSocialName(name);
+    const soc = getUserSocial(name, isMe);
     const bn = soc && BN_IDS.has(soc.eqBn) ? soc.eqBn : '';
     // Keep Royal #1 14-day bubble unlocked for current spotlight winner if it's you
-    if (me && name && name.toLowerCase() === me) {
+    if (isMe && name) {
       const s = V.getState();
       const target = Date.now() + 14 * 86400000;
       if ((Number(s.wk1) || 0) < Date.now() + 86400000) {
@@ -33842,19 +33949,36 @@ let pubFetchInFlight = false;
     }
     BN_IDS.forEach(id => card.classList.remove('r3-bn-bg--' + id));
     if (bn) card.classList.add('r3-bn-bg--' + bn);
+    if (nameEl) {
+      NP_IDS.forEach(id => nameEl.classList.remove('r3-np', 'r3-np--' + id));
+      if (soc && soc.eqNp && NP_IDS.has(soc.eqNp)) nameEl.classList.add('r3-np', 'r3-np--' + soc.eqNp);
+      const rsChip = card.querySelector('.r3-title-chip');
+      const tDef = soc && soc.eqT ? TITLE_MAP[soc.eqT] : null;
+      if (tDef) {
+        if (!rsChip) {
+          const ch = document.createElement('span');
+          ch.className = 'r3-title-chip';
+          ch.textContent = tDef.text;
+          nameEl.insertAdjacentElement('afterend', ch);
+        } else if (rsChip.textContent !== tDef.text) {
+          rsChip.textContent = tDef.text;
+        }
+      } else if (rsChip) {
+        rsChip.remove();
+      }
+    }
   }
 
   function applyToLeaderboard() {
     const tb = document.getElementById('leaderboard-tbody');
     if (!tb) return;
-    const me = getMyDisplayName();
     tb.querySelectorAll('tr').forEach(tr => {
-      const nameEl = tr.querySelector('.lb-name, .r3-lb-name') || tr.querySelector('td:nth-child(2) strong, td:nth-child(2) span');
+      const nameEl = tr.querySelector('.r3-lb-name-flex > strong, .lb-name, .r3-lb-name, td:nth-child(2) strong');
       if (!nameEl) return;
-      const rawName = (nameEl.getAttribute('data-r3-raw-name') || nameEl.textContent || '').trim();
+      const rawName = cleanSocialName(nameEl.textContent);
       if (!rawName) return;
-      if (!nameEl.getAttribute('data-r3-raw-name')) nameEl.setAttribute('data-r3-raw-name', rawName);
-      const isMe = Boolean(me && rawName.toLowerCase() === me);
+      nameEl.setAttribute('data-r3-raw-name', rawName);
+      const isMe = tr.classList.contains('is-me') || isSelfSocialName(rawName);
       const soc = getUserSocial(rawName, isMe);
       NP_IDS.forEach(id => nameEl.classList.remove('r3-np', 'r3-np--' + id));
       if (soc && soc.eqNp && NP_IDS.has(soc.eqNp)) {
@@ -33880,17 +34004,16 @@ let pubFetchInFlight = false;
   function applyToChat() {
     const body = document.getElementById('sc-body');
     if (!body) return;
-    const me = getMyDisplayName();
     body.querySelectorAll('[data-msg-id], .sc-msg, .r3-chat-row').forEach(row => {
       const authorEl = row.querySelector('strong, b, .sc-author');
       if (!authorEl) return;
-      const name = authorEl.textContent.trim();
-      const soc = getUserSocial(name, Boolean(me && name.toLowerCase() === me));
-      if (!soc) return;
+      const name = cleanSocialName(authorEl.textContent);
+      const soc = getUserSocial(name, isSelfSocialName(name));
       NP_IDS.forEach(id => authorEl.classList.remove('r3-np', 'r3-np--' + id));
+      BUBBLE_IDS.forEach(id => row.classList.remove('r3-bu', 'r3-bu--' + id));
+      if (!soc) return;
       if (soc.eqNp && NP_IDS.has(soc.eqNp)) authorEl.classList.add('r3-np', 'r3-np--' + soc.eqNp);
       if (soc.eqBu && BUBBLE_IDS.has(soc.eqBu)) {
-        BUBBLE_IDS.forEach(id => row.classList.remove('r3-bu', 'r3-bu--' + id));
         row.classList.add('r3-bu', 'r3-bu--' + soc.eqBu);
       }
     });
@@ -34632,13 +34755,32 @@ let pubFetchInFlight = false;
     } catch (_) { return ''; }
   }
 
+  function maskPinWord(w) {
+    if (!w) return '';
+    if (w.length === 1) return w;
+    if (w.length === 2) return w[0] + '*';
+    return w[0] + '*'.repeat(w.length - 2) + w[w.length - 1];
+  }
+
+  function maskPinKey(name, stripDots) {
+    let clean = String(name || '').replace(/\(\s*you\s*\)/gi, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (stripDots) clean = clean.replace(/\./g, '');
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    if (parts.length === 1) return maskPinWord(parts[0]);
+    const out = parts.slice(0, -1).map(maskPinWord);
+    out.push(parts[parts.length - 1][0] + '.');
+    return out.join(' ');
+  }
+
   function getPinsForUser(name, isMe) {
     if (isMe) {
       const st = V.getState();
       return (Array.isArray(st.pins) ? st.pins : []).filter(id => BADGE_MAP[id]).slice(0, 3);
     }
     const pub = window.__3rsPublicProfiles || window.__scProfiles || {};
-    const prof = pub[String(name || '').trim().toLowerCase()];
+    const key = String(name || '').replace(/\(\s*you\s*\)/gi, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const prof = key ? (pub[key] || pub[maskPinKey(key, false)] || pub[maskPinKey(key, true)]) : null;
     if (!prof || !prof.style) return [];
     const pinCsv = String(prof.style).split('|')[6] || '';
     return pinCsv.split(',').filter(id => BADGE_MAP[id]).slice(0, 3);
@@ -34663,27 +34805,42 @@ let pubFetchInFlight = false;
 
   function syncPinsAcrossUI() {
     injectCss();
-    const me = getMyDisplayName();
+    const sp = window.__3rsSelfPrivacy || {};
+    const isSelf = n => {
+      const k = String(n || '').replace(/\(\s*you\s*\)/gi, '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!k) return false;
+      const r = String(sp.realName || '').trim().toLowerCase();
+      const m = String(sp.maskedName || '').trim().toLowerCase();
+      return (r && k === r) || (m && k === m);
+    };
 
-    // Royal Reviewee Spotlight
+    // Royal Reviewee Spotlight (defer to v2 crest strip when present)
     const rs = document.querySelector('.royal-spotlight-card');
     if (rs) {
-      const nameEl = rs.querySelector('.rs-name');
-      const name = nameEl ? nameEl.textContent.trim() : '';
-      if (nameEl && nameEl.parentElement) {
-        renderStrip(nameEl.parentElement, getPinsForUser(name, Boolean(me && name.toLowerCase() === me)));
+      if (rs.querySelector('.r3-pin-strip-v2')) {
+        rs.querySelectorAll('.r3-pin-strip').forEach(el => el.remove());
+      } else {
+        const nameEl = rs.querySelector('.rs-name');
+        const name = nameEl ? nameEl.textContent.trim() : '';
+        if (nameEl && nameEl.parentElement) {
+          renderStrip(nameEl.parentElement, getPinsForUser(name, Boolean(rs.querySelector('.rs-privacy-btn, [data-xp-photo-toggle]')) || isSelf(name)));
+        }
       }
     }
 
-    // Leaderboard rows
+    // Leaderboard rows (defer to v2 crest strip when present)
     const tb = document.getElementById('leaderboard-tbody');
     if (tb) {
       tb.querySelectorAll('tr').forEach(tr => {
-        const nameEl = tr.querySelector('.lb-name, .r3-lb-name') || tr.querySelector('td:nth-child(2) strong, td:nth-child(2) span');
+        if (tr.querySelector('.r3-pin-strip-v2')) {
+          tr.querySelectorAll('.r3-pin-strip').forEach(el => el.remove());
+          return;
+        }
+        const nameEl = tr.querySelector('.r3-lb-name-flex > strong, .lb-name, .r3-lb-name, td:nth-child(2) strong');
         if (!nameEl || !nameEl.parentElement) return;
-        const raw = (nameEl.getAttribute('data-r3-raw-name') || nameEl.textContent || '').trim();
+        const raw = nameEl.textContent.replace(/\(\s*you\s*\)/gi, '').replace(/\s+/g, ' ').trim();
         if (!raw) return;
-        renderStrip(nameEl.parentElement, getPinsForUser(raw, Boolean(me && raw.toLowerCase() === me)));
+        renderStrip(nameEl.parentElement, getPinsForUser(raw, tr.classList.contains('is-me') || isSelf(raw)));
       });
     }
   }
