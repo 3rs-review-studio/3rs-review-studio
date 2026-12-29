@@ -5170,6 +5170,9 @@ if (currentAuthMode === 'register') {
         saveState();
         syncAuthDisplay();
         renderLeaderboard();
+        window.dispatchEvent(new CustomEvent('3rs:privacy-changed', {
+          detail: { hideNamePublic: !!this.checked }
+        }));
       });
 
       onEl('logout-btn', 'click', async function () {
@@ -5614,6 +5617,7 @@ if (currentAuthMode === 'register') {
         }
         return { trackId: tid, level: lvl, trackName: tName };
       }
+      window.getLbTrackMeta_ = getLbTrackMeta_;
 
       async function fetchPublicLeaderboard() {
         let loadedFromApi = false;
@@ -5723,14 +5727,25 @@ if (currentAuthMode === 'register') {
         let rows = liveLeaderboardRows.length ? liveLeaderboardRows.slice() : SEEDED_BENCHMARKS.slice();
 
         const myWeighted = parseFloat(calcWeighted(state.scores).toFixed(2));
-        const myNameDisplay = state.hideNamePublic ? maskDisplayName(state.displayName) : state.displayName;
+        const myMaskedName = maskDisplayName(state.displayName);
+        const myNameDisplay = state.hideNamePublic ? myMaskedName : state.displayName;
+        window.__3rsSelfPrivacy = {
+          realName: String(state.displayName || '').trim(),
+          maskedName: String(myMaskedName || '').trim(),
+          hidePublic: !!state.hideNamePublic,
+          trackName: myTrackName
+        };
         const myTotalTime = (state.attempts || []).reduce((s, a) => s + (Number(a.elapsedSec) || 0), 0);
         const myAvgAcc = state.attempts.length
           ? Math.round(state.attempts.reduce((s, a) => s + (Number(a.pct) || 0), 0) / state.attempts.length)
           : 0;
 
         if (activeGmail || myWeighted > 0 || state.attempts.length > 0) {
-          rows = rows.filter(r => r.name !== myNameDisplay && r.name !== state.displayName);
+          const normSelfName = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+          const mySelfNames = new Set(
+            [myNameDisplay, state.displayName, myMaskedName].map(normSelfName).filter(Boolean)
+          );
+          rows = rows.filter(r => !mySelfNames.has(normSelfName(r.name)));
           rows.push({
             name: myNameDisplay + ' (You)',
             tier: isEnrolledUser() ? 'ENROLLED' : 'FREE',
@@ -19845,20 +19860,72 @@ renderStudioHub('mocks');
       }
     }
 
-    const top = res.weeklyTop && res.weeklyTop[0];
-    if (top && Number(top.weekly) > 0) {
-      renderSpotlightCard(wrap, top);
-    } else if (mine && Number(mine.total) > 0) {
-      renderSpotlightCard(wrap, { ...mine, weekly: mine.weekly || mine.total });
-    } else {
-      const freshXp = loadXP();
-      renderSpotlightCard(wrap, {
-        userKey: u.userKey,
-        name: u.name,
-        school: u.school,
-        photo: u.localPhoto,
-        weekly: freshXp.weekly || freshXp.total,
-        total: freshXp.total
+    function patchSpotlightSelf(entry, weekKey) {
+      if (!entry) return entry;
+      const sp = window.__3rsSelfPrivacy || {};
+      const en = normLbMaskName(entry.name);
+      const rNorm = normLbMaskName(sp.realName || u.name || '');
+      const mNorm = normLbMaskName(sp.maskedName || '');
+      const isSelf = Boolean(
+        en && en !== 'reviewee' && en !== 'test reviewee' &&
+        ((rNorm && en === rNorm) || (mNorm && en === mNorm))
+      );
+      if (!isSelf) return entry;
+      const curXp = loadXP();
+      const sameWeek = !weekKey || !curXp.weekKey || curXp.weekKey === weekKey;
+      const hasPriv = typeof sp.hidePublic === 'boolean';
+      return {
+        ...entry,
+        name: hasPriv
+          ? (sp.hidePublic ? (sp.maskedName || entry.name) : (sp.realName || entry.name))
+          : entry.name,
+        weekly: sameWeek ? Math.max(Number(entry.weekly) || 0, Number(curXp.weekly) || 0) : Number(entry.weekly) || 0,
+        total: Math.max(Number(entry.total) || 0, Number(curXp.total) || 0)
+      };
+    }
+
+    function drawSpotlightFromRes(curRes) {
+      const validWeekly = ((curRes && curRes.weeklyTop) || []).filter(r => r && r.inStudents !== false);
+      const top = validWeekly[0];
+      if (top && Number(top.weekly) > 0) {
+        renderSpotlightCard(wrap, patchSpotlightSelf(top, curRes && curRes.weekKey));
+      } else if (mine && Number(mine.total) > 0) {
+        renderSpotlightCard(wrap, patchSpotlightSelf({ ...mine, weekly: mine.weekly || mine.total }, curRes && curRes.weekKey));
+      } else {
+        const freshXp = loadXP();
+        renderSpotlightCard(wrap, patchSpotlightSelf({
+          userKey: u.userKey,
+          name: u.name,
+          school: u.school,
+          photo: u.localPhoto,
+          weekly: freshXp.weekly || freshXp.total,
+          total: freshXp.total
+        }, curRes && curRes.weekKey));
+      }
+    }
+
+    window.__3rsLastSpotlightRes = res;
+    drawSpotlightFromRes(res);
+
+    if (!window.__3rsPrivacySpotlightBound) {
+      window.__3rsPrivacySpotlightBound = true;
+      window.addEventListener('3rs:privacy-changed', async () => {
+        drawSpotlightFromRes(window.__3rsLastSpotlightRes || res);
+        const lbBody = document.getElementById('leaderboard-tbody');
+        if (lbBody) lbBody.dataset.xpSortSig = '';
+        enhanceLeaderboardTable();
+        try {
+          if (typeof window.__3rsFlushCurrentAccount === 'function') {
+            await window.__3rsFlushCurrentAccount(1500);
+          }
+          const freshRes = await fetchLeaderboardShared(true);
+          if (freshRes) {
+            window.__3rsLastSpotlightRes = freshRes;
+            drawSpotlightFromRes(freshRes);
+          }
+        } catch (_) {}
+        if (lbBody) lbBody.dataset.xpSortSig = '';
+        enhanceLeaderboardTable();
       });
     }
   }
@@ -20634,22 +20701,34 @@ renderStudioHub('mocks');
      rowXp = myState.total;
      if (myKey) matchedKeys.add(myKey);
      if (myCleanName) matchedNames.add(myCleanName);
+     const selfPriv = window.__3rsSelfPrivacy || {};
      const myCellNorm = normLbMaskName(tr.cells[1]?.querySelector('strong, b')?.textContent || tr.cells[1]?.textContent || '');
-     const selfMatch = cachedLBUsers.find(r =>
-       (myKey && String(r.userKey || '').toLowerCase().trim() === myKey) ||
-       (myCellNorm && normLbMaskName(r.name) === myCellNorm) ||
-       (myCleanName && cleanMatchName(r.name) === myCleanName)
-     );
+     const myRealNorm = normLbMaskName(selfPriv.realName || me.name || '');
+     const myMaskNorm = normLbMaskName(selfPriv.maskedName || '');
+     const selfMatch = cachedLBUsers.find(r => {
+       const rk = String(r.userKey || '').toLowerCase().trim();
+       const rn = normLbMaskName(r.name);
+       const rc = cleanMatchName(r.name);
+       return (
+         (myKey && rk === myKey) ||
+         (myCellNorm && rn === myCellNorm) ||
+         (myRealNorm && rn === myRealNorm) ||
+         (myMaskNorm && rn === myMaskNorm) ||
+         (myCleanName && rc === myCleanName)
+       );
+     });
      if (selfMatch) {
        if (selfMatch.userKey) matchedKeys.add(String(selfMatch.userKey).toLowerCase().trim());
        const sn = normLbMaskName(selfMatch.name);
        if (sn && sn !== 'reviewee' && sn !== 'test reviewee') matchedNames.add(sn);
      }
+     if (myRealNorm && myRealNorm !== 'reviewee' && myRealNorm !== 'test reviewee') matchedNames.add(myRealNorm);
+     if (myMaskNorm && myMaskNorm !== 'reviewee' && myMaskNorm !== 'test reviewee') matchedNames.add(myMaskNorm);
      const sess = typeof window.__get3RsSession === 'function' ? window.__get3RsSession() : null;
      const sessTrackObjName = sess && sess.track && typeof sess.track === 'object'
        ? (sess.track.name || sess.track.shortName || '') : '';
      rowTrack = resolveFriendlyTrack(
-       (selfMatch && selfMatch.trackName) || sessTrackObjName || (sess && sess.trackName) || '',
+       (selfMatch && selfMatch.trackName) || selfPriv.trackName || sessTrackObjName || (sess && sess.trackName) || '',
        (selfMatch && selfMatch.trackId) || (sess && sess.trackId) || tr.dataset.trackId || '',
        (selfMatch && selfMatch.level) || (sess && sess.level) || tr.dataset.level || ''
      );
