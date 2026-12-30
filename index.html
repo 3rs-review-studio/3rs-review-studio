@@ -6582,15 +6582,20 @@ if (viewName === 'all') {
       });
 
       onEl('save-target-btn', 'click', () => {
-        const val = parseFloat(document.getElementById('custom-target-input').value);
-        if (!isNaN(val) && val >= 50 && val <= 99.99) {
-          state.targetRating = parseFloat(val.toFixed(2));
-          saveState();
-          updateReadinessUI();
-          renderLeaderboard();
-        }
-        document.getElementById('target-modal').classList.add('hidden');
-      });
+    const val = parseFloat(document.getElementById('custom-target-input').value);
+    if (!isNaN(val) && val >= 50 && val <= 99.99) {
+      state.targetRating = parseFloat(val.toFixed(2));
+      try {
+        const ap = JSON.parse(localStorage.getItem('3rs_auto_progress_v1') || '{}') || {};
+        ap.targetRating = state.targetRating;
+        localStorage.setItem('3rs_auto_progress_v1', JSON.stringify(ap));
+      } catch (_) {}
+      saveState();
+      updateReadinessUI();
+      renderLeaderboard();
+    }
+    document.getElementById('target-modal').classList.add('hidden');
+  });
 
       onEl('close-locked-btn', 'click', () => {
         document.getElementById('locked-modal').classList.add('hidden');
@@ -24751,7 +24756,8 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
     let studentName = 'Future LPT';
     let tier = 'FREE';
     let scores = { gened: 0, profed: 0, major: 0 };
-    let targetRating = 80;
+let targetRating = 80;
+    let hasProfTarget = false;
 
     try {
       const gmail = (localStorage.getItem('3rs_active_gmail_v4') || localStorage.getItem('3rs_active_gmail') || '').trim().toLowerCase();
@@ -24763,6 +24769,11 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
           studentName = String(rawProf.displayName || rawProf.fullName || rawProf.name).split(/\s+/)[0] || studentName;
         }
         if (rawProf.tier) tier = String(rawProf.tier).toUpperCase() === 'ENROLLED' ? 'ENROLLED' : 'FREE';
+        const pt = Number(rawProf.targetRating);
+        if (Number.isFinite(pt) && pt >= 50 && pt <= 100) {
+          targetRating = pt;
+          hasProfTarget = true;
+        }
       }
     } catch (_) {}
 
@@ -24776,7 +24787,7 @@ compactEntries.push([dIt.rawIdx, dIt.choicePerm.join(''), pickedDisp, correctDis
             major: Number(ap.scores.major) || 0
           };
         }
-        if (ap.targetRating) targetRating = Number(ap.targetRating) || 80;
+        if (!hasProfTarget && ap.targetRating) targetRating = Number(ap.targetRating) || 80;
       }
     } catch (_) {}
 
@@ -25546,7 +25557,7 @@ const mergedScores = {
           action: 'syncProfile',
           gmail: email,
           passcodeHash: auth.passcodeHash,
-          targetRating: (bundle.__syncV1.auto && bundle.__syncV1.auto.targetRating) || 80,
+          targetRating: Number((readJson(`3rs_profile_${email}`, null) || readJson(`3rs_gmail_profile_${email}`, null) || {}).targetRating) || (bundle.__syncV1.auto && Number(bundle.__syncV1.auto.targetRating)) || 80,
           progressJson: jsonStr
         })
       });
