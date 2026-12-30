@@ -32986,7 +32986,7 @@ setText(quizPill, `${pl(s.hoDone, 'Handout')} • ${pl(s.tsDone, 'Test')} • ${
         `<tr><td>Flashcard Decks Mastered</td><td>+15 each (${coins.counts.fc} done)</td><td>+${coins.bonusFc}</td></tr>` +
         `<tr><td>Mock Boards Completed</td><td>+25 each (${coins.counts.mb} done)</td><td>+${coins.bonusMb}</td></tr>` +
         `<tr><td>Streak Milestones</td><td>3d +15 • 7d +35 • 14d +75 • 30d +150 (best ${coins.counts.longest}d)</td><td>+${coins.bonusStreak}</td></tr>` +
-`<tr><td>Rank-Up Milestones</td><td>5k +150 • 15k +400 • 35k +800 • 100k +2,000 (${Number(coins.xpTotal || 0).toLocaleString()} XP)</td><td>+${coins.bonusRank}</td></tr>`
+`<tr><td>Rank-Up Milestones</td><td>5k +150 • 15k +400 • 35k +800 • 100k +2,000 (${Number(coins.xpTotal || 0).toLocaleString()} XP)</td><td>+${coins.bonusRank}</td></tr>` +
         `<tr><td colspan="2"><strong>Total Spent in Shop</strong></td><td style="color:#fb7185;">−${coins.spent.toLocaleString()}</td></tr>` +
         `<tr><td colspan="2"><strong>Available Balance</strong></td><td style="color:#facc15;">${coins.balance.toLocaleString()} 3Rs Coins</td></tr></table>`;
     }
