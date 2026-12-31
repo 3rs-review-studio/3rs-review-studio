@@ -42702,124 +42702,213 @@ html[data-r3-motion="off"] .r3cv-drop {
   transform: rotate(180deg);
 }
 
-/* Pop-open panel bar & zero-deletion visibility rules for #view-dashboard */
-#r3cv-panel-bar {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 0 0 10px 0;
-  padding: 9px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(212, 175, 55, 0.36);
-  background: linear-gradient(90deg, rgba(251, 191, 36, 0.12) 0%, rgba(11, 20, 36, 0.92) 70%);
-  color: #f8fafc;
+/* Always hide flagged sidebar subsection items & Student Dashboard chevron */
+[data-r3cv-sub-hidden="1"] {
+  display: none !important;
 }
-html:not(.dark) #r3cv-panel-bar {
-  background: linear-gradient(90deg, rgba(217, 119, 6, 0.12) 0%, #fffaf0 70%);
-  color: #1e293b;
-  border-color: rgba(161, 118, 36, 0.38);
-}
-#r3cv-panel-bar.r3cv-open {
-  display: flex;
-  animation: r3cv-pop 160ms ease-out;
-}
-.r3cv-panel-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-}
-.r3cv-panel-close {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(212, 175, 55, 0.4);
-  background: rgba(15, 27, 48, 0.85);
-  color: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-html:not(.dark) .r3cv-panel-close {
-  background: #f4ece0;
-}
-@keyframes r3cv-pop {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+[data-r3cv-solo-row="1"] {
+  grid-template-columns: minmax(0, 1fr) !important;
 }
 
-/* Bottom clearance so the Ask Rody AI FAB never overlaps opened cards */
-#view-dashboard .md-wrap {
-  padding-bottom: 84px;
-}
-
-/* Default unified state: redundant bottom dashboard cards stay live in DOM, hidden visually */
+/* Keep closed legacy grids hidden inside #view-dashboard (live in DOM) */
 #view-dashboard[data-r3cv-panel="none"] .md-top-grid,
 #view-dashboard[data-r3cv-panel="none"] .md-bottom-grid {
   display: none !important;
 }
+#view-dashboard .md-wrap {
+  padding-bottom: 84px;
+}
 
-/* Panel: Conservatory Vitality (Donut + Readiness Simulator) */
-#view-dashboard[data-r3cv-panel="vitality"] .md-top-grid {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  margin-bottom: 12px;
+/* Centered Mystic Modal Overlay (GPU-light scrim, zero backdrop-filter blur) */
+body.r3cv-modal-open {
+  overflow: hidden;
+}
+#r3cv-modal-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(3, 8, 18, 0.78);
+}
+#r3cv-modal-shell.r3cv-open {
+  display: flex;
+  animation: r3cv-fade 150ms ease-out;
+}
+#r3cv-modal-dialog {
+  width: 100%;
+  max-width: 680px;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  background: linear-gradient(180deg, #0d1628 0%, #080f1d 100%);
+  color: #f8fafc;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(254, 240, 138, 0.14);
+  overflow: hidden;
   animation: r3cv-pop 170ms ease-out;
 }
-#view-dashboard[data-r3cv-panel="vitality"] .md-top-grid .md-kpi-grid,
-#view-dashboard[data-r3cv-panel="vitality"] .md-bottom-grid > :nth-child(2),
-#view-dashboard[data-r3cv-panel="vitality"] .md-bottom-grid > :nth-child(3) {
-  display: none !important;
+#r3cv-modal-shell[data-r3cv-modal="date"] #r3cv-modal-dialog {
+  max-width: 520px;
 }
-#view-dashboard[data-r3cv-panel="vitality"] .md-bottom-grid {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  animation: r3cv-pop 190ms ease-out;
+html:not(.dark) #r3cv-modal-dialog {
+  background: linear-gradient(180deg, #fffdf8 0%, #f4ece0 100%);
+  color: #1e293b;
+  border-color: rgba(161, 118, 36, 0.45);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+}
+.r3cv-modal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.26);
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.11) 0%, transparent 65%);
+  flex: 0 0 auto;
+}
+.r3cv-modal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.r3cv-modal-title svg {
+  color: #fbbf24;
+  flex: 0 0 auto;
+}
+html:not(.dark) .r3cv-modal-title svg {
+  color: #a16207;
+}
+.r3cv-modal-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.r3cv-modal-meta {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde047;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  white-space: nowrap;
+}
+html:not(.dark) .r3cv-modal-meta {
+  color: #92400e;
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(161, 118, 36, 0.36);
+}
+.r3cv-modal-meta:empty {
+  display: none;
+}
+.r3cv-modal-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  background: rgba(15, 27, 48, 0.9);
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 130ms ease, transform 120ms ease;
+}
+.r3cv-modal-close:hover {
+  border-color: #fbbf24;
+  transform: translateY(-1px);
+}
+html:not(.dark) .r3cv-modal-close {
+  background: #ede3d2;
+}
+.r3cv-modal-body {
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
 }
 
-/* Panel: To Golden Harvest (Target Exam Date) */
-#view-dashboard[data-r3cv-panel="date"] .md-top-grid,
-#view-dashboard[data-r3cv-panel="date"] .md-bottom-grid > :nth-child(1),
-#view-dashboard[data-r3cv-panel="date"] .md-bottom-grid > :nth-child(3) {
-  display: none !important;
+/* Fallback cohesive styling for live .md-* cards while inside the overlay */
+#r3cv-modal-body .md-card {
+  background: #0f1b30;
+  border: 1px solid rgba(212, 175, 55, 0.24);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.06);
 }
-#view-dashboard[data-r3cv-panel="date"] .md-bottom-grid {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  animation: r3cv-pop 170ms ease-out;
-}
-
-/* Panel: Living Props & Vault (Review Progress + Progress & Vault) */
-#view-dashboard[data-r3cv-panel="vault"] .md-top-grid {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  margin-bottom: 12px;
-  animation: r3cv-pop 170ms ease-out;
-}
-#view-dashboard[data-r3cv-panel="vault"] .md-top-grid .md-analytics-card,
-#view-dashboard[data-r3cv-panel="vault"] .md-kpi-grid > :nth-child(1),
-#view-dashboard[data-r3cv-panel="vault"] .md-kpi-grid > :nth-child(2),
-#view-dashboard[data-r3cv-panel="vault"] .md-kpi-grid > :nth-child(3),
-#view-dashboard[data-r3cv-panel="vault"] .md-bottom-grid > :nth-child(1),
-#view-dashboard[data-r3cv-panel="vault"] .md-bottom-grid > :nth-child(2) {
-  display: none !important;
-}
-#view-dashboard[data-r3cv-panel="vault"] .md-kpi-grid,
-#view-dashboard[data-r3cv-panel="vault"] .md-bottom-grid {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  animation: r3cv-pop 190ms ease-out;
+html:not(.dark) #r3cv-modal-body .md-card {
+  background: #fffaf0;
+  border-color: rgba(161, 118, 36, 0.26);
 }
 
-html[data-r3-motion="off"] #r3cv-panel-bar.r3cv-open,
-html[data-r3-motion="off"] #view-dashboard[data-r3cv-panel] .md-top-grid,
-html[data-r3-motion="off"] #view-dashboard[data-r3cv-panel] .md-bottom-grid {
+/* Popup filter rules (shows only the clicked section's live cards) */
+#r3cv-modal-shell[data-r3cv-modal="vitality"] .md-top-grid,
+#r3cv-modal-shell[data-r3cv-modal="vitality"] .md-bottom-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 14px;
+}
+#r3cv-modal-shell[data-r3cv-modal="vitality"] .md-top-grid .md-kpi-grid,
+#r3cv-modal-shell[data-r3cv-modal="vitality"] .md-bottom-grid > :nth-child(2),
+#r3cv-modal-shell[data-r3cv-modal="vitality"] .md-bottom-grid > :nth-child(3) {
+  display: none !important;
+}
+
+#r3cv-modal-shell[data-r3cv-modal="date"] .md-top-grid,
+#r3cv-modal-shell[data-r3cv-modal="date"] .md-bottom-grid > :nth-child(1),
+#r3cv-modal-shell[data-r3cv-modal="date"] .md-bottom-grid > :nth-child(3) {
+  display: none !important;
+}
+#r3cv-modal-shell[data-r3cv-modal="date"] .md-bottom-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+#r3cv-modal-shell[data-r3cv-modal="vault"] .md-top-grid,
+#r3cv-modal-shell[data-r3cv-modal="vault"] .md-bottom-grid,
+#r3cv-modal-shell[data-r3cv-modal="vault"] .md-kpi-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 14px;
+}
+#r3cv-modal-shell[data-r3cv-modal="vault"] .md-top-grid .md-analytics-card,
+#r3cv-modal-shell[data-r3cv-modal="vault"] .md-kpi-grid > :nth-child(1),
+#r3cv-modal-shell[data-r3cv-modal="vault"] .md-kpi-grid > :nth-child(2),
+#r3cv-modal-shell[data-r3cv-modal="vault"] .md-kpi-grid > :nth-child(3),
+#r3cv-modal-shell[data-r3cv-modal="vault"] .md-bottom-grid > :nth-child(1),
+#r3cv-modal-shell[data-r3cv-modal="vault"] .md-bottom-grid > :nth-child(2) {
+  display: none !important;
+}
+
+@keyframes r3cv-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes r3cv-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+html[data-r3-motion="off"] #r3cv-modal-shell.r3cv-open,
+html[data-r3-motion="off"] #r3cv-modal-dialog {
   animation: none !important;
+}
+@media (max-width: 640px) {
+  #r3cv-modal-shell { padding: 10px; }
+  #r3cv-modal-dialog { max-height: 92vh; border-radius: 14px; }
+  .r3cv-modal-body { padding: 12px; }
 }
 @media (max-width: 760px) {
   .r3cv-frieze { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -43690,9 +43779,10 @@ function isBeedTrack(snap) {
     }
     beds.innerHTML = bh;
 
-    renderDrawer(d);
+renderDrawer(d);
     syncRodyAvatar(false);
     syncRodyScale();
+    updateModalMeta(d);
   }
 
   function updateCountdownChipOnly() {
@@ -43703,8 +43793,13 @@ function isBeedTrack(snap) {
     if (!chip) return;
     var sub = [getText('cd-hours'), getText('cd-mins'), getText('cd-secs')].filter(Boolean).join(' : ');
     var rawD = String(getText('cd-days', '--')).trim();
-    var fmtD = !rawD || rawD === '--' ? '--' : (/d$/i.test(rawD) ? rawD : (rawD + 'd'));
+var fmtD = !rawD || rawD === '--' ? '--' : (/d$/i.test(rawD) ? rawD : (rawD + 'd'));
     chip.innerHTML = esc(fmtD) + ' <small>' + esc(sub) + '</small>';
+    var shell = document.getElementById('r3cv-modal-shell');
+    if (shell && shell.classList.contains('r3cv-open') && shell.getAttribute('data-r3cv-modal') === 'date') {
+      var metaEl = shell.querySelector('.r3cv-modal-meta');
+      if (metaEl) metaEl.textContent = fmtD + (sub ? ' · ' + sub : '');
+    }
   }
 
   function bindSliders() {
@@ -43875,40 +43970,105 @@ var PANEL_TITLES = {
     vault: IC.flame + ' Review Progress & Enrollee Vault'
   };
 
-  function ensurePanelBar() {
-    var dash = document.getElementById('view-dashboard');
-    var mdWrap = dash ? dash.querySelector('.md-wrap') : null;
-    if (!dash || !mdWrap || !ui.root) return null;
-    var bar = document.getElementById('r3cv-panel-bar');
-    if (bar) return bar;
-    bar = document.createElement('div');
-    bar.id = 'r3cv-panel-bar';
-    bar.innerHTML =
-      '<span class="r3cv-panel-title"></span>' +
-      '<button type="button" class="r3cv-panel-close" aria-label="Close panel">' + IC.x + 'Close</button>';
-    bar.querySelector('.r3cv-panel-close').addEventListener('click', function () { setPanel('none'); });
-    mdWrap.insertBefore(bar, ui.root.nextSibling);
-    return bar;
-  }
+  var modalHome = { top: null, bottom: null, topEl: null, bottomEl: null };
 
   function clearStaleInlineHide(el) {
     if (el && el.style && el.style.display === 'none') el.style.display = '';
+  }
+
+  function captureModalNodes() {
+    var dash = document.getElementById('view-dashboard');
+    var mdWrap = dash ? dash.querySelector('.md-wrap') : null;
+    if (!mdWrap) return;
+    if (!modalHome.topEl) modalHome.topEl = mdWrap.querySelector('.md-top-grid');
+    if (!modalHome.bottomEl) modalHome.bottomEl = mdWrap.querySelector('.md-bottom-grid');
+    if (modalHome.topEl && !modalHome.top && modalHome.topEl.parentNode === mdWrap) {
+      modalHome.top = document.createComment('r3cv-top-home');
+      mdWrap.insertBefore(modalHome.top, modalHome.topEl);
+    }
+    if (modalHome.bottomEl && !modalHome.bottom && modalHome.bottomEl.parentNode === mdWrap) {
+      modalHome.bottom = document.createComment('r3cv-bottom-home');
+      mdWrap.insertBefore(modalHome.bottom, modalHome.bottomEl);
+    }
+  }
+
+  function restoreModalNodes() {
+    if (modalHome.top && modalHome.top.parentNode && modalHome.topEl && modalHome.topEl.parentNode !== modalHome.top.parentNode) {
+      modalHome.top.parentNode.insertBefore(modalHome.topEl, modalHome.top.nextSibling);
+    }
+    if (modalHome.bottom && modalHome.bottom.parentNode && modalHome.bottomEl && modalHome.bottomEl.parentNode !== modalHome.bottom.parentNode) {
+      modalHome.bottom.parentNode.insertBefore(modalHome.bottomEl, modalHome.bottom.nextSibling);
+    }
+  }
+
+  function updateModalMeta(d) {
+    var shell = document.getElementById('r3cv-modal-shell');
+    if (!shell || !shell.classList.contains('r3cv-open')) return;
+    var metaEl = shell.querySelector('.r3cv-modal-meta');
+    var resetBtn = shell.querySelector('.r3cv-modal-reset');
+    if (!metaEl) return;
+    var mode = shell.getAttribute('data-r3cv-modal');
+    var data = d || getLiveData();
+    if (mode === 'vitality') {
+      metaEl.textContent = (ui.simulating ? data.vit.toFixed(2) + '% simulated' : data.gwaText + ' weighted');
+      if (resetBtn) resetBtn.style.display = ui.simulating ? 'inline-flex' : 'none';
+    } else if (mode === 'date') {
+      var rawD = String(data.cdDaysText || '').trim();
+      var fmtD = !rawD || rawD === '--' ? '--' : (/d$/i.test(rawD) ? rawD : (rawD + 'd'));
+      metaEl.textContent = fmtD + (data.cdSubText ? ' · ' + data.cdSubText : '');
+      if (resetBtn) resetBtn.style.display = 'none';
+    } else if (mode === 'vault') {
+      metaEl.textContent = data.streak + 'd · ' + data.mocks + ' MB · ' + data.fcTotal + ' FC';
+      if (resetBtn) resetBtn.style.display = 'none';
+    }
+  }
+
+  function ensureModalShell() {
+    var shell = document.getElementById('r3cv-modal-shell');
+    if (shell) return shell;
+    var oldBar = document.getElementById('r3cv-panel-bar');
+    if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
+
+    shell = document.createElement('div');
+    shell.id = 'r3cv-modal-shell';
+    shell.setAttribute('data-r3cv-modal', 'none');
+    shell.setAttribute('role', 'dialog');
+    shell.setAttribute('aria-modal', 'true');
+    shell.innerHTML =
+      '<div id="r3cv-modal-dialog">' +
+        '<div class="r3cv-modal-head">' +
+          '<span class="r3cv-modal-title"></span>' +
+          '<div class="r3cv-modal-head-right">' +
+            '<span class="r3cv-modal-meta"></span>' +
+            '<button type="button" class="r3cv-modal-close r3cv-modal-reset" style="display:none">' + IC.reset + 'Reset</button>' +
+            '<button type="button" class="r3cv-modal-close r3cv-modal-x" aria-label="Close popup">' + IC.x + 'Close</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="r3cv-modal-body" id="r3cv-modal-body"></div>' +
+      '</div>';
+
+    shell.querySelector('.r3cv-modal-x').addEventListener('click', function () { setPanel('none'); });
+    shell.querySelector('.r3cv-modal-reset').addEventListener('click', function () { resetSimToLive(); });
+    shell.addEventListener('click', function (ev) {
+      if (ev.target === shell) { setPanel('none'); return; }
+      if (ev.target.closest('#open-unlock-btn') || ev.target.closest('.open-target-btn')) {
+        setTimeout(function () { setPanel('none'); }, 0);
+      }
+    });
+    document.body.appendChild(shell);
+    return shell;
   }
 
   function setPanel(name) {
     var dash = document.getElementById('view-dashboard');
     if (!dash) return;
     var next = (name === 'vitality' || name === 'date' || name === 'vault') ? name : 'none';
-    dash.setAttribute('data-r3cv-panel', next);
+    captureModalNodes();
+    var shell = ensureModalShell();
+    var body = shell.querySelector('#r3cv-modal-body');
 
-    /* Clear any inline display:none left behind by older subsection handlers */
-    if (next !== 'none') {
-      clearStaleInlineHide(dash.querySelector('.md-top-grid'));
-      clearStaleInlineHide(dash.querySelector('.md-bottom-grid'));
-      clearStaleInlineHide(dash.querySelector('.md-kpi-grid'));
-      var cards = dash.querySelectorAll('.md-card');
-      for (var ci = 0; ci < cards.length; ci++) clearStaleInlineHide(cards[ci]);
-    }
+    dash.setAttribute('data-r3cv-panel', next);
+    shell.setAttribute('data-r3cv-modal', next);
 
     if (ui.root) {
       var map = { sim: 'vitality', date: 'date', props: 'vault' };
@@ -43919,18 +44079,33 @@ var PANEL_TITLES = {
       }
     }
 
-    var bar = ensurePanelBar();
-    if (bar) {
-      if (next === 'none') {
-        bar.classList.remove('r3cv-open');
-      } else {
-        bar.querySelector('.r3cv-panel-title').innerHTML = PANEL_TITLES[next] || '';
-        bar.classList.add('r3cv-open');
-        setTimeout(function () {
-          try { bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
-        }, 50);
-      }
+    if (next === 'none') {
+      shell.classList.remove('r3cv-open');
+      document.body.classList.remove('r3cv-modal-open');
+      restoreModalNodes();
+      return;
     }
+
+    /* Clear any inline display:none left behind by legacy subsection handlers */
+    clearStaleInlineHide(modalHome.topEl);
+    clearStaleInlineHide(modalHome.bottomEl);
+    if (modalHome.topEl) {
+      clearStaleInlineHide(modalHome.topEl.querySelector('.md-kpi-grid'));
+      var tCards = modalHome.topEl.querySelectorAll('.md-card');
+      for (var ti = 0; ti < tCards.length; ti++) clearStaleInlineHide(tCards[ti]);
+      body.appendChild(modalHome.topEl);
+    }
+    if (modalHome.bottomEl) {
+      var bCards = modalHome.bottomEl.querySelectorAll('.md-card');
+      for (var bi = 0; bi < bCards.length; bi++) clearStaleInlineHide(bCards[bi]);
+      body.appendChild(modalHome.bottomEl);
+    }
+
+    shell.querySelector('.r3cv-modal-title').innerHTML = PANEL_TITLES[next] || '';
+    shell.classList.add('r3cv-open');
+    document.body.classList.add('r3cv-modal-open');
+    body.scrollTop = 0;
+    updateModalMeta();
   }
 
   function togglePanel(name) {
@@ -43939,40 +44114,116 @@ var PANEL_TITLES = {
     setPanel(cur === name ? 'none' : name);
   }
 
-  function hideSidebarSubsections() {
-    var re = /^(all dashboard cards|target lept countdown|weighted lept readiness|progress\s*&\s*enrollee vault)$/i;
-    var nodes = document.querySelectorAll('button, a, [role="button"]');
-    var parents = [];
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      if (el.closest('#r3-conservatory-hero') || el.closest('#view-dashboard')) continue;
-      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (re.test(txt)) {
-        el.style.display = 'none';
-        el.setAttribute('data-r3cv-sub-hidden', '1');
-        if (el.parentElement && parents.indexOf(el.parentElement) === -1) parents.push(el.parentElement);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      var shell = document.getElementById('r3cv-modal-shell');
+      if (shell && shell.classList.contains('r3cv-open')) setPanel('none');
+    }
+  });
+  document.addEventListener('click', function (ev) {
+    var shell = document.getElementById('r3cv-modal-shell');
+    if (!shell || !shell.classList.contains('r3cv-open')) return;
+    if (ev.target && ev.target.closest && ev.target.closest('.sb-nav-btn, [data-view]') && !ev.target.closest('#r3cv-modal-shell')) {
+      setPanel('none');
+    }
+  }, true);
+
+  function hideNode(el) {
+    if (!el || el.nodeType !== 1) return;
+    el.setAttribute('data-r3cv-sub-hidden', '1');
+    el.style.setProperty('display', 'none', 'important');
+    if (el.hasAttribute('aria-expanded')) el.setAttribute('aria-expanded', 'false');
+  }
+
+  function isChevronControl(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var tag = el.tagName.toLowerCase();
+    var clsId = ((typeof el.className === 'string' ? el.className : (el.getAttribute('class') || '')) + ' ' +
+                 (el.id || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' +
+                 (el.getAttribute('title') || '')).toLowerCase();
+    var txt = (el.textContent || '').replace(/\s+/g, '').trim();
+    /* Never hide another main sidebar nav section */
+    if (/handout|timed|test|flashcard|mock|leaderboard|style|rody|garden|chat|home|student|dashboard/i.test(txt)) return false;
+    if (/chev|caret|arrow|toggle|expand|collaps|fold|drop|acc|sub-btn/.test(clsId)) return true;
+    if (tag === 'svg' || tag === 'i') return true;
+    if ((tag === 'button' || tag === 'span' || tag === 'div' || tag === 'a') && txt.length <= 2) {
+      if (el.querySelector('svg') || /^[▾▸⌄›‹▼▲▶v^⌄∨❯]+$/.test(txt) || txt === '') return true;
+    }
+    return false;
+  }
+
+  function hideTrailingChevronInside(btn) {
+    if (!btn) return;
+    /* Any explicit chevron/arrow class or icon-only trailing child after "Student Dashboard" text */
+    var kids = btn.querySelectorAll('svg, span, i');
+    var seenLabel = false;
+    var walker = document.createTreeWalker(btn, 5 /* ELEMENT | TEXT */, null);
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeType === 3 && /student\s*dashboard/i.test(node.nodeValue || '')) {
+        seenLabel = true;
+        continue;
+      }
+      if (node.nodeType === 1) {
+        var cName = ((typeof node.className === 'string' ? node.className : (node.getAttribute('class') || '')) + ' ' + (node.getAttribute('aria-label') || '')).toLowerCase();
+        if (/chev|caret|arrow|toggle|expand|drop|fold/.test(cName)) {
+          hideNode(node);
+        } else if (seenLabel && node.tagName.toLowerCase() === 'svg') {
+          hideNode(node);
+        } else if (seenLabel && (node.tagName === 'SPAN' || node.tagName === 'I') && /^[\s▾▸⌄›‹▼▲▶v^∨❯]*$/.test(node.textContent || '') && !node.querySelector('img')) {
+          if (node.textContent.trim() || node.querySelector('svg')) hideNode(node);
+        }
       }
     }
-    for (var p = 0; p < parents.length; p++) {
-      var par = parents[p];
+    /* Fallback: if still 2+ direct SVGs exist inside btn, hide the last one */
+    var svgs = btn.querySelectorAll('svg');
+    if (svgs.length >= 2) hideNode(svgs[svgs.length - 1]);
+  }
+
+  function hideSidebarSubsections() {
+    var subRe = /^(all dashboard cards|target lept countdown|weighted lept readiness|progress\s*&\s*enrollee vault)$/i;
+    var nodes = document.querySelectorAll('button, a, [role="button"]');
+    var subParents = [];
+
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.closest('#r3-conservatory-hero') || el.closest('#view-dashboard') || el.closest('#r3cv-modal-shell')) continue;
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (subRe.test(txt)) {
+        hideNode(el);
+        if (el.parentElement && subParents.indexOf(el.parentElement) === -1) subParents.push(el.parentElement);
+      }
+    }
+
+    for (var p = 0; p < subParents.length; p++) {
+      var par = subParents[p];
       var visLeft = 0;
       for (var c = 0; c < par.children.length; c++) {
         var ch = par.children[c];
         if (ch.getAttribute('data-r3cv-sub-hidden') !== '1' && ch.style.display !== 'none') visLeft++;
       }
-      if (visLeft === 0) {
-        par.style.display = 'none';
-        var prev = par.previousElementSibling;
-        if (prev && /student\s*dashboard/i.test(prev.textContent || '')) {
-          var subBtns = prev.querySelectorAll('button');
-          for (var sb = 0; sb < subBtns.length; sb++) {
-            var sEl = subBtns[sb];
-            var sTxt = (sEl.textContent || '').replace(/\s+/g, '').trim();
-            var sr = sEl.getBoundingClientRect ? sEl.getBoundingClientRect() : { width: 0 };
-            if (sTxt.length <= 2 && !/student/i.test(sTxt) && sr.width > 0 && sr.width < 46) {
-              sEl.style.display = 'none';
+      if (visLeft === 0) hideNode(par);
+    }
+
+    /* Independently find the Student Dashboard sidebar button & strip its trailing chevron */
+    var allBtns = document.querySelectorAll('button, a, [role="button"]');
+    for (var b = 0; b < allBtns.length; b++) {
+      var sb = allBtns[b];
+      if (sb.closest('#r3-conservatory-hero') || sb.closest('#view-dashboard') || sb.closest('#r3cv-modal-shell')) continue;
+      var sbTxt = (sb.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/^student\s*dashboard$/i.test(sbTxt) || /^student\s*dashboard\s*[▾▸⌄›‹▼▲▶v^∨❯]?$/i.test(sbTxt)) {
+        hideTrailingChevronInside(sb);
+        /* Hide any sibling chevron toggle placed right beside the Student Dashboard pill */
+        var sib = sb.nextElementSibling;
+        while (sib) {
+          var next = sib.nextElementSibling;
+          if (sib.getAttribute('data-r3cv-sub-hidden') !== '1' && isChevronControl(sib)) {
+            hideNode(sib);
+            if (sb.parentElement && getComputedStyle(sb.parentElement).display.indexOf('grid') !== -1) {
+              sb.parentElement.setAttribute('data-r3cv-solo-row', '1');
             }
           }
+          sib = next;
         }
       }
     }
