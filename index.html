@@ -42663,6 +42663,164 @@ html[data-r3-motion="off"] .r3cv-drop {
 @media (prefers-reduced-motion: reduce) {
   #r3-conservatory-hero *, .r3cv-drop { transition: none !important; animation: none !important; }
 }
+/* Unified Conservatory framing & clickable frieze indicators */
+.r3cv-scene {
+  max-width: 860px;
+  margin: 0 auto;
+}
+.r3cv-chip {
+  position: relative;
+}
+.r3cv-chip::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cv-gold);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.r3cv-chip.r3cv-chip-active {
+  background: var(--cv-gold-soft);
+}
+.r3cv-chip.r3cv-chip-active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.r3cv-chip-chev {
+  margin-left: auto;
+  opacity: 0.55;
+  display: inline-flex;
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+.r3cv-chip.r3cv-chip-active .r3cv-chip-chev {
+  opacity: 1;
+  transform: rotate(180deg);
+}
+
+/* Pop-open panel bar & zero-deletion visibility rules for #view-dashboard */
+#r3cv-panel-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px 0;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.36);
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.12) 0%, rgba(11, 20, 36, 0.92) 70%);
+  color: #f8fafc;
+}
+html:not(.dark) #r3cv-panel-bar {
+  background: linear-gradient(90deg, rgba(217, 119, 6, 0.12) 0%, #fffaf0 70%);
+  color: #1e293b;
+  border-color: rgba(161, 118, 36, 0.38);
+}
+#r3cv-panel-bar.r3cv-open {
+  display: flex;
+  animation: r3cv-pop 160ms ease-out;
+}
+.r3cv-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.r3cv-panel-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  background: rgba(15, 27, 48, 0.85);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+html:not(.dark) .r3cv-panel-close {
+  background: #f4ece0;
+}
+@keyframes r3cv-pop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Bottom clearance so the Ask Rody AI FAB never overlaps opened cards */
+#view-dashboard .md-wrap {
+  padding-bottom: 84px;
+}
+
+/* Default unified state: redundant bottom dashboard cards stay live in DOM, hidden visually */
+#view-dashboard[data-r3cv-panel="none"] .md-top-grid,
+#view-dashboard[data-r3cv-panel="none"] .md-bottom-grid {
+  display: none !important;
+}
+
+/* Panel: Conservatory Vitality (Donut + Readiness Simulator) */
+#view-dashboard[data-r3cv-panel="vitality"] .md-top-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  margin-bottom: 12px;
+  animation: r3cv-pop 170ms ease-out;
+}
+#view-dashboard[data-r3cv-panel="vitality"] .md-top-grid .md-kpi-grid,
+#view-dashboard[data-r3cv-panel="vitality"] .md-bottom-grid > :nth-child(2),
+#view-dashboard[data-r3cv-panel="vitality"] .md-bottom-grid > :nth-child(3) {
+  display: none !important;
+}
+#view-dashboard[data-r3cv-panel="vitality"] .md-bottom-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  animation: r3cv-pop 190ms ease-out;
+}
+
+/* Panel: To Golden Harvest (Target Exam Date) */
+#view-dashboard[data-r3cv-panel="date"] .md-top-grid,
+#view-dashboard[data-r3cv-panel="date"] .md-bottom-grid > :nth-child(1),
+#view-dashboard[data-r3cv-panel="date"] .md-bottom-grid > :nth-child(3) {
+  display: none !important;
+}
+#view-dashboard[data-r3cv-panel="date"] .md-bottom-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  animation: r3cv-pop 170ms ease-out;
+}
+
+/* Panel: Living Props & Vault (Review Progress + Progress & Vault) */
+#view-dashboard[data-r3cv-panel="vault"] .md-top-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  margin-bottom: 12px;
+  animation: r3cv-pop 170ms ease-out;
+}
+#view-dashboard[data-r3cv-panel="vault"] .md-top-grid .md-analytics-card,
+#view-dashboard[data-r3cv-panel="vault"] .md-kpi-grid > :nth-child(1),
+#view-dashboard[data-r3cv-panel="vault"] .md-kpi-grid > :nth-child(2),
+#view-dashboard[data-r3cv-panel="vault"] .md-kpi-grid > :nth-child(3),
+#view-dashboard[data-r3cv-panel="vault"] .md-bottom-grid > :nth-child(1),
+#view-dashboard[data-r3cv-panel="vault"] .md-bottom-grid > :nth-child(2) {
+  display: none !important;
+}
+#view-dashboard[data-r3cv-panel="vault"] .md-kpi-grid,
+#view-dashboard[data-r3cv-panel="vault"] .md-bottom-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  animation: r3cv-pop 190ms ease-out;
+}
+
+html[data-r3-motion="off"] #r3cv-panel-bar.r3cv-open,
+html[data-r3-motion="off"] #view-dashboard[data-r3cv-panel] .md-top-grid,
+html[data-r3-motion="off"] #view-dashboard[data-r3cv-panel] .md-bottom-grid {
+  animation: none !important;
+}
 @media (max-width: 760px) {
   .r3cv-frieze { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .r3cv-beds { grid-template-columns: 1fr; }
@@ -42691,7 +42849,9 @@ html[data-r3-motion="off"] .r3cv-drop {
     flame: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1-4.5 2.5-6C9.5 9.5 11 10 11 10c0-3 1-5 1-8z"/></svg>',
     spark: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.8 5.2a2 2 0 0 1-1.4 1.4L3.5 11.4l5.3 1.8a2 2 0 0 1 1.4 1.4L12 19.8l1.8-5.2a2 2 0 0 1 1.4-1.4l5.3-1.8-5.3-1.8a2 2 0 0 1-1.4-1.4Z"/></svg>',
     arrow: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
-    reset: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'
+    reset: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    x: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    chevDown: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
   };
 
   /* Exact Phase-5 Seasonal Enum Palettes (Synced to <html data-r3-season>) */
@@ -42916,10 +43076,10 @@ html[data-r3-motion="off"] .r3cv-drop {
     return el ? (el.textContent || '').trim() : (fb || '');
   }
 
-  function isBeedTrack(snap) {
+function isBeedTrack(snap) {
     if (snap && (snap.isElem === true || snap.trackId === 'beed_gen')) return true;
     var note = document.getElementById('beed-no-major-note');
-    if (note && note.offsetParent !== null && getComputedStyle(note).display !== 'none') return true;
+    if (note && !note.hidden && (!note.classList || !note.classList.contains('hidden')) && getComputedStyle(note).display !== 'none') return true;
     return false;
   }
 
@@ -43275,7 +43435,7 @@ html[data-r3-motion="off"] .r3cv-drop {
     }
 
     /* Illuminated Handouts Scroll Lectern (left balustrade) */
-    s += '<g class="r3cv-hit" data-r3cv-bed="handouts" transform="translate(316,246)">' +
+    s += '<g class="r3cv-hit" data-r3cv-bed="handouts" transform="translate(298,236)">' +
       '<rect x="-3" y="2" width="6" height="22" rx="1" fill="' + P.iron + '"/>' +
       '<polygon points="-14,-8 14,-8 12,4 -12,4" fill="' + P.plaque + '" stroke="' + P.gold + '" stroke-width="1.1"/>' +
       '<rect x="-9" y="-6" width="18" height="8" rx="1.5" fill="#fef3c7" opacity="0.88"/>' +
@@ -43501,7 +43661,9 @@ html[data-r3-motion="off"] .r3cv-drop {
     ui.root.querySelector('.r3cv-track-txt').textContent = d.trackName + ' · ' + (d.isElem ? 'BEEd 40/60/0' : '20/40/40');
 
     ui.root.querySelector('[data-cv="gwa"]').innerHTML = (ui.simulating ? d.vit.toFixed(2) + '%' : esc(d.gwaText)) + ' <small>' + (ui.simulating ? 'simulated' : 'weighted') + '</small>';
-    ui.root.querySelector('[data-cv="cd"]').innerHTML = esc(d.cdDaysText || '--') + ' <small>' + esc(d.cdSubText) + '</small>';
+    var dStr = String(d.cdDaysText || '').trim();
+    var dFmt = !dStr || dStr === '--' ? '--' : (/d$/i.test(dStr) ? dStr : (dStr + 'd'));
+    ui.root.querySelector('[data-cv="cd"]').innerHTML = esc(dFmt) + ' <small>' + esc(d.cdSubText) + '</small>';
     ui.root.querySelector('[data-cv="goal"]').innerHTML = d.target.toFixed(2) + '% <small>' + esc(d.examDate || 'Target') + '</small>';
     ui.root.querySelector('[data-cv="props"]').innerHTML = d.streak + 'd · ' + d.mocks + ' MB · ' + d.fcTotal + ' FC';
 
@@ -43540,7 +43702,9 @@ html[data-r3-motion="off"] .r3cv-drop {
     var chip = ui.root.querySelector('[data-cv="cd"]');
     if (!chip) return;
     var sub = [getText('cd-hours'), getText('cd-mins'), getText('cd-secs')].filter(Boolean).join(' : ');
-    chip.innerHTML = esc(getText('cd-days', '--')) + ' <small>' + esc(sub) + '</small>';
+    var rawD = String(getText('cd-days', '--')).trim();
+    var fmtD = !rawD || rawD === '--' ? '--' : (/d$/i.test(rawD) ? rawD : (rawD + 'd'));
+    chip.innerHTML = esc(fmtD) + ' <small>' + esc(sub) + '</small>';
   }
 
   function bindSliders() {
@@ -43595,10 +43759,10 @@ html[data-r3-motion="off"] .r3cv-drop {
         '</div>' +
       '</div>' +
       '<div class="r3cv-frieze">' +
-        '<button type="button" class="r3cv-chip" data-cv-chip="sim"><span class="r3cv-chip-lbl">' + IC.spark + 'Conservatory Vitality</span><span class="r3cv-chip-val" data-cv="gwa">--</span></button>' +
-        '<button type="button" class="r3cv-chip" data-cv-chip="date"><span class="r3cv-chip-lbl">' + IC.clock + 'To Golden Harvest</span><span class="r3cv-chip-val" data-cv="cd">--</span></button>' +
-        '<button type="button" class="r3cv-chip" data-cv-chip="goal"><span class="r3cv-chip-lbl">' + IC.target + 'Target Rating</span><span class="r3cv-chip-val" data-cv="goal">--</span></button>' +
-        '<button type="button" class="r3cv-chip" data-cv-chip="props"><span class="r3cv-chip-lbl">' + IC.flame + 'Living Props</span><span class="r3cv-chip-val" data-cv="props">--</span></button>' +
+        '<button type="button" class="r3cv-chip" data-cv-chip="sim" title="Open Weighted Score Breakdown & Readiness Simulator"><span class="r3cv-chip-lbl">' + IC.spark + 'Conservatory Vitality<span class="r3cv-chip-chev">' + IC.chevDown + '</span></span><span class="r3cv-chip-val" data-cv="gwa">--</span></button>' +
+        '<button type="button" class="r3cv-chip" data-cv-chip="date" title="Open Target Exam Date Scheduler"><span class="r3cv-chip-lbl">' + IC.clock + 'To Golden Harvest<span class="r3cv-chip-chev">' + IC.chevDown + '</span></span><span class="r3cv-chip-val" data-cv="cd">--</span></button>' +
+        '<button type="button" class="r3cv-chip" data-cv-chip="goal" title="Edit Target Rating"><span class="r3cv-chip-lbl">' + IC.target + 'Target Rating</span><span class="r3cv-chip-val" data-cv="goal">--</span></button>' +
+        '<button type="button" class="r3cv-chip" data-cv-chip="props" title="Open Review Progress & Enrollee Vault"><span class="r3cv-chip-lbl">' + IC.flame + 'Living Props &amp; Vault<span class="r3cv-chip-chev">' + IC.chevDown + '</span></span><span class="r3cv-chip-val" data-cv="props">--</span></button>' +
       '</div>' +
       '<div class="r3cv-scene">' +
         '<div class="r3cv-svg-wrap"></div>' +
@@ -43624,9 +43788,9 @@ html[data-r3-motion="off"] .r3cv-drop {
       if (chip) {
         var ck = chip.getAttribute('data-cv-chip');
         if (ck === 'goal') { var ob = dash.querySelector('.open-target-btn'); if (ob) ob.click(); }
-        else if (ck === 'date') { var de = document.getElementById('exam-date-input'); if (de) de.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-        else if (ck === 'sim') { var rg = document.getElementById('range-gened'); if (rg) rg.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-        else if (ck === 'props') { ui.selected = 'fountain'; refresh(); }
+        else if (ck === 'sim') { togglePanel('vitality'); }
+        else if (ck === 'date') { togglePanel('date'); }
+        else if (ck === 'props') { togglePanel('vault'); ui.selected = 'fountain'; refresh(); }
         return;
       }
       if (ev.target.closest('[data-r3cv-act="target"]')) { var tBtn = dash.querySelector('.open-target-btn'); if (tBtn) tBtn.click(); return; }
@@ -43705,12 +43869,123 @@ html[data-r3-motion="off"] .r3cv-drop {
     sprinkleDew: sprinkle
   };
 
+var PANEL_TITLES = {
+    vitality: IC.spark + ' Weighted Score Breakdown & Readiness Simulator',
+    date: IC.clock + ' Target Exam Date & Schedule',
+    vault: IC.flame + ' Review Progress & Enrollee Vault'
+  };
+
+  function ensurePanelBar() {
+    var dash = document.getElementById('view-dashboard');
+    var mdWrap = dash ? dash.querySelector('.md-wrap') : null;
+    if (!dash || !mdWrap || !ui.root) return null;
+    var bar = document.getElementById('r3cv-panel-bar');
+    if (bar) return bar;
+    bar = document.createElement('div');
+    bar.id = 'r3cv-panel-bar';
+    bar.innerHTML =
+      '<span class="r3cv-panel-title"></span>' +
+      '<button type="button" class="r3cv-panel-close" aria-label="Close panel">' + IC.x + 'Close</button>';
+    bar.querySelector('.r3cv-panel-close').addEventListener('click', function () { setPanel('none'); });
+    mdWrap.insertBefore(bar, ui.root.nextSibling);
+    return bar;
+  }
+
+  function clearStaleInlineHide(el) {
+    if (el && el.style && el.style.display === 'none') el.style.display = '';
+  }
+
+  function setPanel(name) {
+    var dash = document.getElementById('view-dashboard');
+    if (!dash) return;
+    var next = (name === 'vitality' || name === 'date' || name === 'vault') ? name : 'none';
+    dash.setAttribute('data-r3cv-panel', next);
+
+    /* Clear any inline display:none left behind by older subsection handlers */
+    if (next !== 'none') {
+      clearStaleInlineHide(dash.querySelector('.md-top-grid'));
+      clearStaleInlineHide(dash.querySelector('.md-bottom-grid'));
+      clearStaleInlineHide(dash.querySelector('.md-kpi-grid'));
+      var cards = dash.querySelectorAll('.md-card');
+      for (var ci = 0; ci < cards.length; ci++) clearStaleInlineHide(cards[ci]);
+    }
+
+    if (ui.root) {
+      var map = { sim: 'vitality', date: 'date', props: 'vault' };
+      var chips = ui.root.querySelectorAll('[data-cv-chip]');
+      for (var i = 0; i < chips.length; i++) {
+        var key = chips[i].getAttribute('data-cv-chip');
+        chips[i].classList.toggle('r3cv-chip-active', map[key] === next);
+      }
+    }
+
+    var bar = ensurePanelBar();
+    if (bar) {
+      if (next === 'none') {
+        bar.classList.remove('r3cv-open');
+      } else {
+        bar.querySelector('.r3cv-panel-title').innerHTML = PANEL_TITLES[next] || '';
+        bar.classList.add('r3cv-open');
+        setTimeout(function () {
+          try { bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        }, 50);
+      }
+    }
+  }
+
+  function togglePanel(name) {
+    var dash = document.getElementById('view-dashboard');
+    var cur = dash ? (dash.getAttribute('data-r3cv-panel') || 'none') : 'none';
+    setPanel(cur === name ? 'none' : name);
+  }
+
+  function hideSidebarSubsections() {
+    var re = /^(all dashboard cards|target lept countdown|weighted lept readiness|progress\s*&\s*enrollee vault)$/i;
+    var nodes = document.querySelectorAll('button, a, [role="button"]');
+    var parents = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.closest('#r3-conservatory-hero') || el.closest('#view-dashboard')) continue;
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (re.test(txt)) {
+        el.style.display = 'none';
+        el.setAttribute('data-r3cv-sub-hidden', '1');
+        if (el.parentElement && parents.indexOf(el.parentElement) === -1) parents.push(el.parentElement);
+      }
+    }
+    for (var p = 0; p < parents.length; p++) {
+      var par = parents[p];
+      var visLeft = 0;
+      for (var c = 0; c < par.children.length; c++) {
+        var ch = par.children[c];
+        if (ch.getAttribute('data-r3cv-sub-hidden') !== '1' && ch.style.display !== 'none') visLeft++;
+      }
+      if (visLeft === 0) {
+        par.style.display = 'none';
+        var prev = par.previousElementSibling;
+        if (prev && /student\s*dashboard/i.test(prev.textContent || '')) {
+          var subBtns = prev.querySelectorAll('button');
+          for (var sb = 0; sb < subBtns.length; sb++) {
+            var sEl = subBtns[sb];
+            var sTxt = (sEl.textContent || '').replace(/\s+/g, '').trim();
+            var sr = sEl.getBoundingClientRect ? sEl.getBoundingClientRect() : { width: 0 };
+            if (sTxt.length <= 2 && !/student/i.test(sTxt) && sr.width > 0 && sr.width < 46) {
+              sEl.style.display = 'none';
+            }
+          }
+        }
+      }
+    }
+  }
+
   function boot() {
     sweepStaleModals();
     installSkinSyncBridge();
     mount();
+    setPanel('none');
+    hideSidebarSubsections();
     /* Refresh once after async cloud profile hydration settles */
-    setTimeout(refresh, 1400);
+    setTimeout(function () { refresh(); hideSidebarSubsections(); }, 1400);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
