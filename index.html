@@ -42540,5 +42540,1090 @@ case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
   else boot();
 })();
 </script>
+<!-- 3Rs Script 5: Living Victorian Greenhouse v2 -->
+<style id="r3-garden-v2-style">
+#r3-garden-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(5, 10, 18, 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+#r3-garden-modal.r3gh-open { opacity: 1; pointer-events: auto; }
+.r3gh-shell {
+  width: 100%;
+  max-width: 1020px;
+  max-height: 94vh;
+  overflow-y: auto;
+  border-radius: 22px;
+  padding: 18px 20px 20px;
+  background: linear-gradient(168deg, #0c1726 0%, #09131d 55%, #0c1c18 100%);
+  border: 1px solid rgba(110, 231, 183, 0.34);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.68);
+  color: #f8fafc;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.r3gh-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.r3gh-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #6ee7b7;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.r3gh-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.015em; }
+.r3gh-sub { margin: 3px 0 0; font-size: 12.5px; color: #94a3b8; }
+.r3gh-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.r3gh-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.r3gh-sync-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #34d399;
+  box-shadow: 0 0 6px #34d399;
+}
+.r3gh-close {
+  width: 34px; height: 34px; border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.75);
+  color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.r3gh-close:hover { border-color: rgba(110, 231, 183, 0.65); color: #fff; }
+
+/* KPI Strip */
+.r3gh-kpis {
+  display: grid;
+  grid-template-columns: 1.4fr 0.85fr 0.85fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.r3gh-kpi {
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: rgba(15, 26, 40, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+.r3gh-kpi-lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; }
+.r3gh-kpi-val { font-size: 20px; font-weight: 800; margin-top: 2px; color: #f8fafc; display: flex; align-items: baseline; gap: 6px; }
+.r3gh-kpi-note { font-size: 11px; color: #6ee7b7; font-weight: 700; }
+.r3gh-bar {
+  position: relative; height: 7px; border-radius: 999px;
+  background: rgba(51, 65, 85, 0.72); margin-top: 7px; overflow: visible;
+}
+.r3gh-bar-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #eab308);
+  transition: width 320ms ease;
+}
+.r3gh-bar-pin {
+  position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px;
+  background: #fde68a; box-shadow: 0 0 6px rgba(253, 230, 138, 0.9);
+}
+
+/* Conservatory Toolbar */
+.r3gh-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.r3gh-themes { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.r3gh-tbtn {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.7);
+  color: #cbd5e1;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.r3gh-tbtn.active {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(110, 231, 183, 0.65);
+  color: #a7f3d0;
+}
+.r3gh-tbtn.harvest.active {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #fef08a;
+}
+.r3gh-actions-top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.r3gh-dew-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 999px; border: 0;
+  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  color: #06212b; font-size: 12px; font-weight: 800;
+  cursor: pointer; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+}
+.r3gh-dew-btn:hover { filter: brightness(1.08); }
+.r3gh-dew-btn.done {
+  background: rgba(14, 165, 233, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+  box-shadow: none;
+}
+
+/* Main Illustrated Greenhouse Viewport */
+.r3gh-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 920 / 430;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1.5px solid rgba(110, 231, 183, 0.36);
+  background: #0b1929;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), 0 12px 30px rgba(0,0,0,0.42);
+}
+.r3gh-scene svg.r3gh-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.r3gh-hotspot { cursor: pointer; }
+.r3gh-hotspot:hover .r3gh-bed-ring { opacity: 0.95 !important; }
+
+/* Equipped Rody Keeper positioned beside the fountain */
+.r3gh-rody-anchor {
+  position: absolute;
+  left: 52.8%;
+  bottom: 5.5%;
+  width: 10.6%;
+  min-width: 58px;
+  z-index: 6;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.r3gh-rody-anchor:hover .r3gh-rody-tip { opacity: 1; transform: translateY(0); }
+.r3gh-rody-shadow {
+  position: absolute;
+  bottom: 2%;
+  width: 72%;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(2, 6, 23, 0.46);
+  z-index: 0;
+}
+.r3gh-rody-tip {
+  position: absolute;
+  top: -22px;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fef08a;
+  font-size: 9.5px;
+  font-weight: 800;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 150ms ease, transform 150ms ease;
+  pointer-events: none;
+}
+.r3gh-rody-img-fb { width: 84%; height: auto; display: block; object-fit: contain; z-index: 1; }
+
+/* Subtle toast badge inside conservatory */
+.r3gh-toast {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 9;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(6, 78, 59, 0.94);
+  border: 1px solid #6ee7b7;
+  color: #ecfdf5;
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+.r3gh-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Dewdrop Shower Layer */
+.r3gh-shower {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+.r3gh-drop {
+  position: absolute;
+  top: -16px;
+  width: 4px;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(186,230,253,0.95), rgba(14,165,233,0.85));
+  animation: r3gh-fall 880ms ease-in forwards;
+}
+@keyframes r3gh-fall {
+  0% { transform: translateY(0) scaleY(0.8); opacity: 0.95; }
+  80% { opacity: 0.9; }
+  100% { transform: translateY(380px) scaleY(1.2); opacity: 0; }
+}
+@keyframes r3gh-sway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.6deg); }
+}
+@keyframes r3gh-drift {
+  0%, 100% { transform: translate(0, 0); opacity: 0.35; }
+  50% { transform: translate(6px, -10px); opacity: 0.95; }
+}
+@keyframes r3gh-pulse-drop {
+  0%, 100% { transform: translateY(0); opacity: 0.95; }
+  50% { transform: translateY(5px); opacity: 0.6; }
+}
+.r3gh-sway { transform-box: fill-box; transform-origin: center bottom; animation: r3gh-sway 4.4s ease-in-out infinite; }
+.r3gh-firefly { animation: r3gh-drift 4.2s ease-in-out infinite; }
+.r3gh-need-drop { animation: r3gh-pulse-drop 1.8s ease-in-out infinite; }
+
+/* Plot Tab Selector + Detail Drawer */
+.r3gh-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.r3gh-tab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.r3gh-tab:hover { border-color: rgba(110, 231, 183, 0.5); }
+.r3gh-tab.active {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(110, 231, 183, 0.72);
+}
+.r3gh-tab.warn.active {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.76);
+}
+.r3gh-tab-name { font-size: 12.5px; font-weight: 800; color: #f8fafc; }
+.r3gh-tab-meta { font-size: 10.5px; color: #94a3b8; }
+.r3gh-tab-score { font-size: 15px; font-weight: 900; }
+
+.r3gh-drawer {
+  margin-top: 10px;
+  padding: 13px 16px;
+  border-radius: 15px;
+  background: rgba(15, 26, 40, 0.86);
+  border: 1px solid rgba(110, 231, 183, 0.26);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.r3gh-drawer-info { max-width: 560px; }
+.r3gh-drawer-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; font-weight: 800; }
+.r3gh-stage-pill {
+  font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 2px 8px; border-radius: 999px;
+}
+.r3gh-drawer-desc { margin: 4px 0 0; font-size: 12.5px; color: #cbd5e1; line-height: 1.42; }
+.r3gh-drawer-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.r3gh-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 13px; border-radius: 10px; border: 0;
+  font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.r3gh-btn-water { background: rgba(14, 165, 233, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #bae6fd; }
+.r3gh-btn-go { background: linear-gradient(135deg, #10b981, #059669); color: #ecfdf5; }
+.r3gh-btn-warn { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
+.r3gh-btn-sec { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.3); color: #e2e8f0; }
+
+/* Milestone Ribbon */
+.r3gh-milestones {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.r3gh-ms-list { display: flex; gap: 6px; flex-wrap: wrap; }
+.r3gh-ms-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 700;
+  background: rgba(30, 41, 59, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #64748b;
+}
+.r3gh-ms-chip.unlocked {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+.r3gh-foot-note { font-size: 11px; color: #94a3b8; }
+
+@media (max-width: 820px) {
+  .r3gh-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .r3gh-tabs { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .r3gh-shell { padding: 12px; }
+  .r3gh-scene { aspect-ratio: 920 / 470; }
+  .r3gh-rody-anchor { width: 13%; left: 53%; bottom: 4%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r3gh-sway, .r3gh-firefly, .r3gh-need-drop, .r3gh-drop { animation: none !important; }
+  #r3-garden-modal { transition: none !important; }
+}
+</style>
+
+<script id="r3-garden-v2">
+(function () {
+  if (window.__3RS_IS_ADMIN || window.__r3GardenV2) return;
+  window.__r3GardenV2 = true;
+
+  var modal = null;
+  var selectedPlot = '';
+  var toastTimer = null;
+
+  var UI_ICONS = {
+    leaf: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+    drop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.7 6.3 9.4a8 8 0 1 0 11.4 0L12 2.7Z"/></svg>',
+    book: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+    close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+    spark: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>'
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function fmtPct(n) {
+    var v = Number(n || 0);
+    return (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1)) + '%';
+  }
+  function getGS() { return window.__r3GardenSync || null; }
+
+  function phtHour() {
+    try {
+      var h = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', hour12: false }).format(new Date());
+      var n = parseInt(h, 10);
+      return isFinite(n) ? (n % 24) : new Date().getHours();
+    } catch (e) {
+      return new Date().getHours();
+    }
+  }
+
+  function resolveTimeMood(pref) {
+    if (pref && pref !== 'auto') return pref;
+    var h = phtHour();
+    if (h >= 6 && h < 11) return 'morning';
+    if (h >= 11 && h < 16) return 'afternoon';
+    if (h >= 16 && h < 19) return 'sunset';
+    return 'night';
+  }
+
+  function paletteFor(mood, harvest) {
+    if (harvest) {
+      return {
+        sky1: '#7c2d12', sky2: '#d97706', sky3: '#fef08a',
+        ray: '#fef9c3', rayOp: 0.22,
+        glassTint: 'rgba(254, 243, 199, 0.14)',
+        floor1: '#574333', floor2: '#3b2c20',
+        wall1: '#5c3c24', wall2: '#362112',
+        iron: '#29211b', lanternOn: true, nightMode: false
+      };
+    }
+    if (mood === 'morning') {
+      return {
+        sky1: '#60a5fa', sky2: '#bae6fd', sky3: '#fef9c3',
+        ray: '#fffbeb', rayOp: 0.28,
+        glassTint: 'rgba(224, 242, 254, 0.18)',
+        floor1: '#6f7e75', floor2: '#46544c',
+        wall1: '#6e5846', wall2: '#47362a',
+        iron: '#1f3530', lanternOn: false, nightMode: false
+      };
+    }
+    if (mood === 'afternoon') {
+      return {
+        sky1: '#2563eb', sky2: '#7dd3fc', sky3: '#e0f2fe',
+        ray: '#ffffff', rayOp: 0.22,
+        glassTint: 'rgba(224, 242, 254, 0.14)',
+        floor1: '#66756f', floor2: '#3c4a45',
+        wall1: '#665242', wall2: '#423327',
+        iron: '#1b312d', lanternOn: false, nightMode: false
+      };
+    }
+    if (mood === 'sunset') {
+      return {
+        sky1: '#4c1d4c', sky2: '#db5b5e', sky3: '#fcd34d',
+        ray: '#fed7aa', rayOp: 0.24,
+        glassTint: 'rgba(253, 186, 116, 0.14)',
+        floor1: '#56474b', floor2: '#352a2f',
+        wall1: '#593b32', wall2: '#35211c',
+        iron: '#231b26', lanternOn: true, nightMode: false
+      };
+    }
+    return {
+      sky1: '#091224', sky2: '#172554', sky3: '#1e3a5f',
+      ray: '#bae6fd', rayOp: 0.08,
+      glassTint: 'rgba(56, 189, 248, 0.09)',
+      floor1: '#2c3d3e', floor2: '#192527',
+      wall1: '#352e2d', wall2: '#1f1b1a',
+      iron: '#102022', lanternOn: true, nightMode: true
+    };
+  }
+
+  function stageInfo(score, target) {
+    var s = Number(score || 0);
+    var t = Number(target || 80);
+    if (s <= 0) return { key: 'seed', label: 'Dormant Seed', color: '#94a3b8', bg: 'rgba(148,163,184,0.18)', msg: 'Take a quick quiz or mock board to sprout this botanical bed!' };
+    if (s < 50) return { key: 'sprout', label: 'Needs Water', color: '#fbbf24', bg: 'rgba(245,158,11,0.2)', msg: 'Drooping leaves — aim for +' + fmtPct(Math.max(0, t - s)) + ' more to reach your ' + fmtPct(t) + ' goal.' };
+    if (s < 75) return { key: 'sapling', label: 'Growing Sapling', color: '#4ade80', bg: 'rgba(74,222,128,0.18)', msg: 'Healthy stems forming — +' + fmtPct(Math.max(0, t - s)) + ' more unlocks your target bloom.' };
+    if (s < t) return { key: 'budding', label: 'Budding Canopy', color: '#38bdf8', bg: 'rgba(56,189,248,0.2)', msg: 'Almost blooming! Only +' + fmtPct(Math.max(0, t - s)) + ' left to hit your ' + fmtPct(t) + ' target.' };
+    if (s >= 90) return { key: 'laurel', label: 'Golden Laurel', color: '#fde047', bg: 'rgba(234,179,8,0.24)', msg: 'Thriving above 90%! Light spaced review keeps this golden canopy radiant.' };
+    return { key: 'bloom', label: 'Target Bloom', color: '#6ee7b7', bg: 'rgba(16,185,129,0.22)', msg: 'Target reached! Keep watering occasionally to climb into Golden Laurel (90%+).' };
+  }
+
+  /* 5-stage botanical plant SVG anchored cleanly at (cx, baseY) */
+  function renderPlantSvg(cx, baseY, score, target, scale, harvest) {
+    var st = stageInfo(score, target);
+    var k = st.key;
+    var g = '';
+    if (k === 'seed') {
+      g = '<ellipse cx="0" cy="-2" rx="14" ry="5" fill="#78350f"/>' +
+          '<circle cx="-7" cy="-5" r="3" fill="#d97706"/><circle cx="2" cy="-6" r="3.2" fill="#f59e0b"/><circle cx="9" cy="-4" r="2.6" fill="#b45309"/>' +
+          '<path d="M-2 -8 L-2 -24" stroke="#92400e" stroke-width="1.8"/><rect x="-12" y="-32" width="20" height="10" rx="2" fill="#fef3c7" stroke="#92400e" stroke-width="1"/>';
+    } else if (k === 'sprout') {
+      g = '<g class="r3gh-sway">' +
+            '<path d="M0 0 Q-3 -24 14 -38 Q22 -44 26 -35" fill="none" stroke="#a3a82d" stroke-width="4.5" stroke-linecap="round"/>' +
+            '<ellipse cx="26" cy="-31" rx="11" ry="5.5" transform="rotate(28 26 -31)" fill="#eab308" stroke="#713f12" stroke-width="1"/>' +
+            '<ellipse cx="-7" cy="-20" rx="9.5" ry="4.8" transform="rotate(-34 -7 -20)" fill="#ca8a04" stroke="#713f12" stroke-width="1"/>' +
+          '</g>' +
+          '<g class="r3gh-need-drop">' +
+            '<path d="M22 -74 C16 -64 14 -59 22 -55 C30 -59 28 -64 22 -74 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>' +
+          '</g>';
+    } else if (k === 'sapling') {
+      g = '<g class="r3gh-sway">' +
+            '<path d="M0 0 Q2 -26 0 -54" fill="none" stroke="#78350f" stroke-width="5.5" stroke-linecap="round"/>' +
+            '<ellipse cx="-16" cy="-34" rx="16" ry="9" transform="rotate(-24 -16 -34)" fill="#22c55e" stroke="#14532d" stroke-width="1"/>' +
+            '<ellipse cx="16" cy="-38" rx="16" ry="9" transform="rotate(22 16 -38)" fill="#16a34a" stroke="#14532d" stroke-width="1"/>' +
+            '<circle cx="0" cy="-60" r="18" fill="#22c55e" stroke="#14532d" stroke-width="1"/>' +
+            '<circle cx="-11" cy="-54" r="11" fill="#4ade80"/><circle cx="12" cy="-52" r="11" fill="#16a34a"/>' +
+          '</g>';
+    } else if (k === 'budding') {
+      g = '<g class="r3gh-sway">' +
+            '<path d="M-5 0 Q-3 -32 -4 -66 L4 -66 Q3 -32 5 0 Z" fill="#78350f" stroke="#451a03" stroke-width="1"/>' +
+            '<circle cx="0" cy="-76" r="28" fill="#059669" stroke="#064e3b" stroke-width="1.2"/>' +
+            '<circle cx="-22" cy="-64" r="18" fill="#10b981"/>' +
+            '<circle cx="22" cy="-64" r="18" fill="#059669"/>' +
+            '<circle cx="-8" cy="-88" r="16" fill="#34d399"/>' +
+            '<circle cx="-14" cy="-76" r="4.5" fill="#7dd3fc"/><circle cx="14" cy="-74" r="4.5" fill="#f9a8d4"/><circle cx="2" cy="-94" r="4.5" fill="#bae6fd"/>' +
+          '</g>';
+    } else {
+      var isLaurel = k === 'laurel';
+      var halo = (isLaurel || harvest)
+        ? '<circle cx="0" cy="-80" r="50" fill="rgba(253, 224, 71, 0.16)"/>' +
+          '<circle cx="0" cy="-80" r="42" fill="none" stroke="rgba(254, 240, 138, 0.48)" stroke-width="1.2" stroke-dasharray="4 6"/>'
+        : '';
+      g = halo +
+          '<g class="r3gh-sway">' +
+            '<path d="M-7 0 Q-4 -38 -5 -72 L5 -72 Q4 -38 7 0 Z" fill="#6b3e1b" stroke="#3f220e" stroke-width="1.2"/>' +
+            '<path d="M-3 -42 L-18 -58 M3 -48 L19 -62" stroke="#6b3e1b" stroke-width="3.6" stroke-linecap="round"/>' +
+            '<circle cx="0" cy="-82" r="34" fill="#059669" stroke="#064e3b" stroke-width="1.2"/>' +
+            '<circle cx="-26" cy="-68" r="22" fill="#10b981"/>' +
+            '<circle cx="26" cy="-68" r="22" fill="#047857"/>' +
+            '<circle cx="-12" cy="-96" r="19" fill="#34d399"/>' +
+            '<circle cx="14" cy="-92" r="18" fill="#10b981"/>' +
+            (isLaurel
+              ? '<circle cx="-18" cy="-82" r="5.5" fill="#fde047" stroke="#b45309" stroke-width="0.9"/>' +
+                '<circle cx="16" cy="-86" r="5.5" fill="#fef08a" stroke="#b45309" stroke-width="0.9"/>' +
+                '<circle cx="2" cy="-104" r="5.8" fill="#fde047" stroke="#b45309" stroke-width="0.9"/>' +
+                '<circle cx="-6" cy="-70" r="4.5" fill="#fbcfe8"/><circle cx="23" cy="-66" r="4.8" fill="#fef08a"/>' +
+                '<g transform="translate(0,-124)">' +
+                  '<polygon points="-11,8 -13,-3 -5,3 0,-7 5,3 13,-3 11,8" fill="#fde047" stroke="#92400e" stroke-width="1"/>' +
+                '</g>'
+              : '<circle cx="-16" cy="-80" r="5" fill="#fbcfe8"/><circle cx="15" cy="-84" r="5" fill="#fef08a"/><circle cx="0" cy="-102" r="5" fill="#ffffff"/>') +
+          '</g>';
+    }
+    return '<g transform="translate(' + cx + ',' + baseY + ') scale(' + scale + ')">' + g + '</g>';
+  }
+
+  /* BEEd Cozy Study Pavilion (when isElem === true) */
+  function renderPavilionSvg(cx, baseY) {
+    return '<g transform="translate(' + cx + ',' + baseY + ')">' +
+      '<rect x="-70" y="-12" width="140" height="16" rx="4" fill="#92400e" stroke="#451a03" stroke-width="1.2"/>' +
+      '<rect x="-56" y="-86" width="8" height="76" fill="#78350f"/>' +
+      '<rect x="48" y="-86" width="8" height="76" fill="#78350f"/>' +
+      '<path d="M-74 -84 Q0 -118 74 -84 Z" fill="#065f46" stroke="#6ee7b7" stroke-width="1.5"/>' +
+      '<rect x="-34" y="-34" width="68" height="8" rx="2" fill="#b45309" stroke="#451a03" stroke-width="1"/>' +
+      '<rect x="-26" y="-26" width="6" height="16" fill="#451a03"/><rect x="20" y="-26" width="6" height="16" fill="#451a03"/>' +
+      '<rect x="-20" y="-44" width="20" height="10" rx="1.5" fill="#fef3c7" stroke="#92400e" stroke-width="1"/>' +
+      '<rect x="-17" y="-52" width="16" height="8" rx="1.5" fill="#38bdf8" stroke="#1e3a8a" stroke-width="1"/>' +
+      '<text x="0" y="-66" text-anchor="middle" fill="#fef08a" font-size="10" font-weight="800">BEEd 40/60</text>' +
+    '</g>';
+  }
+
+  function renderPlanterSvg(id, cx, bedY, w, title, wt, score, target, watered, isSel, scale, harvest) {
+    var st = stageInfo(score, target);
+    var hw = Math.round(w / 2);
+    var soilCol = watered ? '#3d2415' : (score < 50 ? '#6e4729' : '#4f311c');
+    var ringCol = isSel ? '#fef08a' : (st.key === 'laurel' ? '#fde047' : (st.key === 'sprout' ? '#fbbf24' : '#6ee7b7'));
+    var badgeFill = st.key === 'sprout' ? '#78350f' : (st.key === 'laurel' ? '#422006' : '#064e3b');
+    return '<g class="r3gh-hotspot" data-gh-plot="' + id + '">' +
+      /* Shadow */
+      '<ellipse cx="' + cx + '" cy="' + (bedY + 42) + '" rx="' + (hw + 14) + '" ry="14" fill="rgba(2,6,23,0.38)"/>' +
+      /* Selection glow halo */
+      '<rect class="r3gh-bed-ring" x="' + (cx - hw - 6) + '" y="' + (bedY - 12) + '" width="' + (w + 12) + '" height="54" rx="14" fill="none" stroke="' + ringCol + '" stroke-width="' + (isSel ? '3.5' : '2') + '" opacity="' + (isSel ? '0.95' : '0.3') + '"/>' +
+      /* Brick/terracotta raised bed */
+      '<path d="M' + (cx - hw) + ' ' + bedY + ' H' + (cx + hw) + ' L' + (cx + hw - 6) + ' ' + (bedY + 38) + ' H' + (cx - hw + 6) + ' Z" fill="#9a3412" stroke="#451a03" stroke-width="1.5"/>' +
+      '<rect x="' + (cx - hw - 4) + '" y="' + (bedY - 6) + '" width="' + (w + 8) + '" height="11" rx="4" fill="#c2410c" stroke="#451a03" stroke-width="1.3"/>' +
+      /* Rich soil mound */
+      '<ellipse cx="' + cx + '" cy="' + (bedY - 2) + '" rx="' + (hw - 4) + '" ry="8" fill="' + soilCol + '"/>' +
+      (watered ? '<ellipse cx="' + cx + '" cy="' + (bedY - 2) + '" rx="' + (hw - 12) + '" ry="4" fill="#38bdf8" opacity="0.22"/>' : '') +
+      /* Living 5-stage plant */
+      renderPlantSvg(cx, bedY - 2, score, target, scale, harvest) +
+      /* Botanical brass plaque on planter front */
+      '<rect x="' + (cx - 64) + '" y="' + (bedY + 10) + '" width="128" height="23" rx="6" fill="' + badgeFill + '" stroke="' + ringCol + '" stroke-width="1.2"/>' +
+      '<text x="' + cx + '" y="' + (bedY + 20) + '" text-anchor="middle" fill="#f8fafc" font-size="8.6" font-weight="800">' + esc(title) + ' (' + wt + '%)</text>' +
+      '<text x="' + cx + '" y="' + (bedY + 29.5) + '" text-anchor="middle" fill="' + st.color + '" font-size="9.5" font-weight="900">' + fmtPct(score) + (watered ? ' · DEWED' : '') + '</text>' +
+    '</g>';
+  }
+
+  function renderFountainSvg(cx, y, streak) {
+    var active = streak >= 1;
+    var arcs = streak >= 3;
+    var grand = streak >= 7;
+    return '<g transform="translate(' + cx + ',' + y + ')">' +
+      '<ellipse cx="0" cy="22" rx="62" ry="14" fill="rgba(2,6,23,0.4)"/>' +
+      '<ellipse cx="0" cy="14" rx="54" ry="15" fill="#475569" stroke="#1e293b" stroke-width="1.5"/>' +
+      '<ellipse cx="0" cy="11" rx="45" ry="10.5" fill="' + (active ? '#0284c7' : '#334155') + '"/>' +
+      (grand ? '<ellipse cx="0" cy="11" rx="34" ry="6.5" fill="#38bdf8" opacity="0.55"/>' : '') +
+      '<rect x="-9" y="-12" width="18" height="24" rx="3" fill="#64748b" stroke="#1e293b" stroke-width="1.1"/>' +
+      '<ellipse cx="0" cy="-12" rx="22" ry="6.5" fill="#94a3b8" stroke="#1e293b" stroke-width="1.2"/>' +
+      '<ellipse cx="0" cy="-13" rx="16" ry="4" fill="' + (active ? '#38bdf8' : '#475569') + '"/>' +
+      (active ? '<path d="M0 -13 V-28" stroke="#e0f2fe" stroke-width="2.5" stroke-linecap="round"/>' : '') +
+      (arcs ? '<path d="M0 -28 Q-14 -24 -17 -12 M0 -28 Q14 -24 17 -12" fill="none" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round"/>' : '') +
+      (grand ? '<path d="M-15 -11 Q-30 -2 -34 10 M15 -11 Q30 -2 34 10" fill="none" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round"/><circle cx="0" cy="-30" r="3.5" fill="#fef08a"/>' : '') +
+      '<rect x="-24" y="18" width="48" height="14" rx="7" fill="#0f172a" stroke="' + (grand ? '#fde047' : '#38bdf8') + '" stroke-width="1.1"/>' +
+      '<text x="0" y="28" text-anchor="middle" fill="' + (grand ? '#fef08a' : '#bae6fd') + '" font-size="8.4" font-weight="800">' + streak + 'd Streak</text>' +
+    '</g>';
+  }
+
+  function renderLanternsSvg(mocksDone, lanternOn) {
+    var pos = [
+      { x: 64, y: 318 }, { x: 262, y: 304 }, { x: 320, y: 292 },
+      { x: 600, y: 292 }, { x: 658, y: 304 }, { x: 856, y: 318 }
+    ];
+    var litCount = Math.min(pos.length, Math.max(lanternOn ? 2 : 0, Number(mocksDone || 0)));
+    var out = '';
+    for (var i = 0; i < pos.length; i++) {
+      var p = pos[i];
+      var lit = i < litCount;
+      out += '<g transform="translate(' + p.x + ',' + p.y + ')">' +
+        '<line x1="0" y1="0" x2="0" y2="-40" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>' +
+        (lit ? '<circle cx="0" cy="-46" r="17" fill="rgba(253,224,71,0.22)"/>' : '') +
+        '<rect x="-6" y="-52" width="12" height="12" rx="3" fill="' + (lit ? '#fef08a' : '#475569') + '" stroke="#1e293b" stroke-width="1.2"/>' +
+        '<polygon points="-8,-52 0,-59 8,-52" fill="#1e293b"/>' +
+      '</g>';
+    }
+    return out;
+  }
+
+  function renderFlowerBorderSvg(cardsMastered, decksMastered) {
+    var count = Math.min(18, Math.max(3, Math.round((Number(cardsMastered || 0) / 8) + (Number(decksMastered || 0) * 2))));
+    var cols = ['#f472b6', '#fde047', '#a78bfa', '#fb923c', '#38bdf8', '#f87171'];
+    var slots = [
+      [34,378],[62,388],[96,396],[134,404],[176,408],[222,402],[264,394],[304,386],[336,398],
+      [626,396],[664,406],[704,402],[742,408],[784,404],[824,396],[858,386],[886,378],[204,382]
+    ];
+    var out = '<path d="M10 412 Q180 374 352 396 L352 430 L10 430 Z" fill="#14532d" opacity="0.88"/>' +
+              '<path d="M910 412 Q740 374 590 396 L590 430 L910 430 Z" fill="#14532d" opacity="0.88"/>';
+    for (var i = 0; i < count; i++) {
+      var xy = slots[i % slots.length];
+      var col = cols[i % cols.length];
+      out += '<g transform="translate(' + xy[0] + ',' + xy[1] + ')">' +
+        '<path d="M0 12 Q-6 2 -10 -2 M0 12 Q6 2 10 -2" stroke="#22c55e" stroke-width="2" fill="none"/>' +
+        '<circle cx="0" cy="-2" r="5.5" fill="' + col + '" stroke="#0f172a" stroke-width="0.6"/>' +
+        '<circle cx="0" cy="-2" r="2" fill="#fef9c3"/>' +
+      '</g>';
+    }
+    return out;
+  }
+
+  function renderConservatorySvg(s, mood) {
+    var harvest = s.isHarvestWeek;
+    var pal = paletteFor(mood, harvest);
+    var t = s.targetRating;
+    var svg = '';
+
+    svg += '<defs>' +
+      '<linearGradient id="gh-sky" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="' + pal.sky1 + '"/>' +
+        '<stop offset="56%" stop-color="' + pal.sky2 + '"/>' +
+        '<stop offset="100%" stop-color="' + pal.sky3 + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="gh-floor" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="' + pal.floor1 + '"/>' +
+        '<stop offset="100%" stop-color="' + pal.floor2 + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="gh-ray" x1="0" y1="0" x2="0.4" y2="1">' +
+        '<stop offset="0%" stop-color="' + pal.ray + '" stop-opacity="' + pal.rayOp + '"/>' +
+        '<stop offset="100%" stop-color="' + pal.ray + '" stop-opacity="0"/>' +
+      '</linearGradient>' +
+    '</defs>';
+
+    /* Sky backdrop + celestial orb */
+    svg += '<rect x="0" y="0" width="920" height="430" fill="url(#gh-sky)"/>';
+    if (pal.nightMode) {
+      svg += '<circle cx="164" cy="72" r="22" fill="#fef9c3"/><circle cx="172" cy="67" r="19" fill="' + pal.sky1 + '"/>';
+      var stars = [[70,40],[260,55],[340,28],[590,34],[690,56],[780,30],[840,78],[490,22],[112,110]];
+      for (var stI = 0; stI < stars.length; stI++) {
+        svg += '<circle cx="' + stars[stI][0] + '" cy="' + stars[stI][1] + '" r="' + (stI % 3 === 0 ? 2 : 1.3) + '" fill="#fef08a" opacity="0.88"/>';
+      }
+    } else if (mood === 'sunset' || harvest) {
+      svg += '<circle cx="460" cy="186" r="54" fill="rgba(254,240,138,0.52)"/>';
+    } else {
+      svg += '<circle cx="755" cy="78" r="28" fill="rgba(254,249,199,0.76)"/>';
+    }
+
+    /* Distant rolling silhouettes outside the glasshouse */
+    svg += '<path d="M0 245 Q130 202 260 236 T560 228 T820 212 L920 232 L920 280 L0 280 Z" fill="' + (pal.nightMode ? '#0d2224' : '#1f513b') + '" opacity="0.58"/>';
+
+    /* Diagonal skylight glass tint + sunbeams */
+    svg += '<path d="M0 165 Q230 85 460 18 Q690 85 920 165 L920 278 L0 278 Z" fill="' + pal.glassTint + '"/>';
+    svg += '<polygon points="150,40 275,20 430,330 210,330" fill="url(#gh-ray)"/>';
+    svg += '<polygon points="480,10 620,30 780,340 560,340" fill="url(#gh-ray)"/>';
+
+    /* Victorian wrought-iron glasshouse ribs & grand central dome */
+    svg += '<g stroke="' + pal.iron + '" fill="none" stroke-linecap="round">';
+    svg += '<path d="M30 274 V142 Q30 76 175 76 Q315 76 315 142 V274" stroke-width="6"/>';
+    svg += '<path d="M605 274 V142 Q605 76 745 76 Q890 76 890 142 V274" stroke-width="6"/>';
+    svg += '<path d="M292 274 V134 Q292 28 460 18 Q628 28 628 134 V274" stroke-width="8"/>';
+    /* Inner delicate mullions */
+    var ribs = [96, 175, 250, 355, 410, 460, 510, 565, 670, 745, 824];
+    for (var rb = 0; rb < ribs.length; rb++) {
+      var rx = ribs[rb];
+      var topY = rx > 292 && rx < 628 ? 34 + Math.abs(460 - rx) * 0.42 : 84 + Math.abs((rx < 300 ? 175 : 745) - rx) * 0.22;
+      svg += '<line x1="' + rx + '" y1="' + Math.round(topY) + '" x2="' + rx + '" y2="274" stroke-width="1.9" opacity="0.72"/>';
+    }
+    svg += '<path d="M30 156 H890 M30 212 H890" stroke-width="2" opacity="0.58"/>';
+    /* Spire finial atop central dome */
+    svg += '<path d="M460 18 V4" stroke-width="3.5"/><circle cx="460" cy="4" r="3" fill="#fde047" stroke="none"/>';
+    svg += '</g>';
+
+    /* Hanging wrought-iron fern baskets */
+    var baskets = [[112, 134], [240, 134], [680, 134], [808, 134]];
+    for (var b = 0; b < baskets.length; b++) {
+      var bx = baskets[b][0], by = baskets[b][1];
+      svg += '<g>' +
+        '<line x1="' + bx + '" y1="84" x2="' + bx + '" y2="' + by + '" stroke="' + pal.iron + '" stroke-width="1.4"/>' +
+        '<path d="M' + (bx - 16) + ' ' + by + ' Q' + bx + ' ' + (by + 18) + ' ' + (bx + 16) + ' ' + by + ' Z" fill="#92400e"/>' +
+        '<path d="M' + (bx - 14) + ' ' + (by + 2) + ' Q' + (bx - 26) + ' ' + (by + 14) + ' ' + (bx - 20) + ' ' + (by + 26) + ' M' + (bx + 14) + ' ' + (by + 2) + ' Q' + (bx + 26) + ' ' + (by + 14) + ' ' + (bx + 20) + ' ' + (by + 26) + '" stroke="#10b981" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '<ellipse cx="' + bx + '" cy="' + (by - 1) + '" rx="17" ry="6" fill="#22c55e"/>' +
+      '</g>';
+    }
+
+    /* Harvest week bunting garland */
+    if (harvest) {
+      svg += '<path d="M40 128 Q260 176 460 120 Q660 176 880 128" fill="none" stroke="#fef08a" stroke-width="1.8"/>';
+      var flags = [100,145,190,235,345,390,435,485,530,575,685,730,775,820];
+      for (var fi = 0; fi < flags.length; fi++) {
+        var fx = flags[fi];
+        var fy = 136 + (fi % 2) * 8;
+        svg += '<polygon points="' + (fx - 9) + ',' + fy + ' ' + (fx + 9) + ',' + fy + ' ' + fx + ',' + (fy + 16) + '" fill="' + (fi % 2 === 0 ? '#f59e0b' : '#ef4444') + '"/>';
+      }
+    }
+
+    /* Dado wall + Checkered flagstone conservatory floor */
+    svg += '<rect x="0" y="252" width="920" height="28" fill="' + pal.wall1 + '" stroke="' + pal.wall2 + '" stroke-width="1.5"/>';
+    svg += '<rect x="0" y="274" width="920" height="156" fill="url(#gh-floor)"/>';
+    /* Winding stone walkway */
+    svg += '<path d="M362 276 H558 L645 430 H275 Z" fill="rgba(226,232,240,0.16)" stroke="rgba(148,163,184,0.22)" stroke-width="1.2"/>';
+    svg += '<path d="M320 330 H600 M298 378 H622 M392 276 L354 430 M460 276 V430 M528 276 L566 430" stroke="rgba(15,23,42,0.28)" stroke-width="1.4"/>';
+
+    /* Mock Board Lantern Path */
+    svg += renderLanternsSvg(s.done.mocks, pal.lanternOn);
+
+    /* Three Live Conservatory Zones */
+    svg += renderPlanterSvg('gen', 175, 294, 178, 'Gen Ed Grove', s.weights.gen, s.scores.gen, t, s.wateredToday.gen, selectedPlot === 'gen', 0.94, harvest);
+    svg += renderPlanterSvg('prof', 460, 268, 200, 'Prof Ed Dome', s.weights.prof, s.scores.prof, t, s.wateredToday.prof, selectedPlot === 'prof', 1.06, harvest);
+    if (s.isElem) {
+      svg += renderPavilionSvg(745, 316);
+    } else {
+      svg += renderPlanterSvg('major', 745, 294, 178, 'Major Conservatory', s.weights.major, s.scores.major, t, s.wateredToday.major, selectedPlot === 'major', 0.94, harvest);
+    }
+
+    /* Streak Fountain (center-left plaza so Rody stands clear on right!) */
+    svg += renderFountainSvg(414, 344, s.streak.current);
+
+    /* Flashcard Flower Borders lining foreground */
+    svg += renderFlowerBorderSvg(s.fc.cardsMastered, s.fc.decksMastered);
+
+    /* Subtle fireflies / pollen motes */
+    var motes = [[120,210],[250,175],[390,150],[535,165],[670,192],[815,172],[470,220],[320,248]];
+    for (var mi = 0; mi < motes.length; mi++) {
+      var mxy = motes[mi];
+      var mCol = pal.nightMode ? '#fde047' : (harvest ? '#fef08a' : '#ffffff');
+      svg += '<circle class="r3gh-firefly" style="animation-delay:' + (mi * 0.45) + 's" cx="' + mxy[0] + '" cy="' + mxy[1] + '" r="' + (pal.nightMode ? 2.6 : 1.7) + '" fill="' + mCol + '" opacity="0.65"/>';
+    }
+
+    return '<svg class="r3gh-svg" viewBox="0 0 920 430" role="img" aria-label="Living Victorian Knowledge Garden Conservatory">' + svg + '</svg>';
+  }
+
+  function clickStudyNav(rx, fallbackFn) {
+    closeGarden();
+    if (fallbackFn && typeof window[fallbackFn] === 'function') {
+      try { window[fallbackFn](); return; } catch (e) {}
+    }
+    var btns = document.querySelectorAll('.sb-nav-btn, nav button, aside button');
+    for (var i = 0; i < btns.length; i++) {
+      var txt = (btns[i].textContent || '').replace(/\s+/g, ' ').trim();
+      if (rx.test(txt)) { btns[i].click(); return; }
+    }
+  }
+
+  function showToast(msg) {
+    if (!modal) return;
+    var el = modal.querySelector('.r3gh-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function fireShower() {
+    if (!modal) return;
+    var host = modal.querySelector('.r3gh-shower');
+    if (!host) return;
+    host.innerHTML = '';
+    for (var i = 0; i < 26; i++) {
+      var d = document.createElement('span');
+      d.className = 'r3gh-drop';
+      d.style.left = (6 + Math.random() * 88).toFixed(1) + '%';
+      d.style.animationDelay = (Math.random() * 0.42).toFixed(2) + 's';
+      d.style.animationDuration = (0.72 + Math.random() * 0.35).toFixed(2) + 's';
+      host.appendChild(d);
+    }
+    setTimeout(function () { if (host) host.innerHTML = ''; }, 1500);
+  }
+
+  function pickDefaultPlot(s) {
+    if (selectedPlot && (selectedPlot !== 'major' || !s.isElem)) return selectedPlot;
+    var lowest = 'gen';
+    var lowScore = s.scores.gen;
+    if (s.scores.prof < lowScore) { lowest = 'prof'; lowScore = s.scores.prof; }
+    if (!s.isElem && s.scores.major < lowScore) { lowest = 'major'; }
+    return lowest;
+  }
+
+  function renderModal() {
+    var GS = getGS();
+    if (!GS) return;
+    var s = GS.getSnapshot();
+    var mood = resolveTimeMood(s.garden.themePref);
+    selectedPlot = pickDefaultPlot(s);
+
+    var plotDefs = [
+      { id: 'gen', title: 'Gen Ed Grove', wt: s.weights.gen, score: s.scores.gen, watered: s.wateredToday.gen, hub: 'Tests' },
+      { id: 'prof', title: 'Prof Ed Dome', wt: s.weights.prof, score: s.scores.prof, watered: s.wateredToday.prof, hub: 'Tests' }
+    ];
+    if (!s.isElem) {
+      plotDefs.push({ id: 'major', title: 'Major Conservatory', wt: s.weights.major, score: s.scores.major, watered: s.wateredToday.major, hub: 'Tests' });
+    }
+    var selObj = plotDefs[0];
+    for (var i = 0; i < plotDefs.length; i++) if (plotDefs[i].id === selectedPlot) { selObj = plotDefs[i]; break; }
+    var selSt = stageInfo(selObj.score, s.targetRating);
+
+    /* Equipped Rody AI standing in the conservatory */
+    var rodyHtml = '';
+    if (window.__r3RodySkins && typeof window.__r3RodySkins.renderStageHtml === 'function') {
+      rodyHtml = window.__r3RodySkins.renderStageHtml(s.activeSkinId, { animate: true });
+    } else if (window.StudioReview && window.StudioReview.RODY_PORTRAIT_URL) {
+      rodyHtml = '<img class="r3gh-rody-img-fb" src="' + esc(window.StudioReview.RODY_PORTRAIT_URL) + '" alt="Rody AI">';
+    }
+
+    var targetPinPct = Math.max(4, Math.min(98, s.targetRating));
+    var vitFillPct = Math.max(2, Math.min(100, s.vitality));
+    var examTxt = s.daysToExam === null ? 'Set Date' : (s.daysToExam < 0 ? 'Completed' : (s.daysToExam === 0 ? 'Today!' : s.daysToExam + ' days'));
+
+    var themes = [['auto', 'Auto (PHT)'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['sunset', 'Sunset'], ['night', 'Night']];
+    var themesHtml = themes.map(function (th) {
+      return '<button type="button" class="r3gh-tbtn' + (s.garden.themePref === th[0] ? ' active' : '') + '" data-gh-theme="' + th[0] + '">' + th[1] + '</button>';
+    }).join('');
+    themesHtml += '<button type="button" class="r3gh-tbtn harvest' + (s.garden.harvestPreview ? ' active' : '') + '" data-gh-harvest="1">' + (s.garden.harvestPreview ? 'Harvest ON' : 'Harvest Preview') + '</button>';
+
+    var tabsHtml = plotDefs.map(function (pd) {
+      var pst = stageInfo(pd.score, s.targetRating);
+      var warn = pd.score < 50 ? ' warn' : '';
+      return '<button type="button" class="r3gh-tab' + (pd.id === selObj.id ? ' active' : '') + warn + '" data-gh-plot="' + pd.id + '">' +
+        '<div><div class="r3gh-tab-name">' + esc(pd.title) + '</div><div class="r3gh-tab-meta">' + pd.wt + '% weight · ' + esc(pst.label) + '</div></div>' +
+        '<span class="r3gh-tab-score" style="color:' + pst.color + ';">' + fmtPct(pd.score) + '</span>' +
+      '</button>';
+    }).join('');
+    if (s.isElem) {
+      tabsHtml += '<div class="r3gh-tab" style="cursor:default;opacity:0.9;"><div><div class="r3gh-tab-name">BEEd Reading Pavilion</div><div class="r3gh-tab-meta">40% Gen Ed / 60% Prof Ed</div></div><span class="r3gh-tab-score" style="color:#6ee7b7;font-size:12px;">Active</span></div>';
+    }
+
+    var msChips = [
+      ['First Dew', s.milestones.firstDew],
+      ['7d Fountain', s.milestones.streak7],
+      ['Golden Plot 90%+', s.milestones.goldenPlot],
+      ['All-Bloom Target', s.milestones.allBloom]
+    ].map(function (mc) {
+      return '<span class="r3gh-ms-chip' + (mc[1] ? ' unlocked' : '') + '">' + (mc[1] ? UI_ICONS.spark : '') + '<span>' + mc[0] + '</span></span>';
+    }).join('');
+
+    var shell = modal.querySelector('.r3gh-shell');
+    shell.innerHTML = [
+      '<div class="r3gh-head">',
+        '<div>',
+          '<span class="r3gh-kicker">' + UI_ICONS.leaf + '<span>LEPT Knowledge Conservatory</span></span>',
+          '<h3 class="r3gh-title">Your Living Greenhouse</h3>',
+          '<p class="r3gh-sub">' + esc(s.trackName) + ' · Real quiz, flashcard, mock board &amp; streak data grow your glasshouse — synced across devices.</p>',
+        '</div>',
+        '<div class="r3gh-head-right">',
+          '<span class="r3gh-sync-pill"><span class="r3gh-sync-dot"></span><span>Cloud Synced · ' + esc(s.activeSkinName) + '</span></span>',
+          '<button type="button" class="r3gh-close" aria-label="Close Greenhouse">' + UI_ICONS.close + '</button>',
+        '</div>',
+      '</div>',
+      '<div class="r3gh-kpis">',
+        '<div class="r3gh-kpi">',
+          '<div class="r3gh-kpi-lbl">Garden Vitality</div>',
+          '<div class="r3gh-kpi-val"><span>' + fmtPct(s.vitality) + '</span><span class="r3gh-kpi-note">of ' + fmtPct(s.targetRating) + '</span></div>',
+          '<div class="r3gh-bar"><div class="r3gh-bar-fill" style="width:' + vitFillPct + '%;"></div><span class="r3gh-bar-pin" style="left:' + targetPinPct + '%;" title="Target Rating"></span></div>',
+        '</div>',
+        '<div class="r3gh-kpi">',
+          '<div class="r3gh-kpi-lbl">Target Rating</div>',
+          '<div class="r3gh-kpi-val">' + fmtPct(s.targetRating) + '</div>',
+          '<div class="r3gh-kpi-note" style="color:#94a3b8;">From your profile</div>',
+        '</div>',
+        '<div class="r3gh-kpi">',
+          '<div class="r3gh-kpi-lbl">To Target Exam</div>',
+          '<div class="r3gh-kpi-val">' + esc(examTxt) + '</div>',
+          '<div class="r3gh-kpi-note" style="color:#fde68a;">' + (s.isHarvestWeek ? 'Harvest Week!' : (s.examDate ? esc(s.examDate) : 'Update in profile')) + '</div>',
+        '</div>',
+        '<div class="r3gh-kpi">',
+          '<div class="r3gh-kpi-lbl">Living Props</div>',
+          '<div class="r3gh-kpi-val" style="font-size:15px;">' + s.streak.current + 'd · ' + s.done.mocks + ' MB · ' + s.fc.cardsMastered + ' FC</div>',
+          '<div class="r3gh-kpi-note" style="color:#7dd3fc;">Fountain · Lanterns · Flowers</div>',
+        '</div>',
+      '</div>',
+      '<div class="r3gh-toolbar">',
+        '<div class="r3gh-themes">' + themesHtml + '</div>',
+        '<div class="r3gh-actions-top">',
+          '<button type="button" class="r3gh-dew-btn' + (s.dewedToday ? ' done' : '') + '" data-gh-dew="all">' + UI_ICONS.drop + '<span>' + (s.dewedToday ? 'Daily Dew Sprinkled' : 'Sprinkle Daily Dew (+25 XP)') + '</span></button>',
+        '</div>',
+      '</div>',
+      '<div class="r3gh-scene">',
+        renderConservatorySvg(s, mood),
+        '<div class="r3gh-shower" aria-hidden="true"></div>',
+        '<div class="r3gh-toast" role="status"></div>',
+        '<button type="button" class="r3gh-rody-anchor" data-gh-rody="1" title="Click to change Rody\'s outfit">',
+          '<span class="r3gh-rody-tip">Change Outfit</span>',
+          '<span class="r3gh-rody-shadow"></span>',
+          rodyHtml,
+        '</button>',
+      '</div>',
+      '<div class="r3gh-tabs">' + tabsHtml + '</div>',
+      '<div class="r3gh-drawer">',
+        '<div class="r3gh-drawer-info">',
+          '<div class="r3gh-drawer-title">',
+            '<span>' + esc(selObj.title) + ' — ' + fmtPct(selObj.score) + '</span>',
+            '<span class="r3gh-stage-pill" style="background:' + selSt.bg + ';color:' + selSt.color + ';">' + esc(selSt.label) + '</span>',
+          '</div>',
+          '<p class="r3gh-drawer-desc">' + esc(selSt.msg) + '</p>',
+        '</div>',
+        '<div class="r3gh-drawer-btns">',
+          '<button type="button" class="r3gh-btn r3gh-btn-water" data-gh-dew="' + selObj.id + '">' + UI_ICONS.drop + '<span>' + (selObj.watered ? 'Watered Today' : 'Water Bed') + '</span></button>',
+          '<button type="button" class="r3gh-btn ' + (selObj.score < 50 ? 'r3gh-btn-warn' : 'r3gh-btn-go') + '" data-gh-nav="tests">' + UI_ICONS.book + '<span>' + (selObj.score < 50 ? 'Water via Timed Test' : 'Grow in Tests') + '</span></button>',
+          '<button type="button" class="r3gh-btn r3gh-btn-sec" data-gh-nav="mocks">Mock Boards</button>',
+          '<button type="button" class="r3gh-btn r3gh-btn-sec" data-gh-nav="fc">Flashcards</button>',
+        '</div>',
+      '</div>',
+      '<div class="r3gh-milestones">',
+        '<div class="r3gh-ms-list">' + msChips + '</div>',
+        '<span class="r3gh-foot-note">Click any planter bed to inspect · Click Rody to change outfits</span>',
+      '</div>'
+    ].join('');
+
+    shell.querySelector('.r3gh-close').addEventListener('click', closeGarden);
+    var plotBtns = shell.querySelectorAll('[data-gh-plot]');
+    for (var p = 0; p < plotBtns.length; p++) {
+      plotBtns[p].addEventListener('click', function () {
+        selectedPlot = this.getAttribute('data-gh-plot');
+        renderModal();
+      });
+    }
+    var thBtns = shell.querySelectorAll('[data-gh-theme]');
+    for (var th = 0; th < thBtns.length; th++) {
+      thBtns[th].addEventListener('click', function () {
+        GS.saveGardenState({ themePref: this.getAttribute('data-gh-theme') });
+        renderModal();
+      });
+    }
+    var hBtn = shell.querySelector('[data-gh-harvest]');
+    if (hBtn) {
+      hBtn.addEventListener('click', function () {
+        GS.saveGardenState({ harvestPreview: !s.garden.harvestPreview });
+        renderModal();
+      });
+    }
+    var dewBtns = shell.querySelectorAll('[data-gh-dew]');
+    for (var db = 0; db < dewBtns.length; db++) {
+      dewBtns[db].addEventListener('click', function () {
+        var targetPlot = this.getAttribute('data-gh-dew');
+        var res = GS.sprinkleDew(targetPlot === 'all' ? '' : targetPlot);
+        renderModal();
+        fireShower();
+        if (res.gained > 0) showToast('Sprinkled! +' + res.gained + ' Garden XP synced across devices.');
+        else showToast('All beds freshly dewed today — come back tomorrow!');
+      });
+    }
+    var rodyBtn = shell.querySelector('[data-gh-rody]');
+    if (rodyBtn) {
+      rodyBtn.addEventListener('click', function () {
+        if (window.__r3RodySkins && typeof window.__r3RodySkins.open === 'function') {
+          window.__r3RodySkins.open();
+        }
+      });
+    }
+    var navBtns = shell.querySelectorAll('[data-gh-nav]');
+    for (var nb = 0; nb < navBtns.length; nb++) {
+      navBtns[nb].addEventListener('click', function () {
+        var dest = this.getAttribute('data-gh-nav');
+        if (dest === 'tests') clickStudyNav(/tests/i, 'openTestsHub');
+        else if (dest === 'mocks') clickStudyNav(/mock\s*boards/i, 'openMockBoardsHub');
+        else if (dest === 'fc') clickStudyNav(/flashcards/i, 'openFlashcardsHub');
+      });
+    }
+  }
+
+  function ensureModal() {
+    if (modal) return modal;
+    var oldModals = document.querySelectorAll('#r3-garden-modal, #r3-orchard-modal');
+    for (var i = 0; i < oldModals.length; i++) {
+      if (oldModals[i].parentNode) oldModals[i].parentNode.removeChild(oldModals[i]);
+    }
+    var el = document.createElement('div');
+    el.id = 'r3-garden-modal';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Knowledge Garden Conservatory');
+    el.innerHTML = '<div class="r3gh-shell"></div>';
+    el.addEventListener('click', function (ev) { if (ev.target === el) closeGarden(); });
+    document.body.appendChild(el);
+    modal = el;
+    return el;
+  }
+
+  function openGarden() {
+    if (!getGS()) return;
+    ensureModal();
+    renderModal();
+    modal.classList.add('r3gh-open');
+  }
+  function closeGarden() {
+    if (modal) modal.classList.remove('r3gh-open');
+  }
+
+  function mountTrigger() {
+    var existing = document.getElementById('r3-sb-garden-btn');
+    if (!existing) {
+      var btns = document.querySelectorAll('.sb-nav-btn');
+      for (var i = 0; i < btns.length; i++) {
+        if (/knowledge\s*garden/i.test(btns[i].textContent || '')) { existing = btns[i]; break; }
+      }
+    }
+    if (existing) {
+      var clone = existing.cloneNode(true);
+      clone.id = 'r3-sb-garden-btn';
+      clone.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); openGarden(); });
+      if (existing.parentNode) existing.parentNode.replaceChild(clone, existing);
+      return;
+    }
+    var shopBtn = document.getElementById('r3-sb-style-shop-btn');
+    if (shopBtn && shopBtn.parentNode) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'r3-sb-garden-btn';
+      btn.className = 'sb-nav-btn';
+      btn.title = 'Open your Living Knowledge Garden';
+      btn.innerHTML = '<span class="sb-nav-left"><span style="display:inline-flex;align-items:center;">' + UI_ICONS.leaf.replace('width="14" height="14"', 'class="ui-ico"') + '</span><span>Knowledge Garden</span></span>';
+      btn.addEventListener('click', openGarden);
+      shopBtn.parentNode.insertBefore(btn, shopBtn);
+    }
+  }
+
+  window.addEventListener('r3:garden-updated', function () {
+    if (modal && modal.classList.contains('r3gh-open')) renderModal();
+  });
+  window.addEventListener('r3:rody-skin-changed', function () {
+    if (modal && modal.classList.contains('r3gh-open')) renderModal();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && modal && modal.classList.contains('r3gh-open')) closeGarden();
+  });
+
+  function boot() {
+    mountTrigger();
+    setTimeout(mountTrigger, 900);
+    setTimeout(mountTrigger, 2200);
+  }
+
+  window.__r3Garden = { version: '2.0', open: openGarden, close: closeGarden, refresh: function () { if (modal && modal.classList.contains('r3gh-open')) renderModal(); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 </body>
 </html>
