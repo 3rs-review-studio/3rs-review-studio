@@ -41229,5 +41229,345 @@ case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
   else boot();
 })();
 </script>
+<!-- 3Rs R12 Pack 2: Fantasy & Night Full-Makeover Skins (Night-Owl, Wizard, Knight, Vampire, Samurai) -->
+<script id="r3-rody-skins-pack2">
+(function () {
+  if (window.__3RS_IS_ADMIN || window.__r3RodySkinsPack2) return;
+  window.__r3RodySkinsPack2 = true;
+
+  var PACK2 = [
+    {
+      id: 'rs_night_owl', name: 'Midnight Night-Owl', pack: 'Nocturnal Study', rarity: 'rare', price: 450, minXp: 0,
+      accent: '#60a5fa', glow: 'rgba(59,130,246,0.48)', imgFilter: 'brightness(1.03) saturate(1.06)',
+      desc: 'Layered owl-feather wings, glowing crescent moon halo, tufted starlight hood, snowy owl companion & warm study lantern.',
+      back: function (p) {
+        return '<defs>' +
+          '<radialGradient id="' + p + 'sky" cx="50%" cy="40%" r="58%"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="60%" stop-color="#0f172a"/><stop offset="100%" stop-color="#020617" stop-opacity="0.96"/></radialGradient>' +
+          '<radialGradient id="' + p + 'moon" cx="50%" cy="42%" r="48%"><stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.88"/><stop offset="55%" stop-color="#60a5fa" stop-opacity="0.3"/><stop offset="100%" stop-color="#1e3a8a" stop-opacity="0"/></radialGradient>' +
+          '<linearGradient id="' + p + 'wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#93c5fd"/><stop offset="55%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>' +
+          '</defs>' +
+          /* Outer starry medallion */
+          '<circle cx="80" cy="86" r="59" fill="url(#' + p + 'sky)" stroke="#60a5fa" stroke-width="1.6"/>' +
+          '<circle cx="80" cy="86" r="54" fill="none" stroke="#bae6fd" stroke-width="0.8" stroke-dasharray="2 5" opacity="0.5"/>' +
+          '<circle cx="80" cy="76" r="46" fill="url(#' + p + 'moon)"/>' +
+          /* Sweeping layered owl wings */
+          '<path d="M52 106 Q18 76 6 58 Q14 82 28 96 Q10 92 4 86 Q16 108 36 116 Q18 118 12 118 Q28 134 52 132 Z" fill="url(#' + p + 'wg)" stroke="#0f172a" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<path d="M108 106 Q142 76 154 58 Q146 82 132 96 Q150 92 156 86 Q144 108 124 116 Q142 118 148 118 Q132 134 108 132 Z" fill="url(#' + p + 'wg)" stroke="#0f172a" stroke-width="1.2" stroke-linejoin="round"/>' +
+          /* Subtle silver wing feather ribs */
+          '<path d="M46 108 Q26 88 14 70 M46 116 Q28 104 16 98 M48 124 Q34 120 22 122 M114 108 Q134 88 146 70 M114 116 Q132 104 144 98 M112 124 Q126 120 138 122" stroke="#dbeafe" stroke-width="0.9" fill="none" opacity="0.52"/>' +
+          /* Glowing crescent behind crown */
+          '<path d="M44 46 A38 38 0 0 1 116 46 A32 32 0 0 0 44 46 Z" fill="#fef08a" stroke="#f59e0b" stroke-width="0.8" opacity="0.9"/>' +
+          /* Constellation stars */
+          '<path d="M36 42 L37.3 45.2 L40.5 46.5 L37.3 47.8 L36 51 L34.7 47.8 L31.5 46.5 L34.7 45.2 Z" fill="#fef08a"/>' +
+          '<path d="M126 36 L127 38.6 L129.6 39.6 L127 40.6 L126 43.2 L125 40.6 L122.4 39.6 L125 38.6 Z" fill="#e0f2fe"/>' +
+          '<circle cx="110" cy="30" r="1.4" fill="#fde68a"/><circle cx="54" cy="28" r="1.2" fill="#bae6fd"/><circle cx="24" cy="40" r="1.1" fill="#e0f2fe"/>';
+      },
+      front: function (p) {
+        return '<defs>' +
+          '<linearGradient id="' + p + 'hd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e40af"/><stop offset="55%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>' +
+          '<linearGradient id="' + p + 'cp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>' +
+          '<radialGradient id="' + p + 'lt" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef9c3"/><stop offset="65%" stop-color="#fbbf24" stop-opacity="0.5"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>' +
+          '</defs>' +
+          /* Tufted starlight night-hood */
+          '<path d="M44 58 Q46 31 68 23 Q80 18 92 23 Q114 31 116 58 Q98 47 80 48 Q62 47 44 58 Z" fill="url(#' + p + 'hd)" stroke="#93c5fd" stroke-width="1.3"/>' +
+          /* Owl ear tufts on hood */
+          '<path d="M51 34 L40 16 L60 28 Z" fill="url(#' + p + 'hd)" stroke="#fbbf24" stroke-width="1.1" stroke-linejoin="round"/>' +
+          '<path d="M109 34 L120 16 L100 28 Z" fill="url(#' + p + 'hd)" stroke="#fbbf24" stroke-width="1.1" stroke-linejoin="round"/>' +
+          /* Hood gold forehead arc + moon jewel */
+          '<path d="M48 53 Q80 41 112 53" fill="none" stroke="#fde047" stroke-width="1.4"/>' +
+          '<circle cx="80" cy="44" r="4.2" fill="#0f172a" stroke="#fde047" stroke-width="1.2"/>' +
+          '<path d="M81 41.3 A2.8 2.8 0 1 0 81 46.7 A2.2 2.2 0 1 1 81 41.3 Z" fill="#fef08a"/>' +
+          /* Feathered scholar capelet + crescent clasp */
+          '<path d="M50 100 Q80 112 110 100 L118 118 Q106 114 100 122 Q90 116 80 124 Q70 116 60 122 Q54 114 42 118 Z" fill="url(#' + p + 'cp)" stroke="#93c5fd" stroke-width="1.1" stroke-linejoin="round"/>' +
+          '<circle cx="80" cy="107" r="5" fill="#1e293b" stroke="#fbbf24" stroke-width="1.3"/>' +
+          '<circle cx="80" cy="107" r="2" fill="#fef08a"/>' +
+          /* Tiny perched snowy owl on right shoulder */
+          '<g transform="translate(115,93)">' +
+            '<ellipse cx="14" cy="15" rx="8.5" ry="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>' +
+            '<circle cx="14" cy="6" r="6.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>' +
+            '<path d="M9 14 Q14 18 19 14 M10 18 Q14 21 18 18" stroke="#cbd5e1" stroke-width="1" fill="none"/>' +
+            '<circle cx="11.5" cy="5.5" r="1.5" fill="#0f172a"/><circle cx="16.5" cy="5.5" r="1.5" fill="#0f172a"/>' +
+            '<circle cx="11.9" cy="5" r="0.5" fill="#fef08a"/><circle cx="16.9" cy="5" r="0.5" fill="#fef08a"/>' +
+            '<polygon points="14,7 12.6,9.5 15.4,9.5" fill="#f59e0b"/>' +
+          '</g>' +
+          /* Glowing brass night-study lantern bottom-left */
+          '<g transform="translate(11,116)">' +
+            '<circle cx="14" cy="20" r="16" fill="url(#' + p + 'lt)"/>' +
+            '<path d="M9 8 Q14 2 19 8" fill="none" stroke="#facc15" stroke-width="1.5"/>' +
+            '<polygon points="8,9 20,9 22,12 6,12" fill="#b45309"/>' +
+            '<rect x="7" y="12" width="14" height="16" rx="2" fill="#fef08a" stroke="#92400e" stroke-width="1.3"/>' +
+            '<path d="M14 12 V28 M7 20 H21" stroke="#92400e" stroke-width="1"/>' +
+            '<rect x="6" y="28" width="16" height="4" rx="1.5" fill="#78350f"/>' +
+          '</g>' +
+          /* Nameplate */
+          '<rect x="26" y="156" width="108" height="15" rx="7" fill="#0f172a" stroke="#60a5fa" stroke-width="1.4"/>' +
+          '<text x="80" y="166.5" text-anchor="middle" fill="#e0f2fe" font-size="7.4" font-weight="800" letter-spacing="1.2">NIGHT-OWL</text>';
+      }
+    },
+    {
+      id: 'rs_wizard', name: 'Arcane Archmage', pack: 'Arcane Realm', rarity: 'epic', price: 800, minXp: 0,
+      accent: '#a855f7', glow: 'rgba(139,92,246,0.52)', imgFilter: 'brightness(1.04) saturate(1.08)',
+      desc: 'Sacred arcane sigil circle, curved starry archmage hat, velvet rune collar, floating spellbook & mana crystal staff.',
+      back: function (p) {
+        return '<defs>' +
+          '<radialGradient id="' + p + 'au" cx="50%" cy="46%" r="54%"><stop offset="0%" stop-color="#c084fc" stop-opacity="0.72"/><stop offset="55%" stop-color="#4c1d95" stop-opacity="0.72"/><stop offset="100%" stop-color="#090d16" stop-opacity="0.96"/></radialGradient>' +
+          '<linearGradient id="' + p + 'cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#67e8f9"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient>' +
+          '</defs>' +
+          '<circle cx="80" cy="92" r="59" fill="url(#' + p + 'au)" stroke="#f59e0b" stroke-width="1.8"/>' +
+          /* Geometric arcane sigil circle + 8-point star */
+          '<circle cx="80" cy="92" r="52" fill="none" stroke="#fde047" stroke-width="1" stroke-dasharray="6 3" opacity="0.72"/>' +
+          '<rect x="42" y="54" width="76" height="76" fill="none" stroke="#e9d5ff" stroke-width="0.9" opacity="0.48"/>' +
+          '<rect x="42" y="54" width="76" height="76" transform="rotate(45 80 92)" fill="none" stroke="#fde047" stroke-width="0.9" opacity="0.52"/>' +
+          /* Floating mana crystals */
+          '<polygon points="18,60 24,72 18,86 12,72" fill="url(#' + p + 'cr)" stroke="#e0f2fe" stroke-width="0.9"/>' +
+          '<polygon points="142,56 147,66 142,78 137,66" fill="url(#' + p + 'cr)" stroke="#e0f2fe" stroke-width="0.9"/>' +
+          '<polygon points="26,38 30,44 26,50 22,44" fill="#fde047" opacity="0.88"/>' +
+          '<path d="M126 30 L127.6 34.2 L131.8 35.8 L127.6 37.4 L126 41.6 L124.4 37.4 L120.2 35.8 L124.4 34.2 Z" fill="#fef08a"/>';
+      },
+      front: function (p) {
+        return '<defs>' +
+          '<linearGradient id="' + p + 'ht" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6d28d9"/><stop offset="55%" stop-color="#3b0764"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>' +
+          '<linearGradient id="' + p + 'gd" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f59e0b"/><stop offset="50%" stop-color="#fef08a"/><stop offset="100%" stop-color="#b45309"/></linearGradient>' +
+          '<linearGradient id="' + p + 'gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#67e8f9"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>' +
+          '</defs>' +
+          /* Iconic sweeping wizard hat */
+          '<ellipse cx="80" cy="58" rx="49" ry="11.5" fill="url(#' + p + 'ht)" stroke="#facc15" stroke-width="1.4"/>' +
+          '<path d="M46 56 Q56 26 78 13 Q96 4 119 10 Q100 18 101 30 Q109 42 114 56 Z" fill="url(#' + p + 'ht)" stroke="#facc15" stroke-width="1.3" stroke-linejoin="round"/>' +
+          /* Hat celestial band + star emblem */
+          '<path d="M46 52 Q80 61 114 52 L113 58 Q80 67 47 58 Z" fill="url(#' + p + 'gd)" stroke="#78350f" stroke-width="0.9"/>' +
+          '<polygon points="80,47 82.8,52.5 89,53.2 84.4,57 85.6,62.5 80,59.4 74.4,62.5 75.6,57 71,53.2 77.2,52.5" fill="url(#' + p + 'gm)" stroke="#fef08a" stroke-width="0.9"/>' +
+          /* Tiny printed stars on wizard cone */
+          '<circle cx="72" cy="34" r="1.8" fill="#fef08a"/><circle cx="94" cy="24" r="1.5" fill="#bae6fd"/><circle cx="66" cy="44" r="1.2" fill="#e9d5ff"/>' +
+          /* High velvet archmage mantle & gold trim */
+          '<path d="M40 101 L50 86 L62 103 L42 132 Z" fill="#4c1d95" stroke="#facc15" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<path d="M120 101 L110 86 L98 103 L118 132 Z" fill="#4c1d95" stroke="#facc15" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<path d="M56 101 Q80 112 104 101 L101 110 Q80 120 59 110 Z" fill="#3b0764" stroke="#facc15" stroke-width="1.1"/>' +
+          '<polygon points="80,101 86,108 80,115 74,108" fill="url(#' + p + 'gm)" stroke="#fef08a" stroke-width="1.2"/>' +
+          /* Arcane crystal staff rising on right */
+          '<line x1="138" y1="154" x2="132" y2="74" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>' +
+          '<path d="M125 67 Q132 54 139 67 Q136 77 132 79 Q128 77 125 67 Z" fill="none" stroke="#fde047" stroke-width="2"/>' +
+          '<polygon points="132,54 139,65 132,76 125,65" fill="url(#' + p + 'gm)" stroke="#f0f9ff" stroke-width="1.1"/>' +
+          /* Floating open glowing spellbook bottom-left */
+          '<g transform="translate(6,118) rotate(-8 18 14)">' +
+            '<polygon points="2,12 18,16 18,29 2,24" fill="#5b21b6" stroke="#facc15" stroke-width="1.2"/>' +
+            '<polygon points="34,12 18,16 18,29 34,24" fill="#5b21b6" stroke="#facc15" stroke-width="1.2"/>' +
+            '<polygon points="4,10 18,14 18,25 4,21" fill="#fef9c3"/>' +
+            '<polygon points="32,10 18,14 18,25 32,21" fill="#fef3c7"/>' +
+            '<path d="M7 15 L15 17 M7 18 L14 20 M21 17 L29 15 M22 20 L29 18" stroke="#7c3aed" stroke-width="1"/>' +
+            '<path d="M18 8 L19.5 4 L21 8 L25 9.5 L21 11 L19.5 15 L18 11 L14 9.5 Z" fill="#67e8f9" opacity="0.9"/>' +
+          '</g>' +
+          /* Nameplate */
+          '<rect x="26" y="156" width="108" height="15" rx="7" fill="#2e1065" stroke="#c084fc" stroke-width="1.4"/>' +
+          '<text x="80" y="166.5" text-anchor="middle" fill="#fef08a" font-size="7.4" font-weight="800" letter-spacing="1.2">ARCHMAGE</text>';
+      }
+    },
+    {
+      id: 'rs_knight', name: 'Aegis Steel Knight', pack: 'Valor Order', rarity: 'epic', price: 900, minXp: 1000,
+      accent: '#eab308', glow: 'rgba(234,179,8,0.5)', imgFilter: 'contrast(1.04) saturate(1.04)',
+      desc: 'Crossed steel greatswords, crimson battle cape, plumed paladin helm, gilded pauldrons & royal kite shield.',
+      back: function (p) {
+        return '<defs>' +
+          '<linearGradient id="' + p + 'cp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient>' +
+          '<linearGradient id="' + p + 'bl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></linearGradient>' +
+          '<linearGradient id="' + p + 'sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>' +
+          '</defs>' +
+          /* Sweeping royal crimson cape */
+          '<path d="M40 94 Q12 110 8 154 L152 154 Q148 110 120 94 Z" fill="url(#' + p + 'cp)" stroke="#450a0a" stroke-width="1.3"/>' +
+          /* Crossed greatswords behind Rody */
+          '<g transform="rotate(-32 80 96)">' +
+            '<polygon points="75,8 85,8 83,76 77,76" fill="url(#' + p + 'bl)" stroke="#334155" stroke-width="0.9"/>' +
+            '<line x1="80" y1="12" x2="80" y2="72" stroke="#ffffff" stroke-width="1" opacity="0.8"/>' +
+            '<rect x="66" y="75" width="28" height="5" rx="2" fill="#f59e0b" stroke="#78350f" stroke-width="0.9"/>' +
+          '</g>' +
+          '<g transform="rotate(32 80 96)">' +
+            '<polygon points="75,8 85,8 83,76 77,76" fill="url(#' + p + 'bl)" stroke="#334155" stroke-width="0.9"/>' +
+            '<line x1="80" y1="12" x2="80" y2="72" stroke="#ffffff" stroke-width="1" opacity="0.8"/>' +
+            '<rect x="66" y="75" width="28" height="5" rx="2" fill="#f59e0b" stroke="#78350f" stroke-width="0.9"/>' +
+          '</g>' +
+          /* Royal heraldic shield backdrop */
+          '<path d="M30 44 L80 30 L130 44 V102 Q130 134 80 154 Q30 134 30 102 Z" fill="url(#' + p + 'sh)" stroke="#f59e0b" stroke-width="2.4"/>' +
+          '<path d="M36 49 L80 37 L124 49 V100 Q124 128 80 146 Q36 128 36 100 Z" fill="none" stroke="#94a3b8" stroke-width="1" opacity="0.55"/>';
+      },
+      front: function (p) {
+        return '<defs>' +
+          '<linearGradient id="' + p + 'mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f1f5f9"/><stop offset="48%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#334155"/></linearGradient>' +
+          '<linearGradient id="' + p + 'gd" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b45309"/><stop offset="50%" stop-color="#fde047"/><stop offset="100%" stop-color="#b45309"/></linearGradient>' +
+          '<linearGradient id="' + p + 'pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="55%" stop-color="#dc2626"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient>' +
+          '</defs>' +
+          /* Dramatic flowing crimson knight plume */
+          '<path d="M77 24 Q94 4 126 15 Q114 19 110 26 Q124 26 130 35 Q106 32 84 30 Z" fill="url(#' + p + 'pl)" stroke="#7f1d1d" stroke-width="1.1"/>' +
+          /* Winged open-face steel knight helm */
+          '<path d="M46 59 Q48 25 80 22 Q112 25 114 59 Q98 48 80 48 Q62 48 46 59 Z" fill="url(#' + p + 'mt)" stroke="#1e293b" stroke-width="1.4"/>' +
+          /* Gold helm crown band & center gem */
+          '<path d="M46 55 Q80 45 114 55 L114 60 Q80 50 46 60 Z" fill="url(#' + p + 'gd)" stroke="#78350f" stroke-width="0.9"/>' +
+          '<polygon points="80,30 84,38 80,45 76,38" fill="url(#' + p + 'gd)"/>' +
+          '<circle cx="80" cy="49" r="4" fill="#0284c7" stroke="#fef08a" stroke-width="1.1"/>' +
+          /* Small steel side wings hugging temples */
+          '<path d="M46 56 L31 38 L35 55 L46 64 Z" fill="url(#' + p + 'mt)" stroke="#1e293b" stroke-width="1"/>' +
+          '<path d="M114 56 L129 38 L125 55 L114 64 Z" fill="url(#' + p + 'mt)" stroke="#1e293b" stroke-width="1"/>' +
+          /* Steel gorget & layered pauldrons */
+          '<path d="M54 97 Q80 107 106 97 L108 106 Q80 116 52 106 Z" fill="url(#' + p + 'mt)" stroke="#1e293b" stroke-width="1.1"/>' +
+          '<path d="M35 104 Q52 94 64 106 L58 128 Q40 124 32 114 Z" fill="url(#' + p + 'mt)" stroke="#f59e0b" stroke-width="1.3"/>' +
+          '<path d="M125 104 Q108 94 96 106 L102 128 Q120 124 128 114 Z" fill="url(#' + p + 'mt)" stroke="#f59e0b" stroke-width="1.3"/>' +
+          '<circle cx="48" cy="112" r="2" fill="#fde047"/><circle cx="112" cy="112" r="2" fill="#fde047"/>' +
+          /* Gilded breastplate chevron & sunburst */
+          '<path d="M58 109 L80 118 L102 109 L98 140 L80 148 L62 140 Z" fill="url(#' + p + 'mt)" stroke="#f59e0b" stroke-width="1.3"/>' +
+          '<path d="M80 119 V146 M62 124 L98 124" stroke="#f59e0b" stroke-width="2.2"/>' +
+          '<circle cx="80" cy="124" r="4.5" fill="#dc2626" stroke="#fde047" stroke-width="1.2"/>' +
+          /* Small paladin kite shield bottom-left */
+          '<g transform="translate(8,116)">' +
+            '<path d="M3 4 L18 0 L33 4 V19 Q33 30 18 36 Q3 30 3 19 Z" fill="#1e293b" stroke="#facc15" stroke-width="1.8"/>' +
+            '<path d="M18 3 V32 M6 15 H30" stroke="#f59e0b" stroke-width="2.4"/>' +
+            '<text x="18" y="13" text-anchor="middle" fill="#fef08a" font-size="6.4" font-weight="900">3R</text>' +
+          '</g>' +
+          /* Nameplate */
+          '<rect x="24" y="156" width="112" height="15" rx="4" fill="#1e293b" stroke="#facc15" stroke-width="1.5"/>' +
+          '<text x="80" y="166.5" text-anchor="middle" fill="#fef08a" font-size="7.3" font-weight="800" letter-spacing="1.1">STEEL KNIGHT</text>';
+      }
+    },
+    {
+      id: 'rs_vampire', name: 'Crimson Count', pack: 'Gothic Nocturne', rarity: 'mythic', price: 1350, minXp: 3500,
+      accent: '#e11d48', glow: 'rgba(190,18,60,0.56)', imgFilter: 'contrast(1.06) brightness(0.99) saturate(0.96)',
+      desc: 'Luminous full moon, scalloped bat wings, tall popped obsidian-crimson collar, feathered top hat, ruby cameo & brass candelabra.',
+      back: function (p) {
+        return '<defs>' +
+          '<radialGradient id="' + p + 'mn" cx="50%" cy="44%" r="54%"><stop offset="0%" stop-color="#fef2f2"/><stop offset="55%" stop-color="#fecdd3" stop-opacity="0.72"/><stop offset="100%" stop-color="#4c0519" stop-opacity="0.06"/></radialGradient>' +
+          '<linearGradient id="' + p + 'bw" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4c0519"/><stop offset="60%" stop-color="#1e1b2e"/><stop offset="100%" stop-color="#090710"/></linearGradient>' +
+          '</defs>' +
+          /* Giant pale gothic full moon */
+          '<circle cx="80" cy="78" r="56" fill="url(#' + p + 'mn)" stroke="#fda4af" stroke-width="1.4" opacity="0.92"/>' +
+          /* Pointed cathedral arch outline */
+          '<path d="M22 152 V84 Q22 36 80 18 Q138 36 138 84 V152" fill="none" stroke="#881337" stroke-width="2" opacity="0.65"/>' +
+          /* Scalloped velvet bat wings */
+          '<path d="M56 106 L8 58 Q18 82 28 96 Q16 100 10 106 Q26 109 30 120 Q22 126 18 134 Q36 126 56 134 Z" fill="url(#' + p + 'bw)" stroke="#9f1239" stroke-width="1.3" stroke-linejoin="round"/>' +
+          '<path d="M104 106 L152 58 Q142 82 132 96 Q144 100 150 106 Q134 109 130 120 Q138 126 142 134 Q124 126 104 134 Z" fill="url(#' + p + 'bw)" stroke="#9f1239" stroke-width="1.3" stroke-linejoin="round"/>' +
+          /* Bat wing ribs */
+          '<path d="M50 108 L18 76 M48 116 L24 104 M50 124 L30 126 M110 108 L142 76 M112 116 L136 104 M110 124 L130 126" stroke="#be123c" stroke-width="0.9" opacity="0.58"/>' +
+          /* Distant bats crossing moon */
+          '<path d="M36 42 Q41 37 44 41 Q47 37 52 42 Q47 41 44 44 Q41 41 36 42 Z" fill="#1e1b2e"/>' +
+          '<path d="M114 34 Q118 30 121 33 Q124 30 128 34 Q124 33 121 36 Q118 33 114 34 Z" fill="#1e1b2e"/>';
+      },
+      front: function (p) {
+        return '<defs>' +
+          '<linearGradient id="' + p + 'cl" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9f1239"/><stop offset="100%" stop-color="#4c0519"/></linearGradient>' +
+          '<linearGradient id="' + p + 'tp" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#18181b"/><stop offset="48%" stop-color="#3f3f46"/><stop offset="100%" stop-color="#09090b"/></linearGradient>' +
+          '</defs>' +
+          /* Dramatic tall popped vampire collar framing cheeks/ears (face stays clear) */
+          '<path d="M48 104 L28 66 Q44 74 56 96 Z" fill="url(#' + p + 'cl)" stroke="#09090b" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M112 104 L132 66 Q116 74 104 96 Z" fill="url(#' + p + 'cl)" stroke="#09090b" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M46 102 L26 65 L35 67 L52 99 Z" fill="#09090b"/>' +
+          '<path d="M114 102 L134 65 L125 67 L108 99 Z" fill="#09090b"/>' +
+          /* Aristocratic gothic top hat tilted cleanly above forehead */
+          '<g transform="rotate(-7 80 42)">' +
+            '<ellipse cx="80" cy="54" rx="41" ry="9" fill="#09090b" stroke="#9f1239" stroke-width="1.2"/>' +
+            '<path d="M55 52 L58 17 Q80 12 102 17 L105 52 Z" fill="url(#' + p + 'tp)" stroke="#09090b" stroke-width="1.4"/>' +
+            '<path d="M56 44 Q80 51 104 44 L105 51 Q80 58 55 51 Z" fill="#9f1239" stroke="#f59e0b" stroke-width="0.9"/>' +
+            /* Gold bat hatpin clasp */
+            '<path d="M72 47 Q76 43 80 46 Q84 43 88 47 Q84 48 80 51 Q76 48 72 47 Z" fill="#fde047"/>' +
+            '<path d="M104 34 Q122 18 128 8 Q118 22 110 38 Z" fill="#e11d48" stroke="#fecdd3" stroke-width="0.8"/>' +
+          '</g>' +
+          /* Crimson cravat & glowing ruby cameo brooch */
+          '<path d="M62 99 L80 108 L98 99 L94 114 L80 108 L66 114 Z" fill="#9f1239" stroke="#450a0a" stroke-width="1.1"/>' +
+          '<path d="M73 108 L87 108 L84 128 L80 133 L76 128 Z" fill="#881337" stroke="#fbbf24" stroke-width="0.8"/>' +
+          '<ellipse cx="80" cy="107" rx="5.2" ry="6.2" fill="#e11d48" stroke="#fef08a" stroke-width="1.4"/>' +
+          '<ellipse cx="78.5" cy="105" rx="1.6" ry="2.2" fill="#fecdd3" opacity="0.8"/>' +
+          /* Gold pocket-watch chain */
+          '<path d="M59 124 Q74 134 90 124" fill="none" stroke="#facc15" stroke-width="1.2" stroke-dasharray="2 1.5"/>' +
+          /* Small brass gothic candle holder bottom-left */
+          '<g transform="translate(8,117)">' +
+            '<rect x="11" y="14" width="5" height="16" rx="1" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>' +
+            '<path d="M13.5 13 Q10 8 13.5 2 Q17 8 13.5 13 Z" fill="#fb923c"/>' +
+            '<path d="M13.5 12 Q12 8.5 13.5 5 Q15 8.5 13.5 12 Z" fill="#fef08a"/>' +
+            '<path d="M6 27 H21 L18 31 H9 Z" fill="#f59e0b" stroke="#78350f" stroke-width="1"/>' +
+            '<path d="M5 24 Q13.5 30 22 24" fill="none" stroke="#facc15" stroke-width="1.6"/>' +
+          '</g>' +
+          /* Nameplate */
+          '<rect x="24" y="156" width="112" height="15" rx="6" fill="#2a0712" stroke="#f43f5e" stroke-width="1.4"/>' +
+          '<text x="80" y="166.5" text-anchor="middle" fill="#ffe4e6" font-size="7.3" font-weight="800" letter-spacing="1.2">NIGHT COUNT</text>';
+      }
+    },
+    {
+      id: 'rs_samurai', name: 'Crimson Ronin', pack: 'Honor Blade', rarity: 'mythic', price: 1500, minXp: 5000,
+      accent: '#f43f5e', glow: 'rgba(225,29,72,0.6)', imgFilter: 'contrast(1.05) saturate(1.08)',
+      desc: 'Blood-crimson rising sun, crossed katana hilts, drifting sakura blossoms, golden kuwagata kabuto helm & lacquered sode armor.',
+      back: function (p) {
+        return '<defs>' +
+          '<radialGradient id="' + p + 'sn" cx="50%" cy="46%" r="52%"><stop offset="0%" stop-color="#fb7185"/><stop offset="65%" stop-color="#be123c"/><stop offset="100%" stop-color="#4c0519" stop-opacity="0.95"/></radialGradient>' +
+          '<linearGradient id="' + p + 'gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#b45309"/></linearGradient>' +
+          '</defs>' +
+          /* Blood-crimson sun disc + gold edge */
+          '<circle cx="80" cy="84" r="56" fill="url(#' + p + 'sn)" stroke="#fde047" stroke-width="1.6"/>' +
+          '<circle cx="80" cy="84" r="49" fill="none" stroke="#fecdd3" stroke-width="0.9" stroke-dasharray="10 5" opacity="0.45"/>' +
+          /* Twin crossed katana hilts peeking above shoulders */
+          '<g transform="rotate(-38 80 96)">' +
+            '<rect x="76.5" y="14" width="7" height="58" rx="1" fill="#18181b" stroke="#f59e0b" stroke-width="0.8"/>' +
+            '<path d="M77 20 L83 25 M83 20 L77 25 M77 30 L83 35 M83 30 L77 35 M77 40 L83 45 M83 40 L77 45" stroke="#dc2626" stroke-width="1.4"/>' +
+            '<ellipse cx="80" cy="74" rx="10" ry="3.5" fill="url(#' + p + 'gd)"/>' +
+          '</g>' +
+          '<g transform="rotate(38 80 96)">' +
+            '<rect x="76.5" y="14" width="7" height="58" rx="1" fill="#18181b" stroke="#f59e0b" stroke-width="0.8"/>' +
+            '<path d="M77 20 L83 25 M83 20 L77 25 M77 30 L83 35 M83 30 L77 35 M77 40 L83 45 M83 40 L77 45" stroke="#dc2626" stroke-width="1.4"/>' +
+            '<ellipse cx="80" cy="74" rx="10" ry="3.5" fill="url(#' + p + 'gd)"/>' +
+          '</g>' +
+          /* Swirling sakura petals */
+          '<ellipse cx="22" cy="52" rx="4.5" ry="2.4" transform="rotate(-28 22 52)" fill="#fbcfe8"/>' +
+          '<ellipse cx="136" cy="48" rx="4.5" ry="2.4" transform="rotate(24 136 48)" fill="#fbcfe8"/>' +
+          '<ellipse cx="144" cy="92" rx="4" ry="2.2" transform="rotate(-15 144 92)" fill="#f9a8d4"/>' +
+          '<ellipse cx="16" cy="100" rx="3.8" ry="2.1" transform="rotate(35 16 100)" fill="#f9a8d4"/>';
+      },
+      front: function (p) {
+        return '<defs>' +
+          '<linearGradient id="' + p + 'kb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3f3f46"/><stop offset="52%" stop-color="#18181b"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient>' +
+          '<linearGradient id="' + p + 'gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient>' +
+          '<linearGradient id="' + p + 'rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#450a0a"/></linearGradient>' +
+          '</defs>' +
+          /* Sweeping golden kuwagata samurai horns */
+          '<path d="M77 35 Q54 14 26 9 Q40 28 60 44 Z" fill="url(#' + p + 'gd)" stroke="#78350f" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<path d="M83 35 Q106 14 134 9 Q120 28 100 44 Z" fill="url(#' + p + 'gd)" stroke="#78350f" stroke-width="1.2" stroke-linejoin="round"/>' +
+          /* Lacquered kabuto bowl + visor */
+          '<path d="M46 58 Q48 26 80 24 Q112 26 114 58 Q96 47 80 48 Q64 47 46 58 Z" fill="url(#' + p + 'kb)" stroke="#f59e0b" stroke-width="1.3"/>' +
+          '<path d="M62 29 V50 M80 24 V47 M98 29 V50" stroke="#71717a" stroke-width="1" opacity="0.55"/>' +
+          '<path d="M46 56 Q80 45 114 56 L112 61 Q80 51 48 61 Z" fill="url(#' + p + 'rd)" stroke="#fde047" stroke-width="0.9"/>' +
+          /* Gold sun clan mon crest */
+          '<circle cx="80" cy="40" r="6.8" fill="url(#' + p + 'gd)" stroke="#450a0a" stroke-width="1"/>' +
+          '<circle cx="80" cy="40" r="3" fill="#991b1b"/>' +
+          /* Outer shikoro neck-guard flaps (flanking cheeks, face completely clear) */
+          '<path d="M46 57 L29 73 L35 84 L48 68 Z" fill="url(#' + p + 'kb)" stroke="#dc2626" stroke-width="1.1"/>' +
+          '<path d="M114 57 L131 73 L125 84 L112 68 Z" fill="url(#' + p + 'kb)" stroke="#dc2626" stroke-width="1.1"/>' +
+          /* Layered crimson & gold sode shoulder armor */
+          '<path d="M32 100 L56 96 L60 112 L30 116 Z" fill="url(#' + p + 'rd)" stroke="#fde047" stroke-width="1.1"/>' +
+          '<path d="M30 112 L58 109 L60 123 L28 126 Z" fill="#18181b" stroke="#f59e0b" stroke-width="1.1"/>' +
+          '<path d="M128 100 L104 96 L100 112 L130 116 Z" fill="url(#' + p + 'rd)" stroke="#fde047" stroke-width="1.1"/>' +
+          '<path d="M130 112 L102 109 L100 123 L132 126 Z" fill="#18181b" stroke="#f59e0b" stroke-width="1.1"/>' +
+          /* Red silk haori collar & knot cord */
+          '<path d="M56 100 Q80 112 104 100 L100 114 Q80 124 60 114 Z" fill="#18181b" stroke="#dc2626" stroke-width="1.2"/>' +
+          '<circle cx="80" cy="112" r="4" fill="#dc2626" stroke="#fde047" stroke-width="1.2"/>' +
+          '<path d="M78 115 L71 130 M82 115 L89 130" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>' +
+          /* Blossoming sakura sprig bottom-left */
+          '<g transform="translate(8,120)">' +
+            '<path d="M2 28 Q14 20 26 8" stroke="#451a03" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+            '<circle cx="24" cy="9" r="5" fill="#fbcfe8"/><circle cx="24" cy="9" r="2" fill="#f43f5e"/>' +
+            '<circle cx="14" cy="18" r="4.2" fill="#f9a8d4"/><circle cx="14" cy="18" r="1.6" fill="#be123c"/>' +
+            '<circle cx="28" cy="18" r="3.2" fill="#fce7f3"/>' +
+          '</g>' +
+          /* Lacquer nameplate */
+          '<rect x="22" y="156" width="116" height="15" rx="3" fill="#450a0a" stroke="#facc15" stroke-width="1.5"/>' +
+          '<circle cx="30" cy="163.5" r="2" fill="#fde047"/><circle cx="130" cy="163.5" r="2" fill="#fde047"/>' +
+          '<text x="80" y="166.5" text-anchor="middle" fill="#fef08a" font-size="7.2" font-weight="800" letter-spacing="1.1">CRIMSON RONIN</text>';
+      }
+    }
+  ];
+
+  var tries = 0;
+  function mount() {
+    if (window.__r3RodySkins && typeof window.__r3RodySkins.registerPack === 'function') {
+      window.__r3RodySkins.registerPack(PACK2);
+      return;
+    }
+    if (++tries < 12) setTimeout(mount, 250);
+  }
+  mount();
+})();
+</script>
 </body>
 </html>
