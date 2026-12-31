@@ -30242,7 +30242,8 @@ function positionLogoOrnament(frame) {
     '3rs_fc_state_v2',
     '3rs_dice_state_v1',
     '3rs_audio_settings_v1',
-    '3rs_style_v1'
+    '3rs_style_v1',
+    '3rs_garden_v1'
   ];
 
   const isTrackedKey = k => SYNC_KEYS.includes(k) || /^3rs_pb_test_/.test(k);
@@ -41058,7 +41059,7 @@ case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
       return '<div class="r3rs-card' + (isEq ? ' r3rs-eq' : '') + (isSel ? ' r3rs-sel' : '') + '" data-rs-select="' + esc(sk.id) + '">' +
         '<div class="r3rs-card-top">' +
           '<span class="r3rs-rar ' + esc(sk.rarity) + '">' + esc(sk.rarity) + '</span>' +
-          '<span style="font-size:10.5px;font-weight:800;color:' + (isEq ? '#6ee7b7' : '#94a3b8') + ';">' + (isEq ? 'EQUIPPED' : (isOwned ? 'OWNED' : (sk.minXp > 0 ? Math.round(sk.minXp / 1000) + 'k XP' : 'SHOP'))) + '</span>' +
+          '<span style="font-size:10.5px;font-weight:800;color:' + (isEq ? '#6ee7b7' : '#94a3b8') + ';">' + (isEq ? 'EQUIPPED' : (isOwned ? 'OWNED' : (sk.minXp > 0 ? (sk.minXp % 1000 === 0 ? (sk.minXp / 1000) : (sk.minXp / 1000).toFixed(1)) + 'k XP' : 'SHOP'))) + '</span>' +
         '</div>' +
         '<div class="r3rs-stage-box">' + renderStageHtml(sk.id, { animate: isSel }) + '</div>' +
         '<div class="r3rs-name">' + esc(sk.name) + '</div>' +
@@ -41948,5 +41949,596 @@ case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
   transform-origin: center 52% !important;
 }
 </style>
+  <!-- 3Rs Script 4: Greenhouse Cross-Device Sync Bridge + Rody AI Chime Skin Sync -->
+<style id="r3-garden-sync-style">
+.r3sk-dlg-stage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: visible !important;
+  pointer-events: none;
+  margin-top: 4px;
+  vertical-align: middle;
+}
+.r3sk-dlg-stage .r3sk-stage {
+  width: 100%;
+  height: auto;
+}
+</style>
+
+<script id="r3-garden-sync-v1">
+(function () {
+  if (window.__3RS_IS_ADMIN || window.__r3GardenSync) return;
+
+  var GARDEN_KEY = '3rs_garden_v1';
+  var pushTimer = null;
+  var dlgObserver = null;
+  var pullWrapped = false;
+
+  function todayPht() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+    } catch (e) {
+      var d = new Date();
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+  }
+
+  function readJson(key, fb) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fb;
+      var parsed = JSON.parse(raw);
+      return parsed == null ? fb : parsed;
+    } catch (e) {
+      return fb;
+    }
+  }
+
+  function writeJson(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function maxDate(a, b) {
+    var sa = String(a || '').slice(0, 10);
+    var sb = String(b || '').slice(0, 10);
+    if (!sa) return sb;
+    if (!sb) return sa;
+    return sa >= sb ? sa : sb;
+  }
+
+  function normalizeGarden(raw) {
+    var src = (raw && typeof raw === 'object') ? raw : {};
+    var wp = (src.wateredPlots && typeof src.wateredPlots === 'object') ? src.wateredPlots : {};
+    var ms = (src.milestones && typeof src.milestones === 'object') ? src.milestones : {};
+    var dewDate = String(src.dewDate || src.lastDew || src.lastDewDate || '').slice(0, 10);
+    return {
+      v: 2,
+      dewDate: dewDate,
+      dewCount: Math.max(0, Number(src.dewCount || src.dews || (dewDate ? 1 : 0)) || 0),
+      wateredPlots: {
+        gen: String(wp.gen || '').slice(0, 10),
+        prof: String(wp.prof || '').slice(0, 10),
+        major: String(wp.major || '').slice(0, 10)
+      },
+      gardenXp: Math.max(0, Number(src.gardenXp || 0) || 0),
+      milestones: {
+        firstDew: !!(ms.firstDew || dewDate),
+        streak7: !!ms.streak7,
+        goldenPlot: !!ms.goldenPlot,
+        allBloom: !!ms.allBloom
+      },
+      themePref: ['auto', 'morning', 'afternoon', 'sunset', 'night'].indexOf(src.themePref) !== -1 ? src.themePref : 'auto',
+      harvestPreview: !!src.harvestPreview,
+      updatedAt: Number(src.updatedAt || 0) || 0
+    };
+  }
+
+  function mergeGardenStates(localRaw, remoteRaw) {
+    if (!localRaw && !remoteRaw) return normalizeGarden(null);
+    if (!localRaw) return normalizeGarden(remoteRaw);
+    if (!remoteRaw) return normalizeGarden(localRaw);
+    var a = normalizeGarden(localRaw);
+    var b = normalizeGarden(remoteRaw);
+    var newer = b.updatedAt >= a.updatedAt ? b : a;
+    var dewDate = maxDate(a.dewDate, b.dewDate);
+    return {
+      v: 2,
+      dewDate: dewDate,
+      dewCount: Math.max(a.dewCount, b.dewCount, dewDate ? 1 : 0),
+      wateredPlots: {
+        gen: maxDate(a.wateredPlots.gen, b.wateredPlots.gen),
+        prof: maxDate(a.wateredPlots.prof, b.wateredPlots.prof),
+        major: maxDate(a.wateredPlots.major, b.wateredPlots.major)
+      },
+      gardenXp: Math.max(a.gardenXp, b.gardenXp),
+      milestones: {
+        firstDew: !!(a.milestones.firstDew || b.milestones.firstDew || dewDate),
+        streak7: !!(a.milestones.streak7 || b.milestones.streak7),
+        goldenPlot: !!(a.milestones.goldenPlot || b.milestones.goldenPlot),
+        allBloom: !!(a.milestones.allBloom || b.milestones.allBloom)
+      },
+      themePref: newer.themePref,
+      harvestPreview: newer.harvestPreview,
+      updatedAt: Math.max(a.updatedAt, b.updatedAt)
+    };
+  }
+
+  function getGardenState() {
+    return normalizeGarden(readJson(GARDEN_KEY, null));
+  }
+
+  function scheduleCloudPush() {
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () {
+      try {
+        if (window.__3rsSwitchingAccount) return;
+        if (window.StudioCloudSync && typeof window.StudioCloudSync.pushState === 'function') {
+          window.StudioCloudSync.pushState();
+        }
+      } catch (e) {}
+    }, 650);
+  }
+
+  function emitGardenUpdate(g) {
+    try {
+      window.dispatchEvent(new CustomEvent('r3:garden-updated', { detail: { garden: g } }));
+    } catch (e) {}
+  }
+
+  function saveGardenState(patch, opts) {
+    opts = opts || {};
+    var cur = getGardenState();
+    var merged = normalizeGarden(Object.assign({}, cur, patch || {}));
+    if (patch && patch.wateredPlots) {
+      merged.wateredPlots = Object.assign({}, cur.wateredPlots, patch.wateredPlots);
+    }
+    if (patch && patch.milestones) {
+      merged.milestones = Object.assign({}, cur.milestones, patch.milestones);
+    }
+    merged.updatedAt = opts.updatedAt ? Number(opts.updatedAt) : Date.now();
+    writeJson(GARDEN_KEY, merged);
+    emitGardenUpdate(merged);
+    if (!opts.skipPush) scheduleCloudPush();
+    return merged;
+  }
+
+  function sprinkleDew(plotId) {
+    var today = todayPht();
+    var cur = getGardenState();
+    var alreadyGlobal = cur.dewDate === today;
+    var nextPlots = Object.assign({}, cur.wateredPlots);
+    var plotAdded = false;
+
+    if (plotId && ['gen', 'prof', 'major'].indexOf(plotId) !== -1) {
+      if (nextPlots[plotId] !== today) {
+        nextPlots[plotId] = today;
+        plotAdded = true;
+      }
+    } else {
+      ['gen', 'prof', 'major'].forEach(function (k) {
+        if (nextPlots[k] !== today) {
+          nextPlots[k] = today;
+          plotAdded = true;
+        }
+      });
+    }
+
+    var snap = getSnapshot();
+    var nextMs = Object.assign({}, cur.milestones, {
+      firstDew: true,
+      streak7: cur.milestones.streak7 || snap.streak.current >= 7,
+      goldenPlot: cur.milestones.goldenPlot || (snap.scores.gen >= 90 || snap.scores.prof >= 90 || (snap.weights.major > 0 && snap.scores.major >= 90)),
+      allBloom: cur.milestones.allBloom || (snap.scores.gen >= 80 && snap.scores.prof >= 80 && (snap.weights.major === 0 || snap.scores.major >= 80))
+    });
+
+    var gained = (!alreadyGlobal ? 25 : 0) + (plotAdded ? 10 : 0);
+    var next = saveGardenState({
+      dewDate: maxDate(cur.dewDate, today),
+      dewCount: cur.dewCount + (!alreadyGlobal ? 1 : 0),
+      wateredPlots: nextPlots,
+      gardenXp: cur.gardenXp + gained,
+      milestones: nextMs
+    });
+
+    return { ok: true, newlyDewed: !alreadyGlobal, plotAdded: plotAdded, gained: gained, garden: next };
+  }
+
+  function readActiveProfile() {
+    var email = '';
+    try {
+      email = String(localStorage.getItem('3rs_active_gmail') || localStorage.getItem('3rs_sync_owner_gmail_v1') || '').trim().toLowerCase();
+    } catch (e) {}
+    if (email) {
+      var direct = readJson('3rs_profile_' + email, null);
+      if (direct && typeof direct === 'object') return direct;
+    }
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('3rs_profile_') === 0) {
+          if (email && k.toLowerCase().indexOf(email) === -1) continue;
+          var p = readJson(k, null);
+          if (p && typeof p === 'object') return p;
+        }
+      }
+    } catch (e) {}
+    return {};
+  }
+
+  function resolveDomainScore(scoresObj, aliases) {
+    if (!scoresObj || typeof scoresObj !== 'object') return 0;
+    var keys = Object.keys(scoresObj);
+    for (var i = 0; i < aliases.length; i++) {
+      var al = aliases[i];
+      for (var j = 0; j < keys.length; j++) {
+        var k = keys[j];
+        if (k.toLowerCase() === al) {
+          var v = Number(scoresObj[k]);
+          if (isFinite(v)) return Math.max(0, Math.min(100, v));
+        }
+      }
+    }
+    return 0;
+  }
+
+  function daysBetweenTodayPht(targetDateStr) {
+    if (!targetDateStr) return null;
+    var m = String(targetDateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    var tParts = todayPht().split('-');
+    var todayUtc = Date.UTC(Number(tParts[0]), Number(tParts[1]) - 1, Number(tParts[2]));
+    var tgtUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Math.round((tgtUtc - todayUtc) / 86400000);
+  }
+
+  function getSnapshot() {
+    var ap = readJson('3rs_auto_progress_v1', {}) || {};
+    var prof = readActiveProfile();
+    var st = readJson('3rs_streak_v1', {}) || {};
+    var fcState = readJson('3rs_fc_state_v2', {}) || {};
+    var garden = getGardenState();
+
+    var trackId = String(prof.trackId || ap.trackId || '').trim();
+    var cat = Array.isArray(window.R3_TRACK_CATALOG) ? window.R3_TRACK_CATALOG : [];
+    var trackObj = null;
+    for (var i = 0; i < cat.length; i++) {
+      if (cat[i] && cat[i].id === trackId) { trackObj = cat[i]; break; }
+    }
+    var trackName = trackObj ? (trackObj.label || trackObj.name || trackId) : String(prof.major || prof.trackName || (trackId ? trackId : 'Secondary General'));
+    var isElem = /elem|beed|generalist/i.test(trackId + ' ' + trackName);
+    var weights = isElem ? { gen: 40, prof: 60, major: 0 } : { gen: 20, prof: 40, major: 40 };
+
+    var scoresObj = (ap.scores && typeof ap.scores === 'object') ? ap.scores : {};
+    var scores = {
+      gen: resolveDomainScore(scoresObj, ['gen', 'gened', 'gen_ed', 'general', 'general_education']),
+      prof: resolveDomainScore(scoresObj, ['prof', 'profed', 'prof_ed', 'professional', 'professional_education']),
+      major: resolveDomainScore(scoresObj, ['major', 'majorship', 'specialization', 'maj'])
+    };
+
+    var totalW = weights.gen + weights.prof + weights.major;
+    var vitality = totalW > 0
+      ? Number((((scores.gen * weights.gen) + (scores.prof * weights.prof) + (scores.major * weights.major)) / totalW).toFixed(1))
+      : 0;
+
+    var rawTarget = Number(prof.targetRating || ap.targetRating || 80);
+    var targetRating = (isFinite(rawTarget) && rawTarget > 0) ? rawTarget : 80;
+    var examDate = String(prof.examDate || ap.examDate || '').slice(0, 10);
+    var daysToExam = daysBetweenTodayPht(examDate);
+
+    /* Deduplicated completion counts from ap.done */
+    var doneObj = (ap.done && typeof ap.done === 'object') ? ap.done : {};
+    var dKeys = Object.keys(doneObj);
+    var handouts = 0, tests = 0, mocks = 0;
+    var fcDeckSet = {};
+    for (var d = 0; d < dKeys.length; d++) {
+      var dk = dKeys[d];
+      if (!doneObj[dk]) continue;
+      if (dk.indexOf('ho_') === 0) handouts++;
+      else if (dk.indexOf('tq_') === 0) tests++;
+      else if (dk.indexOf('mb_') === 0) mocks++;
+      else if (dk.indexOf('fc_') === 0) fcDeckSet[dk.slice(3)] = true;
+      else if (dk.indexOf('fcd_') === 0) fcDeckSet[dk] = true;
+    }
+
+    var fcStateKeys = Object.keys(fcState);
+    for (var fk = 0; fk < fcStateKeys.length; fk++) fcDeckSet[fcStateKeys[fk]] = true;
+
+    var fcProg = (ap.fcProgress && typeof ap.fcProgress === 'object') ? ap.fcProgress : {};
+    var fpKeys = Object.keys(fcProg);
+    var cardsMastered = 0, cardsTotal = 0, decksMastered = 0;
+    for (var fp = 0; fp < fpKeys.length; fp++) {
+      var fKey = fpKeys[fp];
+      fcDeckSet[fKey] = true;
+      var rec = fcProg[fKey] || {};
+      var m = Math.max(0, Number(rec.mastered || 0) || 0);
+      var tot = Math.max(0, Number(rec.total || 0) || 0);
+      cardsMastered += m;
+      cardsTotal += tot;
+      if (tot > 0 && m >= tot) decksMastered++;
+    }
+
+    var V = window.StudioVault;
+    var coinsObj = (V && typeof V.getCoins === 'function') ? V.getCoins() : { balance: 0, xpTotal: 0 };
+    var RS = window.__r3RodySkins;
+    var activeSkinId = (RS && typeof RS.getActiveId === 'function') ? RS.getActiveId() : 'rs_classic';
+    var activeSkinName = 'Classic Rody';
+    if (RS && typeof RS.list === 'function') {
+      var list = RS.list();
+      for (var s = 0; s < list.length; s++) {
+        if (list[s].id === activeSkinId) { activeSkinName = list[s].name; break; }
+      }
+    }
+
+    var today = todayPht();
+    var milestones = {
+      firstDew: !!(garden.milestones.firstDew || garden.dewDate),
+      streak7: !!(garden.milestones.streak7 || Number(st.current || 0) >= 7 || Number(st.longest || 0) >= 7),
+      goldenPlot: !!(garden.milestones.goldenPlot || scores.gen >= 90 || scores.prof >= 90 || (weights.major > 0 && scores.major >= 90)),
+      allBloom: !!(garden.milestones.allBloom || (scores.gen >= targetRating && scores.prof >= targetRating && (weights.major === 0 || scores.major >= targetRating)))
+    };
+
+    return {
+      today: today,
+      trackId: trackId,
+      trackName: trackName,
+      isElem: isElem,
+      weights: weights,
+      scores: scores,
+      vitality: vitality,
+      targetRating: targetRating,
+      examDate: examDate,
+      daysToExam: daysToExam,
+      isHarvestWeek: !!garden.harvestPreview || (daysToExam !== null && daysToExam <= 7 && daysToExam >= -1),
+      streak: {
+        current: Math.max(0, Number(st.current || 0) || 0),
+        longest: Math.max(0, Number(st.longest || 0) || 0),
+        lastDate: String(st.lastDate || '').slice(0, 10)
+      },
+      fc: {
+        decksStarted: Object.keys(fcDeckSet).length,
+        decksMastered: decksMastered,
+        cardsMastered: cardsMastered,
+        cardsTotal: cardsTotal
+      },
+      done: {
+        handouts: handouts,
+        tests: tests,
+        mocks: mocks,
+        fcDecks: Object.keys(fcDeckSet).length,
+        total: handouts + tests + mocks + Object.keys(fcDeckSet).length
+      },
+      xpTotal: Number(coinsObj.xpTotal || 0) || 0,
+      coinsBalance: Number(coinsObj.balance || 0) || 0,
+      activeSkinId: activeSkinId,
+      activeSkinName: activeSkinName,
+      dewedToday: garden.dewDate === today,
+      wateredToday: {
+        gen: garden.wateredPlots.gen === today,
+        prof: garden.wateredPlots.prof === today,
+        major: garden.wateredPlots.major === today
+      },
+      milestones: milestones,
+      garden: garden
+    };
+  }
+
+  /* ---- Rody AI Chime / Evaluation Dialogue Skin Sync ---- */
+  function findDialoguePortrait(dlg) {
+    if (!dlg) return null;
+    var pUrl = (window.StudioReview && window.StudioReview.RODY_PORTRAIT_URL) || '';
+    var imgs = dlg.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i];
+      var src = im.getAttribute('src') || '';
+      var alt = im.getAttribute('alt') || '';
+      if ((pUrl && (src === pUrl || im.src === pUrl)) || /rody/i.test(alt) || /rody/i.test(im.className || '')) {
+        return { el: im, kind: 'img' };
+      }
+    }
+    var divs = dlg.querySelectorAll('div, span');
+    for (var j = 0; j < divs.length; j++) {
+      var el = divs[j];
+      if (el.classList.contains('r3sk-dlg-stage') || el.closest('.r3sk-dlg-stage')) continue;
+      if (/rody.*(avatar|portrait|img)|avatar.*rody/i.test(el.className || '')) {
+        return { el: el, kind: 'bg' };
+      }
+    }
+    if (imgs.length) return { el: imgs[0], kind: 'img' };
+    return null;
+  }
+
+  function saveParentStyle(p) {
+    if (!p || p.dataset.r3skOrigSaved === '1') return;
+    p.dataset.r3skOrigSaved = '1';
+    p.dataset.r3skOrigOv = p.style.overflow || '';
+    p.dataset.r3skOrigBr = p.style.borderRadius || '';
+    p.dataset.r3skOrigBg = p.style.background || '';
+    p.dataset.r3skOrigBd = p.style.border || '';
+    p.dataset.r3skOrigSh = p.style.boxShadow || '';
+  }
+
+  function restoreParentStyle(p) {
+    if (!p || p.dataset.r3skOrigSaved !== '1') return;
+    p.style.overflow = p.dataset.r3skOrigOv || '';
+    p.style.borderRadius = p.dataset.r3skOrigBr || '';
+    p.style.background = p.dataset.r3skOrigBg || '';
+    p.style.border = p.dataset.r3skOrigBd || '';
+    p.style.boxShadow = p.dataset.r3skOrigSh || '';
+    delete p.dataset.r3skOrigSaved;
+  }
+
+  function syncDialogueSkin() {
+    var dlg = document.getElementById('r3-rody-dialogue');
+    var RS = window.__r3RodySkins;
+    if (!dlg || !RS || typeof RS.renderStageHtml !== 'function') return false;
+    var activeId = RS.getActiveId();
+    var target = findDialoguePortrait(dlg);
+    if (!target || !target.el) return false;
+    var el = target.el;
+    var parent = el.parentNode;
+    var existing = dlg.querySelector('.r3sk-dlg-stage');
+
+    if (!activeId || activeId === 'rs_classic') {
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      if (el.dataset.r3skHidden === '1') {
+        el.style.display = el.dataset.r3skOrigDisp || '';
+        delete el.dataset.r3skHidden;
+      }
+      restoreParentStyle(parent);
+      return true;
+    }
+
+    if (existing && existing.getAttribute('data-r3sk-dlg-id') === activeId) return true;
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+
+    var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: 0, height: 0 };
+    var targetW = Math.max(76, Math.min(112, Math.round(rect.width || 80)));
+
+    if (el.dataset.r3skHidden !== '1') {
+      el.dataset.r3skHidden = '1';
+      el.dataset.r3skOrigDisp = el.style.display || '';
+      el.style.display = 'none';
+    }
+    if (parent && parent !== dlg) {
+      saveParentStyle(parent);
+      parent.style.overflow = 'visible';
+      parent.style.borderRadius = '0';
+      parent.style.background = 'transparent';
+      parent.style.border = 'none';
+      parent.style.boxShadow = 'none';
+    }
+
+    var wrap = document.createElement('span');
+    wrap.className = 'r3sk-dlg-stage';
+    wrap.setAttribute('data-r3sk-dlg-id', activeId);
+    wrap.style.width = targetW + 'px';
+    wrap.style.minWidth = targetW + 'px';
+    wrap.innerHTML = RS.renderStageHtml(activeId, { animate: true });
+    if (parent) parent.insertBefore(wrap, el.nextSibling);
+    return true;
+  }
+
+  function installDialogueWatcher() {
+    if (!dlgObserver && window.MutationObserver && document.body) {
+      dlgObserver = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var added = muts[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            var n = added[j];
+            if (!n || n.nodeType !== 1) continue;
+            if (n.id === 'r3-rody-dialogue' || (n.querySelector && n.querySelector('#r3-rody-dialogue'))) {
+              setTimeout(syncDialogueSkin, 0);
+              return;
+            }
+          }
+        }
+      });
+      dlgObserver.observe(document.body, { childList: true, subtree: true });
+    }
+    if (window.StudioRodyDialogue && typeof window.StudioRodyDialogue.open === 'function' && !window.StudioRodyDialogue.open.__r3skWrapped) {
+      var origOpen = window.StudioRodyDialogue.open;
+      var wrappedOpen = function () {
+        var r = origOpen.apply(this, arguments);
+        setTimeout(syncDialogueSkin, 10);
+        return r;
+      };
+      wrappedOpen.__r3skWrapped = true;
+      window.StudioRodyDialogue.open = wrappedOpen;
+    }
+  }
+
+  /* ---- Cross-Device Cloud Sync Hook (merges 3rs_garden_v1 + refreshes skins) ---- */
+  function reapplyAllVisuals() {
+    try {
+      if (window.__r3RodySkins && typeof window.__r3RodySkins.apply === 'function') {
+        window.__r3RodySkins.apply(window.__r3RodySkins.getActiveId());
+      }
+    } catch (e) {}
+    syncDialogueSkin();
+    emitGardenUpdate(getGardenState());
+  }
+
+  function wrapCloudPull() {
+    if (pullWrapped) return;
+    var CS = window.StudioCloudSync;
+    if (!CS || typeof CS.pullState !== 'function') return;
+    pullWrapped = true;
+    var origPull = CS.pullState;
+    CS.pullState = async function () {
+      var beforeGarden = readJson(GARDEN_KEY, null);
+      var res = await origPull.apply(this, arguments);
+      try {
+        var afterGarden = readJson(GARDEN_KEY, null);
+        if (beforeGarden || afterGarden) {
+          var merged = mergeGardenStates(beforeGarden, afterGarden);
+          var prevJson = JSON.stringify(afterGarden || null);
+          var nextJson = JSON.stringify(merged);
+          if (nextJson !== prevJson) {
+            writeJson(GARDEN_KEY, merged);
+          }
+        }
+      } catch (e) {}
+      reapplyAllVisuals();
+      return res;
+    };
+  }
+
+  function syncNow() {
+    wrapCloudPull();
+    reapplyAllVisuals();
+    scheduleCloudPush();
+  }
+
+  window.addEventListener('r3:rody-skin-changed', function () {
+    setTimeout(syncDialogueSkin, 0);
+  });
+  window.addEventListener('storage', function (ev) {
+    if (!ev || !ev.key) return;
+    if (ev.key === '3rs_style_v1' || ev.key === GARDEN_KEY || ev.key === '3rs_streak_v1' || ev.key === '3rs_auto_progress_v1') {
+      reapplyAllVisuals();
+    }
+  });
+  window.addEventListener('focus', function () {
+    setTimeout(syncDialogueSkin, 100);
+  });
+
+  function boot() {
+    installDialogueWatcher();
+    wrapCloudPull();
+    syncDialogueSkin();
+    setTimeout(function () { installDialogueWatcher(); wrapCloudPull(); }, 1200);
+    setTimeout(function () { installDialogueWatcher(); wrapCloudPull(); }, 3500);
+  }
+
+  window.__r3GardenSync = {
+    version: '1.0',
+    key: GARDEN_KEY,
+    todayPht: todayPht,
+    getGardenState: getGardenState,
+    saveGardenState: saveGardenState,
+    mergeGardenStates: mergeGardenStates,
+    sprinkleDew: sprinkleDew,
+    getSnapshot: getSnapshot,
+    syncDialogueSkin: syncDialogueSkin,
+    syncNow: syncNow
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 </body>
 </html>
