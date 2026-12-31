@@ -39722,5 +39722,1262 @@ case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
   }
 })();
 </script>
+  <!-- 3Rs R36 + v4-5b: Knowledge Garden (standalone SVG mini-game, ₱0 client-side) -->
+<style id="r3-garden-style">
+#r3-garden-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+#r3-garden-modal.r3g-open { opacity: 1; pointer-events: auto; }
+.r3g-shell {
+  width: 100%;
+  max-width: 920px;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 20px;
+  padding: 20px;
+  background: linear-gradient(165deg, #0f172a 0%, #0d1f1d 55%, #111827 100%);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  color: #f1f5f9;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.r3g-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.r3g-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+.r3g-kicker.r3g-harvest {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+.r3g-title { margin: 8px 0 2px; font-size: 21px; font-weight: 800; color: #f8fafc; }
+.r3g-sub { margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.4; }
+.r3g-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.72);
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.r3g-close:hover { border-color: rgba(251, 191, 36, 0.55); color: #fff; }
+.r3g-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.r3g-stat {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.r3g-stat-lbl { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+.r3g-stat-val { margin-top: 3px; font-size: 18px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+.r3g-stat-val.r3g-gold { color: #fcd34d; }
+.r3g-bar-track {
+  margin-top: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+.r3g-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #fbbf24);
+  transition: width 350ms ease;
+}
+.r3g-banner {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(16, 185, 129, 0.14));
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  color: #fef3c7;
+  font-size: 13px;
+  font-weight: 600;
+}
+.r3g-banner.r3g-show { display: flex; }
+.r3g-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.r3g-grid.r3g-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.r3g-plot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+.r3g-plot:hover { border-color: rgba(52, 211, 153, 0.45); }
+.r3g-plot.r3g-st-thirsty { border-color: rgba(245, 158, 11, 0.55); background: rgba(41, 29, 14, 0.45); }
+.r3g-plot.r3g-st-golden { border-color: rgba(251, 191, 36, 0.65); background: linear-gradient(170deg, rgba(46, 36, 12, 0.55), rgba(13, 31, 29, 0.72)); }
+.r3g-plot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.r3g-plot-name { font-size: 14px; font-weight: 700; color: #f8fafc; }
+.r3g-weight-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(51, 65, 85, 0.75);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.r3g-stage-wrap {
+  position: relative;
+  height: 148px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0 4px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 20%, rgba(52, 211, 153, 0.08), rgba(15, 23, 42, 0.35));
+}
+.r3g-plot.r3g-st-thirsty .r3g-stage-wrap {
+  background: radial-gradient(circle at 50% 20%, rgba(245, 158, 11, 0.11), rgba(15, 23, 42, 0.35));
+}
+.r3g-plot.r3g-st-golden .r3g-stage-wrap {
+  background: radial-gradient(circle at 50% 22%, rgba(251, 191, 36, 0.19), rgba(15, 23, 42, 0.32));
+}
+.r3g-plant-svg {
+  width: 132px;
+  height: 132px;
+  transform-origin: 50% 88%;
+  animation: r3g-sway 5s ease-in-out infinite;
+}
+.r3g-plot.r3g-st-thirsty .r3g-plant-svg { animation-duration: 7.5s; }
+@keyframes r3g-sway {
+  0%, 100% { transform: rotate(-1.1deg); }
+  50% { transform: rotate(1.1deg); }
+}
+.r3g-rain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.r3g-drop {
+  position: absolute;
+  top: -10px;
+  width: 3px;
+  height: 12px;
+  border-radius: 99px;
+  background: #38bdf8;
+  opacity: 0;
+  animation: r3g-fall 750ms ease-in forwards;
+}
+@keyframes r3g-fall {
+  0% { opacity: 0.9; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(130px); }
+}
+.r3g-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.r3g-pct { font-size: 20px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+.r3g-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+.r3g-badge.r3g-b-thirsty { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+.r3g-badge.r3g-b-seed { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+.r3g-badge.r3g-b-golden { background: rgba(251, 191, 36, 0.24); color: #fef08a; }
+.r3g-hint {
+  margin: 6px 0 11px;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.4;
+  min-height: 34px;
+}
+.r3g-plot-actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.r3g-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 0;
+}
+.r3g-btn-water { background: rgba(14, 165, 233, 0.2); border: 1px solid rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+.r3g-btn-water:disabled { opacity: 0.55; cursor: default; }
+.r3g-btn-study { background: linear-gradient(135deg, #10b981, #059669); color: #022c22; }
+.r3g-plot.r3g-st-thirsty .r3g-btn-study { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
+.r3g-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.r3g-toast {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(14, 165, 233, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+  font-size: 12.5px;
+  display: none;
+}
+.r3g-toast.r3g-show { display: block; }
+.r3g-prev-btn {
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: #fde68a;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .r3g-grid, .r3g-grid.r3g-two { grid-template-columns: 1fr; }
+  .r3g-summary { grid-template-columns: 1fr; }
+  .r3g-shell { padding: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r3g-plant-svg, .r3g-drop { animation: none !important; }
+  #r3-garden-modal { transition: none !important; }
+}
+</style>
+
+<script id="r3-garden-v1">
+(function () {
+  if (window.__3RS_IS_ADMIN || window.__r3GardenLoaded) return;
+  window.__r3GardenLoaded = true;
+
+  var DEW_KEY = '3rs_garden_v1';
+  var SVG_UI = 'width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  var UI = {
+    sprout: '<svg ' + SVG_UI + '><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>',
+    drop: '<svg ' + SVG_UI + '><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+    book: '<svg ' + SVG_UI + '><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+    sun: '<svg ' + SVG_UI + '><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>',
+    close: '<svg ' + SVG_UI + '><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+  };
+
+  var modal = null;
+  var previewHarvest = false;
+  var toastMsg = '';
+  var toastTimer = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function todayKey() {
+    var d = new Date();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+  function readJson(k) {
+    try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; }
+  }
+  function getActiveProfile() {
+    var email = '';
+    try { email = (localStorage.getItem('3rs_active_gmail') || '').trim().toLowerCase(); } catch (e) {}
+    if (email) {
+      var direct = readJson('3rs_profile_' + email);
+      if (direct && typeof direct === 'object') return direct;
+    }
+    try {
+      var keys = Object.keys(localStorage);
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i].indexOf('3rs_profile_') === 0) {
+          var p = readJson(keys[i]);
+          if (p && typeof p === 'object') return p;
+        }
+      }
+    } catch (e) {}
+    return {};
+  }
+  function getDaysLeft(dateStr) {
+    if (!dateStr) return null;
+    var parts = String(dateStr).split('-');
+    if (parts.length !== 3) return null;
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10);
+    var d = parseInt(parts[2], 10);
+    if (!y || !m || !d) return null;
+    var target = new Date(y, m - 1, d);
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((target.getTime() - today.getTime()) / 86400000);
+  }
+  function getDewState() {
+    var s = readJson(DEW_KEY);
+    return (s && typeof s === 'object') ? s : { lastDate: '', plot: '' };
+  }
+  function claimDew(plotKey, plotName) {
+    var st = getDewState();
+    var t = todayKey();
+    if (st.lastDate === t) return;
+    try { localStorage.setItem(DEW_KEY, JSON.stringify({ lastDate: t, plot: plotKey })); } catch (e) {}
+    try {
+      if (window.StudioAudio && typeof window.StudioAudio.playCorrect === 'function') {
+        window.StudioAudio.playCorrect();
+      }
+    } catch (e) {}
+    toastMsg = 'Daily Dew sprinkled on ' + plotName + '! Finish a test or review in this domain to grow stronger roots.';
+    render();
+    triggerRain(plotKey);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastMsg = ''; updateToast(); }, 5000);
+  }
+  function triggerRain(plotKey) {
+    if (!modal) return;
+    var wrap = modal.querySelector('[data-rain-for="' + plotKey + '"]');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    for (var i = 0; i < 12; i++) {
+      var drop = document.createElement('span');
+      drop.className = 'r3g-drop';
+      drop.style.left = (12 + i * 6.8) + '%';
+      drop.style.animationDelay = ((i % 4) * 90) + 'ms';
+      wrap.appendChild(drop);
+    }
+    setTimeout(function () { if (wrap) wrap.innerHTML = ''; }, 1300);
+  }
+  function updateToast() {
+    if (!modal) return;
+    var el = modal.querySelector('.r3g-toast');
+    if (!el) return;
+    el.textContent = toastMsg;
+    el.classList.toggle('r3g-show', !!toastMsg);
+  }
+
+  function getGardenSnapshot() {
+    var ap = readJson('3rs_auto_progress_v1') || {};
+    var pf = getActiveProfile();
+    var scores = ap.scores || pf.scores || {};
+    var target = Number(ap.targetRating || pf.targetRating || 75);
+    if (!isFinite(target) || target <= 0) target = 75;
+    var streakObj = readJson('3rs_streak_v1') || {};
+    var streak = Number(ap.streakDays || streakObj.current || streakObj.streak || 0);
+    var daysLeft = getDaysLeft(pf.examDate || pf.targetExamDate || '');
+    var harvestMode = previewHarvest || (daysLeft !== null && daysLeft >= 0 && daysLeft <= 7);
+
+    var trackObj = null;
+    var trackId = String(pf.trackId || '').trim();
+    if (trackId && Array.isArray(window.R3_TRACK_CATALOG)) {
+      for (var i = 0; i < window.R3_TRACK_CATALOG.length; i++) {
+        if (window.R3_TRACK_CATALOG[i].id === trackId) { trackObj = window.R3_TRACK_CATALOG[i]; break; }
+      }
+    }
+
+    var isElem = !!(trackObj && trackObj.hasMajor === false);
+    var weights = (trackObj && trackObj.weights) ? trackObj.weights : (isElem ? { gened: 0.4, profed: 0.6, major: 0 } : { gened: 0.2, profed: 0.4, major: 0.4 });
+    var plots = [
+      { key: 'gened', name: 'Gen Ed Grove', w: Number(weights.gened || 0), pct: Math.max(0, Math.min(100, Number(scores.gened || 0))) },
+      { key: 'profed', name: 'Prof Ed Greenhouse', w: Number(weights.profed || 0), pct: Math.max(0, Math.min(100, Number(scores.profed || 0))) }
+    ];
+    if (!isElem) {
+      plots.push({ key: 'major', name: 'Major Conservatory', w: Number(weights.major || 0), pct: Math.max(0, Math.min(100, Number(scores.major || 0))) });
+    }
+
+    var wSum = 0;
+    var weighted = 0;
+    plots.forEach(function (pl) {
+      wSum += pl.w;
+      weighted += pl.pct * pl.w;
+      if (pl.pct <= 0) {
+        pl.stage = 'seed';
+        pl.badge = 'Ready to Plant';
+        pl.hint = 'Take your first timed quiz in this domain to sprout roots.';
+      } else if (pl.pct < 60) {
+        pl.stage = 'thirsty';
+        pl.badge = 'Needs Water';
+        pl.hint = 'Drooping leaves — aim for ' + Math.ceil(target - pl.pct) + '% more to reach your ' + target + '% goal.';
+      } else if (pl.pct < target) {
+        pl.stage = 'growing';
+        pl.badge = 'Growing Strong';
+        pl.hint = 'Keep watering! Just ' + (target - pl.pct).toFixed(1).replace(/\.0$/, '') + '% away from full bloom.';
+      } else if (pl.pct >= 90 || (harvestMode && pl.pct >= target)) {
+        pl.stage = 'golden';
+        pl.badge = harvestMode ? 'Golden Harvest' : 'Laurel Bloom';
+        pl.hint = harvestMode ? 'Exam-week Golden Laurel Harvest ready — stay steady!' : 'Thriving above ' + target + '%! Light review keeps it golden.';
+      } else {
+        pl.stage = 'bloom';
+        pl.badge = 'In Full Bloom';
+        pl.hint = 'Past your ' + target + '% goal. Push to 90%+ for a Golden Laurel Tree.';
+      }
+    });
+
+    return {
+      plots: plots,
+      vitality: wSum > 0 ? Math.round((weighted / wSum) * 10) / 10 : 0,
+      target: target,
+      streak: streak,
+      daysLeft: daysLeft,
+      harvestMode: harvestMode,
+      trackLabel: trackObj ? (trackObj.shortName || trackObj.name) : 'Default Secondary weights (20/40/40)'
+    };
+  }
+
+  function plantSvg(stage, plotKey) {
+    var gid = 'r3g_' + plotKey + '_' + stage;
+    var soil = stage === 'thirsty' ? '#78502d' : '#5c3d2e';
+    var rim = stage === 'golden' ? '#fbbf24' : (stage === 'thirsty' ? '#b45309' : '#34d399');
+    var pot = '<rect x="44" y="96" width="52" height="24" rx="7" fill="#334155" stroke="' + rim + '" stroke-width="2"/>' +
+              '<rect x="38" y="90" width="64" height="10" rx="5" fill="#475569" stroke="' + rim + '" stroke-width="1.5"/>' +
+              '<ellipse cx="70" cy="91" rx="26" ry="5" fill="' + soil + '"/>';
+
+    if (stage === 'seed') {
+      return '<svg class="r3g-plant-svg" viewBox="0 0 140 130" aria-hidden="true">' + pot +
+        '<path d="M70 90 C70 80 70 76 70 72" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round" fill="none"/>' +
+        '<ellipse cx="62" cy="70" rx="8" ry="4.5" transform="rotate(-24 62 70)" fill="#86efac"/>' +
+        '<ellipse cx="78" cy="70" rx="8" ry="4.5" transform="rotate(24 78 70)" fill="#4ade80"/></svg>';
+    }
+    if (stage === 'thirsty') {
+      return '<svg class="r3g-plant-svg" viewBox="0 0 140 130" aria-hidden="true">' + pot +
+        '<path d="M70 90 C68 68 74 52 94 56" stroke="#ca8a04" stroke-width="4.5" stroke-linecap="round" fill="none"/>' +
+        '<path d="M68 70 C54 68 46 76 44 84 C54 84 62 80 68 72 Z" fill="#a16207"/>' +
+        '<path d="M88 55 C94 46 106 50 110 62 C99 66 90 64 88 55 Z" fill="#eab308"/>' +
+        '<path d="M98 42 C98 42 104 34 104 31 C104 28 101 26 98 26 C95 26 92 28 92 31 C92 34 98 42 98 42 Z" fill="#38bdf8" opacity="0.88"/>' +
+        '</svg>';
+    }
+    if (stage === 'growing') {
+      return '<svg class="r3g-plant-svg" viewBox="0 0 140 130" aria-hidden="true">' + pot +
+        '<path d="M70 90 L70 46" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/>' +
+        '<ellipse cx="52" cy="68" rx="16" ry="9" transform="rotate(-24 52 68)" fill="#22c55e"/>' +
+        '<ellipse cx="88" cy="66" rx="16" ry="9" transform="rotate(24 88 66)" fill="#4ade80"/>' +
+        '<ellipse cx="57" cy="49" rx="13" ry="8" transform="rotate(-32 57 49)" fill="#4ade80"/>' +
+        '<ellipse cx="83" cy="49" rx="13" ry="8" transform="rotate(32 83 49)" fill="#10b981"/>' +
+        '<circle cx="70" cy="41" r="7" fill="#a7f3d0"/></svg>';
+    }
+    if (stage === 'bloom') {
+      return '<svg class="r3g-plant-svg" viewBox="0 0 140 130" aria-hidden="true">' + pot +
+        '<path d="M70 90 L70 50" stroke="#92400e" stroke-width="7" stroke-linecap="round"/>' +
+        '<circle cx="70" cy="42" r="22" fill="#10b981"/>' +
+        '<circle cx="51" cy="52" r="16" fill="#059669"/>' +
+        '<circle cx="89" cy="52" r="16" fill="#34d399"/>' +
+        '<circle cx="62" cy="36" r="4.5" fill="#fbcfe8"/>' +
+        '<circle cx="82" cy="44" r="4.5" fill="#fde68a"/>' +
+        '<circle cx="71" cy="53" r="4" fill="#fbcfe8"/>' +
+        '<circle cx="48" cy="49" r="3.5" fill="#fef08a"/></svg>';
+    }
+    return '<svg class="r3g-plant-svg" viewBox="0 0 140 130" aria-hidden="true">' +
+      '<defs><radialGradient id="' + gid + '" cx="50%" cy="45%" r="55%">' +
+      '<stop offset="0%" stop-color="#fde68a" stop-opacity="0.72"/>' +
+      '<stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>' +
+      '</radialGradient></defs>' +
+      '<circle cx="70" cy="44" r="40" fill="url(#' + gid + ')"/>' + pot +
+      '<path d="M70 90 L70 50" stroke="#92400e" stroke-width="7" stroke-linecap="round"/>' +
+      '<circle cx="70" cy="40" r="23" fill="#eab308"/>' +
+      '<circle cx="50" cy="51" r="16" fill="#10b981"/>' +
+      '<circle cx="90" cy="51" r="16" fill="#10b981"/>' +
+      '<circle cx="70" cy="34" r="15" fill="#facc15"/>' +
+      '<circle cx="57" cy="40" r="4" fill="#fffbeb"/>' +
+      '<circle cx="82" cy="38" r="4" fill="#fffbeb"/>' +
+      '<circle cx="70" cy="48" r="4.5" fill="#fef08a"/>' +
+      '<path d="M62 15 L65 21 L70 14 L75 21 L78 15 L77 23 L63 23 Z" fill="#fde047" stroke="#b45309" stroke-width="1"/></svg>';
+  }
+
+  function buildModal() {
+    if (modal) return modal;
+    var el = document.createElement('div');
+    el.id = 'r3-garden-modal';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Knowledge Garden');
+    el.innerHTML = '<div class="r3g-shell"></div>';
+    el.addEventListener('click', function (ev) { if (ev.target === el) closeGarden(); });
+    document.body.appendChild(el);
+    modal = el;
+    return el;
+  }
+
+  function render() {
+    var el = buildModal();
+    var snap = getGardenSnapshot();
+    var dew = getDewState();
+    var dewUsed = (dew.lastDate === todayKey());
+    var dlText = snap.daysLeft === null ? 'Set exam date' : (snap.daysLeft >= 0 ? (snap.daysLeft + ' days') : 'Exam day passed');
+
+    var cardsHtml = snap.plots.map(function (pl) {
+      var wPct = Math.round(pl.w * 100);
+      var bCls = pl.stage === 'thirsty' ? 'r3g-b-thirsty' : (pl.stage === 'seed' ? 'r3g-b-seed' : (pl.stage === 'golden' ? 'r3g-b-golden' : ''));
+      var stCls = 'r3g-st-' + pl.stage;
+      var dewLabel = dewUsed ? (dew.plot === pl.key ? 'Dew Given Today' : 'Daily Dew Used') : 'Sprinkle Daily Dew';
+      return '<div class="r3g-plot ' + stCls + '">' +
+        '<div class="r3g-plot-top">' +
+          '<span class="r3g-plot-name">' + esc(pl.name) + '</span>' +
+          '<span class="r3g-weight-pill">' + wPct + '% wt</span>' +
+        '</div>' +
+        '<div class="r3g-stage-wrap">' + plantSvg(pl.stage, pl.key) + '<div class="r3g-rain" data-rain-for="' + pl.key + '"></div></div>' +
+        '<div class="r3g-status-row">' +
+          '<span class="r3g-pct">' + pl.pct.toFixed(1).replace(/\.0$/, '') + '%</span>' +
+          '<span class="r3g-badge ' + bCls + '">' + esc(pl.badge) + '</span>' +
+        '</div>' +
+        '<p class="r3g-hint">' + esc(pl.hint) + '</p>' +
+        '<div class="r3g-plot-actions">' +
+          '<button type="button" class="r3g-btn r3g-btn-water" data-dew-plot="' + pl.key + '" data-dew-name="' + esc(pl.name) + '"' + (dewUsed ? ' disabled' : '') + '>' + UI.drop + '<span>' + dewLabel + '</span></button>' +
+          '<button type="button" class="r3g-btn r3g-btn-study" data-study-hub="timed-quizzes">' + UI.book + '<span>' + (pl.stage === 'thirsty' ? 'Water via Timed Test' : 'Keep Growing in Tests') + '</span></button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    var shell = el.querySelector('.r3g-shell');
+    shell.innerHTML = [
+      '<div class="r3g-head">',
+        '<div>',
+          '<span class="r3g-kicker' + (snap.harvestMode ? ' r3g-harvest' : '') + '">' + (snap.harvestMode ? UI.sun : UI.sprout) + '<span>' + (snap.harvestMode ? 'Exam-Week Golden Harvest' : 'LEPT Knowledge Garden') + '</span></span>',
+          '<h3 class="r3g-title">Your Review Orchard</h3>',
+          '<p class="r3g-sub">' + esc(snap.trackLabel) + ' · Real quiz &amp; domain scores water your plants — drooping plots show what to review next.</p>',
+        '</div>',
+        '<button type="button" class="r3g-close" aria-label="Close Knowledge Garden">' + UI.close + '</button>',
+      '</div>',
+      '<div class="r3g-summary">',
+        '<div class="r3g-stat"><div class="r3g-stat-lbl">Garden Vitality</div><div class="r3g-stat-val' + (snap.vitality >= snap.target ? ' r3g-gold' : '') + '">' + snap.vitality.toFixed(1).replace(/\.0$/, '') + '%</div><div class="r3g-bar-track"><div class="r3g-bar-fill" style="width:' + Math.min(100, snap.vitality) + '%;"></div></div></div>',
+        '<div class="r3g-stat"><div class="r3g-stat-lbl">Target Rating</div><div class="r3g-stat-val">' + snap.target + '%</div></div>',
+        '<div class="r3g-stat"><div class="r3g-stat-lbl">To Target Exam</div><div class="r3g-stat-val">' + esc(dlText) + '</div></div>',
+      '</div>',
+      '<div class="r3g-banner' + (snap.harvestMode ? ' r3g-show' : '') + '">' + UI.sun + '<span>' + (previewHarvest ? 'Golden Harvest Preview active — this glows automatically during your final 7 days before LEPT.' : 'Exam Week is here! Every plot meeting your target rating shines in Golden Laurel Harvest.') + '</span></div>',
+      '<div class="r3g-grid' + (snap.plots.length === 2 ? ' r3g-two' : '') + '">' + cardsHtml + '</div>',
+      '<div class="r3g-toast' + (toastMsg ? ' r3g-show' : '') + '">' + esc(toastMsg) + '</div>',
+      '<div class="r3g-foot">',
+        '<span>Mock Boards stay separate from PRC domain readiness. Friend Watering unlocks with real-time chat (Phase D).</span>',
+        '<button type="button" class="r3g-prev-btn">' + (previewHarvest ? 'Exit Harvest Preview' : 'Preview Exam-Week Harvest') + '</button>',
+      '</div>'
+    ].join('');
+
+    shell.querySelector('.r3g-close').addEventListener('click', closeGarden);
+    shell.querySelector('.r3g-prev-btn').addEventListener('click', function () {
+      previewHarvest = !previewHarvest;
+      render();
+    });
+    var dewBtns = shell.querySelectorAll('[data-dew-plot]');
+    for (var i = 0; i < dewBtns.length; i++) {
+      dewBtns[i].addEventListener('click', function () {
+        claimDew(this.getAttribute('data-dew-plot'), this.getAttribute('data-dew-name'));
+      });
+    }
+    var stBtns = shell.querySelectorAll('[data-study-hub]');
+    for (var j = 0; j < stBtns.length; j++) {
+      stBtns[j].addEventListener('click', function () {
+        closeGarden();
+        var nav = document.querySelector('.sb-nav-btn[data-nav-view="' + this.getAttribute('data-study-hub') + '"]');
+        if (nav) nav.click();
+      });
+    }
+  }
+
+  function openGarden() {
+    render();
+    if (modal) modal.classList.add('r3g-open');
+  }
+  function closeGarden() {
+    if (modal) modal.classList.remove('r3g-open');
+  }
+
+  function mountSidebarBtn() {
+    if (document.getElementById('r3-sb-garden-btn')) return;
+    var lb = document.querySelector('.sb-nav-btn[data-nav-view="leaderboard"]');
+    if (!lb || !lb.parentNode) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'r3-sb-garden-btn';
+    btn.className = 'sb-nav-btn';
+    btn.title = 'Open your LEPT Knowledge Garden';
+    btn.innerHTML = '<span class="sb-nav-left"><span style="display:inline-flex;align-items:center;">' + UI.sprout.replace('width="16" height="16"', 'class="ui-ico"') + '</span><span>Knowledge Garden</span></span>';
+    btn.addEventListener('click', openGarden);
+    lb.parentNode.insertBefore(btn, lb.nextSibling);
+  }
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && modal && modal.classList.contains('r3g-open')) closeGarden();
+  });
+
+  window.__r3Garden = { version: '1.0', open: openGarden, close: closeGarden };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountSidebarBtn);
+  } else {
+    mountSidebarBtn();
+  }
+  setTimeout(mountSidebarBtn, 900);
+})();
+</script>
+<!-- 3Rs R12: Rody AI Skins (standalone shop modal using StudioVault wallet, no pipe changes) -->
+<style id="r3-rody-skins-style">
+/* Live skin auras — outline + filter work cleanly even over inline border:none !important */
+body[data-rody-skin="rs_emerald"] .rody-avatar,
+body[data-rody-skin="rs_emerald"] .rody-btn-avatar {
+  outline: 2px solid #34d399;
+  outline-offset: 1px;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.72));
+}
+body[data-rody-skin="rs_emerald"] #ai-fab-btn {
+  border-color: rgba(52, 211, 153, 0.85) !important;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4) !important;
+}
+
+body[data-rody-skin="rs_sapphire"] .rody-avatar,
+body[data-rody-skin="rs_sapphire"] .rody-btn-avatar {
+  outline: 2px solid #60a5fa;
+  outline-offset: 1px;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 7px rgba(96, 165, 250, 0.8));
+}
+body[data-rody-skin="rs_sapphire"] #ai-fab-btn {
+  border-color: rgba(96, 165, 250, 0.88) !important;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45) !important;
+}
+
+body[data-rody-skin="rs_crimson"] .rody-avatar,
+body[data-rody-skin="rs_crimson"] .rody-btn-avatar {
+  outline: 2px solid #fb7185;
+  outline-offset: 1px;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 7px rgba(244, 63, 94, 0.82)) saturate(1.08);
+}
+body[data-rody-skin="rs_crimson"] #ai-fab-btn {
+  border-color: rgba(251, 113, 133, 0.9) !important;
+  box-shadow: 0 8px 26px rgba(225, 29, 72, 0.45) !important;
+}
+
+body[data-rody-skin="rs_cyber"] .rody-avatar,
+body[data-rody-skin="rs_cyber"] .rody-btn-avatar {
+  outline: 2px solid #22d3ee;
+  outline-offset: 1px;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.85)) contrast(1.05) saturate(1.14);
+}
+body[data-rody-skin="rs_cyber"] #ai-fab-btn {
+  border-color: rgba(34, 211, 238, 0.92) !important;
+  box-shadow: 0 8px 26px rgba(139, 92, 246, 0.48), 0 0 12px rgba(34, 211, 238, 0.42) !important;
+}
+
+body[data-rody-skin="rs_immortal"] .rody-avatar,
+body[data-rody-skin="rs_immortal"] .rody-btn-avatar {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 9px rgba(250, 204, 21, 0.92)) saturate(1.1);
+}
+body[data-rody-skin="rs_immortal"] #ai-fab-btn {
+  border-color: rgba(253, 224, 71, 0.95) !important;
+  box-shadow: 0 8px 28px rgba(245, 158, 11, 0.55), 0 0 14px rgba(253, 224, 71, 0.45) !important;
+}
+
+.r3-fab-skin-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.r3-rs-drawer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgba(15, 23, 42, 0.55);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.r3-rs-drawer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#r3-rs-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+#r3-rs-modal.r3rs-open { opacity: 1; pointer-events: auto; }
+.r3rs-shell {
+  width: 100%;
+  max-width: 860px;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 20px;
+  padding: 20px;
+  background: linear-gradient(160deg, #111827 0%, #0f172a 60%, #1c1917 100%);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+  color: #f8fafc;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.r3rs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.r3rs-title { margin: 4px 0 2px; font-size: 21px; font-weight: 800; }
+.r3rs-sub { margin: 0; font-size: 13px; color: #94a3b8; }
+.r3rs-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.r3rs-wpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.r3rs-wpill.r3rs-coins { border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+.r3rs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.r3rs-card {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.76);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+.r3rs-card.r3rs-eq { border-color: rgba(52, 211, 153, 0.65); }
+.r3rs-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 10px; }
+.r3rs-rar {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+.r3rs-rar.rare { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+.r3rs-rar.epic { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+.r3rs-rar.mythic { background: rgba(251, 191, 36, 0.24); color: #fef08a; }
+.r3rs-stage {
+  position: relative;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.42);
+}
+.r3rs-avatar-frame {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.r3rs-portrait {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #1e293b;
+  display: block;
+}
+.r3rs-portrait-fb {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e293b;
+  color: #fde68a;
+  font-weight: 800;
+  font-size: 20px;
+}
+.r3rs-crest {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0f172a;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.r3rs-name { font-size: 14px; font-weight: 800; color: #f8fafc; }
+.r3rs-desc { margin: 4px 0 8px; font-size: 12px; color: #94a3b8; line-height: 1.4; min-height: 34px; }
+.r3rs-xp-req { font-size: 11px; color: #fcd34d; margin-bottom: 8px; font-weight: 600; }
+.r3rs-btn {
+  margin-top: auto;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0f172a;
+}
+.r3rs-btn.r3rs-btn-owned { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.35); color: #f8fafc; }
+.r3rs-btn.r3rs-btn-eq { background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(52, 211, 153, 0.55); color: #6ee7b7; }
+.r3rs-btn:disabled { opacity: 0.55; cursor: default; }
+.r3rs-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.72);
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.r3rs-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 12px;
+  color: #94a3b8;
+}
+@media (max-width: 720px) { .r3rs-grid { grid-template-columns: 1fr; } .r3rs-shell { padding: 15px; } }
+@media (prefers-reduced-motion: reduce) { #r3-rs-modal { transition: none !important; } }
+</style>
+
+<script id="r3-rody-skins-v1">
+(function () {
+  if (window.__3RS_IS_ADMIN || window.__r3RodySkinsLoaded) return;
+  window.__r3RodySkinsLoaded = true;
+
+  var PREF_KEY = '3rs_rody_skin_pref_v1';
+  var SVG_UI = 'width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  var ICONS = {
+    spark: '<svg ' + SVG_UI + '><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>',
+    close: '<svg ' + SVG_UI + '><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+    coinFb: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fbbf24" stroke="#92400e" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>'
+  };
+
+  var SKINS = [
+    {
+      id: 'rs_classic', name: 'Classic Rody', rarity: 'default', price: 0, minXp: 0,
+      desc: 'Original 3Rs Studio look with clean portrait clarity.',
+      ring: 'linear-gradient(135deg,#64748b,#334155)',
+      glow: 'none', crestBg: '', crestSvg: ''
+    },
+    {
+      id: 'rs_emerald', name: 'Laurel Scholar', rarity: 'rare', price: 250, minXp: 0,
+      desc: 'Crisp emerald study aura and scholar leaf crest.',
+      ring: 'linear-gradient(135deg,#34d399,#059669)',
+      glow: '0 0 18px rgba(52,211,153,0.45)', crestBg: '#064e3b',
+      crestSvg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/></svg>'
+    },
+    {
+      id: 'rs_sapphire', name: 'Night-Owl Mentor', rarity: 'rare', price: 400, minXp: 0,
+      desc: 'Midnight sapphire ring with crescent moon crest.',
+      ring: 'linear-gradient(135deg,#60a5fa,#1d4ed8)',
+      glow: '0 0 18px rgba(96,165,250,0.48)', crestBg: '#172554',
+      crestSvg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#93c5fd" stroke="#dbeafe" stroke-width="1.2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+    },
+    {
+      id: 'rs_crimson', name: 'Crimson Valedictorian', rarity: 'epic', price: 750, minXp: 0,
+      desc: 'Bold ruby rim and honor-flame emblem for top drive.',
+      ring: 'linear-gradient(135deg,#fb7185,#be123c)',
+      glow: '0 0 20px rgba(244,63,94,0.52)', crestBg: '#4c0519',
+      crestSvg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fda4af" stroke="#fff1f2" stroke-width="1.2"><path d="M12 2c1 4 4 6 4 10a4 4 0 0 1-8 0c0-2 1-3 2-5 0 2 1 3 1 3s1-4 1-8z"/></svg>'
+    },
+    {
+      id: 'rs_cyber', name: 'Prism Tech Rody', rarity: 'epic', price: 1100, minXp: 2500,
+      desc: 'Electric cyan-violet sheen and bolt emblem.',
+      ring: 'linear-gradient(135deg,#22d3ee,#8b5cf6)',
+      glow: '0 0 22px rgba(34,211,238,0.55)', crestBg: '#1e1b4b',
+      crestSvg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#67e8f9" stroke="#e0f2fe" stroke-width="1.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+    },
+    {
+      id: 'rs_immortal', name: 'Golden Mythic Legend', rarity: 'mythic', price: 2500, minXp: 15000,
+      desc: 'Radiant gold halo and royal crown crest.',
+      ring: 'linear-gradient(135deg,#fef08a,#f59e0b,#b45309)',
+      glow: '0 0 24px rgba(250,204,21,0.62)', crestBg: '#451a03',
+      crestSvg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fde047" stroke="#fef9c3" stroke-width="1.2"><path d="M2 19h20v-2H2v2zm2-4h16l2-9-5.5 4L12 4 7.5 10 2 6l2 9z"/></svg>'
+    }
+  ];
+
+  var modal = null;
+  var priceRegistered = false;
+
+  function findSkin(id) {
+    for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
+    return SKINS[0];
+  }
+  function getVault() { return window.StudioVault || null; }
+  function registerAllPrices() {
+    var V = getVault();
+    if (!V || typeof V.registerPrices !== 'function') return false;
+    var map = {};
+    for (var i = 0; i < SKINS.length; i++) {
+      if (SKINS[i].price > 0) map[SKINS[i].id] = SKINS[i].price;
+    }
+    V.registerPrices(map);
+    priceRegistered = true;
+    return true;
+  }
+  function getOwnedList() {
+    var V = getVault();
+    var st = (V && typeof V.getState === 'function') ? V.getState() : null;
+    return (st && Array.isArray(st.vOwn)) ? st.vOwn : [];
+  }
+  function getActiveSkinId() {
+    var V = getVault();
+    var st = (V && typeof V.getState === 'function') ? V.getState() : null;
+    var owned = (st && Array.isArray(st.vOwn)) ? st.vOwn : [];
+    if (st && Object.prototype.hasOwnProperty.call(st, 'eqRody')) {
+      if (!st.eqRody) return 'rs_classic';
+      if (owned.indexOf(st.eqRody) !== -1) return st.eqRody;
+    }
+    try {
+      var pref = localStorage.getItem(PREF_KEY) || '';
+      if (pref && owned.indexOf(pref) !== -1) return pref;
+    } catch (e) {}
+    return 'rs_classic';
+  }
+  function syncPref(skinId) {
+    try {
+      if (!skinId || skinId === 'rs_classic') localStorage.removeItem(PREF_KEY);
+      else localStorage.setItem(PREF_KEY, skinId);
+    } catch (e) {}
+  }
+  function applySkin(skinId) {
+    var sk = findSkin(skinId);
+    if (sk.id === 'rs_classic') {
+      document.body.removeAttribute('data-rody-skin');
+    } else {
+      document.body.setAttribute('data-rody-skin', sk.id);
+    }
+    var fab = document.getElementById('ai-fab-btn');
+    if (fab) {
+      var old = fab.querySelector('.r3-fab-skin-badge');
+      if (sk.id === 'rs_classic') {
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+      } else {
+        if (!old) {
+          old = document.createElement('span');
+          old.className = 'r3-fab-skin-badge';
+          old.setAttribute('aria-hidden', 'true');
+          var pill = fab.querySelector('.ai-fab-pill');
+          if (pill) fab.insertBefore(old, pill);
+          else fab.appendChild(old);
+        }
+        old.style.background = sk.crestBg || '#0f172a';
+        old.innerHTML = sk.crestSvg;
+      }
+    }
+  }
+  function coinHtml() {
+    var V = getVault();
+    if (V && typeof V.coinSvg === 'function') {
+      try { return V.coinSvg(); } catch (e) {}
+    }
+    return ICONS.coinFb;
+  }
+
+  function buildModal() {
+    if (modal) return modal;
+    var el = document.createElement('div');
+    el.id = 'r3-rs-modal';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Rody AI Skins');
+    el.innerHTML = '<div class="r3rs-shell"></div>';
+    el.addEventListener('click', function (ev) { if (ev.target === el) closeShop(); });
+    document.body.appendChild(el);
+    modal = el;
+    return el;
+  }
+
+  function renderModal() {
+    var el = buildModal();
+    var V = getVault();
+    var coins = (V && typeof V.getCoins === 'function') ? V.getCoins() : { balance: 0, xpTotal: 0 };
+    var owned = getOwnedList();
+    var activeId = getActiveSkinId();
+    var portraitUrl = (window.StudioReview && window.StudioReview.RODY_PORTRAIT_URL) || '';
+
+    var cards = SKINS.map(function (sk) {
+      var isClassic = sk.id === 'rs_classic';
+      var isOwned = isClassic || owned.indexOf(sk.id) !== -1;
+      var isEq = activeId === sk.id;
+      var xpLocked = !isOwned && sk.minXp > 0 && Number(coins.xpTotal || 0) < sk.minXp;
+
+      var btnCls = 'r3rs-btn';
+      var btnInner = '';
+      var disabled = '';
+      if (isEq) {
+        btnCls += ' r3rs-btn-eq';
+        btnInner = isClassic ? 'Active Default' : 'Equipped (Tap to Reset)';
+        if (isClassic) disabled = ' disabled';
+      } else if (isOwned) {
+        btnCls += ' r3rs-btn-owned';
+        btnInner = isClassic ? 'Switch to Classic' : 'Equip Skin';
+      } else if (xpLocked) {
+        btnInner = 'Needs ' + sk.minXp.toLocaleString() + ' XP';
+        disabled = ' disabled';
+      } else {
+        btnInner = coinHtml() + '<span>Unlock · ' + sk.price.toLocaleString() + '</span>';
+      }
+
+      var xpLine = sk.minXp > 0 ? '<div class="r3rs-xp-req">Requires ' + sk.minXp.toLocaleString() + ' XP</div>' : '<div class="r3rs-xp-req" style="visibility:hidden;">No XP cap</div>';
+      var crestHtml = sk.crestSvg ? '<span class="r3rs-crest" style="background:' + sk.crestBg + ';">' + sk.crestSvg + '</span>' : '';
+      var imgSlot = portraitUrl
+        ? '<img class="r3rs-portrait" data-r3rs-src="1" alt="' + sk.name + ' preview">'
+        : '<div class="r3rs-portrait-fb">R</div>';
+
+      return '<div class="r3rs-card' + (isEq ? ' r3rs-eq' : '') + '">' +
+        '<div class="r3rs-card-top">' +
+          '<span class="r3rs-rar ' + sk.rarity + '">' + sk.rarity + '</span>' +
+          '<span style="font-size:11px;color:' + (isEq ? '#6ee7b7' : '#94a3b8') + ';font-weight:700;">' + (isEq ? 'EQUIPPED' : (isOwned ? 'OWNED' : 'SHOP')) + '</span>' +
+        '</div>' +
+        '<div class="r3rs-stage">' +
+          '<div class="r3rs-avatar-frame" style="background:' + sk.ring + ';box-shadow:' + sk.glow + ';">' + imgSlot + crestHtml + '</div>' +
+        '</div>' +
+        '<div class="r3rs-name">' + sk.name + '</div>' +
+        '<p class="r3rs-desc">' + sk.desc + '</p>' +
+        xpLine +
+        '<button type="button" class="' + btnCls + '" data-skin-act="' + sk.id + '"' + disabled + '>' + btnInner + '</button>' +
+      '</div>';
+    }).join('');
+
+    var shell = el.querySelector('.r3rs-shell');
+    shell.innerHTML = [
+      '<div class="r3rs-head">',
+        '<div>',
+          '<h3 class="r3rs-title">Rody AI Skins</h3>',
+          '<p class="r3rs-sub">Cosmetic study-earned upgrades — zero pay-to-win. Shared straight from your 3Rs Coins wallet.</p>',
+        '</div>',
+        '<button type="button" class="r3rs-close" aria-label="Close Rody AI Skins">' + ICONS.close + '</button>',
+      '</div>',
+      '<div class="r3rs-wallet">',
+        '<span class="r3rs-wpill r3rs-coins">' + coinHtml() + '<span>' + Number(coins.balance || 0).toLocaleString() + ' 3Rs Coins</span></span>',
+        '<span class="r3rs-wpill">' + Number(coins.xpTotal || 0).toLocaleString() + ' Total XP</span>',
+      '</div>',
+      '<div class="r3rs-grid">' + cards + '</div>',
+      '<div class="r3rs-foot">Active skin styles your floating Rody button and chat avatars. Public leaderboard pipe stays untouched in v1.</div>'
+    ].join('');
+
+    if (portraitUrl) {
+      var imgs = shell.querySelectorAll('img[data-r3rs-src]');
+      for (var i = 0; i < imgs.length; i++) {
+        (function (im) {
+          im.onerror = function () {
+            var fb = document.createElement('div');
+            fb.className = 'r3rs-portrait-fb';
+            fb.textContent = 'R';
+            if (im.parentNode) im.parentNode.replaceChild(fb, im);
+          };
+          im.src = portraitUrl;
+        })(imgs[i]);
+      }
+    }
+
+    shell.querySelector('.r3rs-close').addEventListener('click', closeShop);
+    var btns = shell.querySelectorAll('[data-skin-act]');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener('click', function () {
+        var id = this.getAttribute('data-skin-act');
+        handleSkinClick(id);
+      });
+    }
+  }
+
+  function handleSkinClick(id) {
+    var V = getVault();
+    if (!V) return;
+    registerAllPrices();
+    var sk = findSkin(id);
+    var owned = getOwnedList();
+    var activeId = getActiveSkinId();
+
+    if (sk.id === 'rs_classic') {
+      if (activeId !== 'rs_classic') {
+        V.toggleEquip('eqRody', activeId, false);
+      }
+      syncPref('rs_classic');
+      applySkin('rs_classic');
+      renderModal();
+      return;
+    }
+
+    if (owned.indexOf(sk.id) !== -1) {
+      var resEq = V.toggleEquip('eqRody', sk.id, true);
+      var nextId = (resEq && resEq.state && resEq.state.eqRody) ? resEq.state.eqRody : 'rs_classic';
+      syncPref(nextId);
+      applySkin(nextId);
+      renderModal();
+      return;
+    }
+
+    var resBuy = V.buyCosmetic(sk.id, sk.price, 'eqRody', sk.minXp || 0);
+    if (resBuy && resBuy.ok) {
+      syncPref(sk.id);
+      applySkin(sk.id);
+    }
+    renderModal();
+  }
+
+  function openShop() {
+    registerAllPrices();
+    renderModal();
+    if (modal) modal.classList.add('r3rs-open');
+  }
+  function closeShop() {
+    if (modal) modal.classList.remove('r3rs-open');
+  }
+
+  function mountTriggers() {
+    if (!document.getElementById('r3-sb-rody-skins-btn')) {
+      var shopBtn = document.getElementById('r3-sb-style-shop-btn');
+      if (shopBtn && shopBtn.parentNode) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'r3-sb-rody-skins-btn';
+        btn.className = 'sb-nav-btn';
+        btn.title = 'Customize Rody AI appearance';
+        btn.innerHTML = '<span class="sb-nav-left"><span style="display:inline-flex;align-items:center;">' + ICONS.spark.replace('width="16" height="16"', 'class="ui-ico"') + '</span><span>Rody AI Skins</span></span>';
+        btn.addEventListener('click', openShop);
+        shopBtn.parentNode.insertBefore(btn, shopBtn.nextSibling);
+      }
+    }
+    var drawer = document.getElementById('ai-drawer');
+    if (drawer && !drawer.querySelector('.r3-rs-drawer-bar')) {
+      var bar = document.createElement('div');
+      bar.className = 'r3-rs-drawer-bar';
+      bar.innerHTML = '<span>Customize Rody look</span><button type="button" class="r3-rs-drawer-btn">' + ICONS.spark.replace('width="16" height="16"', 'width="13" height="13"') + '<span>Skins</span></button>';
+      bar.querySelector('.r3-rs-drawer-btn').addEventListener('click', openShop);
+      if (drawer.children.length > 0 && drawer.children[0].nextSibling) {
+        drawer.insertBefore(bar, drawer.children[0].nextSibling);
+      } else {
+        drawer.insertBefore(bar, drawer.firstChild);
+      }
+    }
+  }
+
+  function boot() {
+    var attempts = 0;
+    function tryInit() {
+      attempts++;
+      var ok = registerAllPrices();
+      applySkin(getActiveSkinId());
+      mountTriggers();
+      if (!ok && attempts < 8) setTimeout(tryInit, 450);
+    }
+    tryInit();
+  }
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && modal && modal.classList.contains('r3rs-open')) closeShop();
+  });
+
+  window.__r3RodySkins = { version: '1.0', open: openShop, close: closeShop, apply: applySkin };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
 </body>
 </html>
