@@ -42599,744 +42599,154 @@ case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
 }
 </style>
 
-<!-- 3Rs Greenhouse v2.1 Perf & Visual Polish Override (zero backdrop-blur, zero 60fps SVG CPU repaints) -->
-<style id="r3-garden-v2-perf">
+<!-- 3Rs Greenhouse v2.2: Clickability Recovery + Smooth 60fps + Upgraded Botanical Graphics -->
+<style id="r3-garden-v2-fix">
+/* Guarantee the modal & backdrop never block clicks when closed, and always open cleanly */
 #r3-garden-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147482500 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 12px !important;
+  background: rgba(4, 9, 17, 0.94) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: rgba(4, 9, 17, 0.94) !important;
-  contain: layout style paint;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 160ms ease !important;
 }
-.r3gh-shell {
-  contain: layout style;
-  transform: translateZ(0);
+#r3-garden-modal.r3gh-open {
+  opacity: 1 !important;
+  pointer-events: auto !important;
 }
-.r3gh-scene {
-  contain: strict;
-  background: radial-gradient(circle at 50% 35%, #122638 0%, #07111d 100%) !important;
+/* Ensure sidebar button is always clickable above any overlay */
+#r3-sb-garden-btn {
+  position: relative !important;
+  z-index: 2 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
 }
-/* Kill 60fps CPU-bound SVG repaints so even Night mode + 3-layer Rody run at locked 60fps */
+/* Smooth 60fps: kill continuous CPU-bound SVG repaints */
 .r3gh-sway,
 .r3gh-firefly,
 .r3gh-need-drop {
   animation: none !important;
   transform-box: auto !important;
 }
-/* Smooth subtle GPU-only hover lift on planter beds & Rody */
-.r3gh-hotspot {
-  transition: opacity 150ms ease;
+.r3gh-shell {
+  transform: translateZ(0);
+  contain: layout style;
 }
-.r3gh-hotspot:hover {
-  opacity: 0.96;
+.r3gh-scene {
+  contain: strict;
+  background: radial-gradient(circle at 50% 30%, #163046 0%, #07111d 100%) !important;
 }
+/* Crisp GPU-only hover lift */
+.r3gh-hotspot { transition: opacity 140ms ease; cursor: pointer !important; }
+.r3gh-hotspot:hover { opacity: 0.94; }
 .r3gh-rody-anchor {
   transition: transform 160ms ease;
   will-change: transform;
+  cursor: pointer !important;
 }
-.r3gh-rody-anchor:hover {
-  transform: translateY(-3px) scale(1.03);
-}
-/* Dewdrop shower uses GPU-only transform/opacity */
-.r3gh-drop {
-  will-change: transform, opacity;
-}
+.r3gh-rody-anchor:hover { transform: translateY(-3px) scale(1.03); }
+.r3gh-drop { will-change: transform, opacity; }
 </style>
 
-<script id="r3-garden-v2">
+<script id="r3-garden-v2-graphics-patch">
 (function () {
-  if (window.__3RS_IS_ADMIN || window.__r3GardenV2) return;
-  window.__r3GardenV2 = true;
-
-  var modal = null;
-  var selectedPlot = '';
-  var toastTimer = null;
-
-  var UI_ICONS = {
-    leaf: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
-    drop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.7 6.3 9.4a8 8 0 1 0 11.4 0L12 2.7Z"/></svg>',
-    book: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
-    close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
-    spark: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>'
-  };
-
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-  function fmtPct(n) {
-    var v = Number(n || 0);
-    return (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1)) + '%';
-  }
-  function getGS() { return window.__r3GardenSync || null; }
-
-  function phtHour() {
-    try {
-      var h = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', hour12: false }).format(new Date());
-      var n = parseInt(h, 10);
-      return isFinite(n) ? (n % 24) : new Date().getHours();
-    } catch (e) {
-      return new Date().getHours();
-    }
-  }
-
-  function resolveTimeMood(pref) {
-    if (pref && pref !== 'auto') return pref;
-    var h = phtHour();
-    if (h >= 6 && h < 11) return 'morning';
-    if (h >= 11 && h < 16) return 'afternoon';
-    if (h >= 16 && h < 19) return 'sunset';
-    return 'night';
-  }
-
-  function paletteFor(mood, harvest) {
-    if (harvest) {
-      return {
-        sky1: '#7c2d12', sky2: '#d97706', sky3: '#fef08a',
-        ray: '#fef9c3', rayOp: 0.22,
-        glassTint: 'rgba(254, 243, 199, 0.14)',
-        floor1: '#574333', floor2: '#3b2c20',
-        wall1: '#5c3c24', wall2: '#362112',
-        iron: '#29211b', lanternOn: true, nightMode: false
-      };
-    }
-    if (mood === 'morning') {
-      return {
-        sky1: '#60a5fa', sky2: '#bae6fd', sky3: '#fef9c3',
-        ray: '#fffbeb', rayOp: 0.28,
-        glassTint: 'rgba(224, 242, 254, 0.18)',
-        floor1: '#6f7e75', floor2: '#46544c',
-        wall1: '#6e5846', wall2: '#47362a',
-        iron: '#1f3530', lanternOn: false, nightMode: false
-      };
-    }
-    if (mood === 'afternoon') {
-      return {
-        sky1: '#2563eb', sky2: '#7dd3fc', sky3: '#e0f2fe',
-        ray: '#ffffff', rayOp: 0.22,
-        glassTint: 'rgba(224, 242, 254, 0.14)',
-        floor1: '#66756f', floor2: '#3c4a45',
-        wall1: '#665242', wall2: '#423327',
-        iron: '#1b312d', lanternOn: false, nightMode: false
-      };
-    }
-    if (mood === 'sunset') {
-      return {
-        sky1: '#4c1d4c', sky2: '#db5b5e', sky3: '#fcd34d',
-        ray: '#fed7aa', rayOp: 0.24,
-        glassTint: 'rgba(253, 186, 116, 0.14)',
-        floor1: '#56474b', floor2: '#352a2f',
-        wall1: '#593b32', wall2: '#35211c',
-        iron: '#231b26', lanternOn: true, nightMode: false
-      };
-    }
-    return {
-      sky1: '#091224', sky2: '#172554', sky3: '#1e3a5f',
-      ray: '#bae6fd', rayOp: 0.08,
-      glassTint: 'rgba(56, 189, 248, 0.09)',
-      floor1: '#2c3d3e', floor2: '#192527',
-      wall1: '#352e2d', wall2: '#1f1b1a',
-      iron: '#102022', lanternOn: true, nightMode: true
-    };
-  }
-
-  function stageInfo(score, target) {
-    var s = Number(score || 0);
-    var t = Number(target || 80);
-    if (s <= 0) return { key: 'seed', label: 'Dormant Seed', color: '#94a3b8', bg: 'rgba(148,163,184,0.18)', msg: 'Take a quick quiz or mock board to sprout this botanical bed!' };
-    if (s < 50) return { key: 'sprout', label: 'Needs Water', color: '#fbbf24', bg: 'rgba(245,158,11,0.2)', msg: 'Drooping leaves — aim for +' + fmtPct(Math.max(0, t - s)) + ' more to reach your ' + fmtPct(t) + ' goal.' };
-    if (s < 75) return { key: 'sapling', label: 'Growing Sapling', color: '#4ade80', bg: 'rgba(74,222,128,0.18)', msg: 'Healthy stems forming — +' + fmtPct(Math.max(0, t - s)) + ' more unlocks your target bloom.' };
-    if (s < t) return { key: 'budding', label: 'Budding Canopy', color: '#38bdf8', bg: 'rgba(56,189,248,0.2)', msg: 'Almost blooming! Only +' + fmtPct(Math.max(0, t - s)) + ' left to hit your ' + fmtPct(t) + ' target.' };
-    if (s >= 90) return { key: 'laurel', label: 'Golden Laurel', color: '#fde047', bg: 'rgba(234,179,8,0.24)', msg: 'Thriving above 90%! Light spaced review keeps this golden canopy radiant.' };
-    return { key: 'bloom', label: 'Target Bloom', color: '#6ee7b7', bg: 'rgba(16,185,129,0.22)', msg: 'Target reached! Keep watering occasionally to climb into Golden Laurel (90%+).' };
-  }
-
-  /* 5-stage botanical plant SVG anchored cleanly at (cx, baseY) */
-  function renderPlantSvg(cx, baseY, score, target, scale, harvest) {
-    var st = stageInfo(score, target);
-    var k = st.key;
-    var g = '';
-    if (k === 'seed') {
-      g = '<ellipse cx="0" cy="-2" rx="14" ry="5" fill="#78350f"/>' +
-          '<circle cx="-7" cy="-5" r="3" fill="#d97706"/><circle cx="2" cy="-6" r="3.2" fill="#f59e0b"/><circle cx="9" cy="-4" r="2.6" fill="#b45309"/>' +
-          '<path d="M-2 -8 L-2 -24" stroke="#92400e" stroke-width="1.8"/><rect x="-12" y="-32" width="20" height="10" rx="2" fill="#fef3c7" stroke="#92400e" stroke-width="1"/>';
-    } else if (k === 'sprout') {
-      g = '<g class="r3gh-sway">' +
-            '<path d="M0 0 Q-3 -24 14 -38 Q22 -44 26 -35" fill="none" stroke="#a3a82d" stroke-width="4.5" stroke-linecap="round"/>' +
-            '<ellipse cx="26" cy="-31" rx="11" ry="5.5" transform="rotate(28 26 -31)" fill="#eab308" stroke="#713f12" stroke-width="1"/>' +
-            '<ellipse cx="-7" cy="-20" rx="9.5" ry="4.8" transform="rotate(-34 -7 -20)" fill="#ca8a04" stroke="#713f12" stroke-width="1"/>' +
-          '</g>' +
-          '<g class="r3gh-need-drop">' +
-            '<path d="M22 -74 C16 -64 14 -59 22 -55 C30 -59 28 -64 22 -74 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>' +
-          '</g>';
-    } else if (k === 'sapling') {
-      g = '<g class="r3gh-sway">' +
-            '<path d="M0 0 Q2 -26 0 -54" fill="none" stroke="#78350f" stroke-width="5.5" stroke-linecap="round"/>' +
-            '<ellipse cx="-16" cy="-34" rx="16" ry="9" transform="rotate(-24 -16 -34)" fill="#22c55e" stroke="#14532d" stroke-width="1"/>' +
-            '<ellipse cx="16" cy="-38" rx="16" ry="9" transform="rotate(22 16 -38)" fill="#16a34a" stroke="#14532d" stroke-width="1"/>' +
-            '<circle cx="0" cy="-60" r="18" fill="#22c55e" stroke="#14532d" stroke-width="1"/>' +
-            '<circle cx="-11" cy="-54" r="11" fill="#4ade80"/><circle cx="12" cy="-52" r="11" fill="#16a34a"/>' +
-          '</g>';
-    } else if (k === 'budding') {
-      g = '<g class="r3gh-sway">' +
-            '<path d="M-5 0 Q-3 -32 -4 -66 L4 -66 Q3 -32 5 0 Z" fill="#78350f" stroke="#451a03" stroke-width="1"/>' +
-            '<circle cx="0" cy="-76" r="28" fill="#059669" stroke="#064e3b" stroke-width="1.2"/>' +
-            '<circle cx="-22" cy="-64" r="18" fill="#10b981"/>' +
-            '<circle cx="22" cy="-64" r="18" fill="#059669"/>' +
-            '<circle cx="-8" cy="-88" r="16" fill="#34d399"/>' +
-            '<circle cx="-14" cy="-76" r="4.5" fill="#7dd3fc"/><circle cx="14" cy="-74" r="4.5" fill="#f9a8d4"/><circle cx="2" cy="-94" r="4.5" fill="#bae6fd"/>' +
-          '</g>';
-    } else {
-      var isLaurel = k === 'laurel';
-      var halo = (isLaurel || harvest)
-        ? '<circle cx="0" cy="-80" r="50" fill="rgba(253, 224, 71, 0.16)"/>' +
-          '<circle cx="0" cy="-80" r="42" fill="none" stroke="rgba(254, 240, 138, 0.48)" stroke-width="1.2" stroke-dasharray="4 6"/>'
-        : '';
-      g = halo +
-          '<g class="r3gh-sway">' +
-            '<path d="M-7 0 Q-4 -38 -5 -72 L5 -72 Q4 -38 7 0 Z" fill="#6b3e1b" stroke="#3f220e" stroke-width="1.2"/>' +
-            '<path d="M-3 -42 L-18 -58 M3 -48 L19 -62" stroke="#6b3e1b" stroke-width="3.6" stroke-linecap="round"/>' +
-            '<circle cx="0" cy="-82" r="34" fill="#059669" stroke="#064e3b" stroke-width="1.2"/>' +
-            '<circle cx="-26" cy="-68" r="22" fill="#10b981"/>' +
-            '<circle cx="26" cy="-68" r="22" fill="#047857"/>' +
-            '<circle cx="-12" cy="-96" r="19" fill="#34d399"/>' +
-            '<circle cx="14" cy="-92" r="18" fill="#10b981"/>' +
-            (isLaurel
-              ? '<circle cx="-18" cy="-82" r="5.5" fill="#fde047" stroke="#b45309" stroke-width="0.9"/>' +
-                '<circle cx="16" cy="-86" r="5.5" fill="#fef08a" stroke="#b45309" stroke-width="0.9"/>' +
-                '<circle cx="2" cy="-104" r="5.8" fill="#fde047" stroke="#b45309" stroke-width="0.9"/>' +
-                '<circle cx="-6" cy="-70" r="4.5" fill="#fbcfe8"/><circle cx="23" cy="-66" r="4.8" fill="#fef08a"/>' +
-                '<g transform="translate(0,-124)">' +
-                  '<polygon points="-11,8 -13,-3 -5,3 0,-7 5,3 13,-3 11,8" fill="#fde047" stroke="#92400e" stroke-width="1"/>' +
-                '</g>'
-              : '<circle cx="-16" cy="-80" r="5" fill="#fbcfe8"/><circle cx="15" cy="-84" r="5" fill="#fef08a"/><circle cx="0" cy="-102" r="5" fill="#ffffff"/>') +
-          '</g>';
-    }
-    return '<g transform="translate(' + cx + ',' + baseY + ') scale(' + scale + ')">' + g + '</g>';
-  }
-
-  /* BEEd Cozy Study Pavilion (when isElem === true) */
-  function renderPavilionSvg(cx, baseY) {
-    return '<g transform="translate(' + cx + ',' + baseY + ')">' +
-      '<rect x="-70" y="-12" width="140" height="16" rx="4" fill="#92400e" stroke="#451a03" stroke-width="1.2"/>' +
-      '<rect x="-56" y="-86" width="8" height="76" fill="#78350f"/>' +
-      '<rect x="48" y="-86" width="8" height="76" fill="#78350f"/>' +
-      '<path d="M-74 -84 Q0 -118 74 -84 Z" fill="#065f46" stroke="#6ee7b7" stroke-width="1.5"/>' +
-      '<rect x="-34" y="-34" width="68" height="8" rx="2" fill="#b45309" stroke="#451a03" stroke-width="1"/>' +
-      '<rect x="-26" y="-26" width="6" height="16" fill="#451a03"/><rect x="20" y="-26" width="6" height="16" fill="#451a03"/>' +
-      '<rect x="-20" y="-44" width="20" height="10" rx="1.5" fill="#fef3c7" stroke="#92400e" stroke-width="1"/>' +
-      '<rect x="-17" y="-52" width="16" height="8" rx="1.5" fill="#38bdf8" stroke="#1e3a8a" stroke-width="1"/>' +
-      '<text x="0" y="-66" text-anchor="middle" fill="#fef08a" font-size="10" font-weight="800">BEEd 40/60</text>' +
-    '</g>';
-  }
-
-  function renderPlanterSvg(id, cx, bedY, w, title, wt, score, target, watered, isSel, scale, harvest) {
-    var st = stageInfo(score, target);
-    var hw = Math.round(w / 2);
-    var soilCol = watered ? '#3d2415' : (score < 50 ? '#6e4729' : '#4f311c');
-    var ringCol = isSel ? '#fef08a' : (st.key === 'laurel' ? '#fde047' : (st.key === 'sprout' ? '#fbbf24' : '#6ee7b7'));
-    var badgeFill = st.key === 'sprout' ? '#78350f' : (st.key === 'laurel' ? '#422006' : '#064e3b');
-    return '<g class="r3gh-hotspot" data-gh-plot="' + id + '">' +
-      /* Shadow */
-      '<ellipse cx="' + cx + '" cy="' + (bedY + 42) + '" rx="' + (hw + 14) + '" ry="14" fill="rgba(2,6,23,0.38)"/>' +
-      /* Selection glow halo */
-      '<rect class="r3gh-bed-ring" x="' + (cx - hw - 6) + '" y="' + (bedY - 12) + '" width="' + (w + 12) + '" height="54" rx="14" fill="none" stroke="' + ringCol + '" stroke-width="' + (isSel ? '3.5' : '2') + '" opacity="' + (isSel ? '0.95' : '0.3') + '"/>' +
-      /* Brick/terracotta raised bed */
-      '<path d="M' + (cx - hw) + ' ' + bedY + ' H' + (cx + hw) + ' L' + (cx + hw - 6) + ' ' + (bedY + 38) + ' H' + (cx - hw + 6) + ' Z" fill="#9a3412" stroke="#451a03" stroke-width="1.5"/>' +
-      '<rect x="' + (cx - hw - 4) + '" y="' + (bedY - 6) + '" width="' + (w + 8) + '" height="11" rx="4" fill="#c2410c" stroke="#451a03" stroke-width="1.3"/>' +
-      /* Rich soil mound */
-      '<ellipse cx="' + cx + '" cy="' + (bedY - 2) + '" rx="' + (hw - 4) + '" ry="8" fill="' + soilCol + '"/>' +
-      (watered ? '<ellipse cx="' + cx + '" cy="' + (bedY - 2) + '" rx="' + (hw - 12) + '" ry="4" fill="#38bdf8" opacity="0.22"/>' : '') +
-      /* Living 5-stage plant */
-      renderPlantSvg(cx, bedY - 2, score, target, scale, harvest) +
-      /* Botanical brass plaque on planter front */
-      '<rect x="' + (cx - 64) + '" y="' + (bedY + 10) + '" width="128" height="23" rx="6" fill="' + badgeFill + '" stroke="' + ringCol + '" stroke-width="1.2"/>' +
-      '<text x="' + cx + '" y="' + (bedY + 20) + '" text-anchor="middle" fill="#f8fafc" font-size="8.6" font-weight="800">' + esc(title) + ' (' + wt + '%)</text>' +
-      '<text x="' + cx + '" y="' + (bedY + 29.5) + '" text-anchor="middle" fill="' + st.color + '" font-size="9.5" font-weight="900">' + fmtPct(score) + (watered ? ' · DEWED' : '') + '</text>' +
-    '</g>';
-  }
-
-  function renderFountainSvg(cx, y, streak) {
-    var active = streak >= 1;
-    var arcs = streak >= 3;
-    var grand = streak >= 7;
-    return '<g transform="translate(' + cx + ',' + y + ')">' +
-      '<ellipse cx="0" cy="22" rx="62" ry="14" fill="rgba(2,6,23,0.4)"/>' +
-      '<ellipse cx="0" cy="14" rx="54" ry="15" fill="#475569" stroke="#1e293b" stroke-width="1.5"/>' +
-      '<ellipse cx="0" cy="11" rx="45" ry="10.5" fill="' + (active ? '#0284c7' : '#334155') + '"/>' +
-      (grand ? '<ellipse cx="0" cy="11" rx="34" ry="6.5" fill="#38bdf8" opacity="0.55"/>' : '') +
-      '<rect x="-9" y="-12" width="18" height="24" rx="3" fill="#64748b" stroke="#1e293b" stroke-width="1.1"/>' +
-      '<ellipse cx="0" cy="-12" rx="22" ry="6.5" fill="#94a3b8" stroke="#1e293b" stroke-width="1.2"/>' +
-      '<ellipse cx="0" cy="-13" rx="16" ry="4" fill="' + (active ? '#38bdf8' : '#475569') + '"/>' +
-      (active ? '<path d="M0 -13 V-28" stroke="#e0f2fe" stroke-width="2.5" stroke-linecap="round"/>' : '') +
-      (arcs ? '<path d="M0 -28 Q-14 -24 -17 -12 M0 -28 Q14 -24 17 -12" fill="none" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round"/>' : '') +
-      (grand ? '<path d="M-15 -11 Q-30 -2 -34 10 M15 -11 Q30 -2 34 10" fill="none" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round"/><circle cx="0" cy="-30" r="3.5" fill="#fef08a"/>' : '') +
-      '<rect x="-24" y="18" width="48" height="14" rx="7" fill="#0f172a" stroke="' + (grand ? '#fde047' : '#38bdf8') + '" stroke-width="1.1"/>' +
-      '<text x="0" y="28" text-anchor="middle" fill="' + (grand ? '#fef08a' : '#bae6fd') + '" font-size="8.4" font-weight="800">' + streak + 'd Streak</text>' +
-    '</g>';
-  }
-
-  function renderLanternsSvg(mocksDone, lanternOn) {
-    var pos = [
-      { x: 64, y: 318 }, { x: 262, y: 304 }, { x: 320, y: 292 },
-      { x: 600, y: 292 }, { x: 658, y: 304 }, { x: 856, y: 318 }
-    ];
-    var litCount = Math.min(pos.length, Math.max(lanternOn ? 2 : 0, Number(mocksDone || 0)));
-    var out = '';
-    for (var i = 0; i < pos.length; i++) {
-      var p = pos[i];
-      var lit = i < litCount;
-      out += '<g transform="translate(' + p.x + ',' + p.y + ')">' +
-        '<line x1="0" y1="0" x2="0" y2="-40" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>' +
-        (lit ? '<circle cx="0" cy="-46" r="17" fill="rgba(253,224,71,0.22)"/>' : '') +
-        '<rect x="-6" y="-52" width="12" height="12" rx="3" fill="' + (lit ? '#fef08a' : '#475569') + '" stroke="#1e293b" stroke-width="1.2"/>' +
-        '<polygon points="-8,-52 0,-59 8,-52" fill="#1e293b"/>' +
-      '</g>';
-    }
-    return out;
-  }
-
-  function renderFlowerBorderSvg(cardsMastered, decksMastered) {
-    var count = Math.min(18, Math.max(3, Math.round((Number(cardsMastered || 0) / 8) + (Number(decksMastered || 0) * 2))));
-    var cols = ['#f472b6', '#fde047', '#a78bfa', '#fb923c', '#38bdf8', '#f87171'];
-    var slots = [
-      [34,378],[62,388],[96,396],[134,404],[176,408],[222,402],[264,394],[304,386],[336,398],
-      [626,396],[664,406],[704,402],[742,408],[784,404],[824,396],[858,386],[886,378],[204,382]
-    ];
-    var out = '<path d="M10 412 Q180 374 352 396 L352 430 L10 430 Z" fill="#14532d" opacity="0.88"/>' +
-              '<path d="M910 412 Q740 374 590 396 L590 430 L910 430 Z" fill="#14532d" opacity="0.88"/>';
-    for (var i = 0; i < count; i++) {
-      var xy = slots[i % slots.length];
-      var col = cols[i % cols.length];
-      out += '<g transform="translate(' + xy[0] + ',' + xy[1] + ')">' +
-        '<path d="M0 12 Q-6 2 -10 -2 M0 12 Q6 2 10 -2" stroke="#22c55e" stroke-width="2" fill="none"/>' +
-        '<circle cx="0" cy="-2" r="5.5" fill="' + col + '" stroke="#0f172a" stroke-width="0.6"/>' +
-        '<circle cx="0" cy="-2" r="2" fill="#fef9c3"/>' +
-      '</g>';
-    }
-    return out;
-  }
-
-  function renderConservatorySvg(s, mood) {
-    var harvest = s.isHarvestWeek;
-    var pal = paletteFor(mood, harvest);
-    var t = s.targetRating;
-    var svg = '';
-
-    svg += '<defs>' +
-      '<linearGradient id="gh-sky" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0%" stop-color="' + pal.sky1 + '"/>' +
-        '<stop offset="56%" stop-color="' + pal.sky2 + '"/>' +
-        '<stop offset="100%" stop-color="' + pal.sky3 + '"/>' +
-      '</linearGradient>' +
-      '<linearGradient id="gh-floor" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0%" stop-color="' + pal.floor1 + '"/>' +
-        '<stop offset="100%" stop-color="' + pal.floor2 + '"/>' +
-      '</linearGradient>' +
-      '<linearGradient id="gh-ray" x1="0" y1="0" x2="0.4" y2="1">' +
-        '<stop offset="0%" stop-color="' + pal.ray + '" stop-opacity="' + pal.rayOp + '"/>' +
-        '<stop offset="100%" stop-color="' + pal.ray + '" stop-opacity="0"/>' +
-      '</linearGradient>' +
-    '</defs>';
-
-    /* Sky backdrop + celestial orb */
-    svg += '<rect x="0" y="0" width="920" height="430" fill="url(#gh-sky)"/>';
-    if (pal.nightMode) {
-      svg += '<circle cx="164" cy="72" r="22" fill="#fef9c3"/><circle cx="172" cy="67" r="19" fill="' + pal.sky1 + '"/>';
-      var stars = [[70,40],[260,55],[340,28],[590,34],[690,56],[780,30],[840,78],[490,22],[112,110]];
-      for (var stI = 0; stI < stars.length; stI++) {
-        svg += '<circle cx="' + stars[stI][0] + '" cy="' + stars[stI][1] + '" r="' + (stI % 3 === 0 ? 2 : 1.3) + '" fill="#fef08a" opacity="0.88"/>';
-      }
-    } else if (mood === 'sunset' || harvest) {
-      svg += '<circle cx="460" cy="186" r="54" fill="rgba(254,240,138,0.52)"/>';
-    } else {
-      svg += '<circle cx="755" cy="78" r="28" fill="rgba(254,249,199,0.76)"/>';
-    }
-
-    /* Distant rolling silhouettes outside the glasshouse */
-    svg += '<path d="M0 245 Q130 202 260 236 T560 228 T820 212 L920 232 L920 280 L0 280 Z" fill="' + (pal.nightMode ? '#0d2224' : '#1f513b') + '" opacity="0.58"/>';
-
-    /* Diagonal skylight glass tint + sunbeams */
-    svg += '<path d="M0 165 Q230 85 460 18 Q690 85 920 165 L920 278 L0 278 Z" fill="' + pal.glassTint + '"/>';
-    svg += '<polygon points="150,40 275,20 430,330 210,330" fill="url(#gh-ray)"/>';
-    svg += '<polygon points="480,10 620,30 780,340 560,340" fill="url(#gh-ray)"/>';
-
-    /* Victorian wrought-iron glasshouse ribs & grand central dome */
-    svg += '<g stroke="' + pal.iron + '" fill="none" stroke-linecap="round">';
-    svg += '<path d="M30 274 V142 Q30 76 175 76 Q315 76 315 142 V274" stroke-width="6"/>';
-    svg += '<path d="M605 274 V142 Q605 76 745 76 Q890 76 890 142 V274" stroke-width="6"/>';
-    svg += '<path d="M292 274 V134 Q292 28 460 18 Q628 28 628 134 V274" stroke-width="8"/>';
-    /* Inner delicate mullions */
-    var ribs = [96, 175, 250, 355, 410, 460, 510, 565, 670, 745, 824];
-    for (var rb = 0; rb < ribs.length; rb++) {
-      var rx = ribs[rb];
-      var topY = rx > 292 && rx < 628 ? 34 + Math.abs(460 - rx) * 0.42 : 84 + Math.abs((rx < 300 ? 175 : 745) - rx) * 0.22;
-      svg += '<line x1="' + rx + '" y1="' + Math.round(topY) + '" x2="' + rx + '" y2="274" stroke-width="1.9" opacity="0.72"/>';
-    }
-    svg += '<path d="M30 156 H890 M30 212 H890" stroke-width="2" opacity="0.58"/>';
-    /* Spire finial atop central dome */
-    svg += '<path d="M460 18 V4" stroke-width="3.5"/><circle cx="460" cy="4" r="3" fill="#fde047" stroke="none"/>';
-    svg += '</g>';
-
-    /* Hanging wrought-iron fern baskets */
-    var baskets = [[112, 134], [240, 134], [680, 134], [808, 134]];
-    for (var b = 0; b < baskets.length; b++) {
-      var bx = baskets[b][0], by = baskets[b][1];
-      svg += '<g>' +
-        '<line x1="' + bx + '" y1="84" x2="' + bx + '" y2="' + by + '" stroke="' + pal.iron + '" stroke-width="1.4"/>' +
-        '<path d="M' + (bx - 16) + ' ' + by + ' Q' + bx + ' ' + (by + 18) + ' ' + (bx + 16) + ' ' + by + ' Z" fill="#92400e"/>' +
-        '<path d="M' + (bx - 14) + ' ' + (by + 2) + ' Q' + (bx - 26) + ' ' + (by + 14) + ' ' + (bx - 20) + ' ' + (by + 26) + ' M' + (bx + 14) + ' ' + (by + 2) + ' Q' + (bx + 26) + ' ' + (by + 14) + ' ' + (bx + 20) + ' ' + (by + 26) + '" stroke="#10b981" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-        '<ellipse cx="' + bx + '" cy="' + (by - 1) + '" rx="17" ry="6" fill="#22c55e"/>' +
-      '</g>';
-    }
-
-    /* Harvest week bunting garland */
-    if (harvest) {
-      svg += '<path d="M40 128 Q260 176 460 120 Q660 176 880 128" fill="none" stroke="#fef08a" stroke-width="1.8"/>';
-      var flags = [100,145,190,235,345,390,435,485,530,575,685,730,775,820];
-      for (var fi = 0; fi < flags.length; fi++) {
-        var fx = flags[fi];
-        var fy = 136 + (fi % 2) * 8;
-        svg += '<polygon points="' + (fx - 9) + ',' + fy + ' ' + (fx + 9) + ',' + fy + ' ' + fx + ',' + (fy + 16) + '" fill="' + (fi % 2 === 0 ? '#f59e0b' : '#ef4444') + '"/>';
-      }
-    }
-
-    /* Dado wall + Checkered flagstone conservatory floor */
-    svg += '<rect x="0" y="252" width="920" height="28" fill="' + pal.wall1 + '" stroke="' + pal.wall2 + '" stroke-width="1.5"/>';
-    svg += '<rect x="0" y="274" width="920" height="156" fill="url(#gh-floor)"/>';
-    /* Winding stone walkway */
-    svg += '<path d="M362 276 H558 L645 430 H275 Z" fill="rgba(226,232,240,0.16)" stroke="rgba(148,163,184,0.22)" stroke-width="1.2"/>';
-    svg += '<path d="M320 330 H600 M298 378 H622 M392 276 L354 430 M460 276 V430 M528 276 L566 430" stroke="rgba(15,23,42,0.28)" stroke-width="1.4"/>';
-
-    /* Mock Board Lantern Path */
-    svg += renderLanternsSvg(s.done.mocks, pal.lanternOn);
-
-    /* Three Live Conservatory Zones */
-    svg += renderPlanterSvg('gen', 175, 294, 178, 'Gen Ed Grove', s.weights.gen, s.scores.gen, t, s.wateredToday.gen, selectedPlot === 'gen', 0.94, harvest);
-    svg += renderPlanterSvg('prof', 460, 268, 200, 'Prof Ed Dome', s.weights.prof, s.scores.prof, t, s.wateredToday.prof, selectedPlot === 'prof', 1.06, harvest);
-    if (s.isElem) {
-      svg += renderPavilionSvg(745, 316);
-    } else {
-      svg += renderPlanterSvg('major', 745, 294, 178, 'Major Conservatory', s.weights.major, s.scores.major, t, s.wateredToday.major, selectedPlot === 'major', 0.94, harvest);
-    }
-
-    /* Streak Fountain (center-left plaza so Rody stands clear on right!) */
-    svg += renderFountainSvg(414, 344, s.streak.current);
-
-    /* Flashcard Flower Borders lining foreground */
-    svg += renderFlowerBorderSvg(s.fc.cardsMastered, s.fc.decksMastered);
-
-    /* Subtle fireflies / pollen motes */
-    var motes = [[120,210],[250,175],[390,150],[535,165],[670,192],[815,172],[470,220],[320,248]];
-    for (var mi = 0; mi < motes.length; mi++) {
-      var mxy = motes[mi];
-      var mCol = pal.nightMode ? '#fde047' : (harvest ? '#fef08a' : '#ffffff');
-      svg += '<circle class="r3gh-firefly" style="animation-delay:' + (mi * 0.45) + 's" cx="' + mxy[0] + '" cy="' + mxy[1] + '" r="' + (pal.nightMode ? 2.6 : 1.7) + '" fill="' + mCol + '" opacity="0.65"/>';
-    }
-
-    return '<svg class="r3gh-svg" viewBox="0 0 920 430" role="img" aria-label="Living Victorian Knowledge Garden Conservatory">' + svg + '</svg>';
-  }
-
-  function clickStudyNav(rx, fallbackFn) {
-    closeGarden();
-    if (fallbackFn && typeof window[fallbackFn] === 'function') {
-      try { window[fallbackFn](); return; } catch (e) {}
-    }
-    var btns = document.querySelectorAll('.sb-nav-btn, nav button, aside button');
+  /* 1. Guarantee the sidebar Knowledge Garden button always opens the conservatory */
+  function bindGardenBtn() {
+    var btns = document.querySelectorAll('#r3-sb-garden-btn, .sb-nav-btn');
     for (var i = 0; i < btns.length; i++) {
-      var txt = (btns[i].textContent || '').replace(/\s+/g, ' ').trim();
-      if (rx.test(txt)) { btns[i].click(); return; }
-    }
-  }
-
-  function showToast(msg) {
-    if (!modal) return;
-    var el = modal.querySelector('.r3gh-toast');
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add('show');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
-  }
-
-  function fireShower() {
-    if (!modal) return;
-    var host = modal.querySelector('.r3gh-shower');
-    if (!host) return;
-    host.innerHTML = '';
-    for (var i = 0; i < 26; i++) {
-      var d = document.createElement('span');
-      d.className = 'r3gh-drop';
-      d.style.left = (6 + Math.random() * 88).toFixed(1) + '%';
-      d.style.animationDelay = (Math.random() * 0.42).toFixed(2) + 's';
-      d.style.animationDuration = (0.72 + Math.random() * 0.35).toFixed(2) + 's';
-      host.appendChild(d);
-    }
-    setTimeout(function () { if (host) host.innerHTML = ''; }, 1500);
-  }
-
-  function pickDefaultPlot(s) {
-    if (selectedPlot && (selectedPlot !== 'major' || !s.isElem)) return selectedPlot;
-    var lowest = 'gen';
-    var lowScore = s.scores.gen;
-    if (s.scores.prof < lowScore) { lowest = 'prof'; lowScore = s.scores.prof; }
-    if (!s.isElem && s.scores.major < lowScore) { lowest = 'major'; }
-    return lowest;
-  }
-
-  function renderModal() {
-    var GS = getGS();
-    if (!GS) return;
-    var s = GS.getSnapshot();
-    var mood = resolveTimeMood(s.garden.themePref);
-    selectedPlot = pickDefaultPlot(s);
-
-    var plotDefs = [
-      { id: 'gen', title: 'Gen Ed Grove', wt: s.weights.gen, score: s.scores.gen, watered: s.wateredToday.gen, hub: 'Tests' },
-      { id: 'prof', title: 'Prof Ed Dome', wt: s.weights.prof, score: s.scores.prof, watered: s.wateredToday.prof, hub: 'Tests' }
-    ];
-    if (!s.isElem) {
-      plotDefs.push({ id: 'major', title: 'Major Conservatory', wt: s.weights.major, score: s.scores.major, watered: s.wateredToday.major, hub: 'Tests' });
-    }
-    var selObj = plotDefs[0];
-    for (var i = 0; i < plotDefs.length; i++) if (plotDefs[i].id === selectedPlot) { selObj = plotDefs[i]; break; }
-    var selSt = stageInfo(selObj.score, s.targetRating);
-
-    /* Equipped Rody AI standing in the conservatory */
-    var rodyHtml = '';
-    if (window.__r3RodySkins && typeof window.__r3RodySkins.renderStageHtml === 'function') {
-      rodyHtml = window.__r3RodySkins.renderStageHtml(s.activeSkinId, { animate: true });
-    } else if (window.StudioReview && window.StudioReview.RODY_PORTRAIT_URL) {
-      rodyHtml = '<img class="r3gh-rody-img-fb" src="' + esc(window.StudioReview.RODY_PORTRAIT_URL) + '" alt="Rody AI">';
-    }
-
-    var targetPinPct = Math.max(4, Math.min(98, s.targetRating));
-    var vitFillPct = Math.max(2, Math.min(100, s.vitality));
-    var examTxt = s.daysToExam === null ? 'Set Date' : (s.daysToExam < 0 ? 'Completed' : (s.daysToExam === 0 ? 'Today!' : s.daysToExam + ' days'));
-
-    var themes = [['auto', 'Auto (PHT)'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['sunset', 'Sunset'], ['night', 'Night']];
-    var themesHtml = themes.map(function (th) {
-      return '<button type="button" class="r3gh-tbtn' + (s.garden.themePref === th[0] ? ' active' : '') + '" data-gh-theme="' + th[0] + '">' + th[1] + '</button>';
-    }).join('');
-    themesHtml += '<button type="button" class="r3gh-tbtn harvest' + (s.garden.harvestPreview ? ' active' : '') + '" data-gh-harvest="1">' + (s.garden.harvestPreview ? 'Harvest ON' : 'Harvest Preview') + '</button>';
-
-    var tabsHtml = plotDefs.map(function (pd) {
-      var pst = stageInfo(pd.score, s.targetRating);
-      var warn = pd.score < 50 ? ' warn' : '';
-      return '<button type="button" class="r3gh-tab' + (pd.id === selObj.id ? ' active' : '') + warn + '" data-gh-plot="' + pd.id + '">' +
-        '<div><div class="r3gh-tab-name">' + esc(pd.title) + '</div><div class="r3gh-tab-meta">' + pd.wt + '% weight · ' + esc(pst.label) + '</div></div>' +
-        '<span class="r3gh-tab-score" style="color:' + pst.color + ';">' + fmtPct(pd.score) + '</span>' +
-      '</button>';
-    }).join('');
-    if (s.isElem) {
-      tabsHtml += '<div class="r3gh-tab" style="cursor:default;opacity:0.9;"><div><div class="r3gh-tab-name">BEEd Reading Pavilion</div><div class="r3gh-tab-meta">40% Gen Ed / 60% Prof Ed</div></div><span class="r3gh-tab-score" style="color:#6ee7b7;font-size:12px;">Active</span></div>';
-    }
-
-    var msChips = [
-      ['First Dew', s.milestones.firstDew],
-      ['7d Fountain', s.milestones.streak7],
-      ['Golden Plot 90%+', s.milestones.goldenPlot],
-      ['All-Bloom Target', s.milestones.allBloom]
-    ].map(function (mc) {
-      return '<span class="r3gh-ms-chip' + (mc[1] ? ' unlocked' : '') + '">' + (mc[1] ? UI_ICONS.spark : '') + '<span>' + mc[0] + '</span></span>';
-    }).join('');
-
-    var shell = modal.querySelector('.r3gh-shell');
-    shell.innerHTML = [
-      '<div class="r3gh-head">',
-        '<div>',
-          '<span class="r3gh-kicker">' + UI_ICONS.leaf + '<span>LEPT Knowledge Conservatory</span></span>',
-          '<h3 class="r3gh-title">Your Living Greenhouse</h3>',
-          '<p class="r3gh-sub">' + esc(s.trackName) + ' · Real quiz, flashcard, mock board &amp; streak data grow your glasshouse — synced across devices.</p>',
-        '</div>',
-        '<div class="r3gh-head-right">',
-          '<span class="r3gh-sync-pill"><span class="r3gh-sync-dot"></span><span>Cloud Synced · ' + esc(s.activeSkinName) + '</span></span>',
-          '<button type="button" class="r3gh-close" aria-label="Close Greenhouse">' + UI_ICONS.close + '</button>',
-        '</div>',
-      '</div>',
-      '<div class="r3gh-kpis">',
-        '<div class="r3gh-kpi">',
-          '<div class="r3gh-kpi-lbl">Garden Vitality</div>',
-          '<div class="r3gh-kpi-val"><span>' + fmtPct(s.vitality) + '</span><span class="r3gh-kpi-note">of ' + fmtPct(s.targetRating) + '</span></div>',
-          '<div class="r3gh-bar"><div class="r3gh-bar-fill" style="width:' + vitFillPct + '%;"></div><span class="r3gh-bar-pin" style="left:' + targetPinPct + '%;" title="Target Rating"></span></div>',
-        '</div>',
-        '<div class="r3gh-kpi">',
-          '<div class="r3gh-kpi-lbl">Target Rating</div>',
-          '<div class="r3gh-kpi-val">' + fmtPct(s.targetRating) + '</div>',
-          '<div class="r3gh-kpi-note" style="color:#94a3b8;">From your profile</div>',
-        '</div>',
-        '<div class="r3gh-kpi">',
-          '<div class="r3gh-kpi-lbl">To Target Exam</div>',
-          '<div class="r3gh-kpi-val">' + esc(examTxt) + '</div>',
-          '<div class="r3gh-kpi-note" style="color:#fde68a;">' + (s.isHarvestWeek ? 'Harvest Week!' : (s.examDate ? esc(s.examDate) : 'Update in profile')) + '</div>',
-        '</div>',
-        '<div class="r3gh-kpi">',
-          '<div class="r3gh-kpi-lbl">Living Props</div>',
-          '<div class="r3gh-kpi-val" style="font-size:15px;">' + s.streak.current + 'd · ' + s.done.mocks + ' MB · ' + s.fc.cardsMastered + ' FC</div>',
-          '<div class="r3gh-kpi-note" style="color:#7dd3fc;">Fountain · Lanterns · Flowers</div>',
-        '</div>',
-      '</div>',
-      '<div class="r3gh-toolbar">',
-        '<div class="r3gh-themes">' + themesHtml + '</div>',
-        '<div class="r3gh-actions-top">',
-          '<button type="button" class="r3gh-dew-btn' + (s.dewedToday ? ' done' : '') + '" data-gh-dew="all">' + UI_ICONS.drop + '<span>' + (s.dewedToday ? 'Daily Dew Sprinkled' : 'Sprinkle Daily Dew (+25 XP)') + '</span></button>',
-        '</div>',
-      '</div>',
-      '<div class="r3gh-scene">',
-        renderConservatorySvg(s, mood),
-        '<div class="r3gh-shower" aria-hidden="true"></div>',
-        '<div class="r3gh-toast" role="status"></div>',
-        '<button type="button" class="r3gh-rody-anchor" data-gh-rody="1" title="Click to change Rody\'s outfit">',
-          '<span class="r3gh-rody-tip">Change Outfit</span>',
-          '<span class="r3gh-rody-shadow"></span>',
-          rodyHtml,
-        '</button>',
-      '</div>',
-      '<div class="r3gh-tabs">' + tabsHtml + '</div>',
-      '<div class="r3gh-drawer">',
-        '<div class="r3gh-drawer-info">',
-          '<div class="r3gh-drawer-title">',
-            '<span>' + esc(selObj.title) + ' — ' + fmtPct(selObj.score) + '</span>',
-            '<span class="r3gh-stage-pill" style="background:' + selSt.bg + ';color:' + selSt.color + ';">' + esc(selSt.label) + '</span>',
-          '</div>',
-          '<p class="r3gh-drawer-desc">' + esc(selSt.msg) + '</p>',
-        '</div>',
-        '<div class="r3gh-drawer-btns">',
-          '<button type="button" class="r3gh-btn r3gh-btn-water" data-gh-dew="' + selObj.id + '">' + UI_ICONS.drop + '<span>' + (selObj.watered ? 'Watered Today' : 'Water Bed') + '</span></button>',
-          '<button type="button" class="r3gh-btn ' + (selObj.score < 50 ? 'r3gh-btn-warn' : 'r3gh-btn-go') + '" data-gh-nav="tests">' + UI_ICONS.book + '<span>' + (selObj.score < 50 ? 'Water via Timed Test' : 'Grow in Tests') + '</span></button>',
-          '<button type="button" class="r3gh-btn r3gh-btn-sec" data-gh-nav="mocks">Mock Boards</button>',
-          '<button type="button" class="r3gh-btn r3gh-btn-sec" data-gh-nav="fc">Flashcards</button>',
-        '</div>',
-      '</div>',
-      '<div class="r3gh-milestones">',
-        '<div class="r3gh-ms-list">' + msChips + '</div>',
-        '<span class="r3gh-foot-note">Click any planter bed to inspect · Click Rody to change outfits</span>',
-      '</div>'
-    ].join('');
-
-    shell.querySelector('.r3gh-close').addEventListener('click', closeGarden);
-    var plotBtns = shell.querySelectorAll('[data-gh-plot]');
-    for (var p = 0; p < plotBtns.length; p++) {
-      plotBtns[p].addEventListener('click', function () {
-        selectedPlot = this.getAttribute('data-gh-plot');
-        renderModal();
-      });
-    }
-    var thBtns = shell.querySelectorAll('[data-gh-theme]');
-    for (var th = 0; th < thBtns.length; th++) {
-      thBtns[th].addEventListener('click', function () {
-        GS.saveGardenState({ themePref: this.getAttribute('data-gh-theme') });
-        renderModal();
-      });
-    }
-    var hBtn = shell.querySelector('[data-gh-harvest]');
-    if (hBtn) {
-      hBtn.addEventListener('click', function () {
-        GS.saveGardenState({ harvestPreview: !s.garden.harvestPreview });
-        renderModal();
-      });
-    }
-    var dewBtns = shell.querySelectorAll('[data-gh-dew]');
-    for (var db = 0; db < dewBtns.length; db++) {
-      dewBtns[db].addEventListener('click', function () {
-        var targetPlot = this.getAttribute('data-gh-dew');
-        var res = GS.sprinkleDew(targetPlot === 'all' ? '' : targetPlot);
-        renderModal();
-        fireShower();
-        if (res.gained > 0) showToast('Sprinkled! +' + res.gained + ' Garden XP synced across devices.');
-        else showToast('All beds freshly dewed today — come back tomorrow!');
-      });
-    }
-    var rodyBtn = shell.querySelector('[data-gh-rody]');
-    if (rodyBtn) {
-      rodyBtn.addEventListener('click', function () {
-        if (window.__r3RodySkins && typeof window.__r3RodySkins.open === 'function') {
-          window.__r3RodySkins.open();
+      var b = btns[i];
+      if (b.id === 'r3-sb-garden-btn' || /knowledge\s*garden/i.test(b.textContent || '')) {
+        if (!b.dataset.r3ghBound) {
+          b.dataset.r3ghBound = '1';
+          b.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (window.__r3Garden && typeof window.__r3Garden.open === 'function') {
+              window.__r3Garden.open();
+            }
+          });
         }
-      });
-    }
-    var navBtns = shell.querySelectorAll('[data-gh-nav]');
-    for (var nb = 0; nb < navBtns.length; nb++) {
-      navBtns[nb].addEventListener('click', function () {
-        var dest = this.getAttribute('data-gh-nav');
-        if (dest === 'tests') clickStudyNav(/tests/i, 'openTestsHub');
-        else if (dest === 'mocks') clickStudyNav(/mock\s*boards/i, 'openMockBoardsHub');
-        else if (dest === 'fc') clickStudyNav(/flashcards/i, 'openFlashcardsHub');
-      });
-    }
-  }
-
-  function ensureModal() {
-    if (modal) return modal;
-    var oldModals = document.querySelectorAll('#r3-garden-modal, #r3-orchard-modal');
-    for (var i = 0; i < oldModals.length; i++) {
-      if (oldModals[i].parentNode) oldModals[i].parentNode.removeChild(oldModals[i]);
-    }
-    var el = document.createElement('div');
-    el.id = 'r3-garden-modal';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', 'Knowledge Garden Conservatory');
-    el.innerHTML = '<div class="r3gh-shell"></div>';
-    el.addEventListener('click', function (ev) { if (ev.target === el) closeGarden(); });
-    document.body.appendChild(el);
-    modal = el;
-    return el;
-  }
-
-  function openGarden() {
-    if (!getGS()) return;
-    ensureModal();
-    renderModal();
-    modal.classList.add('r3gh-open');
-  }
-  function closeGarden() {
-    if (modal) modal.classList.remove('r3gh-open');
-  }
-
-  function mountTrigger() {
-    var existing = document.getElementById('r3-sb-garden-btn');
-    if (!existing) {
-      var btns = document.querySelectorAll('.sb-nav-btn');
-      for (var i = 0; i < btns.length; i++) {
-        if (/knowledge\s*garden/i.test(btns[i].textContent || '')) { existing = btns[i]; break; }
       }
     }
-    if (existing) {
-      var clone = existing.cloneNode(true);
-      clone.id = 'r3-sb-garden-btn';
-      clone.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); openGarden(); });
-      if (existing.parentNode) existing.parentNode.replaceChild(clone, existing);
-      return;
-    }
-    var shopBtn = document.getElementById('r3-sb-style-shop-btn');
-    if (shopBtn && shopBtn.parentNode) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'r3-sb-garden-btn';
-      btn.className = 'sb-nav-btn';
-      btn.title = 'Open your Living Knowledge Garden';
-      btn.innerHTML = '<span class="sb-nav-left"><span style="display:inline-flex;align-items:center;">' + UI_ICONS.leaf.replace('width="14" height="14"', 'class="ui-ico"') + '</span><span>Knowledge Garden</span></span>';
-      btn.addEventListener('click', openGarden);
-      shopBtn.parentNode.insertBefore(btn, shopBtn);
-    }
   }
 
-  window.addEventListener('r3:garden-updated', function () {
-    if (modal && modal.classList.contains('r3gh-open')) renderModal();
-  });
-  window.addEventListener('r3:rody-skin-changed', function () {
-    if (modal && modal.classList.contains('r3gh-open')) renderModal();
-  });
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && modal && modal.classList.contains('r3gh-open')) closeGarden();
-  });
+  /* 2. Upgrade the Flashcard Flower Border inside the live SVG with layered 5-petal Victorian blooms */
+  function upgradeFlowerBorder() {
+    var svg = document.querySelector('#r3-garden-modal svg.r3gh-svg');
+    if (!svg || svg.dataset.r3ghBlooms === '1') return;
+    svg.dataset.r3ghBlooms = '1';
+    var NS = 'http://www.w3.org/2000/svg';
+    var g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'r3gh-upgraded-blooms');
+    g.setAttribute('pointer-events', 'none');
+
+    var spots = [
+      [48,386,'#f472b6','#fbcfe8'],[92,396,'#fde047','#fef9c3'],[144,404,'#a78bfa','#ddd6fe'],
+      [198,398,'#fb923c','#fed7aa'],[252,392,'#38bdf8','#bae6fd'],[306,388,'#fb7185','#fecdd3'],
+      [632,394,'#fde047','#fef9c3'],[686,404,'#f472b6','#fbcfe8'],[740,398,'#38bdf8','#bae6fd'],
+      [794,394,'#a78bfa','#ddd6fe'],[846,386,'#fb923c','#fed7aa']
+    ];
+    for (var i = 0; i < spots.length; i++) {
+      var x = spots[i][0], y = spots[i][1], c1 = spots[i][2], c2 = spots[i][3];
+      var fg = document.createElementNS(NS, 'g');
+      fg.setAttribute('transform', 'translate(' + x + ',' + y + ')');
+
+      var leafL = document.createElementNS(NS, 'ellipse');
+      leafL.setAttribute('cx', '-8'); leafL.setAttribute('cy', '7');
+      leafL.setAttribute('rx', '7'); leafL.setAttribute('ry', '3.2');
+      leafL.setAttribute('transform', 'rotate(-28 -8 7)');
+      leafL.setAttribute('fill', '#16a34a');
+      fg.appendChild(leafL);
+
+      var leafR = document.createElementNS(NS, 'ellipse');
+      leafR.setAttribute('cx', '8'); leafR.setAttribute('cy', '7');
+      leafR.setAttribute('rx', '7'); leafR.setAttribute('ry', '3.2');
+      leafR.setAttribute('transform', 'rotate(28 8 7)');
+      leafR.setAttribute('fill', '#22c55e');
+      fg.appendChild(leafR);
+
+      for (var p = 0; p < 5; p++) {
+        var ang = (p * 72) * Math.PI / 180;
+        var px = Math.cos(ang) * 5.2;
+        var py = Math.sin(ang) * 5.2 - 1;
+        var pet = document.createElementNS(NS, 'circle');
+        pet.setAttribute('cx', px.toFixed(1));
+        pet.setAttribute('cy', py.toFixed(1));
+        pet.setAttribute('r', '4.1');
+        pet.setAttribute('fill', p % 2 === 0 ? c1 : c2);
+        pet.setAttribute('stroke', 'rgba(15,23,42,0.35)');
+        pet.setAttribute('stroke-width', '0.6');
+        fg.appendChild(pet);
+      }
+      var core = document.createElementNS(NS, 'circle');
+      core.setAttribute('cx', '0'); core.setAttribute('cy', '-1');
+      core.setAttribute('r', '2.5'); core.setAttribute('fill', '#fde047');
+      fg.appendChild(core);
+      g.appendChild(fg);
+    }
+    svg.appendChild(g);
+  }
 
   function boot() {
-    mountTrigger();
-    setTimeout(mountTrigger, 900);
-    setTimeout(mountTrigger, 2200);
+    bindGardenBtn();
+    setTimeout(bindGardenBtn, 800);
+    setTimeout(bindGardenBtn, 2000);
+    window.addEventListener('r3:garden-updated', function () {
+      setTimeout(upgradeFlowerBorder, 20);
+    });
+    document.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('#r3-sb-garden-btn')) {
+        setTimeout(upgradeFlowerBorder, 40);
+      }
+    });
   }
-
-  window.__r3Garden = { version: '2.0', open: openGarden, close: closeGarden, refresh: function () { if (modal && modal.classList.contains('r3gh-open')) renderModal(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
