@@ -39150,5 +39150,577 @@ case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
   }, 500);
 })();
 </script>
+<!-- 3Rs v4-5a: Post-Test & Mock Board Cooldown Bridge (standalone, zero-risk) -->
+<style id="r3-cooldown-style">
+#r3-cd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+#r3-cd-overlay.r3-cd-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.r3-cd-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  border-radius: 20px;
+  padding: 26px 22px 18px;
+  background: linear-gradient(160deg, #111827 0%, #0f172a 60%, #132032 100%);
+  border: 1px solid rgba(245, 158, 11, 0.30);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  color: #f8fafc;
+  text-align: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.r3-cd-mute-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(30, 41, 59, 0.7);
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.r3-cd-mute-btn:hover { color: #f8fafc; border-color: rgba(245, 158, 11, 0.45); }
+.r3-cd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  color: #fcd34d;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.r3-cd-title {
+  margin: 12px 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+.r3-cd-sub {
+  margin: 0;
+  font-size: 13px;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+.r3-cd-ring-wrap {
+  position: relative;
+  width: 158px;
+  height: 158px;
+  margin: 18px auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.r3-cd-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.42;
+  pointer-events: none;
+}
+.r3-cd-orb {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(45, 212, 191, 0.65), rgba(15, 118, 110, 0.24) 65%, rgba(245, 158, 11, 0.08) 100%);
+  border: 1.5px solid rgba(94, 234, 212, 0.55);
+  transform: scale(0.88);
+  transition: transform 3.8s ease-in-out, border-color 0.6s ease;
+  will-change: transform;
+}
+.r3-cd-orb.r3-cd-inhale,
+.r3-cd-orb.r3-cd-hold-in {
+  transform: scale(1.38);
+  border-color: rgba(251, 191, 36, 0.78);
+}
+.r3-cd-orb.r3-cd-exhale,
+.r3-cd-orb.r3-cd-hold-out {
+  transform: scale(0.88);
+  border-color: rgba(94, 234, 212, 0.52);
+}
+.r3-cd-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.r3-cd-timer {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.r3-cd-phase {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5eead4;
+}
+.r3-cd-eye-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 2px 0 14px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.68);
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.r3-cd-dur-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.r3-cd-pill {
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(30, 41, 59, 0.55);
+  color: #cbd5e1;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.r3-cd-pill.r3-cd-active {
+  background: rgba(45, 212, 191, 0.16);
+  border-color: rgba(45, 212, 191, 0.55);
+  color: #5eead4;
+}
+.r3-cd-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.r3-cd-btn-primary,
+.r3-cd-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+.r3-cd-btn-primary {
+  border: 0;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0f172a;
+}
+.r3-cd-btn-primary.r3-cd-ready {
+  background: linear-gradient(135deg, #2dd4bf, #0d9488);
+  color: #042f2e;
+}
+.r3-cd-btn-secondary {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.65);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.r3-cd-btn-primary:active,
+.r3-cd-btn-secondary:active { transform: scale(0.985); }
+.r3-cd-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.r3-cd-saved-note {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+.r3-cd-mode-toggle {
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .r3-cd-orb { transition: none !important; transform: scale(1) !important; }
+  #r3-cd-overlay { transition: none !important; }
+}
+</style>
+
+<script id="r3-cooldown-v1">
+(function () {
+  if (window.__3RS_IS_ADMIN || window.__r3CooldownLoaded) return;
+  window.__r3CooldownLoaded = true;
+
+  var MODE_KEY = '3rs_cooldown_mode_v1';
+  var MUTE_KEY = '3rs_cooldown_mute_v1';
+
+  var SVG_BASE = 'width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  var ICONS = {
+    spark: '<svg ' + SVG_BASE + '><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>',
+    eye: '<svg ' + SVG_BASE + '><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>',
+    check: '<svg ' + SVG_BASE + '><path d="M20 6L9 17l-5-5"/></svg>',
+    moon: '<svg ' + SVG_BASE + '><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+    soundOn: '<svg ' + SVG_BASE + '><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
+    soundOff: '<svg ' + SVG_BASE + '><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
+  };
+
+  var armed = false;
+  var shown = false;
+  var isPreview = false;
+  var tickTimer = null;
+  var openTimer = null;
+  var endAt = 0;
+  var selectedDur = 60;
+  var finishedChimePlayed = false;
+  var overlay = null;
+
+  function getMode() {
+    try { return localStorage.getItem(MODE_KEY) === 'long' ? 'long' : 'all'; } catch (e) { return 'all'; }
+  }
+  function setMode(v) {
+    try { localStorage.setItem(MODE_KEY, v === 'long' ? 'long' : 'all'); } catch (e) {}
+  }
+  function isMuted() {
+    try {
+      if (localStorage.getItem(MUTE_KEY) === '1') return true;
+      var s = window.StudioAudio && typeof window.StudioAudio.getSettings === 'function' ? window.StudioAudio.getSettings() : null;
+      if (s && (s.sfx === false || s.sfxEnabled === false || s.muted === true)) return true;
+    } catch (e) {}
+    return false;
+  }
+  function toggleMute() {
+    try {
+      var cur = localStorage.getItem(MUTE_KEY) === '1';
+      localStorage.setItem(MUTE_KEY, cur ? '0' : '1');
+    } catch (e) {}
+    updateMuteIcon();
+  }
+  function playChime() {
+    if (isMuted()) return;
+    try {
+      if (window.StudioAudio && typeof window.StudioAudio.playMentorChime === 'function') {
+        window.StudioAudio.playMentorChime();
+      }
+    } catch (e) {}
+  }
+  function isVisible(el) {
+    if (!el || el.classList.contains('hidden')) return false;
+    if (el.style && el.style.display === 'none') return false;
+    try { return window.getComputedStyle(el).display !== 'none'; } catch (e) { return true; }
+  }
+  function getQuestionCount() {
+    var box = document.getElementById('quiz-questions-container');
+    if (!box) return 0;
+    var radios = box.querySelectorAll('input[type="radio"][name]');
+    var seen = {};
+    var count = 0;
+    for (var i = 0; i < radios.length; i++) {
+      var nm = radios[i].name;
+      if (!seen[nm]) { seen[nm] = true; count++; }
+    }
+    return count;
+  }
+  function isMockBoardAttempt() {
+    var cat = document.getElementById('quiz-modal-cat');
+    var ttl = document.getElementById('quiz-modal-title');
+    var combined = ((cat ? cat.textContent : '') + ' ' + (ttl ? ttl.textContent : '')).toLowerCase();
+    if (combined.indexOf('mock') !== -1) return true;
+    var mb = document.getElementById('view-mock-boards');
+    return !!(mb && isVisible(mb));
+  }
+  function formatTime(sec) {
+    var s = Math.max(0, sec);
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+  function updateMuteIcon() {
+    if (!overlay) return;
+    var btn = overlay.querySelector('.r3-cd-mute-btn');
+    if (!btn) return;
+    var muted = false;
+    try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
+    btn.innerHTML = muted ? ICONS.soundOff : ICONS.soundOn;
+    btn.setAttribute('aria-label', muted ? 'Unmute gentle chime' : 'Mute gentle chime');
+  }
+  function updateModeLabel() {
+    if (!overlay) return;
+    var btn = overlay.querySelector('.r3-cd-mode-toggle');
+    if (!btn) return;
+    btn.textContent = getMode() === 'long'
+      ? 'Auto-show: Mock Boards & 25+ items only (tap to show on all tests)'
+      : 'Auto-show: All completed tests (tap for Mock Boards & 25+ items only)';
+  }
+
+  function buildOverlay() {
+    if (overlay) return overlay;
+    var el = document.createElement('div');
+    el.id = 'r3-cd-overlay';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Post-test eye rest and breathing reset');
+    el.innerHTML = [
+      '<div class="r3-cd-card">',
+        '<button type="button" class="r3-cd-mute-btn" title="Toggle gentle end chime">' + ICONS.soundOn + '</button>',
+        '<div class="r3-cd-badge">' + ICONS.spark + '<span class="r3-cd-badge-text">Test Complete</span></div>',
+        '<h3 class="r3-cd-title">Take a gentle breath first</h3>',
+        '<p class="r3-cd-sub"></p>',
+        '<div class="r3-cd-ring-wrap">',
+          '<svg class="r3-cd-ring-svg" viewBox="0 0 160 160" aria-hidden="true">',
+            '<circle cx="80" cy="80" r="72" fill="none" stroke="rgba(148,163,184,0.35)" stroke-width="1.5" stroke-dasharray="4 6"/>',
+          '</svg>',
+          '<div class="r3-cd-orb"></div>',
+          '<div class="r3-cd-center">',
+            '<div class="r3-cd-timer">1:00</div>',
+            '<div class="r3-cd-phase">Inhale slowly</div>',
+          '</div>',
+        '</div>',
+        '<div class="r3-cd-eye-note">' + ICONS.eye + '<span>20-20-20 rule: gaze at something 20 feet away to rest your eyes.</span></div>',
+        '<div class="r3-cd-dur-row">',
+          '<button type="button" class="r3-cd-pill r3-cd-active" data-cd-dur="60">60s Full Reset</button>',
+          '<button type="button" class="r3-cd-pill" data-cd-dur="20">20s Quick Eye-Rest</button>',
+        '</div>',
+        '<div class="r3-cd-actions">',
+          '<button type="button" class="r3-cd-btn-primary">' + ICONS.check + '<span>Show My Results Now</span></button>',
+          '<button type="button" class="r3-cd-btn-secondary">' + ICONS.moon + '<span>Save &amp; Rest for Today</span></button>',
+        '</div>',
+        '<div class="r3-cd-foot">',
+          '<span class="r3-cd-saved-note">Your score and mistakes are already saved in History.</span>',
+          '<button type="button" class="r3-cd-mode-toggle"></button>',
+        '</div>',
+      '</div>'
+    ].join('');
+
+    el.querySelector('.r3-cd-mute-btn').addEventListener('click', toggleMute);
+    el.querySelector('.r3-cd-btn-primary').addEventListener('click', function () {
+      closeOverlay();
+    });
+    el.querySelector('.r3-cd-btn-secondary').addEventListener('click', function () {
+      var prev = isPreview;
+      closeOverlay();
+      if (!prev) {
+        var closeBtn = document.getElementById('close-quiz-btn');
+        if (closeBtn) closeBtn.click();
+      }
+    });
+    el.querySelector('.r3-cd-mode-toggle').addEventListener('click', function () {
+      setMode(getMode() === 'long' ? 'all' : 'long');
+      updateModeLabel();
+    });
+    var pills = el.querySelectorAll('.r3-cd-pill');
+    for (var i = 0; i < pills.length; i++) {
+      pills[i].addEventListener('click', function () {
+        var d = parseInt(this.getAttribute('data-cd-dur'), 10) || 60;
+        startTimer(d);
+      });
+    }
+
+    document.body.appendChild(el);
+    overlay = el;
+    updateMuteIcon();
+    updateModeLabel();
+    return el;
+  }
+
+  function startTimer(sec) {
+    selectedDur = sec;
+    finishedChimePlayed = false;
+    var startedAt = Date.now();
+    endAt = startedAt + sec * 1000;
+    if (!overlay) return;
+
+    var pills = overlay.querySelectorAll('.r3-cd-pill');
+    for (var i = 0; i < pills.length; i++) {
+      var match = parseInt(pills[i].getAttribute('data-cd-dur'), 10) === sec;
+      pills[i].classList.toggle('r3-cd-active', match);
+    }
+    var primary = overlay.querySelector('.r3-cd-btn-primary');
+    primary.classList.remove('r3-cd-ready');
+    primary.querySelector('span').textContent = 'Show My Results Now';
+
+    if (tickTimer) clearInterval(tickTimer);
+    var timerEl = overlay.querySelector('.r3-cd-timer');
+    var phaseEl = overlay.querySelector('.r3-cd-phase');
+    var orbEl = overlay.querySelector('.r3-cd-orb');
+
+    function update() {
+      var now = Date.now();
+      var rem = Math.max(0, Math.ceil((endAt - now) / 1000));
+      var elapsed = Math.floor((now - startedAt) / 1000);
+      timerEl.textContent = formatTime(rem);
+
+      if (rem === 0) {
+        phaseEl.textContent = 'Well done';
+        orbEl.className = 'r3-cd-orb';
+        primary.classList.add('r3-cd-ready');
+        primary.querySelector('span').textContent = 'View My Results';
+        if (!finishedChimePlayed) {
+          finishedChimePlayed = true;
+          playChime();
+        }
+        clearInterval(tickTimer);
+        tickTimer = null;
+        return;
+      }
+
+      var cycle = elapsed % 16;
+      if (cycle < 4) {
+        phaseEl.textContent = 'Inhale slowly';
+        orbEl.className = 'r3-cd-orb r3-cd-inhale';
+      } else if (cycle < 8) {
+        phaseEl.textContent = 'Hold gently';
+        orbEl.className = 'r3-cd-orb r3-cd-hold-in';
+      } else if (cycle < 12) {
+        phaseEl.textContent = 'Exhale softly';
+        orbEl.className = 'r3-cd-orb r3-cd-exhale';
+      } else {
+        phaseEl.textContent = 'Rest gently';
+        orbEl.className = 'r3-cd-orb r3-cd-hold-out';
+      }
+    }
+
+    update();
+    tickTimer = setInterval(update, 500);
+  }
+
+  function openOverlay(optBadge, optTitle, previewFlag) {
+    isPreview = !!previewFlag;
+    var el = buildOverlay();
+    var badgeText = el.querySelector('.r3-cd-badge-text');
+    var subText = el.querySelector('.r3-cd-sub');
+    var catEl = document.getElementById('quiz-modal-cat');
+    var ttlEl = document.getElementById('quiz-modal-title');
+    var isMock = isMockBoardAttempt();
+
+    badgeText.textContent = optBadge || (isMock ? 'Mock Board Complete' : 'Test Complete');
+    var t = optTitle || (ttlEl ? ttlEl.textContent.trim() : '') || (catEl ? catEl.textContent.trim() : '');
+    subText.textContent = t
+      ? (t + ' — let your mind cool down before reviewing your score.')
+      : 'Let your mind cool down for a moment before reviewing your score.';
+
+    updateMuteIcon();
+    updateModeLabel();
+    el.classList.add('r3-cd-open');
+    startTimer(selectedDur || 60);
+  }
+
+  function closeOverlay() {
+    if (openTimer) { clearTimeout(openTimer); openTimer = null; }
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    if (overlay) {
+      overlay.classList.remove('r3-cd-open');
+    }
+    isPreview = false;
+  }
+
+  function checkQuizState() {
+    var modal = document.getElementById('quiz-modal');
+    var res = document.getElementById('quiz-result-summary');
+    var head = document.getElementById('result-score-headline');
+    if (!modal || !res) return;
+
+    if (!isVisible(modal)) {
+      armed = false;
+      shown = false;
+      if (overlay && overlay.classList.contains('r3-cd-open') && !isPreview) {
+        closeOverlay();
+      }
+      return;
+    }
+
+    if (!isVisible(res)) {
+      armed = true;
+      return;
+    }
+
+    if (armed && !shown && isVisible(res)) {
+      var hText = head ? (head.textContent || '').trim() : '';
+      if (!hText) return;
+      shown = true;
+
+      var mode = getMode();
+      var allow = (mode === 'all') || isMockBoardAttempt() || (getQuestionCount() >= 25);
+      if (!allow) return;
+
+      if (openTimer) clearTimeout(openTimer);
+      openTimer = setTimeout(function () {
+        if (isVisible(modal) && isVisible(res)) {
+          openOverlay();
+        }
+      }, 180);
+    }
+  }
+
+  function init() {
+    var modal = document.getElementById('quiz-modal');
+    var res = document.getElementById('quiz-result-summary');
+    var head = document.getElementById('result-score-headline');
+    if (!modal || !res) return;
+
+    var mo = new MutationObserver(checkQuizState);
+    mo.observe(modal, { attributes: true, attributeFilter: ['class', 'style'] });
+    mo.observe(res, { attributes: true, attributeFilter: ['class', 'style'] });
+    if (head) {
+      mo.observe(head, { childList: true, characterData: true, subtree: true });
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && overlay && overlay.classList.contains('r3-cd-open')) {
+        closeOverlay();
+      }
+    });
+    checkQuizState();
+  }
+
+  window.__r3Cooldown = {
+    version: '1.0',
+    preview: function () { openOverlay('Cooldown Preview', '60-Second Reset Demo', true); }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
 </body>
 </html>
