@@ -30628,19 +30628,25 @@ if (remote['3rs_style_v1'] && typeof remote['3rs_style_v1'] === 'object') {
   }
 
   async function pushState() {
-    const creds = getCreds();
-    const url = getApiUrl();
-    if (!creds || !url) return { ok: false, skipped: true };
-    // Shared-browser guard: reset un-prefixed local keys if a different user signs in
-    const OWNER_KEY = '3rs_sync_owner_gmail_v1';
-    const prevOwner = String(localStorage.getItem(OWNER_KEY) || '').trim().toLowerCase();
-    if (prevOwner && prevOwner !== creds.gmail) {
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const k = localStorage.key(i);
-        if (k && isTrackedKey(k)) localStorage.removeItem(k);
-      }
+  const creds = getCreds();
+  const url = getApiUrl();
+  if (!creds || !url) return { ok: false, skipped: true };
+  if (window.__3rsSwitchingAccount || !initialPullDone) {
+    return { ok: false, skipped: true, reason: 'awaiting_pull' };
+  }
+  // Shared-browser guard: reset un-prefixed local keys if a different user signs in,
+  // and abort the push so empty local state never overwrites the cloud row.
+  const OWNER_KEY = '3rs_sync_owner_gmail_v1';
+  const prevOwner = String(localStorage.getItem(OWNER_KEY) || '').trim().toLowerCase();
+  if (prevOwner && prevOwner !== creds.gmail) {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && isTrackedKey(k)) localStorage.removeItem(k);
     }
     setLocalQuiet(OWNER_KEY, creds.gmail);
+    return { ok: false, skipped: true, reason: 'owner_switched_abort_push' };
+  }
+  if (!prevOwner) setLocalQuiet(OWNER_KEY, creds.gmail);
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -43086,11 +43092,6 @@ html[data-r3-motion="off"] #r3cv-modal-dialog {
         lastKnownEqRody = st.eqRody;
       } else if (pref && (pref === 'rs_classic' || owned.indexOf(pref) !== -1)) {
         if (writeEqRodyToStyle(pref, true)) {
-          setTimeout(function () {
-            if (window.StudioCloudSync && typeof window.StudioCloudSync.pushState === 'function') {
-              try { window.StudioCloudSync.pushState(); } catch (e) {}
-            }
-          }, 1200);
         }
       }
     } catch (e) {}
@@ -43670,7 +43671,6 @@ function isBeedTrack(snap) {
       else st.gardenXp = num(st.gardenXp, 0) + 25;
       st.updatedAt = Date.now();
       try { localStorage.setItem(GARDEN_KEY, JSON.stringify(st)); } catch (e) {}
-      if (window.StudioCloudSync && window.StudioCloudSync.pushState) { try { window.StudioCloudSync.pushState(); } catch (e) {} }
     }
     dropBurst();
     toast(target === 'global' ? 'Sprinkled daily dew (+25 XP)' : 'Watered domain bed (+10 XP)');
