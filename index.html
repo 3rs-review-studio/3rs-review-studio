@@ -44256,5 +44256,1058 @@ var PANEL_TITLES = {
   else boot();
 })();
 </script>
+<style id="r3-lb-stage-style">
+/* 3Rs Grand Honor Stage — Pure presentation layer over #leaderboard-tbody */
+#leaderboard.section-card {
+  position: relative;
+}
+#leaderboard > :not(.r3lb-arena-bg) {
+  position: relative;
+  z-index: 1;
+}
+.r3lb-arena-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+/* Volumetric spotlight cones & soft sunburst rays spanning filter bar -> podium -> #4+ table */
+.r3lb-arena-bg::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -120px;
+  width: 1120px;
+  height: 760px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse 42% 38% at 50% 28%, rgba(251, 191, 36, 0.16) 0%, rgba(251, 191, 36, 0.05) 42%, transparent 72%),
+    radial-gradient(ellipse 26% 30% at 24% 38%, rgba(203, 213, 225, 0.09) 0%, transparent 66%),
+    radial-gradient(ellipse 26% 30% at 76% 40%, rgba(217, 119, 6, 0.10) 0%, transparent 66%),
+    repeating-conic-gradient(
+      from 180deg at 50% 42%,
+      rgba(251, 191, 36, 0.045) 0deg 4deg,
+      transparent 4deg 14deg
+    );
+  -webkit-mask-image: radial-gradient(ellipse 56% 62% at 50% 38%, #000 0%, rgba(0, 0, 0, 0.55) 48%, transparent 82%);
+  mask-image: radial-gradient(ellipse 56% 62% at 50% 38%, #000 0%, rgba(0, 0, 0, 0.55) 48%, transparent 82%);
+  opacity: 0.95;
+}
+.r3lb-arena-bg::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  width: 780px;
+  height: 360px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border-top: 1px solid rgba(251, 191, 36, 0.18);
+  box-shadow: 0 -24px 70px -28px rgba(56, 189, 248, 0.16);
+  opacity: 0.85;
+}
+html:not(.dark) .r3lb-arena-bg::before {
+  background:
+    radial-gradient(ellipse 42% 38% at 50% 28%, rgba(217, 119, 6, 0.13) 0%, rgba(245, 158, 11, 0.04) 44%, transparent 74%),
+    radial-gradient(ellipse 26% 30% at 24% 38%, rgba(100, 116, 139, 0.09) 0%, transparent 66%),
+    radial-gradient(ellipse 26% 30% at 76% 40%, rgba(180, 83, 9, 0.09) 0%, transparent 66%),
+    repeating-conic-gradient(
+      from 180deg at 50% 42%,
+      rgba(217, 119, 6, 0.045) 0deg 4deg,
+      transparent 4deg 14deg
+    );
+}
+html:not(.dark) .r3lb-arena-bg::after {
+  border-top-color: rgba(180, 83, 9, 0.18);
+  box-shadow: 0 -20px 60px -28px rgba(217, 119, 6, 0.14);
+}
+html[data-r3-motion="on"] .r3lb-arena-bg::before {
+  animation: r3lb-glow-breathe 7.5s ease-in-out infinite;
+}
+
+/* Keep table transparent inside the lit arena so rays dissolve softly behind #4+ */
+#leaderboard .table-scroll {
+  background: transparent !important;
+  position: relative;
+}
+#leaderboard .rank-table {
+  background: transparent !important;
+}
+
+/* Hide promoted Top-N rows strictly via CSS — zero mutation of #leaderboard-tbody */
+#leaderboard .section-body[data-r3lb-hide-n="1"] #leaderboard-tbody > tr:nth-child(-n+1),
+#leaderboard .section-body[data-r3lb-hide-n="2"] #leaderboard-tbody > tr:nth-child(-n+2),
+#leaderboard .section-body[data-r3lb-hide-n="3"] #leaderboard-tbody > tr:nth-child(-n+3) {
+  display: none !important;
+}
+#leaderboard .section-body[data-r3lb-table-empty="1"] .table-scroll {
+  display: none !important;
+}
+
+/* Stage layout: 2nd | 1st | 3rd on desktop */
+.r3lb-stage-wrap {
+  margin: 22px 0 18px;
+  padding: 6px 4px 0;
+  position: relative;
+}
+.r3lb-stage-wrap[hidden] {
+  display: none !important;
+}
+.r3lb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas: "second first third";
+  align-items: end;
+  gap: 14px;
+  max-width: 920px;
+  margin: 0 auto;
+}
+.r3lb-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  position: relative;
+}
+.r3lb-slot[data-rank="1"] { grid-area: first; z-index: 3; }
+.r3lb-slot[data-rank="2"] { grid-area: second; z-index: 2; }
+.r3lb-slot[data-rank="3"] { grid-area: third; z-index: 1; }
+
+/* Subtle floor glow beneath the plinths */
+.r3lb-grid::after {
+  content: "";
+  grid-column: 1 / -1;
+  height: 1px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(148, 163, 184, 0.28) 18%, rgba(251, 191, 36, 0.45) 50%, rgba(217, 119, 6, 0.28) 82%, transparent 100%);
+  pointer-events: none;
+}
+
+/* Floating Hero Zone above each plinth */
+.r3lb-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  padding: 0 6px 12px;
+  gap: 5px;
+  min-width: 0;
+}
+.r3lb-crown {
+  width: 48px;
+  height: 34px;
+  display: block;
+  margin-bottom: -4px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+.r3lb-slot[data-rank="1"] .r3lb-crown {
+  width: 60px;
+  height: 42px;
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.48)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="1"] .r3lb-crown {
+  animation: r3lb-float 3.8s ease-in-out infinite;
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="2"] .r3lb-crown {
+  animation: r3lb-float 4.4s ease-in-out infinite 0.5s;
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="3"] .r3lb-crown {
+  animation: r3lb-float 4.8s ease-in-out infinite 1s;
+}
+
+/* Proportional Avatar Scaling (keeps frames, wings & monogram discs distortion-free) */
+.r3lb-av-slot {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+  margin: 4px 0 2px;
+}
+.r3lb-slot[data-rank="1"] .r3lb-av-slot {
+  width: 86px;
+  height: 86px;
+}
+.r3lb-av-scale {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(1.72);
+  transform-origin: center center;
+  pointer-events: none;
+}
+.r3lb-slot[data-rank="1"] .r3lb-av-scale {
+  transform: scale(2.04);
+}
+
+/* Display name & YOU chip */
+.r3lb-name-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 100%;
+  margin-top: 2px;
+}
+.r3lb-name {
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.24;
+  color: #f8fafc;
+  max-width: 100%;
+  word-break: break-word;
+  letter-spacing: -0.01em;
+}
+.r3lb-slot[data-rank="1"] .r3lb-name {
+  font-size: 0.98rem;
+  color: #fef3c7;
+}
+html:not(.dark) .r3lb-name {
+  color: #0f172a;
+}
+html:not(.dark) .r3lb-slot[data-rank="1"] .r3lb-name {
+  color: #78350f;
+}
+.r3lb-you-pill {
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #0f172a;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+  line-height: 1.4;
+}
+
+/* Cloned Pinned Crests */
+.r3lb-crests {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 20px;
+}
+.r3lb-crests .r3-pin-strip-v2 {
+  margin-left: 0 !important;
+  justify-content: center;
+}
+
+/* Status badge + Track pill row */
+.r3lb-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 100%;
+}
+.r3lb-meta .access-badge {
+  transform: scale(0.88);
+  transform-origin: center center;
+}
+.r3lb-track {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 2px 8px;
+  border-radius: 999px;
+  max-width: 175px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html:not(.dark) .r3lb-track {
+  color: #334155;
+  background: rgba(241, 245, 249, 0.92);
+  border-color: rgba(100, 116, 139, 0.28);
+}
+
+/* XP + Delta micro-pill */
+.r3lb-xp-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.r3lb-xp {
+  font-size: 1.02rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #fde047;
+  text-shadow: 0 2px 10px rgba(251, 191, 36, 0.22);
+}
+.r3lb-slot[data-rank="1"] .r3lb-xp {
+  font-size: 1.18rem;
+}
+.r3lb-slot[data-rank="2"] .r3lb-xp {
+  color: #e2e8f0;
+  text-shadow: 0 2px 10px rgba(203, 213, 225, 0.2);
+}
+.r3lb-slot[data-rank="3"] .r3lb-xp {
+  color: #fdba74;
+  text-shadow: 0 2px 10px rgba(217, 119, 6, 0.22);
+}
+html:not(.dark) .r3lb-xp {
+  color: #b45309;
+  text-shadow: none;
+}
+html:not(.dark) .r3lb-slot[data-rank="2"] .r3lb-xp {
+  color: #334155;
+}
+html:not(.dark) .r3lb-slot[data-rank="3"] .r3lb-xp {
+  color: #9a3412;
+}
+.r3lb-delta {
+  font-size: 0.64rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+.r3lb-delta--lead {
+  color: #fef3c7;
+  background: rgba(245, 158, 11, 0.20);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+.r3lb-delta--gap {
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+html:not(.dark) .r3lb-delta--lead {
+  color: #92400e;
+  background: rgba(251, 191, 36, 0.20);
+  border-color: rgba(217, 119, 6, 0.42);
+}
+html:not(.dark) .r3lb-delta--gap {
+  color: #475569;
+  background: rgba(241, 245, 249, 0.92);
+  border-color: rgba(100, 116, 139, 0.28);
+}
+
+/* 3D Architectural Plinth */
+.r3lb-plinth {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.r3lb-cap {
+  height: 16px;
+  width: 100%;
+  clip-path: polygon(5% 0%, 95% 0%, 100% 100%, 0% 100%);
+  position: relative;
+}
+.r3lb-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 10px 14px;
+  position: relative;
+  overflow: hidden;
+  border-left: 1px solid transparent;
+  border-right: 1px solid transparent;
+}
+.r3lb-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, transparent 32%, rgba(0, 0, 0, 0.26) 100%);
+  pointer-events: none;
+}
+.r3lb-rank-num {
+  position: relative;
+  z-index: 1;
+  font-size: 2.35rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  user-select: none;
+}
+.r3lb-rank-num sup {
+  font-size: 0.44em;
+  font-weight: 800;
+  vertical-align: top;
+  margin-left: 1px;
+  letter-spacing: 0.01em;
+}
+.r3lb-plaque {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  max-width: 94%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Rank 1 — Champagne Gold Monolith */
+.r3lb-slot[data-rank="1"] .r3lb-cap {
+  height: 19px;
+  background: linear-gradient(180deg, rgba(253, 224, 71, 0.62) 0%, rgba(180, 120, 22, 0.42) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.r3lb-slot[data-rank="1"] .r3lb-body {
+  min-height: 146px;
+  background: linear-gradient(180deg, rgba(120, 74, 14, 0.56) 0%, rgba(30, 24, 18, 0.88) 46%, rgba(8, 12, 21, 0.96) 100%);
+  border-color: rgba(251, 191, 36, 0.38);
+  box-shadow: 0 -10px 34px -10px rgba(251, 191, 36, 0.32), inset 0 1px 0 rgba(254, 243, 199, 0.36);
+}
+.r3lb-slot[data-rank="1"] .r3lb-rank-num {
+  font-size: 3.1rem;
+  background-image: linear-gradient(180deg, #fef9c3 0%, #fbbf24 58%, #b45309 100%);
+  filter: drop-shadow(0 4px 12px rgba(251, 191, 36, 0.3));
+}
+.r3lb-slot[data-rank="1"] .r3lb-plaque {
+  color: #fef3c7;
+  background: rgba(15, 12, 8, 0.55);
+  border: 1px solid rgba(251, 191, 36, 0.44);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* Rank 2 — Platinum Silver Monolith */
+.r3lb-slot[data-rank="2"] .r3lb-cap {
+  background: linear-gradient(180deg, rgba(226, 232, 240, 0.52) 0%, rgba(100, 116, 139, 0.38) 100%);
+}
+.r3lb-slot[data-rank="2"] .r3lb-body {
+  min-height: 114px;
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.62) 0%, rgba(20, 29, 44, 0.90) 48%, rgba(8, 12, 21, 0.95) 100%);
+  border-color: rgba(203, 213, 225, 0.30);
+  box-shadow: 0 -8px 26px -12px rgba(203, 213, 225, 0.24), inset 0 1px 0 rgba(241, 245, 249, 0.28);
+}
+.r3lb-slot[data-rank="2"] .r3lb-rank-num {
+  font-size: 2.55rem;
+  background-image: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 62%, #64748b 100%);
+}
+.r3lb-slot[data-rank="2"] .r3lb-plaque {
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(203, 213, 225, 0.34);
+}
+
+/* Rank 3 — Burnished Bronze Monolith */
+.r3lb-slot[data-rank="3"] .r3lb-cap {
+  background: linear-gradient(180deg, rgba(251, 146, 60, 0.48) 0%, rgba(146, 64, 14, 0.38) 100%);
+}
+.r3lb-slot[data-rank="3"] .r3lb-body {
+  min-height: 94px;
+  background: linear-gradient(180deg, rgba(124, 52, 20, 0.52) 0%, rgba(28, 20, 22, 0.90) 50%, rgba(8, 12, 21, 0.95) 100%);
+  border-color: rgba(217, 119, 6, 0.30);
+  box-shadow: 0 -8px 24px -12px rgba(217, 119, 6, 0.26), inset 0 1px 0 rgba(254, 215, 170, 0.24);
+}
+.r3lb-slot[data-rank="3"] .r3lb-rank-num {
+  font-size: 2.3rem;
+  background-image: linear-gradient(180deg, #fed7aa 0%, #ea8a3c 62%, #9a3412 100%);
+}
+.r3lb-slot[data-rank="3"] .r3lb-plaque {
+  color: #fed7aa;
+  background: rgba(20, 14, 12, 0.58);
+  border: 1px solid rgba(217, 119, 6, 0.36);
+}
+
+/* Active user highlight halo on podium plinth */
+.r3lb-slot[data-r3lb-is-me="1"] .r3lb-body {
+  box-shadow: 0 -10px 36px -8px rgba(251, 191, 36, 0.42), inset 0 0 0 1px rgba(253, 224, 71, 0.32);
+}
+
+/* Light Mode adaptation */
+html:not(.dark) .r3lb-slot[data-rank="1"] .r3lb-cap {
+  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+}
+html:not(.dark) .r3lb-slot[data-rank="1"] .r3lb-body {
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 52%, #fde68a 100%);
+  border-color: rgba(217, 119, 6, 0.38);
+  box-shadow: 0 -6px 24px -10px rgba(217, 119, 6, 0.24);
+}
+html:not(.dark) .r3lb-slot[data-rank="1"] .r3lb-rank-num {
+  background-image: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+  filter: none;
+}
+html:not(.dark) .r3lb-slot[data-rank="1"] .r3lb-plaque {
+  color: #78350f;
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(180, 83, 9, 0.32);
+  box-shadow: none;
+}
+html:not(.dark) .r3lb-slot[data-rank="2"] .r3lb-cap {
+  background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+}
+html:not(.dark) .r3lb-slot[data-rank="2"] .r3lb-body {
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 60%, #cbd5e1 100%);
+  border-color: rgba(100, 116, 139, 0.32);
+  box-shadow: none;
+}
+html:not(.dark) .r3lb-slot[data-rank="2"] .r3lb-rank-num {
+  background-image: linear-gradient(180deg, #64748b 0%, #334155 100%);
+}
+html:not(.dark) .r3lb-slot[data-rank="2"] .r3lb-plaque {
+  color: #334155;
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(100, 116, 139, 0.30);
+}
+html:not(.dark) .r3lb-slot[data-rank="3"] .r3lb-cap {
+  background: linear-gradient(180deg, #fdba74 0%, #c2410c 100%);
+}
+html:not(.dark) .r3lb-slot[data-rank="3"] .r3lb-body {
+  background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 58%, #fed7aa 100%);
+  border-color: rgba(194, 65, 12, 0.30);
+  box-shadow: none;
+}
+html:not(.dark) .r3lb-slot[data-rank="3"] .r3lb-rank-num {
+  background-image: linear-gradient(180deg, #c2410c 0%, #7c2d12 100%);
+}
+html:not(.dark) .r3lb-slot[data-rank="3"] .r3lb-plaque {
+  color: #7c2d12;
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(194, 65, 12, 0.28);
+}
+
+/* Open Spot Ghost Plinth (when filter returns only 1–2 students) */
+.r3lb-slot--ghost .r3lb-body {
+  border-style: dashed !important;
+  opacity: 0.62;
+}
+.r3lb-slot--ghost .r3lb-cap {
+  opacity: 0.45;
+}
+.r3lb-ghost-circle {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(148, 163, 184, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(148, 163, 184, 0.65);
+  font-size: 1.25rem;
+  font-weight: 300;
+  margin-bottom: 4px;
+}
+.r3lb-ghost-title {
+  font-size: 0.80rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+.r3lb-ghost-sub {
+  font-size: 0.66rem;
+  color: #64748b;
+  max-width: 150px;
+}
+
+/* Smart Sticky "Your Standing" Pill (appears ONLY when ranked #4+) */
+.r3lb-standing-bar {
+  position: sticky;
+  bottom: 14px;
+  z-index: 6;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 14px auto 4px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  background: rgba(15, 23, 42, 0.90);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(251, 191, 36, 0.14);
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+.r3lb-standing-bar[hidden] {
+  display: none !important;
+}
+.r3lb-standing-bar:hover {
+  transform: translateY(-2px);
+  border-color: rgba(253, 224, 71, 0.78);
+}
+.r3lb-standing-rank {
+  color: #0f172a;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.r3lb-standing-gap {
+  color: #fde047;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+html:not(.dark) .r3lb-standing-bar {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+html:not(.dark) .r3lb-standing-gap {
+  color: #b45309;
+}
+
+@keyframes r3lb-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes r3lb-glow-breathe {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r3lb-arena-bg::before,
+  .r3lb-crown {
+    animation: none !important;
+  }
+}
+
+/* Mobile Responsive Stack: #1 hero across top, #2 & #3 side-by-side */
+@media (max-width: 640px) {
+  .r3lb-stage-wrap {
+    margin: 16px 0 12px;
+  }
+  .r3lb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "first first"
+      "second third";
+    gap: 14px 10px;
+  }
+  .r3lb-slot[data-rank="1"] .r3lb-av-slot {
+    width: 74px;
+    height: 74px;
+  }
+  .r3lb-slot[data-rank="1"] .r3lb-av-scale {
+    transform: scale(1.78);
+  }
+  .r3lb-av-slot {
+    width: 58px;
+    height: 58px;
+  }
+  .r3lb-av-scale {
+    transform: scale(1.42);
+  }
+  .r3lb-slot[data-rank="1"] .r3lb-body {
+    min-height: 98px;
+  }
+  .r3lb-slot[data-rank="2"] .r3lb-body,
+  .r3lb-slot[data-rank="3"] .r3lb-body {
+    min-height: 82px;
+  }
+  .r3lb-slot[data-rank="1"] .r3lb-rank-num { font-size: 2.35rem; }
+  .r3lb-slot[data-rank="2"] .r3lb-rank-num,
+  .r3lb-slot[data-rank="3"] .r3lb-rank-num { font-size: 1.95rem; }
+  .r3lb-track { max-width: 132px; }
+  .r3lb-name { font-size: 0.78rem; }
+  .r3lb-slot[data-rank="1"] .r3lb-name { font-size: 0.90rem; }
+  .r3lb-standing-bar { font-size: 0.72rem; gap: 7px; padding: 7px 12px; }
+}
+</style>
+
+<script id="r3-lb-stage-v1">
+(function () {
+  if (window.__r3LbStageLoaded) return;
+  window.__r3LbStageLoaded = true;
+
+  var CROWNS = {
+    1: '<svg class="r3lb-crown" viewBox="0 0 64 44" aria-hidden="true">' +
+       '<defs><linearGradient id="r3lbG1" x1="0" y1="0" x2="0" y2="1">' +
+       '<stop offset="0%" stop-color="#fef9c3"/><stop offset="45%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/>' +
+       '</linearGradient></defs>' +
+       '<path d="M9 34 L5 13 L19 23 L32 6 L45 23 L59 13 L55 34 Z" fill="url(#r3lbG1)" stroke="#fef3c7" stroke-width="1.3" stroke-linejoin="round"/>' +
+       '<rect x="9" y="33" width="46" height="6" rx="3" fill="url(#r3lbG1)" stroke="#fef3c7" stroke-width="1.1"/>' +
+       '<circle cx="5" cy="12" r="2.7" fill="#fef9c3"/><circle cx="32" cy="5" r="3.4" fill="#fffbeb"/><circle cx="59" cy="12" r="2.7" fill="#fef9c3"/>' +
+       '<polygon points="32,18 36,24 32,30 28,24" fill="#f97316" stroke="#fff7ed" stroke-width="0.9"/>' +
+       '</svg>',
+    2: '<svg class="r3lb-crown" viewBox="0 0 64 42" aria-hidden="true">' +
+       '<defs><linearGradient id="r3lbG2" x1="0" y1="0" x2="0" y2="1">' +
+       '<stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#64748b"/>' +
+       '</linearGradient></defs>' +
+       '<path d="M12 32 L10 15 L22 23 L32 8 L42 23 L54 15 L52 32 Z" fill="url(#r3lbG2)" stroke="#f8fafc" stroke-width="1.2" stroke-linejoin="round"/>' +
+       '<rect x="12" y="31" width="40" height="5.5" rx="2.75" fill="url(#r3lbG2)" stroke="#f1f5f9" stroke-width="1"/>' +
+       '<circle cx="32" cy="7.5" r="2.8" fill="#f8fafc"/>' +
+       '<polygon points="32,17 35.5,23 32,28 28.5,23" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.9"/>' +
+       '</svg>',
+    3: '<svg class="r3lb-crown" viewBox="0 0 64 42" aria-hidden="true">' +
+       '<defs><linearGradient id="r3lbG3" x1="0" y1="0" x2="0" y2="1">' +
+       '<stop offset="0%" stop-color="#fed7aa"/><stop offset="52%" stop-color="#ea8a3c"/><stop offset="100%" stop-color="#9a3412"/>' +
+       '</linearGradient></defs>' +
+       '<path d="M14 32 L12 17 L23 24 L32 10 L41 24 L52 17 L50 32 Z" fill="url(#r3lbG3)" stroke="#ffedd5" stroke-width="1.2" stroke-linejoin="round"/>' +
+       '<rect x="14" y="31" width="36" height="5" rx="2.5" fill="url(#r3lbG3)" stroke="#fed7aa" stroke-width="1"/>' +
+       '<circle cx="32" cy="9.5" r="2.6" fill="#ffedd5"/>' +
+       '<circle cx="32" cy="23.5" r="3.4" fill="#fbbf24" stroke="#fff7ed" stroke-width="0.9"/>' +
+       '</svg>'
+  };
+
+  var ORDINALS = { 1: ['1', 'st'], 2: ['2', 'nd'], 3: ['3', 'rd'] };
+  var STRIP_ATTRS = ['id', 'data-r3-lb-sig', 'data-r3-raw-name', 'data-xp-sig', 'data-xp-rank-num', 'data-xp-td'];
+  var observer = null;
+  var rafId = 0;
+  var lastSig = '';
+  var stageEl = null;
+  var standingEl = null;
+  var mountedBody = null;
+
+  function fmtNum(n) {
+    return (Number(n) || 0).toLocaleString('en-US');
+  }
+
+  function cleanText(el) {
+    return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  }
+
+  function isBlankVal(s) {
+    return !s || s === '—' || s === '-' || s === '–' || s === 'N/A';
+  }
+
+  function stripTrackingAttrs(root) {
+    if (!root || root.nodeType !== 1) return root;
+    var nodes = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      for (var a = 0; a < STRIP_ATTRS.length; a++) {
+        if (n.hasAttribute && n.hasAttribute(STRIP_ATTRS[a])) n.removeAttribute(STRIP_ATTRS[a]);
+      }
+      if (n.classList && n.classList.contains('is-me')) n.classList.remove('is-me');
+    }
+    return root;
+  }
+
+  function parseRow(tr, idx) {
+    if (!tr || tr.children.length < 10) return null;
+    var xpTd = tr.querySelector('td[data-xp-td="xp"]');
+    if (!xpTd) return null;
+
+    var rankTd = tr.children[0];
+    var rankAttr = rankTd ? rankTd.getAttribute('data-xp-rank-num') : '';
+    var rankNum = parseInt(rankAttr || cleanText(rankTd).replace(/\D+/g, ''), 10);
+    if (isNaN(rankNum) || rankNum < 1) rankNum = idx + 1;
+
+    var nameTd = tr.children[1];
+    var strongEl = nameTd ? (nameTd.querySelector('.r3-lb-name-flex > strong') || nameTd.querySelector('strong')) : null;
+    var rawName = cleanText(strongEl);
+    var isMe = tr.classList.contains('is-me') || /\(\s*You\s*\)\s*$/i.test(rawName);
+    var displayName = rawName.replace(/\s*\(\s*You\s*\)\s*$/i, '').trim() || 'Reviewee';
+
+    var avatarEl = nameTd ? nameTd.querySelector('.r3-lb-avatar') : null;
+    var pinEl = nameTd ? nameTd.querySelector('.r3-pin-strip-v2') : null;
+    var statusEl = tr.children[2] ? (tr.children[2].querySelector('.access-badge') || tr.children[2].firstElementChild) : null;
+
+    var tierTd = tr.querySelector('td[data-xp-td="rank"]') || tr.children[8];
+    var trackTd = tr.querySelector('td[data-xp-td="track"]') || tr.children[10];
+    var tierText = cleanText(tierTd);
+    var trackText = cleanText(trackTd);
+
+    var xpRaw = cleanText(xpTd);
+    var xpNum = parseInt(xpRaw.replace(/[^\d-]/g, ''), 10);
+    if (isNaN(xpNum)) xpNum = 0;
+
+    return {
+      tr: tr,
+      rankNum: rankNum,
+      displayName: displayName,
+      isMe: isMe,
+      avatarEl: avatarEl,
+      avatarSig: avatarEl ? ((avatarEl.getAttribute('data-r3-lb-sig') || '') + '|' + (avatarEl.className || '')) : '',
+      pinEl: pinEl,
+      pinSig: pinEl ? (pinEl.getAttribute('data-r3-pin-sig') || cleanText(pinEl)) : '',
+      statusEl: statusEl,
+      statusText: cleanText(statusEl),
+      tierText: tierText,
+      trackText: trackText,
+      xpNum: xpNum
+    };
+  }
+
+  function makeEl(tag, cls, txt) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (txt != null) el.textContent = txt;
+    return el;
+  }
+
+  function buildPlinthBase(pos, plaqueText) {
+    var plinth = makeEl('div', 'r3lb-plinth');
+    plinth.appendChild(makeEl('div', 'r3lb-cap'));
+    var body = makeEl('div', 'r3lb-body');
+    var ord = ORDINALS[pos] || [String(pos), ''];
+    var num = makeEl('div', 'r3lb-rank-num', ord[0]);
+    if (ord[1]) num.appendChild(makeEl('sup', '', ord[1]));
+    body.appendChild(num);
+    if (!isBlankVal(plaqueText)) {
+      var plaque = makeEl('div', 'r3lb-plaque', plaqueText);
+      plaque.title = plaqueText;
+      body.appendChild(plaque);
+    }
+    plinth.appendChild(body);
+    return plinth;
+  }
+
+  function buildDeltaText(pos, p0, p1, p2) {
+    if (pos === 1) {
+      if (!p1) return { txt: 'Top Rank', lead: true };
+      var lead = p0.xpNum - p1.xpNum;
+      return lead === 0 ? { txt: 'Tied for #1', lead: true } : { txt: '+' + fmtNum(lead) + ' XP lead', lead: true };
+    }
+    if (pos === 2) {
+      var gap1 = p0.xpNum - p1.xpNum;
+      return gap1 === 0 ? { txt: 'Tied for #1', lead: true } : { txt: '−' + fmtNum(gap1) + ' XP to #1', lead: false };
+    }
+    var gap2 = p1.xpNum - p2.xpNum;
+    if (gap2 === 0) {
+      return p0.xpNum === p2.xpNum ? { txt: 'Tied for #1', lead: true } : { txt: 'Tied for #2', lead: false };
+    }
+    return { txt: '−' + fmtNum(gap2) + ' XP to #2', lead: false };
+  }
+
+  function buildSlot(pos, row, p0, p1, p2) {
+    var slot = makeEl('div', 'r3lb-slot' + (row ? '' : ' r3lb-slot--ghost'));
+    slot.setAttribute('data-rank', String(pos));
+    if (row && row.isMe) slot.setAttribute('data-r3lb-is-me', '1');
+
+    var hero = makeEl('div', 'r3lb-hero');
+    if (!row) {
+      hero.appendChild(makeEl('div', 'r3lb-ghost-circle', '+'));
+      hero.appendChild(makeEl('div', 'r3lb-ghost-title', 'Open Spot'));
+      hero.appendChild(makeEl('div', 'r3lb-ghost-sub', 'Keep reviewing to claim this rank'));
+      slot.appendChild(hero);
+      slot.appendChild(buildPlinthBase(pos, 'Unclaimed'));
+      return slot;
+    }
+
+    var crownWrap = document.createElement('div');
+    crownWrap.innerHTML = CROWNS[pos] || '';
+    if (crownWrap.firstChild) hero.appendChild(crownWrap.firstChild);
+
+    if (row.avatarEl) {
+      var avSlot = makeEl('div', 'r3lb-av-slot');
+      var avScale = makeEl('div', 'r3lb-av-scale');
+      avScale.appendChild(stripTrackingAttrs(row.avatarEl.cloneNode(true)));
+      avSlot.appendChild(avScale);
+      hero.appendChild(avSlot);
+    }
+
+    var nameRow = makeEl('div', 'r3lb-name-row');
+    var nameEl = makeEl('span', 'r3lb-name', row.displayName);
+    nameEl.title = row.displayName;
+    nameRow.appendChild(nameEl);
+    if (row.isMe) nameRow.appendChild(makeEl('span', 'r3lb-you-pill', 'YOU'));
+    hero.appendChild(nameRow);
+
+    if (row.pinEl) {
+      var crests = makeEl('div', 'r3lb-crests');
+      crests.appendChild(stripTrackingAttrs(row.pinEl.cloneNode(true)));
+      hero.appendChild(crests);
+    }
+
+    var meta = makeEl('div', 'r3lb-meta');
+    if (row.statusEl) meta.appendChild(stripTrackingAttrs(row.statusEl.cloneNode(true)));
+    if (!isBlankVal(row.trackText)) {
+      var trackEl = makeEl('span', 'r3lb-track', row.trackText);
+      trackEl.title = row.trackText;
+      meta.appendChild(trackEl);
+    }
+    if (meta.children.length) hero.appendChild(meta);
+
+    var xpRow = makeEl('div', 'r3lb-xp-row');
+    xpRow.appendChild(makeEl('span', 'r3lb-xp', fmtNum(row.xpNum) + ' XP'));
+    var delta = buildDeltaText(pos, p0, p1, p2);
+    xpRow.appendChild(makeEl('span', 'r3lb-delta ' + (delta.lead ? 'r3lb-delta--lead' : 'r3lb-delta--gap'), delta.txt));
+    hero.appendChild(xpRow);
+
+    slot.appendChild(hero);
+    slot.appendChild(buildPlinthBase(pos, isBlankVal(row.tierText) ? 'Reviewee' : row.tierText));
+    return slot;
+  }
+
+  function ensureMounts(tbody) {
+    var lbSection = document.getElementById('leaderboard');
+    var sectionBody = tbody.closest('.section-body');
+    var tableScroll = tbody.closest('.table-scroll');
+    if (!lbSection || !sectionBody || !tableScroll) return null;
+
+    if (!lbSection.querySelector('.r3lb-arena-bg')) {
+      var arena = makeEl('div', 'r3lb-arena-bg');
+      arena.setAttribute('aria-hidden', 'true');
+      lbSection.insertBefore(arena, lbSection.firstChild);
+    }
+    if (!stageEl || stageEl.parentNode !== sectionBody) {
+      stageEl = makeEl('div', 'r3lb-stage-wrap');
+      stageEl.id = 'r3-lb-stage';
+      stageEl.setAttribute('aria-label', 'Top 3 Podium');
+      stageEl.hidden = true;
+      sectionBody.insertBefore(stageEl, tableScroll);
+    }
+    if (!standingEl || standingEl.parentNode !== sectionBody) {
+      standingEl = makeEl('button', 'r3lb-standing-bar');
+      standingEl.type = 'button';
+      standingEl.id = 'r3-lb-standing';
+      standingEl.hidden = true;
+      standingEl.onclick = function () {
+        var tb = document.getElementById('leaderboard-tbody');
+        var meTr = tb ? tb.querySelector('tr.is-me') : null;
+        if (!meTr) return;
+        try { meTr.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { meTr.scrollIntoView(); }
+        var prevShadow = meTr.style.boxShadow;
+        var prevTrans = meTr.style.transition;
+        meTr.style.transition = 'box-shadow 220ms ease';
+        meTr.style.boxShadow = 'inset 0 0 0 2px rgba(251, 191, 36, 0.85), 0 0 20px rgba(251, 191, 36, 0.30)';
+        setTimeout(function () {
+          meTr.style.boxShadow = prevShadow;
+          meTr.style.transition = prevTrans;
+        }, 1400);
+      };
+      sectionBody.appendChild(standingEl);
+    }
+    return { sectionBody: sectionBody, tableScroll: tableScroll };
+  }
+
+  function syncPodium() {
+    var tbody = document.getElementById('leaderboard-tbody');
+    if (!tbody) return;
+    var mounts = ensureMounts(tbody);
+    if (!mounts) return;
+    var sectionBody = mounts.sectionBody;
+
+    var rawTrs = tbody.children;
+    var valid = [];
+    for (var i = 0; i < rawTrs.length; i++) {
+      var parsed = parseRow(rawTrs[i], i);
+      if (parsed) valid.push(parsed);
+    }
+
+    if (!valid.length) {
+      sectionBody.setAttribute('data-r3lb-hide-n', '0');
+      sectionBody.setAttribute('data-r3lb-table-empty', '0');
+      stageEl.hidden = true;
+      standingEl.hidden = true;
+      lastSig = 'empty';
+      return;
+    }
+
+    var meIdx = -1;
+    for (var m = 0; m < valid.length; m++) {
+      if (valid[m].isMe) { meIdx = m; break; }
+    }
+    var p0 = valid[0] || null;
+    var p1 = valid[1] || null;
+    var p2 = valid[2] || null;
+    var meRow = meIdx >= 3 ? valid[meIdx] : null;
+
+    var sigParts = [valid.length, tbody.getAttribute('data-xp-sort-sig') || ''];
+    [p0, p1, p2].forEach(function (r) {
+      if (!r) { sigParts.push('-'); return; }
+      sigParts.push([r.rankNum, r.displayName, r.isMe ? 1 : 0, r.xpNum, r.statusText, r.tierText, r.trackText, r.avatarSig, r.pinSig].join('~'));
+    });
+    if (meRow) sigParts.push('me:' + meRow.rankNum + '~' + meRow.xpNum + '~' + meRow.displayName);
+    var sig = sigParts.join('||');
+
+    sectionBody.setAttribute('data-r3lb-hide-n', String(Math.min(3, valid.length)));
+    sectionBody.setAttribute('data-r3lb-table-empty', valid.length <= 3 ? '1' : '0');
+    stageEl.hidden = false;
+
+    if (sig === lastSig && stageEl.firstChild) return;
+    lastSig = sig;
+
+    var grid = makeEl('div', 'r3lb-grid');
+    grid.appendChild(buildSlot(2, p1, p0, p1, p2));
+    grid.appendChild(buildSlot(1, p0, p0, p1, p2));
+    grid.appendChild(buildSlot(3, p2, p0, p1, p2));
+    stageEl.textContent = '';
+    stageEl.appendChild(grid);
+
+    if (meRow && p2) {
+      var gap3 = p2.xpNum - meRow.xpNum;
+      standingEl.textContent = '';
+      standingEl.appendChild(makeEl('span', 'r3lb-standing-rank', '#' + meRow.rankNum));
+      standingEl.appendChild(makeEl('span', '', 'Your Standing · ' + fmtNum(meRow.xpNum) + ' XP'));
+      standingEl.appendChild(makeEl('span', 'r3lb-standing-gap', gap3 > 0 ? '−' + fmtNum(gap3) + ' XP to podium' : 'Tied with #3'));
+      standingEl.hidden = false;
+    } else {
+      standingEl.hidden = true;
+    }
+  }
+
+  function scheduleSync() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(function () {
+      rafId = 0;
+      try { syncPodium(); } catch (e) {}
+    });
+  }
+
+  function attach() {
+    var tbody = document.getElementById('leaderboard-tbody');
+    if (!tbody) return false;
+    if (mountedBody !== tbody) {
+      if (observer) { try { observer.disconnect(); } catch (e) {} }
+      mountedBody = tbody;
+      if (typeof MutationObserver === 'function') {
+        observer = new MutationObserver(scheduleSync);
+        observer.observe(tbody, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ['data-xp-sort-sig', 'data-xp-sig', 'data-r3-lb-sig', 'data-r3-pin-sig', 'data-xp-rank-num', 'data-xp-td']
+        });
+      }
+      var filterIds = ['lb-filter-all', 'lb-filter-registered', 'lb-filter-elementary', 'lb-filter-secondary', 'lb-filter-mytrack'];
+      filterIds.forEach(function (fid) {
+        var btn = document.getElementById(fid);
+        if (btn && !btn.__r3lbBound) {
+          btn.__r3lbBound = true;
+          btn.addEventListener('click', scheduleSync, { passive: true });
+        }
+      });
+    }
+    syncPodium();
+    return true;
+  }
+
+  function boot() {
+    if (!attach()) {
+      setTimeout(attach, 350);
+      setTimeout(attach, 1100);
+    }
+    window.addEventListener('resize', scheduleSync, { passive: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
 </body>
 </html>
