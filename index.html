@@ -44932,74 +44932,1100 @@ html:not(.dark) .r3lb-standing-gap {
   .r3lb-standing-bar { font-size: 0.72rem; gap: 7px; padding: 7px 12px; }
 }
 </style>
+<style id="r3-lb-stage-style">
+/* 3Rs Imperial Sovereign Stage v2 — Presentation-only layer over #leaderboard-tbody */
+#leaderboard.section-card {
+  position: relative;
+  overflow: hidden;
+}
+#leaderboard > :not(.r3lb-arena-bg) {
+  position: relative;
+  z-index: 1;
+}
 
-<script id="r3-lb-stage-v1">
+/* Full-Panel Atmospheric Arena (filter bar -> podium -> #4+ table) */
+.r3lb-arena-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.r3lb-arena-bg::before {
+  content: "";
+  position: absolute;
+  inset: -40px -20px auto;
+  height: 760px;
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 24%, rgba(251, 191, 36, 0.20) 0%, rgba(217, 119, 6, 0.08) 38%, transparent 72%),
+    radial-gradient(ellipse 28% 36% at 18% 36%, rgba(148, 163, 184, 0.14) 0%, rgba(56, 189, 248, 0.05) 44%, transparent 72%),
+    radial-gradient(ellipse 28% 36% at 82% 38%, rgba(234, 138, 60, 0.14) 0%, rgba(154, 52, 18, 0.06) 44%, transparent 72%),
+    radial-gradient(ellipse 68% 18% at 50% 56%, rgba(251, 191, 36, 0.11) 0%, transparent 72%);
+}
+.r3lb-arena-arch {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  width: min(940px, 115%);
+  height: 460px;
+  transform: translateX(-50%);
+  opacity: 0.72;
+}
+.r3lb-motes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.r3lb-mote {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fde68a;
+  box-shadow: 0 0 8px 1px rgba(251, 191, 36, 0.65);
+  opacity: 0.45;
+}
+.r3lb-mote.is-cool {
+  background: #e0f2fe;
+  box-shadow: 0 0 7px 1px rgba(56, 189, 248, 0.55);
+}
+html[data-r3-motion="on"] .r3lb-mote {
+  animation: r3lb-mote-drift 6.5s ease-in-out infinite;
+}
+html[data-r3-motion="on"] .r3lb-arena-bg::before {
+  animation: r3lb-spotlight-breathe 8s ease-in-out infinite;
+}
+html:not(.dark) .r3lb-arena-bg::before {
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 24%, rgba(217, 119, 6, 0.14) 0%, rgba(245, 158, 11, 0.05) 42%, transparent 72%),
+    radial-gradient(ellipse 28% 36% at 18% 36%, rgba(100, 116, 139, 0.11) 0%, transparent 72%),
+    radial-gradient(ellipse 28% 36% at 82% 38%, rgba(194, 65, 12, 0.10) 0%, transparent 72%);
+}
+html:not(.dark) .r3lb-arena-arch {
+  opacity: 0.46;
+}
+html:not(.dark) .r3lb-mote {
+  background: #d97706;
+  box-shadow: 0 0 5px rgba(217, 119, 6, 0.42);
+  opacity: 0.30;
+}
+
+/* Frame-0 Anti-Flash Shield: hide raw un-enhanced table rows before enhanceLeaderboardTable() finishes */
+#leaderboard .section-body:not([data-r3lb-ready="1"]):not([data-r3lb-fallback="1"]) #leaderboard-tbody > tr:not([data-r3-empty="1"]),
+#leaderboard .section-body[data-r3lb-pending="1"]:not([data-r3lb-fallback="1"]) #leaderboard-tbody > tr:not([data-r3-empty="1"]):not([data-xp-sig]) {
+  display: none !important;
+}
+#leaderboard .section-body[data-r3lb-pending="1"]:not([data-r3lb-fallback="1"]) .table-scroll {
+  opacity: 0.38;
+  transition: opacity 140ms ease;
+}
+#leaderboard .section-body[data-r3lb-pending="1"]:not([data-r3lb-fallback="1"]) .r3lb-stage-wrap {
+  opacity: 0.78;
+  transition: opacity 140ms ease;
+}
+
+/* Hide promoted Top-N rows strictly via CSS — zero mutation inside #leaderboard-tbody */
+#leaderboard .section-body[data-r3lb-hide-n="1"] #leaderboard-tbody > tr:nth-child(-n+1),
+#leaderboard .section-body[data-r3lb-hide-n="2"] #leaderboard-tbody > tr:nth-child(-n+2),
+#leaderboard .section-body[data-r3lb-hide-n="3"] #leaderboard-tbody > tr:nth-child(-n+3) {
+  display: none !important;
+}
+#leaderboard .section-body[data-r3lb-table-empty="1"] .table-scroll {
+  display: none !important;
+}
+
+/* Seamless #4+ table inside the arena */
+#leaderboard .table-scroll {
+  background: transparent !important;
+  position: relative;
+  transition: opacity 180ms ease;
+  border-top: 1px solid rgba(251, 191, 36, 0.22);
+  padding-top: 4px;
+}
+html:not(.dark) #leaderboard .table-scroll {
+  border-top-color: rgba(180, 83, 9, 0.22);
+}
+#leaderboard .rank-table {
+  background: transparent !important;
+}
+#leaderboard .rank-table tbody tr {
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+#leaderboard .rank-table tbody tr:hover {
+  background: rgba(251, 191, 36, 0.055) !important;
+}
+
+/* Stage Container & Grid (2nd | 1st | 3rd on desktop) */
+.r3lb-stage-wrap {
+  margin: 22px 0 0;
+  padding: 6px 8px 0;
+  position: relative;
+  overflow: visible;
+  transition: opacity 180ms ease;
+}
+.r3lb-stage-wrap[hidden] {
+  display: none !important;
+}
+.r3lb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr);
+  grid-template-areas: "second first third";
+  align-items: end;
+  gap: 14px;
+  max-width: 920px;
+  margin: 0 auto;
+  position: relative;
+  overflow: visible;
+}
+.r3lb-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  position: relative;
+  overflow: visible;
+}
+.r3lb-slot[data-rank="1"] { grid-area: first; z-index: 3; }
+.r3lb-slot[data-rank="2"] { grid-area: second; z-index: 2; }
+.r3lb-slot[data-rank="3"] { grid-area: third; z-index: 1; }
+
+/* Unified Luminous Stage Floor Dais */
+.r3lb-dais {
+  max-width: 940px;
+  margin: 0 auto;
+  height: 14px;
+  position: relative;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(ellipse 64% 120% at 50% 0%, rgba(251, 191, 36, 0.24) 0%, rgba(15, 23, 42, 0.55) 62%, transparent 100%);
+  border-top: 1.5px solid rgba(253, 224, 71, 0.34);
+  box-shadow: 0 -4px 20px rgba(251, 191, 36, 0.16);
+}
+html:not(.dark) .r3lb-dais {
+  background: radial-gradient(ellipse 64% 120% at 50% 0%, rgba(217, 119, 6, 0.18) 0%, rgba(226, 232, 240, 0.45) 62%, transparent 100%);
+  border-top-color: rgba(180, 83, 9, 0.36);
+}
+
+/* Hero Zone above each plinth */
+.r3lb-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  padding: 0 6px 14px;
+  gap: 5px;
+  min-width: 0;
+  position: relative;
+  overflow: visible;
+}
+
+/* Crest + Avatar Emblem Assembly (Crown + Wings + Halo + Live Frame) */
+.r3lb-emblem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-top: 34px;
+  margin-bottom: 8px;
+  overflow: visible;
+}
+.r3lb-slot[data-rank="1"] .r3lb-emblem {
+  padding-top: 44px;
+  margin-bottom: 11px;
+}
+.r3lb-halo {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  width: 158px;
+  height: 158px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+.r3lb-slot[data-rank="1"] .r3lb-halo {
+  width: 196px;
+  height: 196px;
+  bottom: -20px;
+}
+.r3lb-crown-svg {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 132px;
+  height: 52px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.55));
+}
+.r3lb-slot[data-rank="1"] .r3lb-crown-svg {
+  width: 162px;
+  height: 64px;
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.45)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="1"] .r3lb-crown-svg {
+  animation: r3lb-crown-float 4s ease-in-out infinite;
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="2"] .r3lb-crown-svg {
+  animation: r3lb-crown-float 4.6s ease-in-out infinite 0.6s;
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="3"] .r3lb-crown-svg {
+  animation: r3lb-crown-float 5s ease-in-out infinite 1.2s;
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="1"] .r3lb-halo-spin {
+  transform-origin: 90px 90px;
+  animation: r3lb-slow-spin 34s linear infinite;
+}
+
+.r3lb-av-slot {
+  width: 74px;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.r3lb-slot[data-rank="1"] .r3lb-av-slot {
+  width: 90px;
+  height: 90px;
+}
+.r3lb-av-scale {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(1.78);
+  transform-origin: center center;
+  pointer-events: none;
+  overflow: visible;
+}
+.r3lb-slot[data-rank="1"] .r3lb-av-scale {
+  transform: scale(2.14);
+}
+.r3lb-av-scale .r3-lb-avatar {
+  overflow: visible !important;
+}
+
+/* Display Name + YOU Pill (matching .r3-rs-name-glint on #1) */
+.r3lb-name-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 22px;
+}
+.r3lb-name {
+  font-size: 0.90rem;
+  font-weight: 900;
+  line-height: 1.22;
+  letter-spacing: 0.005em;
+  color: #f8fafc;
+  max-width: 100%;
+  word-break: break-word;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.48);
+}
+.r3lb-slot[data-rank="1"] .r3lb-name {
+  font-size: 1.02rem;
+  background-image: linear-gradient(100deg, #fef9c3 0%, #fbbf24 28%, #ffffff 50%, #f59e0b 72%, #fef9c3 100%);
+  background-size: 220% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="1"] .r3lb-name {
+  animation: r3lb-name-glint 4.8s linear infinite;
+}
+html:not(.dark) .r3lb-name {
+  color: #0f172a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+html:not(.dark) .r3lb-slot[data-rank="1"] .r3lb-name {
+  background-image: linear-gradient(100deg, #78350f 0%, #b45309 35%, #d97706 52%, #78350f 100%);
+  filter: none;
+}
+.r3lb-you-pill {
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  color: #0f172a;
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.42);
+  line-height: 1.2;
+}
+
+/* Reserved Crest Strip Row (keeps #1 / #2 / #3 rhythm even) */
+.r3lb-crests {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+}
+.r3lb-crests .r3-pin-strip-v2 {
+  margin-left: 0 !important;
+  justify-content: center;
+}
+.r3lb-crest-dash {
+  width: 34px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.36), transparent);
+  position: relative;
+}
+.r3lb-crest-dash::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: rgba(148, 163, 184, 0.46);
+}
+
+/* Status + Track Pills */
+.r3lb-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 24px;
+}
+.r3lb-meta .access-badge {
+  transform: scale(0.86);
+  transform-origin: center center;
+}
+.r3lb-track {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.66);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  padding: 2px 8px;
+  border-radius: 999px;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html:not(.dark) .r3lb-track {
+  color: #334155;
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(100, 116, 139, 0.30);
+}
+
+/* XP & Δ XP Readout */
+.r3lb-xp-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.r3lb-xp {
+  font-size: 1.04rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #fde047;
+  text-shadow: 0 2px 12px rgba(251, 191, 36, 0.26);
+}
+.r3lb-slot[data-rank="1"] .r3lb-xp { font-size: 1.24rem; }
+.r3lb-slot[data-rank="2"] .r3lb-xp { color: #e2e8f0; text-shadow: 0 2px 10px rgba(203, 213, 225, 0.22); }
+.r3lb-slot[data-rank="3"] .r3lb-xp { color: #fdba74; text-shadow: 0 2px 10px rgba(234, 138, 60, 0.24); }
+html:not(.dark) .r3lb-xp { color: #b45309; text-shadow: none; }
+html:not(.dark) .r3lb-slot[data-rank="2"] .r3lb-xp { color: #334155; }
+html:not(.dark) .r3lb-slot[data-rank="3"] .r3lb-xp { color: #9a3412; }
+
+.r3lb-delta {
+  font-size: 0.63rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  letter-spacing: 0.015em;
+}
+.r3lb-delta--lead {
+  color: #fef3c7;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(180, 83, 9, 0.20));
+  border: 1px solid rgba(251, 191, 36, 0.52);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.r3lb-delta--gap {
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.30);
+}
+html:not(.dark) .r3lb-delta--lead {
+  color: #78350f;
+  background: rgba(251, 191, 36, 0.24);
+  border-color: rgba(180, 83, 9, 0.44);
+}
+html:not(.dark) .r3lb-delta--gap {
+  color: #334155;
+  background: rgba(241, 245, 249, 0.94);
+  border-color: rgba(100, 116, 139, 0.30);
+}
+
+/* Sculpted Scroll Monolith Pedestal */
+.r3lb-plinth {
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: visible;
+}
+.r3lb-scroll-cap {
+  width: calc(100% + 14px);
+  height: 26px;
+  display: block;
+  position: relative;
+  z-index: 3;
+  margin-bottom: -5px;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.48));
+}
+.r3lb-monolith {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 16px 14px 20px;
+  border-radius: 0 0 6px 6px;
+}
+.r3lb-monolith-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+}
+.r3lb-slot[data-rank="1"] .r3lb-monolith { min-height: 170px; padding-bottom: 24px; }
+.r3lb-slot[data-rank="2"] .r3lb-monolith { min-height: 138px; padding-bottom: 20px; }
+.r3lb-slot[data-rank="3"] .r3lb-monolith { min-height: 118px; padding-bottom: 18px; }
+
+/* Animated Foil Sheen across Monoliths */
+.r3lb-monolith::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 28%, rgba(254, 240, 138, 0.14) 48%, rgba(255, 255, 255, 0.22) 50%, transparent 66%);
+  background-size: 240% 100%;
+  background-position: -120% 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="1"] .r3lb-monolith::after {
+  opacity: 0.9;
+  animation: r3lb-sheen 5.2s ease-in-out infinite;
+}
+html[data-r3-motion="on"] .r3lb-slot[data-rank="2"] .r3lb-monolith::after {
+  background: linear-gradient(115deg, transparent 32%, rgba(226, 232, 240, 0.13) 50%, transparent 68%);
+  background-size: 240% 100%;
+  opacity: 0.72;
+  animation: r3lb-sheen 7.2s ease-in-out infinite 1.8s;
+}
+
+.r3lb-plinth-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.r3lb-rank-num {
+  font-size: 2.55rem;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  user-select: none;
+}
+.r3lb-rank-num sup {
+  font-size: 0.42em;
+  font-weight: 900;
+  vertical-align: top;
+  margin-left: 1px;
+  letter-spacing: 0.01em;
+}
+.r3lb-slot[data-rank="1"] .r3lb-rank-num {
+  font-size: 3.4rem;
+  background-image: linear-gradient(180deg, #fffbeb 0%, #fde047 36%, #f59e0b 74%, #92400e 100%);
+  filter: drop-shadow(0 3px 0 rgba(15, 23, 42, 0.8)) drop-shadow(0 6px 14px rgba(251, 191, 36, 0.35));
+}
+.r3lb-slot[data-rank="2"] .r3lb-rank-num {
+  font-size: 2.75rem;
+  background-image: linear-gradient(180deg, #ffffff 0%, #e2e8f0 42%, #94a3b8 80%, #475569 100%);
+  filter: drop-shadow(0 3px 0 rgba(15, 23, 42, 0.8)) drop-shadow(0 4px 12px rgba(148, 163, 184, 0.25));
+}
+.r3lb-slot[data-rank="3"] .r3lb-rank-num {
+  font-size: 2.45rem;
+  background-image: linear-gradient(180deg, #ffedd5 0%, #fdba74 38%, #d97706 78%, #7c2d12 100%);
+  filter: drop-shadow(0 3px 0 rgba(15, 23, 42, 0.8)) drop-shadow(0 4px 12px rgba(217, 119, 6, 0.26));
+}
+
+/* Engraved Rank Tier Plaque (styled like .rs-rank-pill) */
+.r3lb-plaque {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  max-width: 86%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.r3lb-slot[data-rank="1"] .r3lb-plaque {
+  color: #fef3c7;
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.86), rgba(30, 27, 18, 0.92));
+  border: 1px solid rgba(253, 224, 71, 0.56);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+.r3lb-slot[data-rank="2"] .r3lb-plaque {
+  color: #f1f5f9;
+  background: linear-gradient(135deg, rgba(51, 65, 85, 0.86), rgba(15, 23, 42, 0.92));
+  border: 1px solid rgba(226, 232, 240, 0.44);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+}
+.r3lb-slot[data-rank="3"] .r3lb-plaque {
+  color: #ffedd5;
+  background: linear-gradient(135deg, rgba(124, 45, 18, 0.84), rgba(28, 18, 14, 0.92));
+  border: 1px solid rgba(251, 146, 60, 0.48);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Faceted Star Seal Medallion at the Base of Each Pedestal */
+.r3lb-seal-svg {
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.58));
+}
+.r3lb-slot[data-rank="1"] .r3lb-seal-svg {
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.42)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.58));
+}
+
+/* Active User Glow Pulse */
+.r3lb-slot[data-r3lb-is-me="1"] .r3lb-monolith {
+  box-shadow: 0 -10px 36px -6px rgba(251, 191, 36, 0.34);
+}
+
+/* Light Mode Adaptation */
+html:not(.dark) .r3lb-slot[data-rank="1"] .r3lb-rank-num {
+  background-image: linear-gradient(180deg, #f59e0b 0%, #b45309 62%, #78350f 100%);
+  filter: none;
+}
+html:not(.dark) .r3lb-slot[data-rank="2"] .r3lb-rank-num {
+  background-image: linear-gradient(180deg, #64748b 0%, #334155 100%);
+  filter: none;
+}
+html:not(.dark) .r3lb-slot[data-rank="3"] .r3lb-rank-num {
+  background-image: linear-gradient(180deg, #ea580c 0%, #9a3412 68%, #7c2d12 100%);
+  filter: none;
+}
+html:not(.dark) .r3lb-slot[data-rank="1"] .r3lb-plaque {
+  color: #78350f;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border-color: rgba(180, 83, 9, 0.46);
+  box-shadow: 0 2px 6px rgba(120, 53, 15, 0.16);
+}
+html:not(.dark) .r3lb-slot[data-rank="2"] .r3lb-plaque {
+  color: #1e293b;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+  border-color: rgba(71, 85, 105, 0.38);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+}
+html:not(.dark) .r3lb-slot[data-rank="3"] .r3lb-plaque {
+  color: #7c2d12;
+  background: linear-gradient(135deg, #fff7ed, #ffedd5);
+  border-color: rgba(194, 65, 12, 0.38);
+  box-shadow: 0 2px 6px rgba(124, 45, 18, 0.12);
+}
+
+/* Open Spot Ghost Plinth (1–2 students in filtered tab) */
+.r3lb-slot--ghost .r3lb-monolith {
+  opacity: 0.56;
+}
+.r3lb-slot--ghost .r3lb-scroll-cap {
+  opacity: 0.52;
+}
+.r3lb-ghost-circle {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(251, 191, 36, 0.40);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(251, 191, 36, 0.70);
+  font-size: 1.4rem;
+  font-weight: 300;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.08), transparent 72%);
+  margin-bottom: 6px;
+}
+.r3lb-ghost-title { font-size: 0.82rem; font-weight: 800; color: #cbd5e1; }
+.r3lb-ghost-sub { font-size: 0.66rem; color: #94a3b8; max-width: 150px; }
+html:not(.dark) .r3lb-ghost-title { color: #334155; }
+html:not(.dark) .r3lb-ghost-sub { color: #64748b; }
+
+/* Smart Sticky "Your Standing" Pill (shows ONLY when ranked #4+) */
+.r3lb-standing-bar {
+  position: sticky;
+  bottom: 14px;
+  z-index: 6;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 14px auto 4px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  border: 1px solid rgba(251, 191, 36, 0.52);
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(251, 191, 36, 0.16);
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+.r3lb-standing-bar[hidden] { display: none !important; }
+.r3lb-standing-bar:hover { transform: translateY(-2px); border-color: rgba(253, 224, 71, 0.85); }
+.r3lb-standing-rank {
+  color: #0f172a;
+  background: linear-gradient(135deg, #fef08a, #f59e0b);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.r3lb-standing-gap {
+  color: #fde047;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+html:not(.dark) .r3lb-standing-bar {
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+html:not(.dark) .r3lb-standing-gap { color: #b45309; }
+
+@keyframes r3lb-crown-float {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-4px); }
+}
+@keyframes r3lb-slow-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes r3lb-sheen {
+  0%, 20% { background-position: -120% 0; }
+  65%, 100% { background-position: 220% 0; }
+}
+@keyframes r3lb-name-glint {
+  0% { background-position: 0% center; }
+  100% { background-position: 220% center; }
+}
+@keyframes r3lb-mote-drift {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.25; }
+  50% { transform: translateY(-10px) scale(1.25); opacity: 0.78; }
+}
+@keyframes r3lb-spotlight-breathe {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r3lb-arena-bg::before,
+  .r3lb-mote,
+  .r3lb-crown-svg,
+  .r3lb-halo-spin,
+  .r3lb-monolith::after,
+  .r3lb-name {
+    animation: none !important;
+  }
+}
+
+/* Mobile Responsive Stack: #1 hero across top, #2 & #3 side-by-side */
+@media (max-width: 640px) {
+  .r3lb-stage-wrap { margin: 16px 0 0; padding: 4px 4px 0; }
+  .r3lb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "first first"
+      "second third";
+    gap: 16px 10px;
+  }
+  .r3lb-slot[data-rank="1"] .r3lb-emblem { padding-top: 38px; }
+  .r3lb-slot[data-rank="1"] .r3lb-av-slot { width: 76px; height: 76px; }
+  .r3lb-slot[data-rank="1"] .r3lb-av-scale { transform: scale(1.82); }
+  .r3lb-slot[data-rank="1"] .r3lb-crown-svg { width: 138px; height: 55px; }
+  .r3lb-slot[data-rank="1"] .r3lb-halo { width: 162px; height: 162px; bottom: -16px; }
+  .r3lb-emblem { padding-top: 28px; }
+  .r3lb-av-slot { width: 58px; height: 58px; }
+  .r3lb-av-scale { transform: scale(1.42); }
+  .r3lb-crown-svg { width: 108px; height: 42px; }
+  .r3lb-halo { width: 126px; height: 126px; bottom: -12px; }
+  .r3lb-scroll-cap { width: calc(100% + 10px); height: 22px; }
+  .r3lb-slot[data-rank="1"] .r3lb-monolith { min-height: 128px; }
+  .r3lb-slot[data-rank="2"] .r3lb-monolith,
+  .r3lb-slot[data-rank="3"] .r3lb-monolith { min-height: 112px; }
+  .r3lb-slot[data-rank="1"] .r3lb-rank-num { font-size: 2.55rem; }
+  .r3lb-slot[data-rank="2"] .r3lb-rank-num,
+  .r3lb-slot[data-rank="3"] .r3lb-rank-num { font-size: 2.05rem; }
+  .r3lb-track { max-width: 132px; }
+  .r3lb-name { font-size: 0.78rem; }
+  .r3lb-slot[data-rank="1"] .r3lb-name { font-size: 0.92rem; }
+  .r3lb-seal-svg { width: 28px; height: 28px; }
+  .r3lb-slot[data-rank="1"] .r3lb-seal-svg { width: 32px; height: 32px; }
+  .r3lb-standing-bar { font-size: 0.72rem; gap: 7px; padding: 7px 12px; }
+}
+</style>
+
+<script id="r3-lb-stage-v2">
 (function () {
-  if (window.__r3LbStageLoaded) return;
-  window.__r3LbStageLoaded = true;
+  if (window.__r3LbStageV2Loaded) return;
+  window.__r3LbStageV2Loaded = true;
 
-  var CROWNS = {
-    1: '<svg class="r3lb-crown" viewBox="0 0 64 44" aria-hidden="true">' +
-       '<defs><linearGradient id="r3lbG1" x1="0" y1="0" x2="0" y2="1">' +
-       '<stop offset="0%" stop-color="#fef9c3"/><stop offset="45%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/>' +
-       '</linearGradient></defs>' +
-       '<path d="M9 34 L5 13 L19 23 L32 6 L45 23 L59 13 L55 34 Z" fill="url(#r3lbG1)" stroke="#fef3c7" stroke-width="1.3" stroke-linejoin="round"/>' +
-       '<rect x="9" y="33" width="46" height="6" rx="3" fill="url(#r3lbG1)" stroke="#fef3c7" stroke-width="1.1"/>' +
-       '<circle cx="5" cy="12" r="2.7" fill="#fef9c3"/><circle cx="32" cy="5" r="3.4" fill="#fffbeb"/><circle cx="59" cy="12" r="2.7" fill="#fef9c3"/>' +
-       '<polygon points="32,18 36,24 32,30 28,24" fill="#f97316" stroke="#fff7ed" stroke-width="0.9"/>' +
-       '</svg>',
-    2: '<svg class="r3lb-crown" viewBox="0 0 64 42" aria-hidden="true">' +
-       '<defs><linearGradient id="r3lbG2" x1="0" y1="0" x2="0" y2="1">' +
-       '<stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#64748b"/>' +
-       '</linearGradient></defs>' +
-       '<path d="M12 32 L10 15 L22 23 L32 8 L42 23 L54 15 L52 32 Z" fill="url(#r3lbG2)" stroke="#f8fafc" stroke-width="1.2" stroke-linejoin="round"/>' +
-       '<rect x="12" y="31" width="40" height="5.5" rx="2.75" fill="url(#r3lbG2)" stroke="#f1f5f9" stroke-width="1"/>' +
-       '<circle cx="32" cy="7.5" r="2.8" fill="#f8fafc"/>' +
-       '<polygon points="32,17 35.5,23 32,28 28.5,23" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.9"/>' +
-       '</svg>',
-    3: '<svg class="r3lb-crown" viewBox="0 0 64 42" aria-hidden="true">' +
-       '<defs><linearGradient id="r3lbG3" x1="0" y1="0" x2="0" y2="1">' +
-       '<stop offset="0%" stop-color="#fed7aa"/><stop offset="52%" stop-color="#ea8a3c"/><stop offset="100%" stop-color="#9a3412"/>' +
-       '</linearGradient></defs>' +
-       '<path d="M14 32 L12 17 L23 24 L32 10 L41 24 L52 17 L50 32 Z" fill="url(#r3lbG3)" stroke="#ffedd5" stroke-width="1.2" stroke-linejoin="round"/>' +
-       '<rect x="14" y="31" width="36" height="5" rx="2.5" fill="url(#r3lbG3)" stroke="#fed7aa" stroke-width="1"/>' +
-       '<circle cx="32" cy="9.5" r="2.6" fill="#ffedd5"/>' +
-       '<circle cx="32" cy="23.5" r="3.4" fill="#fbbf24" stroke="#fff7ed" stroke-width="0.9"/>' +
-       '</svg>'
+  var PAL = {
+    1: {
+      top: '#fffbeb', hi: '#fde047', mid: '#f59e0b', deep: '#92400e',
+      edge: '#fbbf24', gemHi: '#fef08a', gemMid: '#f97316', gemDark: '#9a3412',
+      sealCore: '#fef9c3', sealGem: '#10b981', sealRing: '#fbbf24',
+      stoneTop: '#3a260a', stoneMid: '#181414', stoneBot: '#090c14',
+      wingHi: '#fef3c7', wingMid: '#f59e0b'
+    },
+    2: {
+      top: '#ffffff', hi: '#e2e8f0', mid: '#94a3b8', deep: '#475569',
+      edge: '#cbd5e1', gemHi: '#e0f2fe', gemMid: '#38bdf8', gemDark: '#0369a1',
+      sealCore: '#e0f2fe', sealGem: '#38bdf8', sealRing: '#cbd5e1',
+      stoneTop: '#243044', stoneMid: '#131b29', stoneBot: '#090d16',
+      wingHi: '#f8fafc', wingMid: '#94a3b8'
+    },
+    3: {
+      top: '#ffedd5', hi: '#fdba74', mid: '#d97706', deep: '#7c2d12',
+      edge: '#fb923c', gemHi: '#fef3c7', gemMid: '#f59e0b', gemDark: '#92400e',
+      sealCore: '#ffedd5', sealGem: '#f59e0b', sealRing: '#ea8a3c',
+      stoneTop: '#381e12', stoneMid: '#1a1414', stoneBot: '#0a0c14',
+      wingHi: '#ffedd5', wingMid: '#d97706'
+    }
   };
 
   var ORDINALS = { 1: ['1', 'st'], 2: ['2', 'nd'], 3: ['3', 'rd'] };
   var STRIP_ATTRS = ['id', 'data-r3-lb-sig', 'data-r3-raw-name', 'data-xp-sig', 'data-xp-rank-num', 'data-xp-td'];
+  var uid = 0;
+  var cloneSeq = 0;
   var observer = null;
-  var rafId = 0;
   var lastSig = '';
   var stageEl = null;
+  var daisEl = null;
   var standingEl = null;
   var mountedBody = null;
+  var pendingTimer = 0;
+  var activeSectionBody = null;
 
-  function fmtNum(n) {
-    return (Number(n) || 0).toLocaleString('en-US');
+  function fmtNum(n) { return (Number(n) || 0).toLocaleString('en-US'); }
+  function cleanText(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function isBlankVal(s) { return !s || s === '—' || s === '-' || s === '–' || s === 'N/A'; }
+  function escReg(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function makeEl(tag, cls, txt) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (txt != null) el.textContent = txt;
+    return el;
   }
 
-  function cleanText(el) {
-    return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  /* Arena SVG Archway & Drifting Motes */
+  function buildArenaHtml() {
+    var p = 'r3lba_' + (++uid) + '_';
+    return '<svg class="r3lb-arena-arch" viewBox="0 0 920 440" preserveAspectRatio="xMidYMin slice" aria-hidden="true">' +
+      '<defs>' +
+      '<linearGradient id="' + p + 'g" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0%" stop-color="#fbbf24" stop-opacity="0"/>' +
+      '<stop offset="28%" stop-color="#fbbf24" stop-opacity="0.34"/>' +
+      '<stop offset="50%" stop-color="#fef08a" stop-opacity="0.62"/>' +
+      '<stop offset="72%" stop-color="#fbbf24" stop-opacity="0.34"/>' +
+      '<stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="' + p + 's" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#fef9c3" stop-opacity="0.22"/>' +
+      '<stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>' +
+      '</linearGradient>' +
+      '</defs>' +
+      '<path d="M90,410 A380,350 0 0,1 830,410" fill="none" stroke="url(#' + p + 'g)" stroke-width="1.3"/>' +
+      '<path d="M138,410 A330,304 0 0,1 782,410" fill="none" stroke="url(#' + p + 'g)" stroke-width="0.9" stroke-dasharray="5 9"/>' +
+      '<path d="M210,410 A254,238 0 0,1 710,410" fill="none" stroke="url(#' + p + 'g)" stroke-width="1.0" opacity="0.72"/>' +
+      '<polygon points="460,18 468,36 486,44 468,52 460,70 452,52 434,44 452,36" fill="url(#' + p + 's)" opacity="0.88"/>' +
+      '<circle cx="460" cy="44" r="2.6" fill="#fef9c3"/>' +
+      '<polygon points="196,178 201,188 211,193 201,198 196,208 191,198 181,193 191,188" fill="#cbd5e1" opacity="0.34"/>' +
+      '<polygon points="724,186 729,196 739,201 729,206 724,216 719,206 709,201 719,196" fill="#fdba74" opacity="0.36"/>' +
+      '<line x1="250" y1="62" x2="424" y2="44" stroke="url(#' + p + 'g)" stroke-width="0.8" opacity="0.45"/>' +
+      '<line x1="670" y1="62" x2="496" y2="44" stroke="url(#' + p + 'g)" stroke-width="0.8" opacity="0.45"/>' +
+      '<circle cx="290" cy="116" r="2" fill="#fde68a" opacity="0.6"/>' +
+      '<circle cx="630" cy="116" r="2" fill="#fde68a" opacity="0.6"/>' +
+      '<circle cx="460" cy="112" r="2.4" fill="#fffbeb" opacity="0.7"/>' +
+      '</svg>' +
+      '<div class="r3lb-motes">' +
+      '<span class="r3lb-mote" style="left:16%;top:110px;animation-delay:0s"></span>' +
+      '<span class="r3lb-mote is-cool" style="left:28%;top:175px;animation-delay:1.4s"></span>' +
+      '<span class="r3lb-mote" style="left:41%;top:88px;animation-delay:0.8s"></span>' +
+      '<span class="r3lb-mote" style="left:58%;top:78px;animation-delay:2.1s"></span>' +
+      '<span class="r3lb-mote is-cool" style="left:70%;top:164px;animation-delay:1.1s"></span>' +
+      '<span class="r3lb-mote" style="left:84%;top:124px;animation-delay:2.7s"></span>' +
+      '<span class="r3lb-mote" style="left:49%;top:220px;animation-delay:1.9s;width:2px;height:2px"></span>' +
+      '<span class="r3lb-mote" style="left:64%;top:248px;animation-delay:0.4s;width:2px;height:2px"></span>' +
+      '</div>';
   }
 
-  function isBlankVal(s) {
-    return !s || s === '—' || s === '-' || s === '–' || s === 'N/A';
+  /* Layered Illustrated Halo SVG Behind Avatar */
+  function buildHaloSvg(pos) {
+    var c = PAL[pos] || PAL[3];
+    var u = 'r3lh_' + (++uid) + '_';
+    var rays = '';
+    if (pos === 1) {
+      for (var i = 0; i < 12; i++) {
+        var ang = i * 30;
+        rays += '<polygon points="90,10 95,54 85,54" fill="url(#' + u + 'ray)" transform="rotate(' + ang + ' 90 90)"/>';
+      }
+    }
+    return '<svg class="r3lb-halo" viewBox="0 0 180 180" aria-hidden="true">' +
+      '<defs>' +
+      '<radialGradient id="' + u + 'glow" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="' + c.hi + '" stop-opacity="' + (pos === 1 ? '0.38' : '0.26') + '"/>' +
+      '<stop offset="52%" stop-color="' + c.mid + '" stop-opacity="' + (pos === 1 ? '0.16' : '0.10') + '"/>' +
+      '<stop offset="100%" stop-color="' + c.mid + '" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<linearGradient id="' + u + 'ray" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + c.top + '" stop-opacity="0.34"/>' +
+      '<stop offset="100%" stop-color="' + c.mid + '" stop-opacity="0"/>' +
+      '</linearGradient>' +
+      '</defs>' +
+      '<circle cx="90" cy="90" r="84" fill="url(#' + u + 'glow)"/>' +
+      (rays ? '<g class="r3lb-halo-spin" opacity="0.72">' + rays + '</g>' : '') +
+      '<circle cx="90" cy="90" r="64" fill="none" stroke="' + c.edge + '" stroke-width="1" stroke-opacity="0.38" stroke-dasharray="3 6"/>' +
+      '<path d="M24,108 Q16,74 44,44 Q28,76 34,106 Z" fill="' + c.wingMid + '" fill-opacity="0.34" stroke="' + c.wingHi + '" stroke-width="0.7" stroke-opacity="0.55"/>' +
+      '<path d="M156,108 Q164,74 136,44 Q152,76 146,106 Z" fill="' + c.wingMid + '" fill-opacity="0.34" stroke="' + c.wingHi + '" stroke-width="0.7" stroke-opacity="0.55"/>' +
+      '</svg>';
   }
 
-  function stripTrackingAttrs(root) {
-    if (!root || root.nodeType !== 1) return root;
-    var nodes = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));
-    for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i];
+  /* Forged Multi-Layer Crown + Laurel Wings SVG */
+  function buildCrownSvg(pos) {
+    var c = PAL[pos] || PAL[3];
+    var u = 'r3lc_' + (++uid) + '_';
+    var ink = 'stroke="#0f172a" stroke-opacity="0.88" stroke-linejoin="round"';
+    var crownBody = '';
+    if (pos === 1) {
+      crownBody =
+        '<path d="M22,38 Q12,26 4,18 Q18,22 28,31 Z" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="1"/>' +
+        '<path d="M138,38 Q148,26 156,18 Q142,22 132,31 Z" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="1"/>' +
+        '<path d="M40,44 L31,18 L52,30 L64,14 L80,26 L96,14 L108,30 L129,18 L120,44 Z" fill="url(#' + u + 'gd)" ' + ink + ' stroke-width="1.5"/>' +
+        '<path d="M45,42 L39,23 L57,33 L80,10 L103,33 L121,23 L115,42 Z" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="1.6"/>' +
+        '<path d="M80,11 L90,32 L80,41 L70,32 Z" fill="' + c.top + '" fill-opacity="0.28"/>' +
+        '<rect x="42" y="40" width="76" height="9" rx="4.5" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="1.6"/>' +
+        '<rect x="46" y="42" width="68" height="2.4" rx="1.2" fill="' + c.top + '" opacity="0.62"/>' +
+        '<polygon points="80,23 86,32 80,39 74,32" fill="url(#' + u + 'gem)" ' + ink + ' stroke-width="1.1"/>' +
+        '<circle cx="60" cy="44.5" r="2.6" fill="#e0f2fe" stroke="#0f172a" stroke-width="0.9"/>' +
+        '<circle cx="100" cy="44.5" r="2.6" fill="#e0f2fe" stroke="#0f172a" stroke-width="0.9"/>' +
+        '<circle cx="80" cy="44.5" r="3.1" fill="' + c.gemHi + '" stroke="#0f172a" stroke-width="0.9"/>' +
+        '<circle cx="31" cy="17" r="3.2" fill="' + c.top + '" ' + ink + ' stroke-width="1.1"/>' +
+        '<circle cx="80" cy="7.5" r="4.2" fill="' + c.top + '" ' + ink + ' stroke-width="1.2"/>' +
+        '<circle cx="129" cy="17" r="3.2" fill="' + c.top + '" ' + ink + ' stroke-width="1.1"/>';
+    } else if (pos === 2) {
+      crownBody =
+        '<path d="M26,38 Q16,29 10,22 Q24,25 32,33 Z" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="0.9" opacity="0.9"/>' +
+        '<path d="M134,38 Q144,29 150,22 Q136,25 128,33 Z" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="0.9" opacity="0.9"/>' +
+        '<path d="M48,42 L43,23 L60,32 L80,12 L100,32 L117,23 L112,42 Z" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="1.5"/>' +
+        '<rect x="46" y="39" width="68" height="8" rx="4" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="1.5"/>' +
+        '<rect x="50" y="40.8" width="60" height="2" rx="1" fill="#ffffff" opacity="0.72"/>' +
+        '<polygon points="80,22 85,30 80,36 75,30" fill="url(#' + u + 'gem)" ' + ink + ' stroke-width="1"/>' +
+        '<circle cx="80" cy="10.5" r="3.3" fill="#ffffff" ' + ink + ' stroke-width="1"/>' +
+        '<circle cx="64" cy="43" r="2.2" fill="' + c.gemHi + '" stroke="#0f172a" stroke-width="0.8"/>' +
+        '<circle cx="96" cy="43" r="2.2" fill="' + c.gemHi + '" stroke="#0f172a" stroke-width="0.8"/>';
+    } else {
+      crownBody =
+        '<path d="M30,40 Q20,31 15,24 Q28,27 36,35 Z" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="0.9" opacity="0.88"/>' +
+        '<path d="M130,40 Q140,31 145,24 Q132,27 124,35 Z" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="0.9" opacity="0.88"/>' +
+        '<path d="M51,42 L48,25 L64,33 L80,15 L96,33 L112,25 L109,42 Z" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="1.5"/>' +
+        '<rect x="49" y="39" width="62" height="7.5" rx="3.75" fill="url(#' + u + 'g)" ' + ink + ' stroke-width="1.5"/>' +
+        '<rect x="53" y="40.8" width="54" height="1.8" rx="0.9" fill="' + c.top + '" opacity="0.65"/>' +
+        '<circle cx="80" cy="29.5" r="4" fill="url(#' + u + 'gem)" ' + ink + ' stroke-width="1"/>' +
+        '<circle cx="80" cy="13.5" r="3" fill="' + c.top + '" ' + ink + ' stroke-width="1"/>';
+    }
+    return '<svg class="r3lb-crown-svg" viewBox="0 0 160 56" aria-hidden="true">' +
+      '<defs>' +
+      '<linearGradient id="' + u + 'g" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + c.top + '"/><stop offset="42%" stop-color="' + c.hi + '"/>' +
+      '<stop offset="78%" stop-color="' + c.mid + '"/><stop offset="100%" stop-color="' + c.deep + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'gd" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + c.mid + '"/><stop offset="100%" stop-color="' + c.deep + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'gem" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="' + c.gemHi + '"/><stop offset="52%" stop-color="' + c.gemMid + '"/>' +
+      '<stop offset="100%" stop-color="' + c.gemDark + '"/></linearGradient>' +
+      '</defs>' + crownBody + '</svg>';
+  }
+
+  /* Rolled Imperial Scroll Cornice Cap SVG (echoes Imperial Dragon Scroll rods) */
+  function buildScrollCapSvg(pos) {
+    var c = PAL[pos] || PAL[3];
+    var u = 'r3ls_' + (++uid) + '_';
+    return '<svg class="r3lb-scroll-cap" viewBox="0 0 280 28" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs>' +
+      '<linearGradient id="' + u + 'bar" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + c.top + '"/><stop offset="30%" stop-color="' + c.hi + '"/>' +
+      '<stop offset="74%" stop-color="' + c.mid + '"/><stop offset="100%" stop-color="' + c.deep + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'fin" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + c.hi + '"/><stop offset="55%" stop-color="' + c.mid + '"/>' +
+      '<stop offset="100%" stop-color="' + c.deep + '"/></linearGradient>' +
+      '</defs>' +
+      '<rect x="14" y="6" width="252" height="14" rx="2" fill="url(#' + u + 'bar)" stroke="#0f172a" stroke-opacity="0.88" stroke-width="1.6"/>' +
+      '<rect x="20" y="8" width="240" height="3.2" rx="1.6" fill="' + c.top + '" opacity="0.7"/>' +
+      '<line x1="20" y1="16.5" x2="260" y2="16.5" stroke="' + c.deep + '" stroke-width="1.2" opacity="0.75"/>' +
+      '<ellipse cx="13" cy="13" rx="9" ry="11" fill="url(#' + u + 'fin)" stroke="#0f172a" stroke-opacity="0.9" stroke-width="1.6"/>' +
+      '<ellipse cx="13" cy="13" rx="4.2" ry="6" fill="' + c.gemMid + '" stroke="' + c.top + '" stroke-width="1"/>' +
+      '<ellipse cx="267" cy="13" rx="9" ry="11" fill="url(#' + u + 'fin)" stroke="#0f172a" stroke-opacity="0.9" stroke-width="1.6"/>' +
+      '<ellipse cx="267" cy="13" rx="4.2" ry="6" fill="' + c.gemMid + '" stroke="' + c.top + '" stroke-width="1"/>' +
+      '<polygon points="140,2 150,13 140,26 130,13" fill="' + c.gemMid + '" stroke="#0f172a" stroke-width="1.5"/>' +
+      '<polygon points="140,6 146,13 140,21 134,13" fill="' + c.gemHi + '" opacity="0.82"/>' +
+      '</svg>';
+  }
+
+  /* Fluted Carved Monolith Facade SVG */
+  function buildMonolithBgSvg(pos) {
+    var c = PAL[pos] || PAL[3];
+    var u = 'r3lm_' + (++uid) + '_';
+    return '<svg class="r3lb-monolith-svg" viewBox="0 0 260 180" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs>' +
+      '<linearGradient id="' + u + 'st" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + c.stoneTop + '"/><stop offset="48%" stop-color="' + c.stoneMid + '"/>' +
+      '<stop offset="100%" stop-color="' + c.stoneBot + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'rim" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + c.hi + '" stop-opacity="0.78"/><stop offset="50%" stop-color="' + c.mid + '" stop-opacity="0.48"/>' +
+      '<stop offset="100%" stop-color="' + c.deep + '" stop-opacity="0.65"/></linearGradient>' +
+      '<radialGradient id="' + u + 'in" cx="50%" cy="22%" r="68%">' +
+      '<stop offset="0%" stop-color="' + c.mid + '" stop-opacity="0.28"/><stop offset="100%" stop-color="' + c.mid + '" stop-opacity="0"/></radialGradient>' +
+      '</defs>' +
+      '<rect x="1" y="0" width="258" height="179" fill="url(#' + u + 'st)" stroke="url(#' + u + 'rim)" stroke-width="2"/>' +
+      '<rect x="2" y="2" width="256" height="176" fill="url(#' + u + 'in)"/>' +
+      /* Left & Right Fluted Architectural Pilasters */
+      '<rect x="8" y="4" width="20" height="174" fill="rgba(255,255,255,0.03)" stroke="' + c.edge + '" stroke-opacity="0.26" stroke-width="1"/>' +
+      '<line x1="15" y1="10" x2="15" y2="172" stroke="' + c.hi + '" stroke-opacity="0.22" stroke-width="1"/>' +
+      '<line x1="21" y1="10" x2="21" y2="172" stroke="#000" stroke-opacity="0.42" stroke-width="1"/>' +
+      '<rect x="232" y="4" width="20" height="174" fill="rgba(255,255,255,0.03)" stroke="' + c.edge + '" stroke-opacity="0.26" stroke-width="1"/>' +
+      '<line x1="239" y1="10" x2="239" y2="172" stroke="' + c.hi + '" stroke-opacity="0.22" stroke-width="1"/>' +
+      '<line x1="245" y1="10" x2="245" y2="172" stroke="#000" stroke-opacity="0.42" stroke-width="1"/>' +
+      /* Recessed Filigree Arch Frame */
+      '<path d="M36,174 L36,38 Q36,18 58,18 L202,18 Q224,18 224,38 L224,174" fill="none" stroke="url(#' + u + 'rim)" stroke-width="1.2" opacity="0.72"/>' +
+      '<path d="M42,174 L42,41 Q42,24 60,24 L200,24 Q218,24 218,41 L218,174" fill="none" stroke="' + c.edge + '" stroke-opacity="0.22" stroke-width="0.9" stroke-dasharray="4 4"/>' +
+      /* Corner Filigree Diamonds */
+      '<polygon points="46,30 50,34 46,38 42,34" fill="' + c.hi + '" opacity="0.6"/>' +
+      '<polygon points="214,30 218,34 214,38 210,34" fill="' + c.hi + '" opacity="0.6"/>' +
+      '<line x1="36" y1="176" x2="224" y2="176" stroke="' + c.edge + '" stroke-opacity="0.55" stroke-width="2"/>' +
+      '</svg>';
+  }
+
+  /* Faceted Star Seal Medallion (echoes bottom seal on Imperial Dragon Scroll) */
+  function buildSealSvg(pos) {
+    var c = PAL[pos] || PAL[3];
+    var u = 'r3lsl_' + (++uid) + '_';
+    return '<svg class="r3lb-seal-svg" viewBox="0 0 44 44" aria-hidden="true">' +
+      '<defs>' +
+      '<linearGradient id="' + u + 'r" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="' + c.top + '"/><stop offset="50%" stop-color="' + c.mid + '"/>' +
+      '<stop offset="100%" stop-color="' + c.deep + '"/></linearGradient>' +
+      '<radialGradient id="' + u + 'g" cx="38%" cy="32%" r="68%">' +
+      '<stop offset="0%" stop-color="#ffffff"/><stop offset="42%" stop-color="' + c.sealGem + '"/>' +
+      '<stop offset="100%" stop-color="#0f172a"/></radialGradient>' +
+      '</defs>' +
+      '<polygon points="22,1 28,8 37,7 36,16 43,22 36,28 37,37 28,36 22,43 16,36 7,37 8,28 1,22 8,16 7,7 16,8" fill="url(#' + u + 'r)" stroke="#0f172a" stroke-width="1.4"/>' +
+      '<circle cx="22" cy="22" r="13.5" fill="url(#' + u + 'g)" stroke="' + c.top + '" stroke-width="1.1"/>' +
+      '<polygon points="22,11.5 25,18.5 32.5,19.2 26.8,24 28.5,31.2 22,27.3 15.5,31.2 17.2,24 11.5,19.2 19,18.5" fill="' + c.sealCore + '" stroke="#0f172a" stroke-opacity="0.65" stroke-width="0.9"/>' +
+      '</svg>';
+  }
+
+  /* Clone node safely: strip tracking attrs + scope internal SVG IDs to avoid hidden-row collisions */
+  function cloneClean(node) {
+    if (!node) return null;
+    var clone = node.cloneNode(true);
+    var suf = '_p' + (++cloneSeq);
+    var idMap = {};
+    var all = [clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*')));
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (!n || n.nodeType !== 1) continue;
+      if (n.tagName && n.namespaceURI === 'http://www.w3.org/2000/svg' && n.id) {
+        var newId = n.id + suf;
+        idMap[n.id] = newId;
+        n.setAttribute('id', newId);
+      } else {
+        n.removeAttribute('id');
+      }
       for (var a = 0; a < STRIP_ATTRS.length; a++) {
+        if (STRIP_ATTRS[a] === 'id') continue;
         if (n.hasAttribute && n.hasAttribute(STRIP_ATTRS[a])) n.removeAttribute(STRIP_ATTRS[a]);
       }
       if (n.classList && n.classList.contains('is-me')) n.classList.remove('is-me');
     }
-    return root;
+    var oldIds = Object.keys(idMap).sort(function (a, b) { return b.length - a.length; });
+    if (oldIds.length) {
+      for (var j = 0; j < all.length; j++) {
+        var el = all[j];
+        if (!el || el.nodeType !== 1 || !el.attributes) continue;
+        for (var k = 0; k < el.attributes.length; k++) {
+          var attr = el.attributes[k];
+          var val = attr.value;
+          if (!val || (val.indexOf('url(#') === -1 && val.indexOf('#') !== 0)) continue;
+          var updated = val;
+          for (var m = 0; m < oldIds.length; m++) {
+            var oid = oldIds[m];
+            var nid = idMap[oid];
+            if (updated.indexOf('url(#' + oid + ')') !== -1) {
+              updated = updated.replace(new RegExp('url\\(#' + escReg(oid) + '\\)', 'g'), 'url(#' + nid + ')');
+            }
+            if (updated === '#' + oid) updated = '#' + nid;
+          }
+          if (updated !== val) el.setAttribute(attr.name, updated);
+        }
+      }
+    }
+    return clone;
   }
 
   function parseRow(tr, idx) {
@@ -45021,18 +46047,14 @@ html:not(.dark) .r3lb-standing-gap {
     var avatarEl = nameTd ? nameTd.querySelector('.r3-lb-avatar') : null;
     var pinEl = nameTd ? nameTd.querySelector('.r3-pin-strip-v2') : null;
     var statusEl = tr.children[2] ? (tr.children[2].querySelector('.access-badge') || tr.children[2].firstElementChild) : null;
-
     var tierTd = tr.querySelector('td[data-xp-td="rank"]') || tr.children[8];
     var trackTd = tr.querySelector('td[data-xp-td="track"]') || tr.children[10];
     var tierText = cleanText(tierTd);
     var trackText = cleanText(trackTd);
-
-    var xpRaw = cleanText(xpTd);
-    var xpNum = parseInt(xpRaw.replace(/[^\d-]/g, ''), 10);
+    var xpNum = parseInt(cleanText(xpTd).replace(/[^\d-]/g, ''), 10);
     if (isNaN(xpNum)) xpNum = 0;
 
     return {
-      tr: tr,
       rankNum: rankNum,
       displayName: displayName,
       isMe: isMe,
@@ -45048,30 +46070,6 @@ html:not(.dark) .r3lb-standing-gap {
     };
   }
 
-  function makeEl(tag, cls, txt) {
-    var el = document.createElement(tag);
-    if (cls) el.className = cls;
-    if (txt != null) el.textContent = txt;
-    return el;
-  }
-
-  function buildPlinthBase(pos, plaqueText) {
-    var plinth = makeEl('div', 'r3lb-plinth');
-    plinth.appendChild(makeEl('div', 'r3lb-cap'));
-    var body = makeEl('div', 'r3lb-body');
-    var ord = ORDINALS[pos] || [String(pos), ''];
-    var num = makeEl('div', 'r3lb-rank-num', ord[0]);
-    if (ord[1]) num.appendChild(makeEl('sup', '', ord[1]));
-    body.appendChild(num);
-    if (!isBlankVal(plaqueText)) {
-      var plaque = makeEl('div', 'r3lb-plaque', plaqueText);
-      plaque.title = plaqueText;
-      body.appendChild(plaque);
-    }
-    plinth.appendChild(body);
-    return plinth;
-  }
-
   function buildDeltaText(pos, p0, p1, p2) {
     if (pos === 1) {
       if (!p1) return { txt: 'Top Rank', lead: true };
@@ -45083,10 +46081,43 @@ html:not(.dark) .r3lb-standing-gap {
       return gap1 === 0 ? { txt: 'Tied for #1', lead: true } : { txt: '−' + fmtNum(gap1) + ' XP to #1', lead: false };
     }
     var gap2 = p1.xpNum - p2.xpNum;
-    if (gap2 === 0) {
-      return p0.xpNum === p2.xpNum ? { txt: 'Tied for #1', lead: true } : { txt: 'Tied for #2', lead: false };
-    }
+    if (gap2 === 0) return p0.xpNum === p2.xpNum ? { txt: 'Tied for #1', lead: true } : { txt: 'Tied for #2', lead: false };
     return { txt: '−' + fmtNum(gap2) + ' XP to #2', lead: false };
+  }
+
+  function buildPlinth(pos, plaqueText) {
+    var plinth = makeEl('div', 'r3lb-plinth');
+    var capWrap = document.createElement('div');
+    capWrap.style.width = '100%';
+    capWrap.style.display = 'flex';
+    capWrap.style.justifyContent = 'center';
+    capWrap.innerHTML = buildScrollCapSvg(pos);
+    if (capWrap.firstChild) plinth.appendChild(capWrap.firstChild);
+
+    var mono = makeEl('div', 'r3lb-monolith');
+    var bgWrap = document.createElement('div');
+    bgWrap.innerHTML = buildMonolithBgSvg(pos);
+    if (bgWrap.firstChild) mono.appendChild(bgWrap.firstChild);
+
+    var inner = makeEl('div', 'r3lb-plinth-inner');
+    var ord = ORDINALS[pos] || [String(pos), ''];
+    var num = makeEl('div', 'r3lb-rank-num', ord[0]);
+    if (ord[1]) num.appendChild(makeEl('sup', '', ord[1]));
+    inner.appendChild(num);
+
+    if (!isBlankVal(plaqueText)) {
+      var plaque = makeEl('div', 'r3lb-plaque', plaqueText);
+      plaque.title = plaqueText;
+      inner.appendChild(plaque);
+    }
+
+    var sealWrap = document.createElement('div');
+    sealWrap.innerHTML = buildSealSvg(pos);
+    if (sealWrap.firstChild) inner.appendChild(sealWrap.firstChild);
+
+    mono.appendChild(inner);
+    plinth.appendChild(mono);
+    return plinth;
   }
 
   function buildSlot(pos, row, p0, p1, p2) {
@@ -45100,21 +46131,25 @@ html:not(.dark) .r3lb-standing-gap {
       hero.appendChild(makeEl('div', 'r3lb-ghost-title', 'Open Spot'));
       hero.appendChild(makeEl('div', 'r3lb-ghost-sub', 'Keep reviewing to claim this rank'));
       slot.appendChild(hero);
-      slot.appendChild(buildPlinthBase(pos, 'Unclaimed'));
+      slot.appendChild(buildPlinth(pos, 'Unclaimed'));
       return slot;
     }
 
-    var crownWrap = document.createElement('div');
-    crownWrap.innerHTML = CROWNS[pos] || '';
-    if (crownWrap.firstChild) hero.appendChild(crownWrap.firstChild);
-
+    var emblem = makeEl('div', 'r3lb-emblem');
+    var hWrap = document.createElement('div');
+    hWrap.innerHTML = buildHaloSvg(pos);
+    if (hWrap.firstChild) emblem.appendChild(hWrap.firstChild);
+    var cWrap = document.createElement('div');
+    cWrap.innerHTML = buildCrownSvg(pos);
+    if (cWrap.firstChild) emblem.appendChild(cWrap.firstChild);
     if (row.avatarEl) {
       var avSlot = makeEl('div', 'r3lb-av-slot');
       var avScale = makeEl('div', 'r3lb-av-scale');
-      avScale.appendChild(stripTrackingAttrs(row.avatarEl.cloneNode(true)));
+      avScale.appendChild(cloneClean(row.avatarEl));
       avSlot.appendChild(avScale);
-      hero.appendChild(avSlot);
+      emblem.appendChild(avSlot);
     }
+    hero.appendChild(emblem);
 
     var nameRow = makeEl('div', 'r3lb-name-row');
     var nameEl = makeEl('span', 'r3lb-name', row.displayName);
@@ -45123,14 +46158,16 @@ html:not(.dark) .r3lb-standing-gap {
     if (row.isMe) nameRow.appendChild(makeEl('span', 'r3lb-you-pill', 'YOU'));
     hero.appendChild(nameRow);
 
+    var crests = makeEl('div', 'r3lb-crests');
     if (row.pinEl) {
-      var crests = makeEl('div', 'r3lb-crests');
-      crests.appendChild(stripTrackingAttrs(row.pinEl.cloneNode(true)));
-      hero.appendChild(crests);
+      crests.appendChild(cloneClean(row.pinEl));
+    } else {
+      crests.appendChild(makeEl('span', 'r3lb-crest-dash'));
     }
+    hero.appendChild(crests);
 
     var meta = makeEl('div', 'r3lb-meta');
-    if (row.statusEl) meta.appendChild(stripTrackingAttrs(row.statusEl.cloneNode(true)));
+    if (row.statusEl) meta.appendChild(cloneClean(row.statusEl));
     if (!isBlankVal(row.trackText)) {
       var trackEl = makeEl('span', 'r3lb-track', row.trackText);
       trackEl.title = row.trackText;
@@ -45145,7 +46182,7 @@ html:not(.dark) .r3lb-standing-gap {
     hero.appendChild(xpRow);
 
     slot.appendChild(hero);
-    slot.appendChild(buildPlinthBase(pos, isBlankVal(row.tierText) ? 'Reviewee' : row.tierText));
+    slot.appendChild(buildPlinth(pos, isBlankVal(row.tierText) ? 'Reviewee' : row.tierText));
     return slot;
   }
 
@@ -45154,10 +46191,12 @@ html:not(.dark) .r3lb-standing-gap {
     var sectionBody = tbody.closest('.section-body');
     var tableScroll = tbody.closest('.table-scroll');
     if (!lbSection || !sectionBody || !tableScroll) return null;
+    activeSectionBody = sectionBody;
 
     if (!lbSection.querySelector('.r3lb-arena-bg')) {
       var arena = makeEl('div', 'r3lb-arena-bg');
       arena.setAttribute('aria-hidden', 'true');
+      arena.innerHTML = buildArenaHtml();
       lbSection.insertBefore(arena, lbSection.firstChild);
     }
     if (!stageEl || stageEl.parentNode !== sectionBody) {
@@ -45166,6 +46205,12 @@ html:not(.dark) .r3lb-standing-gap {
       stageEl.setAttribute('aria-label', 'Top 3 Podium');
       stageEl.hidden = true;
       sectionBody.insertBefore(stageEl, tableScroll);
+    }
+    if (!daisEl || daisEl.parentNode !== sectionBody) {
+      daisEl = makeEl('div', 'r3lb-dais');
+      daisEl.setAttribute('aria-hidden', 'true');
+      daisEl.hidden = true;
+      sectionBody.insertBefore(daisEl, tableScroll);
     }
     if (!standingEl || standingEl.parentNode !== sectionBody) {
       standingEl = makeEl('button', 'r3lb-standing-bar');
@@ -45177,18 +46222,36 @@ html:not(.dark) .r3lb-standing-gap {
         var meTr = tb ? tb.querySelector('tr.is-me') : null;
         if (!meTr) return;
         try { meTr.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { meTr.scrollIntoView(); }
-        var prevShadow = meTr.style.boxShadow;
-        var prevTrans = meTr.style.transition;
+        var ps = meTr.style.boxShadow, pt = meTr.style.transition;
         meTr.style.transition = 'box-shadow 220ms ease';
-        meTr.style.boxShadow = 'inset 0 0 0 2px rgba(251, 191, 36, 0.85), 0 0 20px rgba(251, 191, 36, 0.30)';
-        setTimeout(function () {
-          meTr.style.boxShadow = prevShadow;
-          meTr.style.transition = prevTrans;
-        }, 1400);
+        meTr.style.boxShadow = 'inset 0 0 0 2px rgba(251, 191, 36, 0.88), 0 0 22px rgba(251, 191, 36, 0.34)';
+        setTimeout(function () { meTr.style.boxShadow = ps; meTr.style.transition = pt; }, 1400);
       };
       sectionBody.appendChild(standingEl);
     }
     return { sectionBody: sectionBody, tableScroll: tableScroll };
+  }
+
+  function clearPendingTimer() {
+    if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = 0; }
+  }
+
+  function armPendingFallback(sectionBody) {
+    if (pendingTimer) return;
+    pendingTimer = setTimeout(function () {
+      pendingTimer = 0;
+      var tb = document.getElementById('leaderboard-tbody');
+      if (!tb) return;
+      var hasRaw = tb.children.length > 0 && !tb.querySelector('td[data-xp-td="xp"]') && !tb.querySelector('tr[data-r3-empty="1"], td[colspan]');
+      if (hasRaw) {
+        sectionBody.setAttribute('data-r3lb-fallback', '1');
+        sectionBody.setAttribute('data-r3lb-pending', '0');
+        sectionBody.setAttribute('data-r3lb-hide-n', '0');
+        if (stageEl) stageEl.hidden = true;
+        if (daisEl) daisEl.hidden = true;
+        if (standingEl) standingEl.hidden = true;
+      }
+    }, 700);
   }
 
   function syncPodium() {
@@ -45199,20 +46262,40 @@ html:not(.dark) .r3lb-standing-gap {
     var sectionBody = mounts.sectionBody;
 
     var rawTrs = tbody.children;
+    var isEmptyMsg = rawTrs.length === 0 || (rawTrs.length === 1 && (rawTrs[0].getAttribute('data-r3-empty') === '1' || !!rawTrs[0].querySelector('td[colspan]')));
+    if (isEmptyMsg) {
+      clearPendingTimer();
+      sectionBody.setAttribute('data-r3lb-ready', '1');
+      sectionBody.setAttribute('data-r3lb-pending', '0');
+      sectionBody.setAttribute('data-r3lb-fallback', '0');
+      sectionBody.setAttribute('data-r3lb-hide-n', '0');
+      sectionBody.setAttribute('data-r3lb-table-empty', '0');
+      stageEl.hidden = true;
+      daisEl.hidden = true;
+      standingEl.hidden = true;
+      lastSig = 'empty';
+      return;
+    }
+
     var valid = [];
     for (var i = 0; i < rawTrs.length; i++) {
       var parsed = parseRow(rawTrs[i], i);
       if (parsed) valid.push(parsed);
     }
 
+    /* Mid-render gap (after renderLeaderboard writes raw rows, before enhanceLeaderboardTable adds XP/frames):
+       HOLD current podium & hide un-enhanced rows so the old 8-col table never flashes! */
     if (!valid.length) {
-      sectionBody.setAttribute('data-r3lb-hide-n', '0');
-      sectionBody.setAttribute('data-r3lb-table-empty', '0');
-      stageEl.hidden = true;
-      standingEl.hidden = true;
-      lastSig = 'empty';
+      sectionBody.setAttribute('data-r3lb-pending', '1');
+      sectionBody.setAttribute('data-r3lb-fallback', '0');
+      armPendingFallback(sectionBody);
       return;
     }
+
+    clearPendingTimer();
+    sectionBody.setAttribute('data-r3lb-ready', '1');
+    sectionBody.setAttribute('data-r3lb-pending', '0');
+    sectionBody.setAttribute('data-r3lb-fallback', '0');
 
     var meIdx = -1;
     for (var m = 0; m < valid.length; m++) {
@@ -45234,6 +46317,7 @@ html:not(.dark) .r3lb-standing-gap {
     sectionBody.setAttribute('data-r3lb-hide-n', String(Math.min(3, valid.length)));
     sectionBody.setAttribute('data-r3lb-table-empty', valid.length <= 3 ? '1' : '0');
     stageEl.hidden = false;
+    daisEl.hidden = false;
 
     if (sig === lastSig && stageEl.firstChild) return;
     lastSig = sig;
@@ -45257,12 +46341,14 @@ html:not(.dark) .r3lb-standing-gap {
     }
   }
 
-  function scheduleSync() {
-    if (rafId) return;
-    rafId = requestAnimationFrame(function () {
-      rafId = 0;
-      try { syncPodium(); } catch (e) {}
-    });
+  function safeSync() {
+    try { syncPodium(); } catch (e) {
+      if (activeSectionBody) {
+        activeSectionBody.setAttribute('data-r3lb-fallback', '1');
+        activeSectionBody.setAttribute('data-r3lb-pending', '0');
+        activeSectionBody.setAttribute('data-r3lb-hide-n', '0');
+      }
+    }
   }
 
   function attach() {
@@ -45272,7 +46358,7 @@ html:not(.dark) .r3lb-standing-gap {
       if (observer) { try { observer.disconnect(); } catch (e) {} }
       mountedBody = tbody;
       if (typeof MutationObserver === 'function') {
-        observer = new MutationObserver(scheduleSync);
+        observer = new MutationObserver(safeSync);
         observer.observe(tbody, {
           childList: true,
           subtree: true,
@@ -45284,22 +46370,24 @@ html:not(.dark) .r3lb-standing-gap {
       var filterIds = ['lb-filter-all', 'lb-filter-registered', 'lb-filter-elementary', 'lb-filter-secondary', 'lb-filter-mytrack'];
       filterIds.forEach(function (fid) {
         var btn = document.getElementById(fid);
-        if (btn && !btn.__r3lbBound) {
-          btn.__r3lbBound = true;
-          btn.addEventListener('click', scheduleSync, { passive: true });
+        if (btn && !btn.__r3lbV2Bound) {
+          btn.__r3lbV2Bound = true;
+          btn.addEventListener('click', function () {
+            if (activeSectionBody) activeSectionBody.setAttribute('data-r3lb-pending', '1');
+            safeSync();
+          }, { passive: true });
         }
       });
     }
-    syncPodium();
+    safeSync();
     return true;
   }
 
   function boot() {
     if (!attach()) {
-      setTimeout(attach, 350);
-      setTimeout(attach, 1100);
+      setTimeout(attach, 250);
+      setTimeout(attach, 900);
     }
-    window.addEventListener('resize', scheduleSync, { passive: true });
   }
 
   if (document.readyState === 'loading') {
