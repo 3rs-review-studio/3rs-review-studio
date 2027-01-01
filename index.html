@@ -41633,40 +41633,6 @@ case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
 <style id="r3-garden-sync-style">
 .r3sk-dlg-stage {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 168px;
-  height: 185px;
-  overflow: visible !important;
-  pointer-events: none;
-  vertical-align: middle;
-  position: relative;
-  filter: none !important;
-  box-shadow: none !important;
-  background: radial-gradient(circle at 50% 58%, rgba(251, 191, 36, 0.20) 0%, rgba(251, 191, 36, 0.05) 46%, transparent 72%);
-  margin-right: 6px;
-}
-.r3sk-dlg-stage .r3sk-stage {
-  width: 160px !important;
-  height: 176px !important;
-  flex: 0 0 auto;
-  transform-origin: 50% 100%;
-}
-#r3-rody-dialogue [data-r3sk-orig-saved="1"] {
-  filter: none !important;
-  backdrop-filter: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  border: 0 !important;
-}
-#r3-rody-dialogue [data-r3sk-orig-saved="1"]::before,
-#r3-rody-dialogue [data-r3sk-orig-saved="1"]::after {
-  display: none !important;
-}
-@media (max-width: 640px) {
-  .r3sk-dlg-stage {
-  display: inline-flex;
   align-items: flex-end;
   justify-content: center;
   flex: 0 0 auto;
@@ -41721,9 +41687,7 @@ case 'bg_nightowl': return shield('#1e3a8a', '#090d16', '#93c5fd',
   .r3sk-dlg-stage::before { width: 152px; height: 166px; }
   .r3sk-dlg-stage .r3sk-stage { width: 138px !important; height: 152px !important; }
 }
-}
 </style>
-
 <script id="r3-garden-sync-v1">
 (function () {
   if (window.__3RS_IS_ADMIN || window.__r3GardenSync) return;
@@ -42199,7 +42163,7 @@ if (swImg) swImg.decoding = 'sync';
             var n = added[j];
             if (!n || n.nodeType !== 1) continue;
             if (n.id === 'r3-rody-dialogue' || (n.querySelector && n.querySelector('#r3-rody-dialogue'))) {
-              setTimeout(syncDialogueSkin, 0);
+              syncDialogueSkin();
               return;
             }
           }
