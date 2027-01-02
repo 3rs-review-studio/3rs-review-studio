@@ -7383,7 +7383,7 @@ if (viewName === 'all') {
                   '<label>Subject<select id="hm-subject" style="display:block;width:100%;padding:9px;margin-top:4px"><option value="General Education">General Education</option><option value="Professional Education">Professional Education</option><option value="Specialization">Specialization (by Track)</option></select></label>' +
                     '<label>Target Track<select id="hm-track" style="display:block;width:100%;padding:9px;margin-top:4px" disabled><option value="ALL">All Tracks (Shared)</option></select><span id="hm-track-hint" style="display:block;font-weight:400;font-size:11px;color:#94a3b8;margin-top:3px;">Shared automatically across all 17 PRC tracks.</span></label>' +
                   '<label>Subject / Module<select id="hm-topic" style="display:block;width:100%;padding:9px;margin-top:4px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;"><option value="">-- Select Subject --</option></select></label>' +
-                  '<label>File<input id="hm-file" type="file" accept=".pdf,.docx,.txt" style="display:block;width:100%;margin-top:6px"></label>' +
+                  '<label>Source Type<select id="hm-source-type" style="display:block;width:100%;padding:9px;margin-top:4px"><option value="LINK">External Link (Google Drive / PDF)</option><option value="FILE">Upload File (max 6 MB)</option></select></label>' + '<label id="hm-url-wrap">Google Drive / Handout Link<input id="hm-url" type="url" placeholder="https://drive.google.com/..." style="display:block;width:100%;padding:9px;margin-top:4px;box-sizing:border-box"></label>' + '<label id="hm-file-wrap" style="display:none">File<input id="hm-file" type="file" accept=".pdf,.docx,.txt" style="display:block;width:100%;margin-top:6px"></label>' +
                 '</div>' +
                 '<label style="display:block;margin-top:10px">Description<textarea id="hm-description" rows="2" style="display:block;width:100%;padding:9px;box-sizing:border-box;margin-top:4px"></textarea></label>' +
                 '<button id="hm-upload-btn" type="button" style="padding:10px 16px;margin-top:10px;border-radius:8px;cursor:pointer">Upload and index</button>' +
@@ -8181,7 +8181,7 @@ if (viewName === 'all') {
 
         $('hm-upload-btn').onclick = async () => {
           try {
-            if (!$('hm-title').value.trim()) throw new Error('Enter a handout title first.');
+            if ($('hm-source-type')) { const syncHmSrc = () => { const isLink = $('hm-source-type').value === 'LINK'; if ($('hm-url-wrap')) $('hm-url-wrap').style.display = isLink ? '' : 'none'; if ($('hm-file-wrap')) $('hm-file-wrap').style.display = isLink ? 'none' : ''; if ($('hm-upload-btn')) $('hm-upload-btn').textContent = isLink ? 'Add & Publish Link' : 'Upload and index'; }; $('hm-source-type').onchange = syncHmSrc; syncHmSrc(); } $('hm-upload-btn').onclick = async () => { try { if (!$('hm-title').value.trim()) throw new Error('Enter a handout title first.'); const chosenSubject = $('hm-subject').value; const chosenTrackId = $('hm-track') ? $('hm-track').value : 'ALL'; if (chosenSubject === 'Specialization' && (!chosenTrackId || chosenTrackId === 'ALL')) { throw new Error('Wait for the Target Track list to load, then select a specialization track.'); } const uploadSubject = (chosenSubject === 'Specialization' && chosenTrackId === 'sec_eng') ? 'Major in English' : chosenSubject; const rType = ($('hm-source-type') && $('hm-source-type').value === 'FILE') ? 'FILE' : 'LINK'; const payload = { action: 'adminUploadHandout', token, resourceType: rType, title: $('hm-title').value, subject: uploadSubject, trackId: chosenSubject === 'Specialization' ? chosenTrackId : 'ALL', topic: $('hm-topic').value, description: $('hm-description').value }; if (rType === 'LINK') { const linkUrl = $('hm-url') ? $('hm-url').value.trim() : ''; if (!/^https?:\/\//i.test(linkUrl)) throw new Error('Paste a valid https:// Google Drive or PDF link.'); payload.url = linkUrl; $('hm-upload-btn').disabled = true; $('hm-message').textContent = 'Saving and publishing link...'; } else { const file = $('hm-file').files[0]; if (!file) throw new Error('Choose a file first.'); if (file.size > 6 * 1024 * 1024) throw new Error('Maximum file size is 6 MB.'); $('hm-upload-btn').disabled = true; $('hm-message').textContent = 'Reading file...'; payload.fileName = file.name; payload.mimeType = file.type; payload.base64 = await fileToBase64(file); $('hm-message').textContent = 'Uploading and extracting text...'; } const d = await api(payload); if (!d.ok) throw new Error(d.error || 'Upload failed'); $('hm-message').textContent = rType === 'LINK' ? 'Link saved and published!' : (d.extractionWarning || ('Uploaded. ' + d.indexedChunks + ' chunks indexed.')); $('hm-title').value = ''; $('hm-topic').value = ''; $('hm-description').value = ''; if ($('hm-url')) $('hm-url').value = ''; if ($('hm-file')) $('hm-file').value = ''; await loadHandouts(); refreshPublic(); } catch (e) { $('hm-message').textContent = e.message; alert(e.message); } finally { $('hm-upload-btn').disabled = false; } };
             const chosenSubject = $('hm-subject').value;
             const chosenTrackId = $('hm-track') ? $('hm-track').value : 'ALL';
             if (chosenSubject === 'Specialization' && (!chosenTrackId || chosenTrackId === 'ALL')) {
@@ -13147,9 +13147,11 @@ function renderStudioHub(hubKey) {
           const actionBtn = isReady
             ? (item.url
                 ? `<a href="${esc(item.url)}" target="_blank" rel="noopener"${clickAttr} style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;text-decoration:none;">Open ${esc(cfg.title.replace(' Hub', ''))} ↗</a>`
-                : (hubKey === 'tests'
-                    ? `<button type="button" onclick="openTimedQuizExam('${esc(item.id)}')" style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:5px 11px;border-radius:8px;background:#f59e0b;color:#0f172a;border:0;cursor:pointer;">Start Test (${item.itemCount || 0} items • ${item.durationMin || 60} min)</button>`
-                    : ''))
+                : (hubKey === 'handouts'
+                    ? `<button type="button" class="protected-res-btn" data-res-action="getHandoutUrl" data-res-id="${esc(item.id)}" data-res-title="${esc(item.title)}"${clickAttr} style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:4px 10px;border-radius:8px;background:#f59e0b;color:#0f172a;border:0;cursor:pointer;">Open Handout ↗</button>`
+                    : (hubKey === 'tests'
+                        ? `<button type="button" onclick="openTimedQuizExam('${esc(item.id)}')" style="display:inline-block;margin-top:8px;font-size:0.75rem;font-weight:700;padding:5px 11px;border-radius:8px;background:#f59e0b;color:#0f172a;border:0;cursor:pointer;">Start Test (${item.itemCount || 0} items • ${item.durationMin || 60} min)</button>`
+                        : '')))
             : '';
           const badgeHtml = !isReady
             ? '<span class="fc-soon-pill">Coming Soon</span>'
@@ -13978,7 +13980,7 @@ renderStudioHub('mocks');
           subject: h.subject,
           moduleCode: h.topic || h.moduleCode || '',
           description: h.description || '',
-          url: h.url || h.viewUrl || '',
+          url: h.url || h.fileUrl || h.viewUrl || '',
           accessTier: h.accessTier || 'FREE',
           trackId: h.trackId || h.track_id || '',
           level: h.level || ''
